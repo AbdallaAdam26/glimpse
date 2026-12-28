@@ -19,11 +19,14 @@ function BufferView(props: Props) {
   const { jumpTo, command, initialLevel = 3 } = props
   const { host, editor, review, supported } = useBuffer(props)
   const { level, controls, act, open, navigate, exit, selected } = useEditorActions(editor, supported, initialLevel)
+  const lastJump = useRef<number | undefined>(undefined)
   const lastRequest = useRef<number | undefined>(undefined)
 
   useLayoutEffect(() => {
-    if (jumpTo) open(jumpTo.line)
-  }, [jumpTo?.line, jumpTo?.requestId])
+    if (!jumpTo || lastJump.current === jumpTo.requestId) return
+    lastJump.current = jumpTo.requestId
+    open(jumpTo.line)
+  }, [jumpTo?.requestId])
 
   useLayoutEffect(() => {
     if (!command || command.requestId === lastRequest.current) return

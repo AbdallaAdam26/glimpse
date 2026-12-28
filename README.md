@@ -16,7 +16,7 @@ With Rust 1.96.0 installed, run this from the repository root.
 cargo run --locked --manifest-path apps/terminal/Cargo.toml -- tests/fixtures/reader/session.ts
 ```
 
-Press **/** to search, **n** to find the next matching line and **q** to quit. The read-only viewer supports interactive Unix terminals. Redirected streams and other platforms get numbered plain text. Both clients use the same [Rust source reader](crates/core/README.md).
+For JavaScript and TypeScript, press **1–4** to change reading levels, **[** or **]** to move between symbols, **d** to follow a direct call and **u** to return. Press **/** to search, **n** to find the next matching line and **q** to quit. The read-only viewer supports interactive Unix terminals. Redirected streams and other platforms get numbered plain text. Both clients use the same [Rust source reader](crates/core/README.md).
 
 ## Try the editor
 

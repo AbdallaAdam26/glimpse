@@ -10,6 +10,7 @@ import { importChecks } from './importChecks.mjs'
 import { insightChecks } from './insightChecks.mjs'
 import { contextChecks } from './contextChecks.mjs'
 import { readingChecks } from './readingChecks.mjs'
+import { locationChecks } from './locationChecks.mjs'
 import { navigationChecks } from './navigationChecks.mjs'
 
 const sample = [
@@ -42,12 +43,14 @@ test('desktop editor', async t => {
       window.findExport = findExport
       const root = createRoot(document.body.appendChild(document.createElement('div')))
       window.mount = ([initialText, path='sample.ts', key=1, withOutline=false, initialLevel, withContext=false, withAnchor=false]) => {
+        window.locations = []
         window.contexts = []
         window.anchors = []
         window.changes = []
         window.outlines = []
         window.jump = (jumpTo, enabled=withAnchor, command) => flushSync(() => root.render(
           <Editor key={key} path={path} initialText={initialText} jumpTo={jumpTo} command={command} initialLevel={initialLevel}
+            onLocationChange={value => locations.push(value)}
             onAnchorChange={enabled ? value => anchors.push(value) : undefined}
             onContextChange={withContext ? value => contexts.push(value) : undefined}
             onOutlineChange={withOutline ? items => outlines.push(items) : undefined}
@@ -193,6 +196,7 @@ test('desktop editor', async t => {
     assert.equal(await latest(), undefined)
     assert.equal(await page.evaluate(() => view.state.doc.toString()), 'fresh')
   })
+  await locationChecks(t, page, { mount, key, click, selection, latest })
   await navigationChecks(t, page, { mount, click, latest, sample })
   await readingChecks(t, page, { mount, click, latest, sample, selection, key })
   await contextChecks(t, page, mount)

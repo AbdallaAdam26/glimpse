@@ -12,8 +12,12 @@ unicode-width = "0.2"
 unicode-segmentation = "1"
 
 [target.'cfg(unix)'.dependencies]
+tree-sitter = "0.26"
+tree-sitter-javascript = "0.25"
+tree-sitter-typescript = "0.23"
 rustix = { version = "1", features = ["fs", "termios"] }
 signal-hook = { version = "0.3", default-features = false }
 
 [dev-dependencies]
+serde_json = "1"
 tempfile = "3"

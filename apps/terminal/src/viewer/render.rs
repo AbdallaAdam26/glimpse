@@ -8,10 +8,14 @@ impl Viewer<'_> {
         if let Some(draft) = &self.draft {
             return format!("/{draft}▏");
         }
-        let detail = if self.missing {
+        let detail = if let Some(notice) = self.reading.as_ref().and_then(|r| r.notice) {
+            notice.into()
+        } else if self.missing {
             format!("No match for /{}", self.query)
         } else if !self.query.is_empty() {
             format!("/{}   n next   N previous   Esc clear", self.query)
+        } else if self.reading.is_some() {
+            "1–4 view   [ ] symbol   d definition   u back   / search   q quit".into()
         } else {
             "q quit   / search   hjkl scroll   g/G first/last   Space/b page".into()
         };
@@ -20,31 +24,39 @@ impl Viewer<'_> {
 
     pub fn frame(&mut self, path: &str, width: usize, height: usize) -> String {
         let rows = height.saturating_sub(2).max(1);
+        let selected = self.position();
+        let count = self.visible_count();
+        let reading = self.reading.as_ref();
         self.top = self
             .top
-            .min(self.row)
-            .max((self.row + 1).saturating_sub(rows))
-            .min(self.starts.len().saturating_sub(rows));
+            .min(selected)
+            .max((selected + 1).saturating_sub(rows))
+            .min(count.saturating_sub(rows));
         let mut out = String::from("\x1b[H\x1b[2J");
         if height >= 3 {
-            let title = format!(" Glimpse   {path}   [read only]");
+            let level = reading.map_or("Source", |r| r.label());
+            let title = format!(" Glimpse   {level}   {path}   [read only]");
             write!(out, "\x1b[1;36m{}\x1b[0m", crop(&title, 0, width)).unwrap();
         }
         let digits = self.starts.len().to_string().len();
         let gutter = if width > digits + 3 { digits + 3 } else { 0 };
         let columns = width - gutter;
-        if let Some(start) = self.hit {
-            let spare = columns.saturating_sub(escape(&self.query).width());
+        if let Some((start, length)) = self.hit {
+            let spare = columns.saturating_sub(length);
             self.left = if start <= spare {
                 0
             } else {
                 start.saturating_sub(spare.min(8))
             };
         }
-        for (i, row) in (self.top..self.starts.len()).take(rows).enumerate() {
+        for (i, index) in (self.top..count).take(rows).enumerate() {
             let y = i + 1 + usize::from(height >= 3);
-            let line = self.line(row);
-            let color = if row == self.row {
+            let projected = reading.and_then(|r| r.rows.get(index));
+            let row = projected.map_or(index, |r| r.source);
+            let line = projected
+                .and_then(|r| r.title.as_deref())
+                .unwrap_or_else(|| self.line(row));
+            let color = if index == selected {
                 "\x1b[7m"
             } else if !self.query.is_empty() && line.contains(&self.query) {
                 "\x1b[33m"
@@ -55,7 +67,18 @@ impl Viewer<'_> {
             if gutter > 0 {
                 write!(out, " {:>digits$} │", row + 1).unwrap();
             }
-            out.push_str(&crop(line, self.left, columns));
+            let mut visible = crop(line, self.left, columns);
+            if let Some(r) = reading.filter(|r| r.level == 3) {
+                let next = r
+                    .rows
+                    .get(index + 1)
+                    .map_or(self.starts.len(), |next| next.source);
+                if next > row + 1 && projected.is_some_and(|item| item.title.is_none()) {
+                    let gap = format!("  … L{}–{}", row + 2, next);
+                    visible.push_str(&crop(&gap, 0, columns.saturating_sub(visible.width())));
+                }
+            }
+            out.push_str(&visible);
             out.push_str("\x1b[0m");
         }
         if height >= 2 {

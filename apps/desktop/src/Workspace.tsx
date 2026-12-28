@@ -3,12 +3,12 @@ import { useNoteCaret } from './notes/useNoteCaret'
 import type { NoteStatus } from './notes/model'
 import { useNotes } from './notes/useNotes'
 import type { Level } from './editor/reading'
-import type { OutlineItem } from './editor/outline'
+import { SymbolPicker } from './navigation/SymbolPicker'
+import { useReaderNavigation } from './navigation/useReaderNavigation'
 import { ContextPanel } from './ContextPanel'
 import { useBlockContext } from './useBlockContext'
 import { FileBar } from './navigation/FileBar'
 import type { Panel, WorkspaceActions } from './navigation/commands'
-import type { EditorAction } from './editor/editorActions'
 import { History } from './History'
 import { Outline } from './Outline'
 import './workspace.css'
@@ -37,7 +37,6 @@ type Props = {
 
 export function Workspace({ workspaceId, path, initialText, text, onNoteStatus, defaultLevel, onChange, busy, actions }: Props) {
   const [initialLevel] = useState(defaultLevel)
-  const [items, setItems] = useState<OutlineItem[]>([])
   const [panel, setPanel] = useState<Panel | null>(null)
   const expanded = panel === 'outline'
   const inspecting = panel === 'context'
@@ -51,7 +50,7 @@ export function Workspace({ workspaceId, path, initialText, text, onNoteStatus, 
   }, [])
   const [jumpTo, setJump] = useState<{ line: number; requestId: number }>()
   const [history, setHistory] = useState(false)
-  const [command, setCommand] = useState<{ action: EditorAction; requestId: number }>()
+  const reader = useReaderNavigation(path, expanded)
 
   function jump(line: number) {
     setJump(last => ({ line, requestId: (last?.requestId ?? 0) + 1 }))
@@ -59,6 +58,13 @@ export function Workspace({ workspaceId, path, initialText, text, onNoteStatus, 
   }
 
   const context = useBlockContext(onChange, jump)
+
+  function change(value: string) {
+    reader.invalidate()
+    if (inspecting) context.change(value)
+    else if (annotating) anchor.change(value)
+    else onChange(value)
+  }
 
   function toggle(next: Panel) {
     context.reset()
@@ -80,23 +86,24 @@ export function Workspace({ workspaceId, path, initialText, text, onNoteStatus, 
   return <>
     <FileBar path={path} panel={panel} panelKey={panelKey} toggle={toggle} actions={actions}
       busy={!!busy} noteStatus={notes.status} history={() => setHistory(true)}
-      editor={action => setCommand(last => ({ action, requestId: (last?.requestId ?? 0) + 1 }))} />
+      {...reader.actions} />
     <Suspense fallback={<span role="status">Loading editor…</span>}>
       <main ref={mount} className="workspace" inert={busy === 'Opening'}
         onKeyDown={panelKey}>
-        <Outline items={items} expanded={expanded} jump={jump} />
-        <Editor command={command} initialText={initialText} path={path} onChange={inspecting ? context.change : annotating ? anchor.change : onChange}
+        <Outline items={reader.items ?? []} expanded={expanded} jump={jump} />
+        <Editor {...reader.props} initialText={initialText} path={path} onChange={change}
           onAnchorChange={anchor.onAnchorChange}
           onContextChange={inspecting ? context.setBlock : undefined}
-          initialLevel={initialLevel} onOutlineChange={expanded ? setItems : undefined} jumpTo={jumpTo} />
+          initialLevel={initialLevel} jumpTo={jumpTo} />
         {inspecting ? <ContextPanel workspaceId={workspaceId} path={path} text={text} block={context.block}
-          navigationId={jumpTo?.requestId ?? 0} close={() => toggle('context')}
+          navigationId={reader.travels + (jumpTo?.requestId ?? 0)} close={() => toggle('context')}
           jump={context.evidence} follow={context.follow} back={context.back} /> : <aside id="context" hidden />}
         {annotating ? <Suspense fallback={<span role="status">Loading notes…</span>}>
           <Notes store={notes} caret={anchor.caret} text={text} jump={jump} close={() => toggle('notes')} />
         </Suspense> : <aside id="notes" hidden />}
       </main>
     </Suspense>
+    {reader.picking && <SymbolPicker items={reader.items} jump={jump} close={reader.close} />}
     {history && <History path={path} close={() => setHistory(false)} />}
   </>
 }

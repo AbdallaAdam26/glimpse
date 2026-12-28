@@ -52,17 +52,15 @@ export function blockNavigation() {
         indexed = doc
       }
       pending = undefined
-      let head = selection.main.head
       let target: number | undefined
       for (const step of steps) {
+        const { head } = view.state.selection.main
         const index = neighbor(blocks, head, doc.lineAt(head).number, step)
         if (!blocks[index]) continue
         target = index
-        head = blocks[index].from
+        revealPosition(view, blocks[index].from)
       }
-      if (target === undefined) return
-      revealPosition(view, head)
-      select(target)
+      if (target !== undefined) select(target)
     }
     read()
   }

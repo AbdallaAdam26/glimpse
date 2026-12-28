@@ -79,3 +79,10 @@
   .filebar .action { padding-inline: 5px }
   .filebar .action kbd { display: none }
 }
+.picker .symbol-location {
+  margin-left: auto;
+  color: var(--dim);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

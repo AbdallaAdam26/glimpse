@@ -27,6 +27,29 @@ def until(fd, marker):
     return result
 
 
+def navigate(master):
+    def frame(key, line, expected):
+        if key:
+            os.write(master, key)
+        screen = until(master, f" {line}/19 ".encode())
+        assert expected.encode() in screen, (key, screen)
+
+    frame(b"", 1, "3 Preview")
+    frame(b"1", 1, "requireAuth  L1–4")
+    frame(b"]", 6, "validateSession  L6–13")
+    frame(b"[", 1, "1 Outline")
+    frame(b"2", 1, "export function requireAuth(cookie:")
+    frame(b"d", 6, "2 Signatures")
+    frame(b"d", 15, "function readCache(")
+    frame(b"1", 15, "1 Outline")
+    frame(b"u", 7, "const session = readCache(cache, key)")
+    frame(b"u", 3, "return validateSession(cookie, cache, now)")
+    frame(b"4", 3, "4 Source")
+    frame(b"1", 3, "1 Outline")
+    frame(b"/const expiry\r", 10, "const expiry = session.expiresAt")
+    os.write(master, b"q")
+
+
 def exercise(source, action):
     master, slave = pty.openpty()
     try:
@@ -37,31 +60,34 @@ def exercise(source, action):
             env={**os.environ, "TERM": "xterm-256color"},
         ) as child:
             try:
-                start = until(master, b"1/40")
-                assert b"\x1b[?1049h" in start and b"\x1b[?25l" in start
-                assert b"\x1b]52" not in start and b"\\x1b]52" in start
-                assert b"\x1b[31m" not in start and b"\\x1b[31m" in start
-                assert not termios.tcgetattr(slave)[3] & (termios.ECHO | termios.ICANON)
-                if action == "quit":
-                    os.write(master, b"\x1b[B")
-                    until(master, b"2/40")
-                    os.write(master, b"\x1b[6~")
-                    until(master, b"7/40")
-                    os.write(master, "/等待\r".encode())
-                    until(master, b"25/40")
-                    os.write(master, b"n")
-                    until(master, b"39/40")
-                    os.write(master, b"N")
-                    until(master, b"25/40")
-                    resize(slave, 12, 64)
-                    until(master, b"\x1b[12;1H")
-                    os.write(master, b"G")
-                    until(master, b"40/40")
-                    os.write(master, b"q")
-                elif action == "interrupt":
-                    os.write(master, b"\x03")
+                if action == "navigation":
+                    navigate(master)
                 else:
-                    child.send_signal(signal.SIGTERM)
+                    start = until(master, b"1/40")
+                    assert b"\x1b[?1049h" in start and b"\x1b[?25l" in start
+                    assert b"\x1b]52" not in start and b"\\x1b]52" in start
+                    assert b"\x1b[31m" not in start and b"\\x1b[31m" in start
+                    assert not termios.tcgetattr(slave)[3] & (termios.ECHO | termios.ICANON)
+                    if action == "quit":
+                        os.write(master, b"\x1b[B")
+                        until(master, b"2/40")
+                        os.write(master, b"\x1b[6~")
+                        until(master, b"7/40")
+                        os.write(master, "/等待\r".encode())
+                        until(master, b"25/40")
+                        os.write(master, b"n")
+                        until(master, b"39/40")
+                        os.write(master, b"N")
+                        until(master, b"25/40")
+                        resize(slave, 12, 64)
+                        until(master, b"\x1b[12;1H")
+                        os.write(master, b"G")
+                        until(master, b"40/40")
+                        os.write(master, b"q")
+                    elif action == "interrupt":
+                        os.write(master, b"\x03")
+                    else:
+                        child.send_signal(signal.SIGTERM)
                 end = until(master, b"\x1b[?1049l")
                 assert b"\x1b[?25h" in end
                 assert child.wait(timeout=3) == 0
@@ -86,3 +112,11 @@ with tempfile.TemporaryDirectory() as directory:
         exercise(path, action)
         assert path.read_bytes() == content
         print(f"{action} passed, terminal restored and source unchanged")
+
+
+    fixture = Path(__file__).resolve().parents[3] / "tests/fixtures/reader/session.ts"
+    source = Path(directory) / "session.ts"
+    source.write_bytes(fixture.read_bytes())
+    exercise(source, "navigation")
+    assert source.read_bytes() == fixture.read_bytes()
+    print("reader navigation passed, terminal restored and fixture copy unchanged")

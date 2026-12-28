@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Go to Symbol](apps/desktop/tests/reader-navigation.test.mjs) filters the active JS or TS outline with Cmd/Ctrl+Shift+P. Alt+Left and Alt+Right retrace up to 64 locations per buffer. Edits clear the trail. The production build and all 135 Chromium and desktop checks passed. Native shortcut behavior remains unverified.
+
 - [x] CodeMirror editing, JavaScript and TypeScript highlighting, fold previews, find, undo and line ending preservation. See the [editor checks](apps/desktop/src/editor/Editor.test.mjs).
 - [x] React shell with dirty guards and keyboard commands. The [shell test](apps/desktop/tests/shell.test.mjs) simulates native file commands.
 - [x] macOS debug bundle opened and saved a temporary file, preserved the buffer on cancellation and rejected an external change. See [native file limits](apps/desktop/src-tauri/README.md).
@@ -41,8 +43,9 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 ## Terminal preview
 
 - [x] [Read-only terminal client](apps/terminal/README.md) opens a file using the same Rust text checks as the desktop. Scroll, pan and search on Unix or print numbered source with `--plain`. A macOS pseudo-terminal verified resizing, control escaping and restoration after quit, interrupt and termination.
-- [x] The [desktop journey](apps/desktop/tests/reader-journey.test.mjs) follows definitions, changes reading levels and returns to the original call sites in the [shared fixture](tests/fixtures/reader/session.ts). The terminal displayed the fixture as numbered source.
-- [ ] Terminal symbol navigation, folding, reading levels and folder browsing.
+- [x] The [desktop journey](apps/desktop/tests/reader-journey.test.mjs) follows definitions, changes reading levels and returns to the original call sites in the [shared fixture](tests/fixtures/reader/session.ts). The [terminal journey](apps/terminal/tests/terminal.py) now exercises the same fixture interactively and verifies terminal restoration and unchanged source.
+- [x] Unix terminal supports four reading levels, top-level JS and TS function jumps and return from unique direct local calls. Malformed and oversized files fall back to source. All 16 Rust tests and four pseudo-terminal scenarios passed.
+- [ ] Manual terminal folds and folder browsing.
 
 ## HTML prototype 01
 

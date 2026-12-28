@@ -1,0 +1,75 @@
+mod index;
+
+use std::{
+    ops::ControlFlow,
+    path::Path,
+    time::{Duration, Instant},
+};
+use tree_sitter::{ParseOptions, Parser};
+
+const MAX_BYTES: usize = 256 * 1024;
+
+#[derive(Debug)]
+pub struct Symbol<'a> {
+    pub name: &'a str,
+    pub line: usize,
+    pub end_line: usize,
+    pub signature: String,
+    pub preview: Vec<usize>,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct Call<'a> {
+    pub name: &'a str,
+    pub caller: Option<usize>,
+    pub line: usize,
+    pub column: usize,
+    pub target: Option<usize>,
+}
+
+#[derive(Debug, Default)]
+pub struct Structure<'a> {
+    pub symbols: Vec<Symbol<'a>>,
+    pub calls: Vec<Call<'a>>,
+}
+
+pub fn parse<'a>(path: &str, text: &'a str) -> Option<Structure<'a>> {
+    let deadline = Instant::now() + Duration::from_millis(150);
+    if text.len() > MAX_BYTES {
+        return None;
+    }
+    let language = match Path::new(path)
+        .extension()?
+        .to_str()?
+        .to_ascii_lowercase()
+        .as_str()
+    {
+        "js" | "jsx" | "mjs" | "cjs" => tree_sitter_javascript::LANGUAGE,
+        "ts" | "mts" | "cts" => tree_sitter_typescript::LANGUAGE_TYPESCRIPT,
+        "tsx" => tree_sitter_typescript::LANGUAGE_TSX,
+        _ => return None,
+    };
+    let mut parser = Parser::new();
+    parser.set_language(&language.into()).ok()?;
+    let mut progress = |_: &tree_sitter::ParseState| {
+        if Instant::now() >= deadline {
+            ControlFlow::Break(())
+        } else {
+            ControlFlow::Continue(())
+        }
+    };
+    let options = ParseOptions::new().progress_callback(&mut progress);
+    let tree = parser.parse_with_options(
+        &mut |offset, _| &text.as_bytes()[offset..],
+        None,
+        Some(options),
+    )?;
+    let root = tree.root_node();
+    if root.has_error() || root.descendant_count() > 65_536 {
+        return None;
+    }
+    index::build(root, text, deadline)
+}
+
+#[cfg(test)]
+mod tests;

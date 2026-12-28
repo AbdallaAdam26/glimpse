@@ -9,6 +9,7 @@ import { anchorUpdates } from './anchorUpdates'
 import { syntaxColors } from './syntaxColors'
 import type { BlockContext } from './blockContext'
 import { contextUpdates } from './contextUpdates'
+import { availability, locationHistory, type LocationState } from './locationHistory'
 import { lineEndings } from './endings'
 import { dispatchSafely, folding, reviewMessage } from './folds'
 import { readingLevel, type Level } from './reading'
@@ -20,6 +21,7 @@ export type BufferProps = {
   initialText: string
   path: string
   onChange: (text: string) => void
+  onLocationChange?: (state: LocationState) => void
   onOutlineChange?: (items: OutlineItem[]) => void
   initialLevel?: Level
   onAnchorChange?: (anchor: NoteAnchor | null) => void
@@ -27,10 +29,11 @@ export type BufferProps = {
 }
 
 export function useBuffer({
-  initialText, path, onChange, onOutlineChange, onContextChange, onAnchorChange, initialLevel = 3,
+  initialText, path, onChange, onLocationChange, onOutlineChange, onContextChange, onAnchorChange, initialLevel = 3,
 }: BufferProps) {
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView | null>(null)
+  const location = useRef(onLocationChange)
   const notify = useRef(onChange)
   const publish = useRef(onOutlineChange)
   const [updates] = useState(() => outlineUpdates(items => publish.current?.(items)))
@@ -42,18 +45,19 @@ export function useBuffer({
   const supported = /\.(?:[cm]?[jt]s|[jt]sx)$/i.test(path)
 
   useLayoutEffect(() => {
+    location.current = onLocationChange
     notify.current = onChange
     publish.current = onOutlineChange
     caret.current = onAnchorChange
     report.current = onContextChange
-  }, [onChange, onOutlineChange, onContextChange, onAnchorChange])
+  }, [onChange, onLocationChange, onOutlineChange, onContextChange, onAnchorChange])
 
   useLayoutEffect(() => {
     const endings = lineEndings(initialText)
     const state = EditorState.create({
       doc: initialText,
       extensions: [
-        endings.extensions, history(), lineNumbers(), highlightActiveLine(),
+        endings.extensions, history(), locationHistory, lineNumbers(), highlightActiveLine(),
         EditorState.allowMultipleSelections.of(true),
         supported ? [
           javascript({ typescript: /\.[cm]?tsx?$/i.test(path), jsx: /\.[jt]sx$/i.test(path) }),
@@ -63,6 +67,11 @@ export function useBuffer({
         keymap.of([...searchKeymap, ...historyKeymap, ...foldKeymap, ...defaultKeymap, indentWithTab]),
         EditorView.contentAttributes.of({ 'aria-label': path, spellcheck: 'false' }),
         EditorView.updateListener.of(update => {
+          if (location.current && update.startState.field(locationHistory) !== update.state.field(locationHistory)) {
+            const before = availability(update.startState)
+            const after = availability(update.state)
+            if (before.canBack !== after.canBack || before.canForward !== after.canForward) location.current(after)
+          }
           if (update.docChanged) {
             context.changed()
             notify.current(endings.serialize(update.state))
@@ -89,6 +98,11 @@ export function useBuffer({
       view.destroy()
     }
   }, [])
+
+  const locationsEnabled = !!onLocationChange
+  useLayoutEffect(() => {
+    if (locationsEnabled) location.current?.(availability(editor.current!.state))
+  }, [locationsEnabled])
 
   const anchorsEnabled = !!onAnchorChange
   useLayoutEffect(() => {
