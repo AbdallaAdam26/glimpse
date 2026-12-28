@@ -5,7 +5,7 @@ fn split(path: &str) -> (&str, &str) {
     path.rsplit_once('/').unwrap_or(("", path))
 }
 
-fn script(path: &str) -> bool {
+pub(super) fn script(path: &str) -> bool {
     if !supported(path) {
         return false;
     }

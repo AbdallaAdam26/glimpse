@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Named re-export lookup](apps/desktop/src-tauri/src/workspace/imports/lookup/reexport.rs) checks one hop internally. 56 workspace import tests passed. IPC integration pending.
+
 - [x] [Go session binding](docs/PROVIDERS.md#account-and-authorization-binding) rejects mixed or revoked evidence. Four binding regressions passed.
 
 - [x] [Selection settling](apps/desktop/tests/intelligence-settling.test.mjs) cancels stale injected requests during skimming. 44 offline checks passed.
