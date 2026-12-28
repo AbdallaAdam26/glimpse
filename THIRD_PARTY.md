@@ -389,3 +389,5 @@ The native and editor checks share original synthetic placeholder examples. No e
 Workspace history reuses existing file loading, discard prompts and position tracking.
 
 Catalog parsing follows [OpenCode inference model lists](https://opencode.ai/docs/console/api/models/#inference-model-lists) with original synthetic fixtures.
+
+Conditional summaries reuse the Lezer syntax tree and existing expression helpers.

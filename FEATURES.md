@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Conditional summaries](apps/desktop/src/editor/conditionalSummaryChecks.mjs) describe simple JS and TS ternaries locally. 473 Chromium editor checks passed.
+
 - [x] [Go catalog checks](apps/desktop/src-tauri/src/providers/go/catalog.rs) validate synthetic availability evidence for the current authorization. 103 native library tests passed.
 
 - [x] [Workspace file history](apps/desktop/tests/workspace-history.test.mjs) restores reading positions across up to 32 files in the current session. Four history and 11 pin checks passed.
