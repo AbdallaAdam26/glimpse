@@ -1,3 +1,5 @@
+import { matchesSearchPath } from '../editor/searchPath'
+import type { SymbolFilter } from '../editor/symbolFilter'
 import { workspaceScan } from '../folders/workspaceScan'
 import type { SearchReport, SymbolMatch } from './search'
 
@@ -9,20 +11,25 @@ type Candidates = {
 
 const limit = 100
 
-export async function findSymbols(id: string, query: string, current: () => boolean): Promise<SearchReport | undefined> {
-  const { files, truncated, skipped } = await workspaceScan<Candidates>('workspace_symbol_candidates', { id, query }, current)
+export async function findSymbols(
+  id: string, query: string, pathContains: string, kind: SymbolFilter, current: () => boolean,
+): Promise<SearchReport | undefined> {
+  const args = { id, query, ...(pathContains !== '' && { pathContains }) }
+  const { files, truncated, skipped } = await workspaceScan<Candidates>('workspace_symbol_candidates', args, current)
   if (!current()) return
   const matches: SymbolMatch[] = []
   const results = { matches, truncated, skipped, unparsed: 0, limited: false }
-  if (!files.length) return results
+  const candidates = files.filter(file => matchesSearchPath(file.relativePath, pathContains))
+  if (candidates.length !== files.length) results.truncated = true
+  if (!candidates.length) return results
   const { workspaceSymbols } = await import('../editor/workspaceSymbols')
-  for (const [index, file] of files.entries()) {
+  for (const [index, file] of candidates.entries()) {
     if (index) await new Promise(resolve => setTimeout(resolve, 0))
     if (!current()) return
     const { relativePath, text } = file
     let parsed
     try {
-      parsed = workspaceSymbols(relativePath, text, query)
+      parsed = workspaceSymbols(relativePath, text, query, kind)
     } catch {
       parsed = null
     }
@@ -34,7 +41,7 @@ export async function findSymbols(id: string, query: string, current: () => bool
     const remaining = limit - matches.length
     for (const symbol of parsed.matches.slice(0, remaining)) matches.push({ relativePath, ...symbol })
     if (matches.length === limit) {
-      results.limited = parsed.matches.length > remaining || parsed.truncated || index + 1 < files.length
+      results.limited = parsed.matches.length > remaining || parsed.truncated || index + 1 < candidates.length
       break
     }
   }

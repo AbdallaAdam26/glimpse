@@ -25,7 +25,7 @@ export async function symbolWorkspace(t, files, width = 900) {
   }, files)
   const dialog = page.getByRole('dialog', { name: 'Find Workspace Symbols' })
   const input = dialog.getByRole('combobox', { name: 'Symbol name' })
-  const options = dialog.getByRole('option')
+  const options = dialog.getByRole('listbox', { name: 'Matching declarations' }).getByRole('option')
   async function search(query = 'read') {
     await key('Control+t')
     await input.fill(query)

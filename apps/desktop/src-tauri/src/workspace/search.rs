@@ -46,17 +46,19 @@ pub(super) fn run(
     current: impl Fn() -> io::Result<()>,
 ) -> io::Result<Results> {
     let deadline = deadline_for(query)?;
-    if options.path_contains.len() > QUERY_BYTES
-        || options.path_contains.contains(['\r', '\n', '\0'])
-    {
+    let include = path_filter(&options.path_contains)?;
+    let matcher = Matcher::new(query, &options)?;
+    let candidates = scan::filtered_candidates(root, &current, include)?;
+    search(root, &matcher, candidates, current, deadline, MAX_BYTES)
+}
+
+pub(super) fn path_filter(value: &str) -> io::Result<impl Fn(&str) -> bool + '_> {
+    if value.len() > QUERY_BYTES || value.contains(['\r', '\n', '\0']) {
         return Err(io::Error::other(
             "Enter a single-line path filter of at most 128 UTF-8 bytes.",
         ));
     }
-    let matcher = Matcher::new(query, &options)?;
-    let candidates =
-        scan::filtered_candidates(root, &current, |path| path.contains(&options.path_contains))?;
-    search(root, &matcher, candidates, current, deadline, MAX_BYTES)
+    Ok(move |path: &str| path.contains(value))
 }
 
 pub(super) fn deadline_for(query: &str) -> io::Result<Instant> {

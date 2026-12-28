@@ -63,8 +63,10 @@ impl WorkspaceState {
         })
     }
 
-    fn symbols(&self, id: &str, query: &str) -> io::Result<Candidates> {
-        self.enumerate(id, |root, current| symbols::run(root, query, current))
+    fn symbols(&self, id: &str, query: &str, path_contains: &str) -> io::Result<Candidates> {
+        self.enumerate(id, |root, current| {
+            symbols::run(root, query, path_contains, current)
+        })
     }
 
     fn choose(
@@ -184,8 +186,12 @@ pub async fn workspace_symbol_candidates(
     app: AppHandle,
     id: String,
     query: String,
+    path_contains: Option<String>,
 ) -> Result<Candidates, String> {
-    run(app, move |workspace, _| workspace.symbols(&id, &query)).await
+    run(app, move |workspace, _| {
+        workspace.symbols(&id, &query, path_contains.as_deref().unwrap_or_default())
+    })
+    .await
 }
 
 #[tauri::command]
