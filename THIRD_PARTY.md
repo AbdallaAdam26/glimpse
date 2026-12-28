@@ -275,3 +275,5 @@ Review corrections for #1, #5, #52, #70 and #86 use existing CodeMirror navigati
 [Reading width](apps/desktop/src/editor/readerDisplay.ts) uses the existing CodeMirror theme and compartment APIs, CSS character units and Serde validation. No new dependencies.
 
 Distraction-free mode uses the existing React workspace, command palette and CodeMirror toolbar. No new dependencies.
+
+Workspace preview revalidation uses existing same-file identities, workspace scope checks and the shared Rust reader. No new dependencies.

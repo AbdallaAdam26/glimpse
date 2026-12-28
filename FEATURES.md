@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Workspace preview revalidation](apps/desktop/src-tauri/src/workspace/tests/peek/revalidation.rs) rejects newly excluded and replaced paths after reading. Rust formatting and all 288 native tests passed.
+
 - [x] [Distraction-free mode](apps/desktop/tests/distraction-free.test.mjs) hides extra controls for the current document and keeps Exit, unsaved state and keyboard tools accessible. Production build and 394 editor and browser checks passed with mocked browser IPC.
 
 - [x] [Reading width](apps/desktop/tests/reading-width.test.mjs) centers each pane at approximately 80, 100 or 120 columns or uses full width. Named profiles now have a 9 KiB combined limit. Build, Rust formatting, 284 native tests and 401 editor and browser checks passed with mocked browser IPC.

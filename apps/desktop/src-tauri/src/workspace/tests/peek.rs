@@ -1,3 +1,5 @@
+mod revalidation;
+
 use super::*;
 
 #[test]
