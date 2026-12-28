@@ -43,6 +43,7 @@ import { callPathChecks } from './callPathChecks.mjs'
 import { copySelectionChecks } from './copySelectionChecks.mjs'
 import { syntaxIssueChecks } from './syntaxIssueChecks.mjs'
 import { lineEditChecks } from './lineEditChecks.mjs'
+import { blockAvailabilityChecks } from './blockAvailabilityChecks.mjs'
 import { actionChecks } from './actionChecks.mjs'
 import { anchorChecks } from './anchorChecks.mjs'
 import { pythonAnchorChecks } from './pythonAnchorChecks.mjs'
@@ -115,6 +116,8 @@ test('desktop editor', async t => {
       window.options = () => currentCompletions(view.state).map(option => option.label)
       import { EditorSelection } from '@codemirror/state'
       import Editor from './Editor'
+      import { blockAvailability } from './blockNavigation'
+      window.blockAvailability = blockAvailability
       import { tradeoffHint } from './tradeoffHint'
       window.tradeoffHint = tradeoffHint
       import { IsolatedBlock } from './IsolatedBlock'
@@ -408,6 +411,7 @@ test('desktop editor', async t => {
   await copySelectionChecks(t, page, { mount, selection })
   await syntaxIssueChecks(t, page, { mount, selection })
   await lineEditChecks(t, page, { mount, selection, sample })
+  await blockAvailabilityChecks(t, page, { mount, key })
   await actionChecks(t, page, { mount, key, latest, sample })
   await anchorChecks(t, page, { mount, click, sample, latest })
   await pythonAnchorChecks(t, page, { mount, click, latest })

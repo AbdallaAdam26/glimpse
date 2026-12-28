@@ -191,7 +191,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, search
         if (narrow()) setPanel(null)
       }}>
         {inspecting ? <ContextPanel expandTradeoffs={context.expandTradeoffs}
-          steps={{ items: reader.items, line: trail.line, move: action => {
+          steps={{ items: reader.items, position: trail.position, move: action => {
             context.reset()
             reader.actions.editor(action)
           } }}
