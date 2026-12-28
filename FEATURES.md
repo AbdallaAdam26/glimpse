@@ -18,6 +18,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 - [x] Outline navigation and history preview verified in a separate macOS instance with a disposable TypeScript file.
 - [x] [Four reading levels](apps/desktop/README.md#reading-controls) for JavaScript and TypeScript. Summary uses signatures and available documentation. Preview keeps representative lines and labels omissions. [Chromium checks](apps/desktop/src/editor/readingChecks.mjs) exercise navigation and editing. AI explanations are still pending.
 - [x] Default reading level and text size persist locally. A macOS restart retained level 2 and 18 px in an isolated configuration. Only these two values are saved. Windows and Linux verification remains open.
+- [x] **F8** opens [local block context](apps/desktop/src/ContextPanel.tsx). Select a function or method to see its signature, documentation and source evidence, including folded lines. Unambiguous direct calls can link to same-file definitions. The panel flags incomplete results and caps the list at 32 facts. [Chromium checks](apps/desktop/tests/context.test.mjs) use simulated file commands.
+- [ ] Verify Context in the native webview. Cross-file resolution and model explanations are pending.
 
 ## HTML prototype 01
 

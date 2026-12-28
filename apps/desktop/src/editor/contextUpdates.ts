@@ -1,0 +1,49 @@
+import { ensureSyntaxTree } from '@codemirror/language'
+import type { EditorState } from '@codemirror/state'
+import { blockContext, type BlockContext } from './blockContext'
+import { contextBindings, type Bindings } from './contextBindings'
+import { enclosing } from './enclosing'
+
+export function contextUpdates(publish: (value: BlockContext | null) => void) {
+  let revision = 0
+  let pending: ReturnType<typeof setTimeout> | undefined
+  let bindings: Bindings | undefined
+  let last: { from: number, to: number } | undefined
+
+  function cancel() {
+    clearTimeout(pending)
+    bindings = last = undefined
+  }
+
+  function changed() {
+    revision++
+    cancel()
+  }
+
+  function refresh(state: EditorState) {
+    clearTimeout(pending)
+    function read() {
+      const tree = ensureSyntaxTree(state, state.doc.length, 6)
+      if (!tree) {
+        pending = setTimeout(read, 16)
+        return false
+      }
+      const current = enclosing(tree, state.doc, state.selection.main.head)
+      if (!current) {
+        last = undefined
+        publish(null)
+      } else if (last?.from !== current.fn.from || last?.to !== current.fn.to) {
+        bindings ??= contextBindings(state.doc, tree)
+        last = { from: current.fn.from, to: current.fn.to }
+        publish(blockContext(state.doc, current, bindings, revision))
+      }
+      return true
+    }
+    if (!read()) {
+      last = undefined
+      publish(null)
+    }
+  }
+
+  return { refresh, changed, cancel }
+}

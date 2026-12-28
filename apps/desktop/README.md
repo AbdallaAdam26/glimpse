@@ -33,6 +33,16 @@ In JavaScript or TypeScript, use the numbered controls to change the current vie
 
 The **Outline** button in the file bar toggles a separate sidebar. It starts closed. Select a symbol to focus its declaration. On narrow windows the sidebar closes after a jump.
 
+## Block context
+
+Place the caret in a JavaScript or TypeScript function or method and choose **Context** in the file bar or press **F8**. The panel follows the caret. It shows the signature, source lines, attached documentation when available, and local syntax such as calls, guards, returns, throws, awaits and imports. These are source observations. They do not establish what runs at runtime. **Partial context** means some details may be missing.
+
+- Select the signature or an evidence row to reveal its source line. **Definition** appears only for an unambiguous target in the same file.
+- Press **F8** again from the editor to focus the panel. **Back** returns from a definition to the call site, or from an import outside the block to the original block. Editing or closing the panel clears these return points.
+- Use Tab to move between buttons and Enter or Space to activate them. With focus in the panel, press Escape to close it and return to the editor.
+
+Context and Outline share the available space. Opening either closes the other. On narrow windows Context sits below the editor. The panel starts closed, uses the editor’s local parser and makes no model requests.
+
 ## Session history and saving
 
 **History** shows the text replaced by each successful change in this session, newest first. Choose a timestamp to read or copy that version. Close the preview with Escape to return to your current edits. The preview cannot restore or save a revision. Opening another file or quitting clears [session history](src-tauri/README.md#session-history).
@@ -51,7 +61,7 @@ npm run tauri:build
 ```
 
 - `npm run build` type-checks the frontend and builds `dist`. The Tauri configuration should use `frontendDist` of `../dist` and the dev URL above.
-- `npm test` runs the shell and editor tests in isolated Chromium. Shell tests use the real editor and simulated Tauri IPC to check reading preferences, navigation, read-only history, shortcuts, save races, conflicts and close handling. The editor tests bundle their fixture with the desktop project’s pinned [esbuild](https://github.com/evanw/esbuild) dependency.
+- `npm test` runs the shell and editor tests in isolated Chromium. Shell tests use the real editor and simulated Tauri IPC to check block context, reading preferences, navigation, read-only history, shortcuts, save races, conflicts and close handling. The editor tests bundle their fixture with the desktop project’s pinned [esbuild](https://github.com/evanw/esbuild) dependency.
 - `npm run tauri:build` runs the frontend build before the native release build. Append `-- --no-bundle` for an executable without installers.
 
 ## Native integration check

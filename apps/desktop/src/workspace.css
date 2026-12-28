@@ -45,7 +45,7 @@
   overflow: auto;
   tab-size: 4;
 }
-@media (max-width: 680px) {
+@media (max-width: 760px) {
   .workspace { flex-direction: column }
   #outline { width: 100%; max-height: 30%; border: none; border-bottom: 1px solid var(--line) }
   #outline h2 { display: none }
@@ -54,3 +54,9 @@
   .filebar .status { margin-left: auto }
 }
 .history .lifetime { font-size: 13px; color: var(--dim) }
+@media (max-width: 480px) {
+  .filebar { row-gap: 3px }
+  .filebar .filepath { flex: 1 }
+  .filebar::after { content: ''; flex-basis: 100%; order: 1 }
+  .filebar > [aria-expanded], .filebar > [aria-haspopup], .filebar > .reading-toggle { order: 2 }
+}

@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright'
+import { createServer } from 'vite'
+
+export async function start(t, text, width, preferences) {
+  const server = await createServer({ server: { port: 0, hmr: false } })
+  t.after(() => server.close())
+  await server.listen()
+  const browser = await chromium.launch()
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width, height: 540 }, reducedMotion: 'reduce' })
+  page.setDefaultTimeout(4000)
+  const errors = []
+  page.on('pageerror', error => errors.push(error.message))
+  const path = '/tmp/example.ts'
+  await page.addInitScript(({ file, preferences }) => {
+    window.preferences = []
+    window.next = file
+    window.calls = []
+    window.isTauri = true
+    window.__TAURI_INTERNALS__ = {
+      metadata: { currentWindow: { label: 'main' } },
+      transformCallback(fn) { window.closeRequest = fn; return 1 },
+      async invoke(cmd, args) {
+        if (cmd === 'plugin:event|listen') return 1
+        if (cmd === 'plugin:window|destroy') { window.destroyed = true; return }
+        if (cmd.endsWith('_reader_settings')) {
+          window.preferences.push([cmd, args])
+          if (cmd === 'load_reader_settings') {
+            if (preferences === 'pending') return new Promise(resolve => { window.loaded = resolve })
+            if (preferences === 'reject') throw 'Unreadable'
+            return preferences
+          }
+          if (window.waitForSave) await new Promise(resolve => { window.saved = resolve })
+          if (window.failSave) throw 'Storage unavailable'
+          return
+        }
+        window.calls.push([cmd, args])
+        if (cmd === 'open_file') return window.next
+        if (cmd === 'list_history') return window.entries ?? []
+        if (cmd === 'read_history') {
+          if (args.id === 'slow') return new Promise(resolve => { window.finishRead = resolve })
+          if (args.id === 'missing') throw 'Revision unavailable'
+          return '<b>previous</b>'
+        }
+        if (cmd === 'save_file') {
+          if (window.conflict) throw 'File changed on disk'
+          if (window.delay) await new Promise(resolve => { window.finish = resolve })
+          return
+        }
+        throw Error(cmd)
+      },
+    }
+  }, { file: { path, text }, preferences })
+  await page.goto(server.resolvedUrls.local[0])
+  const key = value => page.keyboard.press(value)
+  const click = name => page.getByRole('button', { name, exact: true }).click()
+  const status = value => page.locator('.status').getByText(value, { exact: true }).waitFor()
+  const calls = () => page.evaluate(() => window.calls)
+  const editor = page.locator('.cm-content')
+  await page.locator('h1').waitFor()
+  return { page, path, editor, key, click, status, calls, errors }
+}
+
+export async function launch(t, text, width = 440, preferences = { defaultLevel: 3, fontSize: 14 }) {
+  const app = await start(t, text, width, preferences)
+  const { key, editor } = app
+  await key('Control+o')
+  await editor.waitFor()
+  assert.ok(await editor.evaluate(node => node === document.activeElement))
+  return app
+}

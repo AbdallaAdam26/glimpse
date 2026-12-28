@@ -1,0 +1,52 @@
+import type { BlockContext } from './editor/blockContext'
+import './context.css'
+
+type Props = {
+  block: BlockContext | null
+  close: () => void
+  jump: (line: number) => void
+  follow: (target: number, origin: number) => void
+  back?: () => void
+}
+
+function range(start: number, end: number) {
+  return start === end ? 'L' + start : 'L' + start + '–' + end
+}
+
+export function ContextPanel({ block, close, jump, follow, back }: Props) {
+  return <aside id="context" aria-labelledby="context-title" onKeyDown={event => {
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      close()
+    }
+  }}>
+    <header>
+      <h2 id="context-title">Context</h2>
+      {back && <button className="action" onClick={back}>Back</button>}
+      <button className="action" aria-label="Close context" onClick={close} autoFocus>Close</button>
+    </header>
+    {!block ? <p role="status">Place the caret in a JavaScript or TypeScript function or method.</p>
+      : <section key={block.line + '-' + block.name} aria-label={block.name}>
+        <button className="action declaration" onClick={() => jump(block.line)}
+          aria-label={'Show ' + block.name + ' at line ' + block.line}>
+          <span>{block.kind}</span><span>{range(block.line, block.endLine)}</span>
+          <code>{block.signature || block.name}</code>
+        </button>
+        {block.documentation && <p className="documentation">{block.documentation}</p>}
+        {block.partial && <p className="partial" role="status">Partial context · Some details may be missing.</p>}
+        {block.facts.length > 0 && <ol aria-label="Source evidence">
+          {block.facts.map(({ kind, label, line, targetLine }, index) =>
+            <li key={index}>
+              <button className="action evidence" onClick={() => jump(line)}
+                aria-label={kind + ' ' + label + ', line ' + line}>
+                <span>{kind}</span><code>{label}</code><small>L{line}</small>
+              </button>
+              {targetLine !== undefined && <button className="action definition"
+                aria-label={'Go to definition of ' + label + ' at line ' + targetLine}
+                onClick={() => follow(targetLine, line)}>Definition · L{targetLine}</button>}
+            </li>
+          )}
+        </ol>}
+      </section>}
+  </aside>
+}
