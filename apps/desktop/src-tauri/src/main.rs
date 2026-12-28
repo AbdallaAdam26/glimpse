@@ -34,6 +34,7 @@ fn main() {
             workspace::commands::open_workspace,
             workspace::commands::list_workspace,
             workspace::commands::workspace_files,
+            workspace::commands::search_workspace,
             workspace::commands::open_workspace_file,
             workspace::commands::peek_workspace_file,
             workspace::commands::peek_workspace_import

@@ -4,10 +4,11 @@ import { useEditorActions } from './useEditorActions'
 import { Toolbar, SymbolList } from './ReadingControls'
 import { useBuffer, type BufferProps } from './useBuffer'
 import { restoreRevision, type RestoreRequest } from './restoreRevision'
+import { useSearchHit, type SearchHitProps } from './useSearchHit'
 import { reviewMessage } from './folds'
 import './editor.css'
 
-type Props = BufferProps & {
+type Props = BufferProps & SearchHitProps & {
   restore?: RestoreRequest
   onRestoreResult?: (requestId: number, error?: string) => void
   jumpTo?: { line: number, requestId: number }
@@ -21,7 +22,7 @@ export default function Editor(props: Props) {
 function BufferView(props: Props) {
   const { jumpTo, command, restore, initialLevel = 3 } = props
   const { host, editor, review, supported } = useBuffer(props)
-  const { level, controls, act, open, navigate, exit, selected, showSource } = useEditorActions(editor, supported, initialLevel)
+  const { level, controls, act, open, jump, navigate, exit, selected, showSource } = useEditorActions(editor, supported, initialLevel)
   const lastRestore = useRef<number | undefined>(undefined)
   const lastJump = useRef<number | undefined>(undefined)
   const lastRequest = useRef<number | undefined>(undefined)
@@ -45,6 +46,8 @@ function BufferView(props: Props) {
     if (!error) showSource()
     props.onRestoreResult?.(restore.requestId, error)
   }, [restore?.requestId])
+
+  useSearchHit(editor, jump, props)
 
   return (
     <div className="glimpse-editor" data-reading-level={level}>

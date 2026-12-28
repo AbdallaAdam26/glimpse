@@ -124,6 +124,7 @@ These native commands are independent of the single-file picker. The frontend mu
 | `invoke("open_workspace")` | Opens the native directory picker. Returns `{ name: string, id: string }` or `null` on cancel. Selection does not enumerate the tree. |
 | `invoke("list_workspace", { id, relativePath: "" })` | Lists the selected root. Pass a returned directory’s `relativePath` to list just that directory. Returns `{ entries: Array<{ name: string, relativePath: string, directory: boolean }>, truncated: boolean }`. |
 | `invoke("workspace_files", { id })` | Explicitly enumerates eligible files below the current root. Returns `{ files: string[], truncated: boolean }` with sorted, slash-separated relative paths. |
+| `invoke("search_workspace", { id, query })` | Searches eligible disk text and returns `{ matches: Array<{ relativePath: string, line: number, column: number, preview: string }>, truncated: boolean, skipped: number }`. |
 | `invoke("open_workspace_file", { id, relativePath })` | Returns the same `{ path: string, text: string }` as `open_file`, with the same UTF-8, size, save and session history rules. Use the returned document path for save and history. |
 | `invoke("peek_workspace_file", { id, relativePath })` | Returns `{ relativePath: string, text: string }` for an eligible workspace file up to 512 KiB (524,288 bytes). The response contains only the requested relative path and the full disk text. |
 | `invoke("peek_workspace_import", { id, fromPath, specifier })` | Resolves a relative JS/TS import from the active document. Returns `{ relativePath: string, text: string }` with the matched workspace-relative path and the complete disk text, subject to the same 512 KiB peek limit. |
@@ -145,6 +146,18 @@ Call `workspace_files` once when opening the file picker. Filter the returned pa
 The native command walks depth-first on a blocking worker. It permits one explicit scan at a time, with no background index, cache or watcher. The limits are 512 directories including the root, 32,768 inspected names including exclusions, 4,096 files and 512 KiB of combined UTF-8 path bytes. A cooperative 750 ms deadline bounds traversal between operations. Individual filesystem calls and rule compilation can take longer. When a limit cuts the walk short, `truncated` is true. Filesystem order determines the subset before sorting.
 
 Run `cargo test --locked --offline workspace::scan` and `cargo test --locked --offline workspace_files` for traversal, limits and grant changes.
+
+### Find in Files
+
+Call `search_workspace` explicitly with the current workspace ID and a case-sensitive literal query of 1–128 UTF-8 bytes. Whitespace is significant. CR, LF and NUL are rejected. Search returns only the first occurrence on each matching line, sorted by relative path and then line. CRLF, CR and LF each count as one line break. Lines and columns start at 1. Columns count UTF-16 code units from the original line start, so a tab counts as one and an emoji such as 🦀 counts as two. The preview is a plain substring up to 256 UTF-8 bytes containing the full match. Render it as text. Its start may differ from the source line start.
+
+Search uses Quick Open’s traversal and exclusions, then rechecks access with the same protected file handles as workspace peeks. It reads disk snapshots only. It does not open a document, change history or save permissions, persist queries or results, or build an index. Recheck the hit against the editor text when navigating because the file or buffer can differ. A stale ID or replaced root rejects the request. Quick Open and Find in Files share one scan slot. Folder selection and document operations can continue during a scan.
+
+- Up to 1,024 candidate files, 512 KiB per file and 16 MiB of candidate text per request. The Quick Open directory, inspected-name, path-byte and traversal-time limits also apply. A cooperative two-second overall deadline includes traversal. A filesystem operation or ignore-rule compilation can run past it.
+- At most 200 matches. `truncated` signals omitted work or results due to a limit. A complete search with exactly 200 hits returns `false`.
+- `skipped` counts failed candidate reads, oversized files, invalid UTF-8, NUL-containing content and unreadable entries or subtrees encountered during traversal. Each unavailable subtree counts once. Paths excluded by the normal workspace filters, including links, are outside the candidate set. A failure to validate the root or its ignore rules rejects the search.
+
+Run `cargo test --locked --offline search` for disposable workspace checks. The command uses the existing workspace policy, Rust string matching and the shared Rust reader. It adds no filesystem permissions or dependencies.
 
 ### Read-only import lookup
 

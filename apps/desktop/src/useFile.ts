@@ -1,15 +1,18 @@
-import { useCallback, useEffect, useEffectEvent, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { getCurrentWindow } from '@tauri-apps/api/window'
+import type { OpenMatch, SearchHit } from './search/search'
 import type { NoteStatus } from './notes/model'
 import { useDiskRecovery } from './recovery/useDiskRecovery'
 import { useDiscardDialog } from './dialogs'
 
 type DiskFile = { path: string; text: string }
-type BufferState = DiskFile & { id: number; workspaceId?: string; initialText: string; original: string }
+type WorkspaceSource = { workspaceId: string; relativePath: string; searchHit?: SearchHit }
+type BufferState = DiskFile & Partial<WorkspaceSource> & { id: number; initialText: string; original: string }
 
 export function useFile() {
   const [file, setFile] = useState<BufferState | null>(null)
+  const hitId = useRef(0)
   const recovery = useDiskRecovery(file)
   const [operation, setOperation] = useState<'Opening' | 'Saving' | null>(null)
   const busy = recovery.copying ? 'Copying' as const : operation
@@ -24,7 +27,7 @@ export function useFile() {
     setFile(current => current && { ...current, text })
   }, [])
 
-  async function openDocument(load: () => Promise<DiskFile | null>, workspaceId?: string) {
+  async function openDocument(load: () => Promise<DiskFile | null>, source?: WorkspaceSource) {
     if (!await confirmDiscard('Discard and open…')) return false
     setOperation('Opening')
     try {
@@ -33,7 +36,7 @@ export function useFile() {
       recovery.dismiss()
       recovery.close()
       setNoteStatus('clean')
-      setFile({ ...next, workspaceId, id: (file?.id ?? 0) + 1, initialText: next.text, original: next.text })
+      setFile({ ...next, ...source, id: (file?.id ?? 0) + 1, initialText: next.text, original: next.text })
       setError('')
       return true
     } finally {
@@ -53,8 +56,19 @@ export function useFile() {
     }
   }
 
-  function openWorkspaceFile(id: string, relativePath: string) {
-    return openDocument(() => invoke<DiskFile>('open_workspace_file', { id, relativePath }), id)
+  function openWorkspaceFile(id: string, relativePath: string, searchHit?: SearchHit) {
+    return openDocument(() => invoke<DiskFile>('open_workspace_file', { id, relativePath }),
+      { workspaceId: id, relativePath, searchHit })
+  }
+
+  const openMatch: OpenMatch = (id, { relativePath, line, column }, query) => {
+    if (busy || pendingNotes) return false
+    const searchHit = { requestId: ++hitId.current, line, column, query }
+    if (file?.workspaceId === id && file.relativePath === relativePath) {
+      setFile(current => current?.id === file.id ? { ...current, searchHit } : current)
+      return true
+    }
+    return openWorkspaceFile(id, relativePath, searchHit)
   }
 
   async function save() {
@@ -96,5 +110,5 @@ export function useFile() {
     return () => window.removeEventListener('beforeunload', guard)
   }, [unsaved])
 
-  return { file, recovery, busy, dirty, pendingNotes, setNoteStatus, open, openWorkspaceFile, save, change, error, dismiss: () => setError(''), prompt }
+  return { file, recovery, busy, dirty, pendingNotes, setNoteStatus, open, openWorkspaceFile, openMatch, save, change, error, dismiss: () => setError(''), prompt }
 }

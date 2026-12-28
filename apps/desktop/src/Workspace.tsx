@@ -8,6 +8,7 @@ import { SymbolPicker } from './navigation/SymbolPicker'
 import { useReaderNavigation } from './navigation/useReaderNavigation'
 import { ContextPanel } from './ContextPanel'
 import { useBlockContext } from './useBlockContext'
+import type { SearchHit } from './search/search'
 import { FileBar } from './navigation/FileBar'
 import type { Panel, WorkspaceActions } from './navigation/commands'
 import { useSessionHistory } from './history/useSessionHistory'
@@ -27,6 +28,7 @@ function focusEditor(workspace: HTMLElement | null) {
 
 type Props = {
   workspaceId?: string
+  searchHit?: SearchHit
   path: string
   initialText: string
   text: string
@@ -39,7 +41,7 @@ type Props = {
   actions: (workspace: WorkspaceActions) => ReactNode
 }
 
-export function Workspace({ workspaceId, path, initialText, text, dirty, onNoteStatus, defaultLevel, display, onChange, busy, actions }: Props) {
+export function Workspace({ workspaceId, searchHit, path, initialText, text, dirty, onNoteStatus, defaultLevel, display, onChange, busy, actions }: Props) {
   const [initialLevel] = useState(defaultLevel)
   const [panel, setPanel] = useState<Panel | null>(null)
   const expanded = panel === 'outline'
@@ -55,6 +57,13 @@ export function Workspace({ workspaceId, path, initialText, text, dirty, onNoteS
   const [jumpTo, setJump] = useState<{ line: number; requestId: number }>()
   const history = useSessionHistory(() => focusEditor(workspace.current))
   const reader = useReaderNavigation(path, expanded)
+  const [miss, setMiss] = useState<{ requestId: number; error: string }>()
+
+  function onSearchHitResult(requestId: number, error?: string) {
+    if (requestId !== searchHit?.requestId) return
+    setMiss(error ? { requestId, error } : undefined)
+    if (!error && (expanded || annotating) && narrow()) setPanel(null)
+  }
 
   function jump(line: number) {
     setJump(last => ({ line, requestId: (last?.requestId ?? 0) + 1 }))
@@ -96,17 +105,22 @@ export function Workspace({ workspaceId, path, initialText, text, dirty, onNoteS
         onKeyDown={panelKey}>
         <Outline items={reader.items ?? []} expanded={expanded} jump={jump} />
         <Editor {...reader.props} {...history.editor} initialText={initialText} path={path} onChange={change}
+          searchHit={searchHit} onSearchHitResult={onSearchHitResult}
           onAnchorChange={anchor.onAnchorChange}
           onContextChange={inspecting ? context.setBlock : undefined}
           initialLevel={initialLevel} display={display} jumpTo={jumpTo} />
         {inspecting ? <ContextPanel workspaceId={workspaceId} path={path} text={text} block={context.block}
-          navigationId={reader.travels + (jumpTo?.requestId ?? 0)} close={() => toggle('context')}
+          navigationId={reader.travels + (searchHit?.requestId ?? 0) + (jumpTo?.requestId ?? 0)} close={() => toggle('context')}
           jump={context.evidence} follow={context.follow} back={context.back} /> : <aside id="context" hidden />}
         {annotating ? <Suspense fallback={<span role="status">Loading notes…</span>}>
           <Notes store={notes} caret={anchor.caret} text={text} jump={jump} close={() => toggle('notes')} />
         </Suspense> : <aside id="notes" hidden />}
       </main>
     </Suspense>
+    {miss && miss.requestId === searchHit?.requestId && <div className="notice" role="alert">
+      <span>{miss.error}</span>
+      <button className="action" onClick={() => setMiss(undefined)}>Dismiss</button>
+    </div>}
     {reader.picking && <SymbolPicker items={reader.items} jump={jump} close={reader.close} />}
     {history.open && <History path={path} buffer={text} dirty={dirty} controls={history.dialog} />}
   </>

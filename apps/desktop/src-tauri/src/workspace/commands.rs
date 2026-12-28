@@ -1,6 +1,7 @@
 use super::{
-    Listing, Peek, Selection, Workspace,
+    Listing, Peek, Root, Selection, Workspace,
     scan::{self, Files},
+    search::{self, Results},
 };
 use crate::files::{Document, Session};
 use std::{
@@ -23,7 +24,11 @@ impl WorkspaceState {
             .map_err(|_| io::Error::other("Workspace unavailable."))
     }
 
-    fn files(&self, id: &str) -> io::Result<Files> {
+    fn enumerate<T>(
+        &self,
+        id: &str,
+        action: impl FnOnce(&Root, &dyn Fn() -> io::Result<()>) -> io::Result<T>,
+    ) -> io::Result<T> {
         let _scan = self
             .enumeration
             .try_lock()
@@ -36,7 +41,15 @@ impl WorkspaceState {
                 .cloned()
         };
         let root = grant()?;
-        scan::collect(&root, || grant().map(|_| ()))
+        action(&root, &|| grant().map(|_| ()))
+    }
+
+    fn files(&self, id: &str) -> io::Result<Files> {
+        self.enumerate(id, |root, current| scan::collect(root, current))
+    }
+
+    fn search(&self, id: &str, query: &str) -> io::Result<Results> {
+        self.enumerate(id, |root, current| search::run(root, query, current))
     }
 
     fn choose(
@@ -90,6 +103,15 @@ pub async fn list_workspace(
 #[tauri::command]
 pub async fn workspace_files(app: AppHandle, id: String) -> Result<Files, String> {
     run(app, move |workspace, _| workspace.files(&id)).await
+}
+
+#[tauri::command]
+pub async fn search_workspace(
+    app: AppHandle,
+    id: String,
+    query: String,
+) -> Result<Results, String> {
+    run(app, move |workspace, _| workspace.search(&id, &query)).await
 }
 
 #[tauri::command]

@@ -1,0 +1,112 @@
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { pickFolder, type Location } from '../folders/pickFolder'
+import { SearchResults, resultSummary } from './SearchResults'
+import { useWorkspaceSearch } from './useWorkspaceSearch'
+import type { Match, OpenMatch } from './search'
+import './search.css'
+
+type Props = {
+  location?: Location
+  navigate: (location: Location) => void
+  openMatch: OpenMatch
+  close: () => void
+}
+
+export function FindInFiles({ location, navigate, openMatch, close }: Props) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const input = useRef<HTMLInputElement>(null)
+  const [opening, setOpening] = useState(false)
+  const id = location?.id
+  const { query, edit, submit, results, error, setError, pending, index, setIndex } = useWorkspaceSearch(id)
+  const count = results?.matches.length ?? 0
+  const choosing = !id && !error
+  const locked = opening || choosing
+
+  useLayoutEffect(() => {
+    const node = dialog.current!
+    node.showModal()
+    return () => node.close()
+  }, [])
+
+  useLayoutEffect(() => {
+    if (!locked) input.current?.focus()
+  }, [locked])
+
+  useEffect(() => {
+    if (id) return
+    let active = true
+    pickFolder().then(root => {
+      if (!active) return
+      if (root) navigate(root)
+      else close()
+    }, reason => {
+      if (active) setError('Couldn’t choose a folder. ' + String(reason))
+    })
+    return () => { active = false }
+  }, [id])
+
+  async function choose(match: Match) {
+    if (!id || locked) return
+    setOpening(true)
+    setError('')
+    try {
+      const opened = openMatch(id, match, query)
+      if (typeof opened === 'boolean' ? opened : await opened) close()
+    } catch (reason) {
+      setError('Couldn’t open this match. ' + String(reason))
+    } finally {
+      setOpening(false)
+    }
+  }
+
+  function keydown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.nativeEvent.isComposing || event.ctrlKey || event.altKey || event.metaKey) return
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      if (locked || event.repeat) return
+      if (results?.matches[index]) void choose(results.matches[index])
+      else void submit()
+    } else if (count && !locked && (event.key === 'PageDown' || event.key === 'PageUp')) {
+      event.preventDefault()
+      setIndex(Math.max(0, Math.min(count - 1, index + (event.key === 'PageDown' ? 10 : -10))))
+    } else if (count && !locked && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+      event.preventDefault()
+      setIndex((index + (event.key === 'ArrowDown' ? 1 : -1) + count) % count)
+    }
+  }
+
+  const status = choosing ? 'Choosing folder…' : opening ? 'Opening…' : pending ? 'Searching…'
+    : results ? resultSummary(results) : ''
+
+  return <dialog className="picker file-search" ref={dialog} aria-labelledby="search-title"
+    onCancel={event => { event.preventDefault(); if (!locked) close() }}>
+    <div className="picker-heading">
+      <h2 id="search-title">Find in Files</h2>
+      <button disabled={locked} onClick={close} aria-label="Close search">Esc</button>
+    </div>
+    {location && <>
+      <div id="search-scope"><bdi>{location.trail[0].name}</bdi> · On disk · Literal · Case-sensitive</div>
+      <div className="search-query">
+        <input ref={input} autoFocus role="combobox" aria-label="Search text" aria-describedby="search-scope"
+          aria-autocomplete="none" aria-controls="file-matches" aria-expanded={!!count}
+          aria-activedescendant={count ? 'match-' + index : undefined}
+          autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="Find exact text" readOnly={opening}
+          value={query} onChange={event => edit(event.target.value)} onKeyDown={keydown}
+          onPaste={event => {
+            if (/[\r\n]/.test(event.clipboardData.getData('text/plain'))) {
+              event.preventDefault()
+              edit(query)
+              setError('Search for one line at a time.')
+            }
+          }} />
+        <button disabled={pending || opening} onClick={() => { input.current?.focus(); void submit() }}>Search</button>
+      </div>
+    </>}
+    {error && <p role="alert">{error}</p>}
+    <SearchResults results={results} query={query} index={index} choose={choose} />
+    <div className="picker-footer">
+      <span role="status">{status}</span>
+      {count > 0 ? <span>↑ ↓ Navigate · Enter Open</span> : <span>First match per line</span>}
+    </div>
+  </dialog>
+}

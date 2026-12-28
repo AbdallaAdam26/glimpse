@@ -10,8 +10,10 @@ use std::{
 
 #[derive(Default, Serialize)]
 pub struct Files {
-    files: Vec<String>,
-    truncated: bool,
+    pub(super) files: Vec<String>,
+    pub(super) truncated: bool,
+    #[serde(skip)]
+    pub(super) skipped: usize,
 }
 
 struct Budget {
@@ -20,11 +22,13 @@ struct Budget {
     files: usize,
     bytes: usize,
     deadline: Instant,
+    skip_unreadable: bool,
 }
 
 impl Default for Budget {
     fn default() -> Self {
         Self {
+            skip_unreadable: false,
             directories: 512,
             examined: 32_768,
             files: 4096,
@@ -35,7 +39,26 @@ impl Default for Budget {
 }
 
 pub(super) fn collect(root: &Root, current: impl Fn() -> io::Result<()>) -> io::Result<Files> {
-    let mut budget = Budget::default();
+    walk(root, current, Budget::default())
+}
+
+pub(super) fn candidates(root: &Root, current: impl Fn() -> io::Result<()>) -> io::Result<Files> {
+    walk(
+        root,
+        current,
+        Budget {
+            files: 1024,
+            skip_unreadable: true,
+            ..Budget::default()
+        },
+    )
+}
+
+fn walk(
+    root: &Root,
+    current: impl Fn() -> io::Result<()>,
+    mut budget: Budget,
+) -> io::Result<Files> {
     let mut result = Files::default();
     let dir = root.resolve("")?;
     budget.visit(&dir, &current, &mut result)?;
@@ -58,7 +81,15 @@ impl Budget {
             return Ok(());
         }
         self.directories -= 1;
-        for item in platform::names(dir.file(), &dir.path)? {
+        let names = match platform::names(dir.file(), &dir.path) {
+            Ok(names) => names,
+            Err(_) if self.skip_unreadable && !dir.prefix.is_empty() => {
+                result.skipped += 1;
+                return Ok(());
+            }
+            Err(err) => return Err(err),
+        };
+        for item in names {
             if self.examined == 0 || Instant::now() >= self.deadline {
                 result.truncated = true;
                 break;
@@ -67,7 +98,15 @@ impl Budget {
             if self.examined.is_multiple_of(64) {
                 current()?;
             }
-            let Some(entry) = dir.entry(item?) else {
+            let name = match item {
+                Ok(name) => name,
+                Err(_) if self.skip_unreadable => {
+                    result.skipped += 1;
+                    continue;
+                }
+                Err(err) => return Err(err),
+            };
+            let Some(entry) = dir.entry(name) else {
                 continue;
             };
             if entry.directory {
@@ -77,7 +116,14 @@ impl Budget {
                 }
                 current()?;
                 let mut child = dir.clone();
-                child.descend(&entry.name)?;
+                if let Err(err) = child.descend(&entry.name) {
+                    if !self.skip_unreadable {
+                        return Err(err);
+                    }
+                    result.skipped += 1;
+                    self.directories -= 1;
+                    continue;
+                }
                 self.visit(&child, current, result)?;
                 if result.truncated {
                     break;
