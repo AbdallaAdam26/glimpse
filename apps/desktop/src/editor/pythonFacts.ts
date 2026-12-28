@@ -13,8 +13,9 @@ function guard(node: Node) {
   if (first?.name === 'ReturnStatement' || first?.name === 'RaiseStatement') return branch.from
 }
 
-export function pythonFacts(doc: Text, body: Node, excerpt: (from: number, to: number, limit: number) => string) {
-  const ranges: { kind: Fact['kind'], from: number, to: number }[] = []
+export function pythonFacts(doc: Text, body: Node, excerpt: (from: number, to: number, limit: number) => string,
+  targets?: ReadonlyMap<number, number>) {
+  const ranges: { kind: Fact['kind'], from: number, to: number, targetLine?: number }[] = []
   let partial = false
   let awaited = false
   body.cursor().iterate(ref => {
@@ -35,7 +36,8 @@ export function pythonFacts(doc: Text, body: Node, excerpt: (from: number, to: n
       case 'CallExpression': {
         const callee = node.firstChild
         if (callee?.name === 'VariableName' || callee?.name === 'MemberExpression') {
-          ranges.push({ kind: 'call', from, to: callee.to })
+          const targetLine = callee.name === 'VariableName' && targets?.get(callee.from)
+          ranges.push({ kind: 'call', from, to: callee.to, ...(targetLine ? { targetLine } : {}) })
         } else partial = true
         break
       }
@@ -51,8 +53,8 @@ export function pythonFacts(doc: Text, body: Node, excerpt: (from: number, to: n
       }
     }
   })
-  const facts = ranges.slice(0, 32).map(({ kind, from, to }) => ({
-    kind, label: excerpt(from, to, 100), line: doc.lineAt(from).number,
+  const facts = ranges.slice(0, 32).map(({ from, to, ...fact }) => ({
+    ...fact, label: excerpt(from, to, 100), line: doc.lineAt(from).number,
   }))
   return { facts, awaited, partial: partial || ranges.length > 32 }
 }

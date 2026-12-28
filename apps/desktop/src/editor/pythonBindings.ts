@@ -8,13 +8,12 @@ export function simplePythonName(name: string) {
   return typeof name === 'string' && /^[A-Za-z_]\w{0,127}$/.test(name) && !keywords.has(name)
 }
 
-function role(name: Node, generators: Map<number, boolean>, active?: Node) {
+function role(name: Node, generators: Map<number, boolean>, read: boolean) {
   let child = name
   let binding = false
   let assignmentExpression = false
   let scope: Node | undefined
   let depth = 0
-  let read = !!active && name.from >= active.from && name.to <= active.to
   for (let parent = name.parent; parent; child = parent, parent = parent.parent) {
     if (++depth > 128) return 'binding'
     const kind = parent.name
@@ -24,8 +23,7 @@ function role(name: Node, generators: Map<number, boolean>, active?: Node) {
       else {
         if (assignmentExpression && !scope && child.name !== 'Body') return 'binding'
         scope ??= parent
-        if (child.name !== 'Body' || active?.name !== 'Script' &&
-            (!active || active.from < parent.from || active.to > parent.to)) read = false
+        if (child.name !== 'Body') read = false
       }
     }
     if (kind === 'LambdaExpression') return assignmentExpression && child.name === 'ParamList' ? 'binding' : undefined
@@ -51,13 +49,23 @@ function role(name: Node, generators: Map<number, boolean>, active?: Node) {
   if (read) return 'read'
 }
 
-export function pythonNames(doc: Text, tree: Tree, candidates: Map<string, number>, active?: Node) {
-  const reads: { name: string; node: Node }[] = []
+function asyncBody(node: Node) {
+  for (let depth = 0; node.parent && depth < 128; depth++, node = node.parent) {
+    const parent = node.parent
+    if (parent.name === 'FunctionDefinition') return node.name === 'Body' && !!parent.getChild('async')
+    if (parent.name === 'ClassDefinition' || parent.name === 'LambdaExpression') return false
+  }
+  return false
+}
+
+export function pythonNames(doc: Text, tree: Tree, candidates: Map<string, number>,
+  mode: 'imports' | 'calls' | 'definition' = 'definition') {
+  const reads: { name: string; node: Node; owner?: Node }[] = []
   const shadows = new Map<number, Set<string>>()
   const blocked = new Set<string>()
   if (!candidates.size || tree.length !== doc.length || doc.length > 256000) return
   if (/[\0\uD800-\uDFFF]/u.test(doc.toString())) return
-  const imports = active && new Set(candidates.values())
+  const imports = mode === 'imports' ? new Set(candidates.values()) : undefined
   const generators = new Map<number, boolean>()
   let roots = 0
   for (let root = tree.topNode.firstChild; root; root = root.nextSibling) {
@@ -68,16 +76,21 @@ export function pythonNames(doc: Text, tree: Tree, candidates: Map<string, numbe
   do {
     if (++count > 50000 || cursor.type.isError) return
     if (cursor.name === 'ImportStatement' && cursor.node.getChild('*')) return
+    if (mode === 'calls' && cursor.name === 'AwaitExpression' && !asyncBody(cursor.node)) return
     if (cursor.name !== 'VariableName') continue
     if (cursor.to - cursor.from > 256) return
     const raw = doc.sliceString(cursor.from, cursor.to)
     const name = raw.normalize('NFKC')
+    if (mode === 'calls' && /^(exec|eval|globals|locals|vars)$/.test(name) &&
+        cursor.node.parent?.name === 'CallExpression') return
     const allowed = candidates.get(name)
     if (allowed === undefined || cursor.from === allowed) continue
     if (++checks > 1024) return
     const parent = cursor.node.parent
     if (parent?.name === 'ImportStatement' && imports?.has(parent.lastChild!.from)) continue
-    const use = role(cursor.node, generators, active)
+    if (mode === 'calls' && parent?.name === 'ImportStatement' &&
+        (cursor.node.nextSibling?.name === 'as' || cursor.node.nextSibling?.name === 'import')) continue
+    const use = role(cursor.node, generators, mode !== 'definition')
     if (use === 'binding') blocked.add(name)
     else if (use === 'read') {
       if (raw === name) reads.push({ name, node: cursor.node })
@@ -87,11 +100,14 @@ export function pythonNames(doc: Text, tree: Tree, candidates: Map<string, numbe
       shadows.set(use.from, locals)
     }
   } while (cursor.next())
-  const references = reads.filter(({ name, node }) => {
-    if (blocked.has(name)) return false
-    for (let parent = node.parent; parent; parent = parent.parent) {
-      if ((parent.name === 'FunctionDefinition' || parent.name === 'ClassDefinition') &&
-          shadows.get(parent.from)?.has(name)) return false
+  const references = reads.filter(site => {
+    if (blocked.has(site.name)) return false
+    let enclosed = false
+    for (let parent = site.node.parent; parent; parent = parent.parent) {
+      if (parent.name !== 'FunctionDefinition' && parent.name !== 'ClassDefinition') continue
+      if (shadows.get(parent.from)?.has(site.name)) return false
+      if (!enclosed && parent.name === 'FunctionDefinition') site.owner = parent
+      enclosed = true
     }
     return true
   })

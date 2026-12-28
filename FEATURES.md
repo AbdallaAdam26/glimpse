@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Python local call navigation](apps/desktop/tests/python-local-calls.test.mjs) connects direct calls to unique top-level functions and back through Context and Diagram. Links reflect unsaved edits and folded code. Static analysis skips ambiguous, decorated and shadowed targets, attribute calls and stubs. Desktop build and 235 focused tests passed with simulated native IPC.
+
 - [x] [Local revisions](apps/desktop/tests/local-revisions.test.mjs) persist manual snapshots across restarts. History shows up to ten plaintext revisions per path with a combined 2 MiB UTF-8 limit. Compare, restore with undo, or delete a selected snapshot. There is no automatic eviction. Verified 204 native tests including independent process restarts, 227 focused Chromium checks with simulated IPC, Rust formatting, Clippy and offline native and production frontend builds.
 
 - [x] [Reading profiles](apps/desktop/tests/reading-profiles.test.mjs) save up to 12 named sets of local reader preferences. Apply preserves active edits and undo. Replacing or deleting requires confirmation. Profiles exclude themes and source. Verified four Chromium workflows with simulated IPC, seven native storage tests and a production frontend build.

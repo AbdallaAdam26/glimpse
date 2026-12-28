@@ -1,3 +1,6 @@
+.relationships-with-callers { overflow: auto; flex: 1; background: var(--diagram-bg) }
+#context .relationships-with-callers .block-diagram { padding-bottom: 0 }
+#context .relationships-with-callers .callers { margin: 0 10px 12px }
 .diagram-choice {
   display: flex;
   gap: 4px;

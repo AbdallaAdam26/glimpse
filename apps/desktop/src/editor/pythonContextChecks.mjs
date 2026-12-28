@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { pythonCallChecks } from './pythonCallChecks.mjs'
 
 export async function pythonContextChecks(t, page, mount) {
   const current = () => page.evaluate(() => contexts.at(-1))
@@ -100,8 +101,11 @@ export async function pythonContextChecks(t, page, mount) {
     assert.equal(block.partial, true)
     assert.equal(block.documentation, '🌿'.repeat(400))
     assert.equal(block.facts.length, 32)
-    assert.equal(block.facts[0].targetLine, undefined)
+    assert.equal(block.facts[0].targetLine, 1)
+    assert.equal(block.callers.length, 12)
+    assert.deepEqual(block.callers[0], { name: 'work', line: 3 })
     assert.equal(block.sourceRanges[0].to, text.length - 1)
     assert.equal(block.summary, undefined)
   })
+  await pythonCallChecks(t, page, mount, at)
 }
