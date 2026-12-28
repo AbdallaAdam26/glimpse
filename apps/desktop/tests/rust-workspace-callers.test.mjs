@@ -46,6 +46,7 @@ test('Rust checks only distinct sibling entry files on demand and opens the veri
   await site.press('Enter')
   await page.getByLabel('/project/' + main, { exact: true }).waitFor()
   assert.equal(await page.evaluate(() => getSelection().toString()), 'run')
+  assert.deepEqual(await requests('open_workspace_caller'), [{ ...verified(main), reviewed: caller }])
   assert.deepEqual(errors, [])
 })
 

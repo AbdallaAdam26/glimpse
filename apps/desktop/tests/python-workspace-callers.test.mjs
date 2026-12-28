@@ -65,7 +65,7 @@ test('Python checks distinct sibling sources on demand and opens the exact UTF-1
   await key('Enter')
   await page.getByLabel('/project/' + alias, { exact: true }).waitFor()
   assert.equal(await page.evaluate(() => getSelection().toString()), 'bar')
-  assert.deepEqual((await requests('open_workspace_file')).at(-1), { id: 'root', relativePath: alias })
+  assert.deepEqual(await requests('open_workspace_caller'), [{ ...verified(alias), reviewed: caller }])
   assert.deepEqual(errors, [])
 })
 

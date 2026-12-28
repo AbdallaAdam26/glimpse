@@ -63,6 +63,7 @@ fn main() {
             workspace::commands::search_workspace,
             workspace::commands::workspace_symbol_candidates,
             workspace::commands::open_workspace_file,
+            files::disk::caller::open_workspace_caller,
             workspace::commands::peek_workspace_file,
             workspace::commands::active::read_context_attachment,
             workspace::commands::active::read_import_attachment,

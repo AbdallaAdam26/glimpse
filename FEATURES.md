@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Workspace caller opens](apps/desktop/tests/caller-open.test.mjs) recheck parsed call sites, workspace grants, module resolution and the reviewed text before replacing the active file. Desktop build, 314 native tests and 17 browser checks with mocked IPC passed.
+
 - [x] [Caller activation tests](apps/desktop/src-tauri/src/workspace/tests/imports/verify/activation.rs) verify native behavior when caller text, target identity or workspace grants change. Import resolution alone cannot confirm a call site. All 49 native import checks passed.
 
 - [x] [Incoming call map](apps/desktop/tests/caller-map.test.mjs) shows up to twelve distinct same-file caller sites, including unsaved excerpts, for JS/TS, Python and Rust. Desktop build, 22 browser checks with mocked IPC and 33 focused editor checks passed.

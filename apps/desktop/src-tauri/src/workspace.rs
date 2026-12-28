@@ -26,7 +26,7 @@ use std::{
 };
 
 const ATTACHMENT_LIMIT: u64 = 128 * 1024;
-const PEEK_LIMIT: u64 = 512 * 1024;
+pub(crate) const PEEK_LIMIT: u64 = 512 * 1024;
 const MAX_ENTRIES: usize = 200;
 const MAX_EXAMINED: usize = 4096;
 

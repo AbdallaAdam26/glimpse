@@ -299,3 +299,5 @@ The sequential copy fix uses the existing AbortSignal and Clipboard APIs. No thi
 [Caller map](apps/desktop/src/context/flow/CallerMap.tsx) uses Glimpse local caller analysis, React and SVG. No additional packages or external source code.
 
 Caller activation regressions use existing Glimpse fixtures and Rust standard library filesystem operations. No external sources.
+
+Caller activation reuses Glimpse import resolution, local parsers and existing Tauri session guards. No new dependencies or copied sources.

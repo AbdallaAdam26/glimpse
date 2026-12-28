@@ -28,7 +28,7 @@ This mode prevents accidental source edits in Glimpse. It changes no filesystem 
 
 ## Disk status, Compare with Disk and Save a Copy
 
-These commands require the exact active document `path` from `open_file`, `create_file` or `open_workspace_file`. None updates the editor buffer, save baseline, active handle or session history. The normal save still rejects a conflicting edit or a changed file identity.
+These commands require the exact active document `path` from `open_file`, `create_file`, `open_workspace_file` or `open_workspace_caller`. None updates the editor buffer, save baseline, active handle or session history. The normal save still rejects a conflicting edit or a changed file identity.
 
 - `invoke("check_active_disk", { path })` returns `"unchanged"` for the same file identity and exact saved bytes, `"modified"` for different bytes on that identity, or `"replaced"` for another eligible file even with identical bytes. An absent path returns `"missing"`. Unsafe, unreadable, unstable or unsupported snapshots return `"unavailable"` under the same read limits as Compare with Disk. Each explicit check reads at most 16 MiB plus one overflow byte and compares outside the session lock. Busy, stale and unauthorized requests reject. Checking status never watches, reloads or writes the file.
 - `invoke("read_active_disk", { path })` returns the current disk text as a string, including original line endings. This allows in-place edits and regular files replaced by another editor at the same path. Missing files, linked files, redirected directories, nonregular files, invalid UTF-8, NUL bytes and files larger than 16 MiB reject the request. Rust rechecks the current handle identity, byte count and modification time. This is a snapshot. A concurrent writer can change it afterward or evade the checks if size and timestamps stay the same.
@@ -400,6 +400,7 @@ These native commands are independent of the single-file picker. The frontend mu
 | `invoke("search_workspace", { id, query, ignoreCase?, wholeWord?, pathContains? })` | Searches eligible disk text and returns `{ matches: Array<{ relativePath: string, line: number, column: number, preview: string, matched?: string }>, truncated: boolean, skipped: number }`. |
 | `invoke("workspace_symbol_candidates", { id, query, pathContains? })` | Returns eligible disk snapshots containing the literal query as `{ files: Array<{ relativePath: string, text: string }>, truncated: boolean, skipped: number }`. |
 | `invoke("open_workspace_file", { id, relativePath })` | Returns the same `{ path: string, text: string }` as `open_file`, with the same UTF-8, size, save and session history rules. Use the returned document path for save and history. |
+| `invoke("open_workspace_caller", { id, path, relativePath, specifier, reviewed })` | Opens a reviewed workspace caller as the primary document and returns `{ path: string, text: string }`. |
 | `invoke("peek_workspace_file", { id, relativePath })` | Returns `{ relativePath: string, text: string }` for an eligible workspace file up to 512 KiB (524,288 bytes). The response contains only the requested relative path and the full disk text. |
 | `invoke("read_workspace_reference", { id, path, relativePath })` | Returns `{ relativePath: string, text: string }` for a different eligible workspace file up to 512 KiB (524,288 bytes). |
 | `invoke("read_context_attachment", { id, path, relativePath })` | Returns `{ relativePath: string, text: string }` for another eligible workspace file up to 128 KiB (131,072 bytes). |
@@ -568,6 +569,14 @@ Only `true` verifies the path relationship. JS/TS verification still requires tw
 The editor identifies direct named exports and candidate calls from text. For Python it checks the saved target for a unique plain top-level function and the importer for a direct call through a single-name module-level import, optionally aliased. Native verification makes no claim about runtime binding and never executes Python.
 
 Verification uses file metadata and scoped ignore rules without rereading source, parsing code or retaining results. It cannot detect edits made in place since the candidate was peeked. The command leaves the active document, save baseline and history unchanged. Run `cargo test --locked --offline workspace::tests::imports` to exercise both directions with temporary workspaces.
+
+#### Open a reviewed caller in the primary editor
+
+Use `invoke("open_workspace_caller", { id, path, relativePath, specifier, reviewed })` after handling unsaved changes. All five arguments are strings. Use the same current workspace ID, absolute active target path, relative caller path and import specifier as verification. Reread the caller with `read_workspace_reference`, check the returned path and revalidate the exact parsed call site in that text. Pass the complete returned text as `reviewed`, including any BOM and original line endings. Native code checks the module relationship. The editor checks the symbol, binding and position.
+
+Under the document and workspace guards, native code verifies the caller and active target before and after one bounded caller read. The caller must still resolve to the active target and the caller snapshot must equal `reviewed` byte for byte. Both are limited to 512 KiB of UTF-8 text without NUL bytes. Success activates that same snapshot with normal workspace history and save rules, preserving read-only mode. Rejection leaves the current document, history and save baseline untouched. Refresh the caller results on failure. Do not fall back to an ordinary file open.
+
+Review and activation are separate requests. An eligible replacement caller with identical text before activation can qualify. The checks cannot prevent external edits after verification. Normal save conflict checks still apply. Run `cargo test --locked --offline workspace::tests::imports::verify::activation -- --test-threads=1` for disposable caller-open checks.
 
 ### Scope and filtering
 

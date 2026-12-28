@@ -1,3 +1,4 @@
+pub(crate) mod caller;
 pub(crate) mod reload;
 pub(crate) mod status;
 
@@ -57,16 +58,17 @@ fn snapshot(path: &Path) -> io::Result<Option<(Handle, String)>> {
     let Some(disk) = lookup(path)? else {
         return Ok(None);
     };
-    read_snapshot(disk, || current(path)).map(Some)
+    read_snapshot(disk, SOURCE_LIMIT, || current(path)).map(Some)
 }
 
 fn read_snapshot(
     disk: Handle,
+    limit: u64,
     verify: impl FnOnce() -> io::Result<Handle>,
 ) -> io::Result<(Handle, String)> {
     let file = disk.as_file();
     let before = file.metadata()?;
-    let text = read_text(file, SOURCE_LIMIT)?;
+    let text = read_text(file, limit)?;
     if verify()? != disk
         || before.len() != text.len() as u64
         || before.modified()? != file.metadata()?.modified()?

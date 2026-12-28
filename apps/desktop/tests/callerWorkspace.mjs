@@ -19,6 +19,14 @@ export async function callerWorkspace(t, width, current, sources, specifier, dup
         return { path: '/project/' + args.relativePath, text: window.sources[args.relativePath] }
       }
       if (window.hold === cmd) await new Promise(resolve => window.pending.push(resolve))
+      if (cmd === 'open_workspace_caller') {
+        if (window.failOpen) throw 'Caller unavailable'
+        if (args.id !== 'root' || args.path !== '/project/' + current || args.specifier !== specifier ||
+          args.relativePath === window.denied) throw 'Import no longer resolves'
+        const text = window.sources[args.relativePath]
+        if (text !== args.reviewed) throw 'Caller changed since review'
+        return { path: '/project/' + args.relativePath, text }
+      }
       if (cmd === 'search_workspace') {
         if (window.failSearch) throw 'Workspace unavailable'
         const matches = (window.paths ?? [...Object.keys(window.sources), duplicate]).map(relativePath =>
@@ -28,7 +36,7 @@ export async function callerWorkspace(t, width, current, sources, specifier, dup
       if (cmd === 'peek_workspace_file' || cmd === 'read_workspace_reference') {
         const text = window.sources[args.relativePath]
         if (text === undefined) throw 'Unreadable'
-        return { relativePath: args.relativePath, text }
+        return { relativePath: window.returnedPath ?? args.relativePath, text }
       }
       if (cmd === 'verify_workspace_import') {
         if (window.verifyError) throw 'Cannot check'
