@@ -9,6 +9,7 @@ mod reading;
 mod reload;
 mod render;
 use reading::Reading;
+pub use reload::Place;
 use std::collections::VecDeque;
 
 use crate::{display::escape, input::Key};

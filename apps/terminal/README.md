@@ -47,6 +47,14 @@ Folder browsing anchors access to the starting directory identity and opens each
 
 The `ignore` crate matches local `.gitignore` then `.ignore` patterns in each directory, even outside repositories. Deeper matches take precedence. Rules outside the root, global Git configuration and repository exclude files are skipped. Unsafe or unreadable rule files and rule compilation errors prevent opening that directory. The active path allows at most 64 KiB of rules, 1,024 lines and 4 KiB per line. Listings stop at 1,024 visible entries or 8,192 inspected directory records and indicate truncation. Descent stops at 32 levels. Ordinary listings stay within one directory. There is no file watching.
 
+### Resume reading in a folder
+
+Press `q` to return to the folder. Reopening the same unchanged file through the browser, a pin or Quick Open restores the reading level and physical source line. A hidden line is revealed even in Outline. Files without an index resume at the saved line. Leaving an isolated function this way keeps its current line and the surrounding reader’s level. Folds, isolation, search queries, highlights, pan and jump history start fresh. Find in Files and Workspace Symbols always open at the selected match.
+
+The session remembers the 32 most recently viewed files and evicts the least recently used first. Each open still checks the route, identities and current exclusions and reads fresh bytes. A different file or directory identity, byte length or content fingerprint resets the position. The fingerprint covers the displayed snapshot, including any successful reload. It uses a session-keyed 64-bit hash, so a collision is possible. It only affects navigation.
+
+Each entry keeps the route, file identity, length, fingerprint, position and one open descriptor to prevent file identity reuse. A deleted file can occupy disk space until eviction or exit. The resume list retains no source text or query and writes nothing to disk. Quitting clears it. Direct file arguments and plain output do not use it.
+
 ### Quick Open
 
 Press Ctrl+P from a folder outside prompts to collect a fresh, temporary list of root-relative file paths. Type a path substring using the same filter controls as above, including `/` for a directory separator. Use ↑/↓ to select and Enter to open. Escape cancels. Both cancellation and `q` from the opened file restore the original folder, selection and scroll position. Reopen Quick Open to refresh the list.
@@ -128,7 +136,7 @@ The terminal uses the `ignore` crate with strict bracket parsing and case-insens
 
 Press `r` in the reader to check the active file once. Unchanged text keeps the current view. Changed text rebuilds syntax, highlighting and folds, clears manual folds, search, horizontal pan and jump history, and keeps the physical line number and reading level where possible. If the file shrank, focus moves to the last available line. Insertions above the selection can change which code is on that line. Unsupported or incomplete syntax uses the source view.
 
-Reload accepts in-place changes only. The reader retains one open descriptor for the original file until you leave it. Folder and pin reloads retrace the original route from the selected root and reapply all current rules. Direct reloads also reject symlinks along the supplied path and multiply linked files, even if the initial direct open succeeded. The standard macOS aliases described above remain supported. Missing, replaced, linked, excluded, oversized or invalid files leave the previous snapshot visible with an error. If another editor saves by replacing the file, reopen it explicitly. Refresh the folder listing or renew a stale pin first when needed.
+Reload accepts in-place changes only. The reader holds the original descriptor while reading. Returning to a folder transfers it to the bounded resume list. Folder and pin reloads retrace the original route from the selected root and reapply all current rules. Direct reloads also reject symlinks along the supplied path and multiply linked files, even if the initial direct open succeeded. The standard macOS aliases described above remain supported. Missing, replaced, linked, excluded, oversized or invalid files leave the previous snapshot visible with an error. If another editor saves by replacing the file, reopen it explicitly. Refresh the folder listing or renew a stale pin first when needed.
 
 Type `:42` and press Enter to reveal source line 42 at the current density. The number counts physical lines, including blank lines, with no extra line after a final newline. Backspace edits and Escape cancels without moving. Use up to eight ASCII digits. Empty, zero and out-of-range numbers keep the prompt open for correction. For a non-digit or excess digit, Backspace clears the `!` error before you continue. The prompt only accepts line numbers and never executes commands.
 
@@ -168,7 +176,7 @@ Move with ↑/↓, Page Up/Down or Home/End. Enter reveals the selected symbol�
 
 Press `f` on a function heading or any visible line in its body. In Preview and Source this collapses the function to a row such as `▸ L6–13  validateSession`. The marker gives the inclusive source range. Press `f` again to show the entire function. In Outline and Signatures the first press on a compact heading expands it. Toggling from inside a function moves selection to its declaration. Scrolling skips hidden lines.
 
-Manual closures survive level changes. Expanded functions return to the chosen density when the level changes, keeping a focused body line or search hit visible. Search, symbol jumps, following definitions and returning to calls open just the destination fold. Returning to the folder drops the file’s folds, query and jump history. Reopening starts in Preview. Folding applies to the functions and methods recognized above. Plain output and fallback source views are unchanged.
+Manual closures survive level changes. Expanded functions return to the chosen density when the level changes, keeping a focused body line or search hit visible. Search, symbol jumps, following definitions and returning to calls open just the destination fold. Returning to the folder drops the file’s folds, query and jump history. Unchanged files resume at their previous level and line. Folding applies to the functions and methods recognized above. Plain output and fallback source views are unchanged.
 
 ### Isolated reading
 
@@ -210,7 +218,7 @@ The Unix client saves the terminal settings, enters the alternate screen and res
 
 ## Verification
 
-Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies contextual help, scrolling and dismissal, function context and call-site jumps, symbol filtering and jumps, syntax colors, `NO_COLOR`, folder traversal, Quick Open, Find in Files, Workspace Symbols, folder and pin filtering, pinning, direct and scoped reloads, root exclusions, selection restoration, failed opens, manual folds, isolated function reading and search, file switching, Python and stub views, Rust functions and impl methods, density changes, caller selection and cancellation, local jumps, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
+Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies contextual help, scrolling and dismissal, function context and call-site jumps, symbol filtering and jumps, syntax colors, `NO_COLOR`, folder traversal, Quick Open, Find in Files, Workspace Symbols, session resume across folders, pins and Quick Open, folder and pin filtering, pinning, direct and scoped reloads, root exclusions, selection restoration, failed opens, manual folds, isolated function reading and search, file switching, Python and stub views, Rust functions and impl methods, density changes, caller selection and cancellation, local jumps, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
 
 ```sh
 cargo fmt --check

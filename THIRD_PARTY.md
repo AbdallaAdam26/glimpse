@@ -201,3 +201,5 @@ The [desktop Rust reader](apps/desktop/src/editor/rustLanguage.ts) uses [@codemi
 [Workspace symbol search](apps/terminal/src/browser/find/hit.rs) combines the existing Tree-sitter grammars with Glimpse folder traversal, result limits and file revalidation. No additional dependencies.
 
 [Syntax issue navigation](apps/desktop/src/editor/syntaxIssues.ts) uses the installed CodeMirror language, state and view APIs and Lezer error nodes. No external diagnostic service or additional dependency.
+
+[Terminal session resume](apps/terminal/src/browser/resume.rs) uses Rust standard library file handles, VecDeque and RandomState for in-memory change detection. No new dependencies.

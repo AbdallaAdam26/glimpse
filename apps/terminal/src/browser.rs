@@ -3,10 +3,12 @@ mod find;
 mod pins;
 mod quick;
 mod render;
+mod resume;
 mod rules;
 mod scope;
 
 use crate::input::Key;
+pub(crate) use resume::{Destination, Resume};
 pub(crate) use scope::reload_direct;
 use scope::{Entry, Listing, Root};
 use std::{io, path::Path};

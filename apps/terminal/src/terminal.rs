@@ -1,7 +1,7 @@
 use crate::{
-    browser::{Action, Browser},
+    browser::{Action, Browser, Destination, Resume},
     input::{self, Key},
-    viewer::Viewer,
+    viewer::{Place, Viewer},
 };
 use rustix::termios::{self, OptionalActions, SpecialCodeIndex, Termios};
 use signal_hook::{
@@ -78,15 +78,17 @@ fn view(
     stop: &AtomicBool,
     path: &str,
     mut text: String,
-    nested: bool,
-    hit: Option<(usize, usize, String)>,
+    destination: Option<Destination>,
     reload: impl Fn() -> io::Result<String>,
-) -> io::Result<bool> {
+) -> io::Result<Option<(Place, String)>> {
     let color = crate::display::color_enabled();
     let mut viewer = Viewer::new(path, &text, color);
+    let nested = destination.is_some();
     viewer.from_folder = nested;
-    if let Some(hit) = hit {
-        viewer.focus_match(hit);
+    match destination {
+        Some(Destination::Match(hit)) => viewer.focus_match(hit),
+        Some(Destination::Resume(place)) => viewer.resume(place),
+        _ => {}
     }
     loop {
         let (key, rows) = next(stop, |w, h| viewer.frame(path, w, h))?;
@@ -102,14 +104,18 @@ fn view(
         }
         let back = key == Key::Char('q');
         if !viewer.handle(key, rows) {
-            return Ok(nested && back);
+            if nested && back {
+                let place = viewer.place();
+                return Ok(Some((place, text)));
+            }
+            return Ok(None);
         }
     }
 }
 
 pub fn run(path: &std::path::Path, file: std::fs::File, text: String) -> io::Result<()> {
     let (_screen, stop) = start()?;
-    view(&stop, &path.to_string_lossy(), text, false, None, || {
+    view(&stop, &path.to_string_lossy(), text, None, || {
         crate::browser::reload_direct(path, &file)
     })
     .map(|_| ())
@@ -117,17 +123,22 @@ pub fn run(path: &std::path::Path, file: std::fs::File, text: String) -> io::Res
 
 pub fn browse(mut browser: Browser) -> io::Result<()> {
     let (_screen, stop) = start()?;
+    let mut resume = Resume::default();
     loop {
         let (key, rows) = next(&stop, |w, h| browser.frame(w, h))?;
         match browser.handle(key, rows) {
             Action::Quit => return Ok(()),
             Action::Stay => {}
             Action::View(mut source, text) => {
-                if !view(&stop, &source.label, text, true, source.hit.take(), || {
-                    source.reload(&browser)
-                })? {
+                let destination = resume.destination(&mut source, &text);
+                let Some((place, displayed)) =
+                    view(&stop, &source.label, text, Some(destination), || {
+                        source.reload(&browser)
+                    })?
+                else {
                     return Ok(());
-                }
+                };
+                resume.remember(source, &displayed, place);
             }
         }
     }

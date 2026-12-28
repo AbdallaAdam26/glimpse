@@ -148,6 +148,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Terminal preview
 
+- [x] [Session resume](apps/terminal/src/browser/resume.rs) restores line and reading level for up to 32 unchanged folder files. Passed 104 Rust unit tests, 5 CLI tests, the PTY suite, formatting and strict Clippy.
+
 - [x] [Workspace Symbols](apps/terminal/README.md#workspace-symbols) searches function and method declarations with Ctrl+T. Passed 100 Rust unit tests, 5 CLI tests, PTY navigation and stale-file checks, formatting and strict Clippy.
 
 - [x] [Function context](apps/terminal/src/language/evidence.rs) links explicit returns, guards, throws, raises and awaits to their source. Passed 96 unit tests, 5 CLI tests, PTY coverage, formatting and strict Clippy.
