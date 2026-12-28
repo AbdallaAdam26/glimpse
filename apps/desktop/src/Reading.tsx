@@ -105,6 +105,13 @@ export function Reading({ settings, status, save, appearance, trigger }: Props) 
           <input type="checkbox" checked={settings.smartPairs}
             onChange={event => save({ ...settings, smartPairs: event.target.checked })} />
         </label>}
+        {matches('Local completions') && <>
+          <label>Local completions
+            <input type="checkbox" checked={settings.localCompletions} aria-describedby="completions-hint"
+              onChange={event => save({ ...settings, localCompletions: event.target.checked })} />
+          </label>
+          <p id="completions-hint">Ctrl+Space lists symbols in this file.</p>
+        </>}
         {status === 'fallback' && <p role="status">Couldn’t load preferences. Using defaults.</p>}
         {status === 'failed' && <p id="settings-error" role="alert">Couldn’t save settings. Changes apply only to this session.
           <button className="action" onClick={() => save(settings)}>Retry save</button>

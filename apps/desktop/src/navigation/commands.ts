@@ -10,6 +10,7 @@ export type Panel = 'outline' | 'notes' | 'context'
 export type WorkspaceActions = {
   path: string
   distractionFree: boolean
+  localCompletions: boolean
   toggleDistractionFree: () => void
   reference?: () => void
   symbols?: () => void
@@ -90,6 +91,8 @@ export function commands(actions: Commands) {
   if (!source.readOnly) {
     add('Undo', 'Editor', () => editor('undo'), modifier + 'Z')
     add('Redo', 'Editor', () => editor('redo'))
+    if (workspace.localCompletions) add('Show file completions', 'Editor', () => editor('completeSymbol'),
+      'Ctrl+Space', 'local symbols autocomplete suggestions')
     if (symbols) add('Toggle comment', 'Editor', () => editor('toggleComment'), undefined, 'uncomment line')
     add('Move line up', 'Editor', () => editor('moveLineUp'))
     add('Move line down', 'Editor', () => editor('moveLineDown'))

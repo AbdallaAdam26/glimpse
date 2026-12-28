@@ -21,7 +21,7 @@ fn legacy_and_complete_profiles_round_trip_without_other_state() {
         "settings":{
             "defaultLevel":1,"fontSize":24,"fontFamily":"monaco","lineSpacing":"compact",
             "ligatures":true,"smartPairs":true,"previewLines":1,"blockSummaries":false,"summaryPlacement":"inline",
-            "symbolBreadcrumbs":true,"peekInsights":false,"tradeoffHints":false,
+            "localCompletions":true,"symbolBreadcrumbs":true,"peekInsights":false,"tradeoffHints":false,
             "blockTreatment":"guides","focusDimming":"medium","contextLimitKiB":32,
             "display":{"wrap":true,"lineNumbers":"relative","activeLine":false,"whitespace":"all",
                 "readingWidth":100,"tabWidths":{"default":2,"python":8,"rust":4}}
@@ -101,6 +101,9 @@ fn invalid_profiles_reject_before_save_dialog_and_on_import() {
         ("peekInsights", json!(true)),
         ("peekInsights", json!("false")),
         ("peekInsights", Value::Null),
+        ("localCompletions", json!(false)),
+        ("localCompletions", json!("true")),
+        ("localCompletions", Value::Null),
         ("symbolBreadcrumbs", json!(false)),
         ("symbolBreadcrumbs", json!("true")),
         ("symbolBreadcrumbs", Value::Null),
@@ -171,6 +174,12 @@ fn strict_version_object_keys_and_utf8_byte_limit() {
             .replace(
                 r#""fontSize":14"#,
                 r#""fontSize":14,"tradeoffHints":false,"tradeoffHints":false"#,
+            )
+            .into_bytes(),
+        valid
+            .replace(
+                r#""fontSize":14"#,
+                r#""fontSize":14,"localCompletions":true,"localCompletions":true"#,
             )
             .into_bytes(),
         vec![0xff],

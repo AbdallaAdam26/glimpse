@@ -160,6 +160,10 @@ The optional top-level `previewLines` preference accepts only JSON integers from
 
 The optional top-level `smartPairs` setting enables automatic bracket and quote pairing in the primary editor only. It accepts JSON booleans. Older settings and profiles default to `false`. A full save with `false` or without the key turns pairing off. Settings, named profiles and version 1 portable profiles preserve `true` and omit `false` when serialized. Native code only stores the preference. It provides no suggestions, code execution or completion service.
 
+Set the optional top-level `localCompletions` field to JSON `true` to enable **Show file completions** (Ctrl+Space) in the editable primary editor. Omit it to turn completions off. Older settings and profiles default to off. Reader settings, named profiles and version 1 portable profiles reject explicit `false`, `null`, strings and numbers. This flag is independent of `smartPairs`.
+
+The editor offers file symbols on explicit request from the current live buffer. These suggestions make no scope or type guarantees. Native code stores only the opt-in flag and adds no completion commands, source reads or network requests.
+
 Typography preferences are optional top-level fields in `reader-settings.json`. Older files use the defaults below. The saved JSON and load response omit each default independently. Saving without a field resets that preference.
 
 | Field | Accepted values | Default |

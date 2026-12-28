@@ -21,6 +21,7 @@ const terms = {
   'Block treatment': 'minimal separators document plain bordered outlines indentation guides',
   'Focus dimming': 'dim inactive code subtle medium',
   'Auto-close pairs': 'auto close autoclose smart pairs brackets braces parentheses quotes',
+  'Local completions': 'code file symbols autocomplete suggestions declarations ctrl+space control space',
   Profiles: 'named presets save import export portable settings',
   Appearance: 'themes colors colours syntax highlighting contrast dark light system bold italic palette background diagrams tokens',
 }

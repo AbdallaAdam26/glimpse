@@ -10,6 +10,7 @@ import { build } from 'esbuild'
 import { chromium, webkit } from 'playwright'
 import { accessChecks } from './accessChecks.mjs'
 import { replacementChecks } from './replacementChecks.mjs'
+import { localCompletionChecks } from './localCompletionChecks.mjs'
 import { smartPairChecks } from './smartPairChecks.mjs'
 import { tabWidthChecks } from './tabWidthChecks.mjs'
 import { displayChecks } from './displayChecks.mjs'
@@ -100,6 +101,9 @@ test('desktop editor', async t => {
         view.dispatch({ changes: { from: 0, to: view.state.doc.length }, filter: false })
         view.dispatch({ effects: revisionEndings('a\\nb') })
       }
+      import { completionStatus, currentCompletions } from '@codemirror/autocomplete'
+      window.completion = () => completionStatus(view.state)
+      window.options = () => currentCompletions(view.state).map(option => option.label)
       import { EditorSelection } from '@codemirror/state'
       import Editor from './Editor'
       import { tradeoffHint } from './tradeoffHint'
@@ -154,7 +158,7 @@ test('desktop editor', async t => {
       import { callPath } from './callPath'
       window.callPath = callPath
       const root = createRoot(document.body.appendChild(document.createElement('div')))
-      window.mount = ([initialText, path='sample.ts', key=1, withOutline=false, initialLevel, withContext=false, withAnchor=false, display, initialHit, readOnly, focusDimming, initialPosition, pinned=false, startEditing, smartPairs, previewLines]) => {
+      window.mount = ([initialText, path='sample.ts', key=1, withOutline=false, initialLevel, withContext=false, withAnchor=false, display, initialHit, readOnly, focusDimming, initialPosition, pinned=false, startEditing, smartPairs, previewLines, localCompletions]) => {
         window.trails = []
         const reportTrail = items => trails.push(items)
         let onSymbolTrailChange
@@ -183,6 +187,7 @@ test('desktop editor', async t => {
           previewLines = value
           window.jump(undefined, withAnchor, undefined, undefined, undefined, reference)
         }
+        window.setCompletions = value => { localCompletions = value; window.jump() }
         window.setPairs = value => { smartPairs = value; window.jump() }
         window.lock = value => { readOnly = value; window.jump() }
         window.setDisplay = (next, reference) => {
@@ -201,7 +206,7 @@ test('desktop editor', async t => {
         window.changes = []
         window.outlines = []
         window.jump = (jumpTo, enabled=withAnchor, command, restore, searchHit, reference) => flushSync(() => root.render(<>
-          <Editor distractionFree={distractionFree} onSymbolTrailChange={onSymbolTrailChange} openImport={openImport} peekImport={peekImport} inlineSummary={inlineSummary} blockTreatment={blockTreatment} previewLines={previewLines} smartPairs={smartPairs} focusDimming={focusDimming} readOnly={readOnly} display={display} key={key} path={path} initialText={initialText} jumpTo={jumpTo} command={command} initialLevel={initialLevel}
+          <Editor localCompletions={localCompletions} distractionFree={distractionFree} onSymbolTrailChange={onSymbolTrailChange} openImport={openImport} peekImport={peekImport} inlineSummary={inlineSummary} blockTreatment={blockTreatment} previewLines={previewLines} smartPairs={smartPairs} focusDimming={focusDimming} readOnly={readOnly} display={display} key={key} path={path} initialText={initialText} jumpTo={jumpTo} command={command} initialLevel={initialLevel}
             searchHit={searchHit} onSearchHitResult={(id, error) => searchResults.push([id, error ?? null])}
             restore={restore} onRestoreResult={(id, error) => restoreResults.push([id, error ?? null, changes.length])}
             startEditing={startEditing} initialPosition={initialPosition} onPositionChange={pinned ? value => positions.push(value) : undefined}
@@ -390,6 +395,7 @@ test('desktop editor', async t => {
   await rustAnchorChecks(t, page, { mount, click, latest })
   await accessChecks(t, page, { mount, sample, selection, key, click })
   await replacementChecks(t, page, { mount, sample, selection, key, click })
+  await localCompletionChecks(t, page, { mount, key, latest, selection })
   await smartPairChecks(t, page, { mount, key, sample, click, selection })
   await tabWidthChecks(t, page, { mount, click, sample })
   await displayChecks(t, page, { mount, click, sample, selection, key })

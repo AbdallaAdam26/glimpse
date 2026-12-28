@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import type { EditorView } from '@codemirror/view'
 import { commands, levels, type EditorAction } from './editorActions'
+import { completeSymbol } from './localCompletions'
 import { editLines, isLineEdit } from './lineEdits'
 import { copySelection } from './copySelection'
 import { jumpToIssue } from './syntaxIssues'
@@ -42,6 +43,10 @@ export function useEditorActions(editor: RefObject<EditorView | null>, supported
   function act(action: EditorAction, navigating = false) {
     const view = editor.current
     if (!view) return
+    if (action === 'completeSymbol') {
+      if (level !== 1) completeSymbol(view)
+      return
+    }
     if (action === 'copyVisibleSelection' || action === 'copyExactSelection') {
       return run(view => copySelection(view, action === 'copyExactSelection'), 'resume')
     }

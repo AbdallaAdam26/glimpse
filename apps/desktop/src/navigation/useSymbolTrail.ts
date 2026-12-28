@@ -2,7 +2,8 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import type { OutlineItem } from '../editor/outline'
 import type { ReadingPosition } from '../editor/readingPosition'
 
-export function useSymbolTrail(enabled: boolean, remember?: (position: ReadingPosition) => void) {
+export function useSymbolTrail(enabled: boolean, remember?: (position: ReadingPosition) => void, trackLevel = false) {
+  const tracking = enabled || trackLevel
   const [items, setItems] = useState<OutlineItem[]>()
   const [outline, setOutline] = useState(false)
   const unpinned = useRef<ReadingPosition | undefined>(undefined)
@@ -13,8 +14,8 @@ export function useSymbolTrail(enabled: boolean, remember?: (position: ReadingPo
   }, [remember])
   useLayoutEffect(() => {
     if (remember && unpinned.current) remember(unpinned.current)
-    if (remember || !enabled) unpinned.current = undefined
-  }, [remember, enabled])
+    if (remember || !tracking) unpinned.current = undefined
+  }, [remember, tracking])
 
   const visible = enabled && !outline
   useLayoutEffect(() => {
@@ -22,9 +23,10 @@ export function useSymbolTrail(enabled: boolean, remember?: (position: ReadingPo
   }, [visible])
 
   return {
+    outline,
     items: enabled ? items ?? [] : undefined,
     props: {
-      onPositionChange: enabled || remember ? report : undefined,
+      onPositionChange: tracking || remember ? report : undefined,
       onSymbolTrailChange: visible ? setItems : undefined,
     },
   }

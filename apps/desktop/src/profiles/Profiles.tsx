@@ -109,6 +109,7 @@ export function Profiles({ settings, save, status, close }: Props) {
               <br />Peek insights · {selected.settings.peekInsights ? 'On' : 'Off'}
               <br />Block treatment · {blockTreatments[selected.settings.blockTreatment]}
               <br />Auto-close pairs · {selected.settings.smartPairs ? 'On' : 'Off'}
+              <br />Local completions · {selected.settings.localCompletions ? 'On' : 'Off'}
               <br />Reading width · {widthLabel(selected.settings.display.readingWidth)}
               <br />Tab widths · {tabSummary(selected.settings.display.tabWidths)}
             </p>

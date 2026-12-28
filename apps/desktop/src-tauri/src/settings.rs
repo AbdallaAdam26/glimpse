@@ -19,7 +19,7 @@ const INVALID: &str = concat!(
     "Expected integer reading level 1–4 and integer font size 12–24. ",
     "Optional settings include fontFamily (system, menlo, monaco or courier), ",
     "lineSpacing (compact, standard or relaxed), boolean ligatures, display preferences, ",
-    "boolean smartPairs, integer previewLines (1–5), boolean blockSummaries, summaryPlacement (inline), ",
+    "boolean smartPairs, localCompletions (true only), integer previewLines (1–5), boolean blockSummaries, summaryPlacement (inline), ",
     "symbolBreadcrumbs (true only), peekInsights (false only), tradeoffHints (false only), ",
     "blockTreatment (minimal, document, bordered or guides), focusDimming (off, subtle or medium) ",
     "and integer contextLimitKiB (0, 8, 32 or 128)."
@@ -117,6 +117,12 @@ pub struct ReaderSettings {
     ligatures: bool,
     #[serde(default, skip_serializing_if = "is_default")]
     smart_pairs: bool,
+    #[serde(
+        default,
+        deserialize_with = "require_literal::<true, _>",
+        skip_serializing_if = "is_default"
+    )]
+    local_completions: bool,
     #[serde(default, skip_serializing_if = "is_default")]
     preview_lines: PreviewLines,
     #[serde(
@@ -176,6 +182,7 @@ impl Default for ReaderSettings {
             line_spacing: LineSpacing::default(),
             ligatures: false,
             smart_pairs: false,
+            local_completions: false,
             preview_lines: PreviewLines::default(),
             display: ReaderDisplay::default(),
             block_summaries: enabled_by_default(),

@@ -8,6 +8,7 @@ import { EditorState } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
 import { anchorUpdates } from './anchorUpdates'
 import { commandFeedback } from './commandFeedback'
+import { completionExtension, updateCompletions } from './localCompletions'
 import { pairExtension, updatePairs } from './smartPairs'
 import { sourceAccess, updateAccess } from './sourceAccess'
 import { plainTextMetrics, syntaxColors } from './syntaxColors'
@@ -49,6 +50,7 @@ export type BufferProps = {
   focusDimming?: FocusDimming
   readOnly?: boolean
   smartPairs?: boolean
+  localCompletions?: boolean
   onAnchorChange?: (anchor: NoteAnchor | null) => void
   peekImport?: PeekImport
   openImport?: OpenImport
@@ -58,7 +60,7 @@ export type BufferProps = {
 
 export function useBuffer({
   initialText, path, display, blockTreatment, focusDimming, readOnly = false, smartPairs = false, onChange, onLocationChange, onOutlineChange,
-  onSymbolTrailChange, peekImport, openImport, inlineSummary, onContextChange, onAnchorChange, initialLevel = 3, previewLines, initialPosition, startEditing,
+  localCompletions = false, onSymbolTrailChange, peekImport, openImport, inlineSummary, onContextChange, onAnchorChange, initialLevel = 3, previewLines, initialPosition, startEditing,
 }: BufferProps) {
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView | null>(null)
@@ -80,6 +82,7 @@ export function useBuffer({
   }))
   const [review, setReview] = useState(false)
   const supported = supportsReading(path)
+  const complete = supported && localCompletions && !readOnly
   const contextSupported = supportsContext(path)
 
   useLayoutEffect(() => {
@@ -102,7 +105,7 @@ export function useBuffer({
           /\.(?:pyi|d\.[cm]?ts)$/i.test(path) ? [] : [referenceHighlights, peek.extension],
           syntaxColors, bracketMatching(), folding, foldGutter(), summaryField,
         ] : plainTextMetrics,
-        pairExtension(path, smartPairs), search({ top: true }), replacementReview, commandFeedback,
+        completionExtension(complete), pairExtension(path, smartPairs), search({ top: true }), replacementReview, commandFeedback,
         keymap.of([...searchKeymap, ...historyKeymap, ...readingKeymap, ...defaultKeymap, indentWithTab]),
         EditorView.contentAttributes.of({ 'aria-label': path, spellcheck: 'false' }),
         EditorView.domEventObservers({
@@ -157,6 +160,10 @@ export function useBuffer({
     if (editor.current) updateAccess(editor.current, readOnly)
     if (readOnly) setReview(false)
   }, [readOnly])
+
+  useLayoutEffect(() => {
+    if (editor.current) updateCompletions(editor.current, complete)
+  }, [complete])
 
   useLayoutEffect(() => {
     if (editor.current) updatePairs(editor.current, path, smartPairs)
