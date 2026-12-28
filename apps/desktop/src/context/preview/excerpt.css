@@ -29,3 +29,4 @@
   color: var(--ink);
   background: var(--bg);
 }
+.workspace-excerpt .excerpt-row { padding-block: 5px; border-bottom: 1px solid var(--line) }
