@@ -17,6 +17,7 @@ import { referenceNavigationChecks } from './referenceNavigationChecks.mjs'
 import { searchHitChecks } from './searchHitChecks.mjs'
 import { diskChecks } from './diskChecks.mjs'
 import { isolationChecks } from './isolationChecks.mjs'
+import { referenceReadingChecks } from './referenceReadingChecks.mjs'
 import { referenceChecks } from './referenceChecks.mjs'
 import { referenceTargetChecks } from './referenceTargetChecks.mjs'
 import { newFileChecks } from './newFileChecks.mjs'
@@ -355,6 +356,7 @@ test('desktop editor', async t => {
   await typographyChecks(t, page, { mount, key, selection, latest, sample })
   await restoreChecks(t, page, { mount, sample, selection, key })
   await isolationChecks(t, page, { mount, key })
+  await referenceReadingChecks(t, page, { mount, sample, selection, key })
   await referenceChecks(t, page, { mount, sample, selection, key, latest })
   await referenceTargetChecks(t, page, { mount, sample, selection, key, latest })
   await newFileChecks(t, page, { mount, click, key, latest })

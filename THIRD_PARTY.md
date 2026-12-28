@@ -227,3 +227,5 @@ The [desktop Rust reader](apps/desktop/src/editor/rustLanguage.ts) uses [@codemi
 [Terminal Reading guide](apps/terminal/src/browser/guide.rs) uses Glimpse’s own desktop guide heuristics, terminal Quick Open eligibility checks and existing Rust utilities. No new dependencies.
 
 [Preview density](apps/desktop/src/editor/preview.ts) uses existing CodeMirror folds and Lezer syntax trees. Native settings and profile validation reuse Serde. No additional dependencies.
+
+[Reference reading levels](apps/desktop/src/editor/ReferenceEditor.tsx) reuse Glimpse’s reading projection and existing CodeMirror folding and selection APIs. No new dependencies.

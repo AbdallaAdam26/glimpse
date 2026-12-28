@@ -60,6 +60,8 @@ Missing or excluded files are omitted from the preview. Saving skips unavailable
 
 With a workspace file open, press **⌘K** or **Ctrl+K**, choose **Open reference file**, then select a different file in the same workspace. The picker excludes the active path. Eligible UTF-8 text files up to 512 KiB open in a single read-only pane. Choose the command again to replace the reference. Escape cancels the picker.
 
+For JavaScript, TypeScript, Python and Rust, tab to **Reference reading level** in the pane header to choose **Summary**, **Preview** or **Source**. Each new reference opens in Source. Refreshing or following another link in the same file keeps the level and reveals the linked target. The choice is local to the pane and leaves the primary reading level and saved preferences unchanged.
+
 The reference is a disk snapshot. **Refresh** reads it again and rechecks workspace access. A failed refresh clears the old snapshot and lets you retry. **Close** returns focus to the primary source. Switching primary files or workspaces also closes the reference. No reference is watched or persisted. See [native reference scope](src-tauri/README.md#read-only-reference-split).
 
 **F8 → Context → Open in reference** opens a supported JavaScript, TypeScript or Python import, or a verified workspace caller without moving the primary caret or discarding unsaved edits. On narrow windows Context closes to make room for the stacked editors. **Refresh** repeats the target checks. If the target can no longer be verified, reopen Peek or run the caller search again. A primary edit cancels a pending Context lookup. An already loaded reference remains independent.
@@ -138,7 +140,7 @@ Choose **Reading** on the startup screen or in the file bar. **Default level** a
 
 Display preferences update the open editor immediately and keep your current reading level, edits and undo history.
 
-- **Preview lines** sets the maximum number of representative body lines shown at level 3, from 1 to 5. The default is 3. Signatures and closing boundaries stay separate. Changing the count updates Preview immediately and leaves other levels and the full-source reference pane unchanged.
+- **Preview lines** sets the maximum number of representative body lines shown at level 3, from 1 to 5. The default is 3. Signatures and closing boundaries stay separate. Changing the count immediately updates each pane in Preview. Other reading levels stay unchanged.
 - **Font family** uses the system monospace stack by default. Choose Menlo, Monaco or Courier to prefer a local font. Unavailable fonts fall back to another local monospace face. Glimpse downloads no fonts.
 - **Line spacing** sets line height to Compact (1.4× text size), Standard (1.65×) or Relaxed (1.9×).
 - **Ligatures** lets the selected font combine supported character sequences without changing source text.

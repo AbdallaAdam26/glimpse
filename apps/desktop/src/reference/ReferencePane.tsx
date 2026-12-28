@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Settings } from '../readerSettings'
+import { supportsReading } from '../editor/languages'
 import { ReferenceEditor } from '../editor/ReferenceEditor'
 import { ChangedTarget, readReference, type Request, type Snapshot } from './readReference'
 
@@ -15,7 +16,15 @@ type Props = {
   close: () => void
 }
 
-export function ReferencePane({ id, path, current, request, size, settings, settled, refresh, close }: Props) {
+type Level = 2 | 3 | 4
+
+export function ReferencePane(props: Props) {
+  const [level, setLevel] = useState<Level>(4)
+  return <ReferenceSnapshot key={props.request.requestId} {...props} level={level} setLevel={setLevel} />
+}
+
+function ReferenceSnapshot({ id, path, current, request, size, settings, settled, refresh, close, level, setLevel }:
+  Props & { level: Level; setLevel: (level: Level) => void }) {
   const [snapshot, setSnapshot] = useState<Snapshot>()
   const [error, setError] = useState('')
   const pending = !snapshot && !error
@@ -48,14 +57,24 @@ export function ReferencePane({ id, path, current, request, size, settings, sett
   return <section id="reference" ref={pane} data-reference="" aria-label="Read-only reference"
     style={{ flexBasis: size + '%' }}>
     <header>
-      <strong title={relativePath} dir="rtl"><bdi>{relativePath}</bdi></strong>
-      <span>Read-only</span>
-      <button className="action" aria-disabled={pending} onClick={() => { if (!pending) refresh() }}>Refresh</button>
-      <button className="action" aria-label="Close reference" onClick={close} autoFocus>Close</button>
+      <div className="reference-title">
+        <strong title={relativePath} dir="rtl"><bdi>{relativePath}</bdi></strong>
+        <span>Read-only</span>
+      </div>
+      <div className="reference-actions">
+        {supportsReading(relativePath) && <select aria-label="Reference reading level" value={level}
+          disabled={!snapshot || !!error} onChange={event => setLevel(Number(event.target.value) as Level)}>
+          <option value="2">Summary</option>
+          <option value="3">Preview</option>
+          <option value="4">Source</option>
+        </select>}
+        <button className="action" aria-disabled={pending} onClick={() => { if (!pending) refresh() }}>Refresh</button>
+        <button className="action" aria-label="Close reference" onClick={close} autoFocus>Close</button>
+      </div>
     </header>
     {pending && <p role="status">Reading reference…</p>}
     {error && <p role="alert">{error}</p>}
     {snapshot && !error && <ReferenceEditor path={relativePath} text={snapshot.text} target={snapshot.target}
-      onTargetResult={result} previewLines={settings.previewLines} display={settings.display} focusDimming={settings.focusDimming} />}
+      onTargetResult={result} level={level} previewLines={settings.previewLines} display={settings.display} focusDimming={settings.focusDimming} />}
   </section>
 }

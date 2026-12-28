@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Reference reading levels](apps/desktop/tests/reference-split.test.mjs) switch between Summary, Preview and Source independently. The desktop build and 339 editor and browser tests passed, including keyboard access at narrow widths, target reveal and undo isolation.
+
 - [x] [Preview lines](apps/desktop/tests/preview-lines.test.mjs) selects one to five representative body lines in level 3, defaulting to three. Passed the build, 336 editor and browser tests, 244 native tests, formatting and strict Clippy.
 
 - [x] [Python sequential awaits](apps/desktop/src/editor/pythonAwaitChecks.mjs) link the first await to behavior and the second to a timing trade-off. Desktop build and 315 editor tests passed, including unsupported and edited calls.
