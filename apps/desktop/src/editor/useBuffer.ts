@@ -19,6 +19,7 @@ import { dispatchSafely, folding, reviewMessage } from './folds'
 import { replacementReview } from './replacementReview'
 import { referenceHighlights } from './referenceHighlights'
 import { referenceNavigation } from './referenceNavigation'
+import type { PeekImport } from './importAtCaret'
 import { definitionPeek } from './definitionPeek'
 import { blockExtension, updateTreatment, type BlockTreatment } from './blockTreatment'
 import { focusExtension, updateFocus, type FocusDimming } from './focusDimming'
@@ -47,13 +48,14 @@ export type BufferProps = {
   readOnly?: boolean
   smartPairs?: boolean
   onAnchorChange?: (anchor: NoteAnchor | null) => void
+  peekImport?: PeekImport
   inlineSummary?: InlineSummary
   onContextChange?: (context: BlockContext | null) => void
 }
 
 export function useBuffer({
   initialText, path, display, blockTreatment, focusDimming, readOnly = false, smartPairs = false, onChange, onLocationChange, onOutlineChange,
-  inlineSummary, onContextChange, onAnchorChange, initialLevel = 3, previewLines, initialPosition, startEditing,
+  peekImport, inlineSummary, onContextChange, onAnchorChange, initialLevel = 3, previewLines, initialPosition, startEditing,
 }: BufferProps) {
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView | null>(null)
@@ -64,6 +66,7 @@ export function useBuffer({
   const [positions] = useState(positionUpdates)
   const caret = useRef(onAnchorChange)
   const [anchors] = useState(() => anchorUpdates(path, value => caret.current?.(value)))
+  const [peek] = useState(() => definitionPeek(path))
   const report = useRef(onContextChange)
   const [summaries] = useState(() => inlineSummaries(editor))
   const [context] = useState(() => contextUpdates(path, value => {
@@ -90,7 +93,7 @@ export function useBuffer({
         EditorState.allowMultipleSelections.of(true),
         supported ? [
           readingLanguage(path), focusExtension(focusDimming), blockExtension(blockTreatment),
-          /\.(?:pyi|d\.[cm]?ts)$/i.test(path) ? [] : [referenceHighlights, definitionPeek, referenceNavigation],
+          /\.(?:pyi|d\.[cm]?ts)$/i.test(path) ? [] : [referenceHighlights, peek.extension, referenceNavigation],
           syntaxColors, bracketMatching(), folding, foldGutter(), summaryField,
         ] : plainTextMetrics,
         pairExtension(path, smartPairs), search({ top: true }), replacementReview, commandFeedback,
@@ -138,6 +141,10 @@ export function useBuffer({
       view.destroy()
     }
   }, [])
+
+  useLayoutEffect(() => {
+    peek.configure(editor.current, peekImport)
+  }, [peek, peekImport])
 
   useLayoutEffect(() => {
     if (editor.current) updateAccess(editor.current, readOnly)

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { WorkspaceFile } from '../search/search'
 import { ReferenceLink } from '../reference/ReferenceLink'
-import { readDefinition, relativeSource, type SymbolImport } from './peek'
+import { readPanelDefinition, relativeSource, type SymbolImport } from './peek'
 import './peek.css'
 
 type Scope = {
@@ -13,12 +13,12 @@ export function DefinitionPeek({ item, workspace, path, expected }: Scope & {
   item: SymbolImport
   expected?: string
 }) {
-  const [definition, setDefinition] = useState<Awaited<ReturnType<typeof readDefinition>> | null>()
+  const [definition, setDefinition] = useState<Awaited<ReturnType<typeof readPanelDefinition>> | null>()
   const { id, relativePath: current } = workspace
   useLayoutEffect(() => {
     const request = new AbortController()
     setDefinition(undefined)
-    readDefinition({ id, relativePath: current }, path, item, request.signal, expected).then(
+    readPanelDefinition({ id, relativePath: current }, path, item, request.signal, expected).then(
       result => { if (!request.signal.aborted) setDefinition(result) },
       () => { if (!request.signal.aborted) setDefinition(null) },
     )

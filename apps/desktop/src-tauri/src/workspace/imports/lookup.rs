@@ -1,7 +1,8 @@
 use super::{PEEK_LIMIT, Root, Session, Workspace, denied, python, resolve, rust, supported};
 use crate::workspace::Peek;
+use glimpse_core::read_text;
 use same_file::Handle;
-use std::io;
+use std::{fs::File, io};
 
 const MAX_IMPORTS: usize = 16;
 
@@ -24,17 +25,41 @@ impl<'a> Importer<'a> {
         })
     }
 
-    fn peek(&self, specifier: &str) -> io::Result<Peek> {
-        let (relative, target) = if self.source.ends_with(".py") {
-            python::sibling(self.root, &self.source, &self.identity, specifier)?
+    fn target(&self, specifier: &str) -> io::Result<(String, Handle)> {
+        if self.source.ends_with(".py") {
+            python::sibling(self.root, &self.source, &self.identity, specifier)
         } else if rust::importer(&self.source) {
-            rust::sibling(self.root, &self.source, &self.identity, specifier)?
+            rust::sibling(self.root, &self.source, &self.identity, specifier)
         } else {
             let relative = resolve(self.root, &self.source, specifier)?;
             let (_, target) = self.root.verified_file(&relative)?;
-            (relative, target)
-        };
-        Peek::read(&relative, target, PEEK_LIMIT)
+            Ok((relative, target))
+        }
+    }
+
+    fn peek(&self, specifier: &str) -> io::Result<Peek> {
+        self.peek_with(specifier, read_text)
+    }
+
+    fn peek_with(
+        &self,
+        specifier: &str,
+        read: impl FnOnce(&File, u64) -> io::Result<String>,
+    ) -> io::Result<Peek> {
+        let (relative_path, target) = self.target(specifier)?;
+        let text = read(target.as_file(), PEEK_LIMIT)?;
+        let (_, importer) = self.root.verified_file(&self.source)?;
+        if importer != self.identity {
+            return Err(denied());
+        }
+        let (resolved, current) = self.target(specifier)?;
+        if resolved != relative_path || current != target {
+            return Err(denied());
+        }
+        Ok(Peek {
+            relative_path,
+            text,
+        })
     }
 }
 
@@ -75,3 +100,6 @@ impl Workspace {
         Ok(paths)
     }
 }
+
+#[cfg(test)]
+mod tests;
