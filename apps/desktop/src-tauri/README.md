@@ -22,6 +22,29 @@ History lives in native process memory only. Canceling the picker, failing to op
 
 Run `cargo test --locked history` for the retention, IPC metadata and file session checks.
 
+## Anchored notes
+
+`invoke("load_notes", { path })` and `invoke("save_notes", { path, revision, notes })` both resolve to `{ revision: string, notes: Note[] }`. Use the active document’s exact absolute `path`. Rust checks the session and the file’s current identity. A first load returns an empty list without creating files. A save replaces the whole list. Pass the last returned opaque revision and keep the new revision after every save, including a save of `[]` to clear notes. On conflict, keep the draft and reload before reconciling changes.
+
+```ts
+type Note = {
+  id: string
+  kind: "note" | "question" | "bookmark"
+  body: string
+  anchor: { line: number, excerpt: string, symbol: string, fingerprint: string }
+}
+```
+
+Each file accepts up to 200 unique lowercase UUIDv4 IDs from `crypto.randomUUID()`. Bodies hold up to 4,000 Unicode code points. A line is a positive 32-bit integer. Excerpts hold one line of up to 240 code points. Symbols may be empty and hold up to 128 code points. Fingerprints contain 8–64 lowercase hexadecimal digits. All fields are required. Extra fields and duplicate IDs reject the entire update.
+
+Rust uses Tauri’s local app data directory and refuses overlap between its hidden `.notes-v1` directory and a selected workspace. Each filename is the SHA-256 digest of the canonical UTF-8 document path in lowercase hex plus `.json`. Notes follow the path across saves and restarts. A rename starts a separate collection. Reopening a different file at a previously used path can show that path’s notes.
+
+Each local UTF-8 JSON record contains `{ file, generation, notes }`. `file` is the hashed filename. The store writes no source path, full document or history. User notes and anchor fields are plaintext. New directories and records are private to the user on Unix. The 6 MiB record limit accommodates fully escaped text at the stated limits. Malformed, oversized, mismatched or linked records fail closed.
+
+Revisions depend on both the file key and the stored bytes. A generation advances even when content repeats. An advisory `.lock` serializes saves across instances. Rust stages and syncs a temporary file alongside the record, rechecks the active document and revision, then atomically replaces the record. External programs ignoring the lock can race the final check. Neither command accepts a storage location or adds filesystem permissions.
+
+Run `cargo test --locked --offline notes` for disposable fixtures. The store uses [RustCrypto sha2](https://github.com/RustCrypto/hashes) 0.11.3 and [hex](https://github.com/KokaKiwi/rust-hex) 0.4.3, both available under MIT or Apache-2.0. Both were already in the dependency lockfile.
+
 ## Reader preferences
 
 `invoke("load_reader_settings")` returns `{ defaultLevel: 3, fontSize: 14 }` when no preferences exist. Loading defaults creates no files. To save, use `invoke("save_reader_settings", { settings: { defaultLevel: 2, fontSize: 16 } })`. A successful save resolves with no value.

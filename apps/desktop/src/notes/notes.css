@@ -1,0 +1,52 @@
+#notes:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: clamp(300px, 30vw, 420px);
+  border-left: 1px solid var(--line);
+  background: color-mix(in srgb, var(--panel) 60%, var(--bg));
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+#notes header, .note-row { display: flex; align-items: center; justify-content: space-between; gap: 6px }
+#notes header { border-bottom: 1px solid var(--line); padding: 5px 10px 5px 16px }
+#notes h2 { margin: 0 auto 0 0; font-size: 13px; font-weight: 550 }
+.note-scroll { overflow: auto; padding: 0 16px 16px; scroll-padding-block: 8px }
+#notes p, #notes small, #notes .action, #notes .note-row span { font-size: 12px; color: var(--dim) }
+#notes .action { padding: 5px 7px; white-space: normal }
+#notes .note-primary { color: var(--accent) }
+#notes .danger { color: var(--danger) }
+#notes [role=alert], #notes li p { color: var(--warning) }
+#notes input, #notes textarea, #notes select {
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  padding: 7px;
+  font: inherit;
+}
+#notes select { padding: 4px }
+#notes textarea, #notes input { display: block; width: 100%; box-sizing: border-box; resize: vertical }
+#notes textarea { margin: 8px 0 4px; min-height: 62px }
+#notes :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
+#notes ul { list-style: none; margin: 6px 0; padding: 0 }
+#notes li { padding-block: 8px; border-bottom: 1px solid var(--line) }
+#notes strong { font-size: 12px; font-weight: 600 }
+#notes code, .note-body { display: block; margin-block: 5px; white-space: pre-wrap }
+#notes code { color: var(--dim); font: 12px/1.5 ui-monospace, Menlo, monospace; tab-size: 2 }
+#notes .note-body { font-size: 14px; line-height: 1.55 }
+#notes form { display: flex; flex-direction: column; min-height: 0 }
+#notes .note-actions { border-top: 1px solid var(--line); padding: 6px 10px }
+#notes .note-anchor { flex-wrap: wrap }
+#notes .note-anchor code { width: 100%; margin: 0 }
+@media (max-width: 760px) {
+  #notes:not([hidden]) { width: 100%; height: 48%; border: none; border-top: 1px solid var(--line) }
+  #notes header { padding-block: 2px }
+  #notes p { margin-block: 6px }
+  #notes textarea { height: 56px; min-height: 44px; margin-block: 5px 2px }
+  #notes form p { margin-block: 3px }
+  #notes form .note-scroll { padding-bottom: 4px }
+  #notes .note-anchor code { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  #notes .note-anchor span { max-width: 30%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  #notes .note-actions { padding-block: 2px }
+}

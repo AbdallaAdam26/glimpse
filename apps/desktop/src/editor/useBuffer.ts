@@ -5,12 +5,14 @@ import { bracketMatching, foldGutter, foldKeymap } from '@codemirror/language'
 import { search, searchKeymap } from '@codemirror/search'
 import { EditorState } from '@codemirror/state'
 import { EditorView, highlightActiveLine, keymap, lineNumbers } from '@codemirror/view'
+import { anchorUpdates } from './anchorUpdates'
 import { syntaxColors } from './syntaxColors'
 import type { BlockContext } from './blockContext'
 import { contextUpdates } from './contextUpdates'
 import { lineEndings } from './endings'
 import { dispatchSafely, folding, reviewMessage } from './folds'
 import { readingLevel, type Level } from './reading'
+import type { NoteAnchor } from './noteAnchor'
 import type { OutlineItem } from './outline'
 import { outlineUpdates } from './outlineUpdates'
 
@@ -20,15 +22,20 @@ export type BufferProps = {
   onChange: (text: string) => void
   onOutlineChange?: (items: OutlineItem[]) => void
   initialLevel?: Level
+  onAnchorChange?: (anchor: NoteAnchor | null) => void
   onContextChange?: (context: BlockContext | null) => void
 }
 
-export function useBuffer({ initialText, path, onChange, onOutlineChange, onContextChange, initialLevel = 3 }: BufferProps) {
+export function useBuffer({
+  initialText, path, onChange, onOutlineChange, onContextChange, onAnchorChange, initialLevel = 3,
+}: BufferProps) {
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView | null>(null)
   const notify = useRef(onChange)
   const publish = useRef(onOutlineChange)
   const [updates] = useState(() => outlineUpdates(items => publish.current?.(items)))
+  const caret = useRef(onAnchorChange)
+  const [anchors] = useState(() => anchorUpdates(path, value => caret.current?.(value)))
   const report = useRef(onContextChange)
   const [context] = useState(() => contextUpdates(value => report.current?.(value)))
   const [review, setReview] = useState(false)
@@ -37,8 +44,9 @@ export function useBuffer({ initialText, path, onChange, onOutlineChange, onCont
   useLayoutEffect(() => {
     notify.current = onChange
     publish.current = onOutlineChange
+    caret.current = onAnchorChange
     report.current = onContextChange
-  }, [onChange, onOutlineChange, onContextChange])
+  }, [onChange, onOutlineChange, onContextChange, onAnchorChange])
 
   useLayoutEffect(() => {
     const endings = lineEndings(initialText)
@@ -62,6 +70,7 @@ export function useBuffer({ initialText, path, onChange, onOutlineChange, onCont
           }
           if (update.docChanged || update.selectionSet) {
             setReview(false)
+            if (caret.current) anchors.refresh(update.state)
             if (supported && report.current) context.refresh(update.state)
           }
           if (update.transactions.some(tr => tr.effects.some(effect =>
@@ -80,6 +89,13 @@ export function useBuffer({ initialText, path, onChange, onOutlineChange, onCont
       view.destroy()
     }
   }, [])
+
+  const anchorsEnabled = !!onAnchorChange
+  useLayoutEffect(() => {
+    if (!anchorsEnabled) return
+    anchors.refresh(editor.current!.state)
+    return anchors.cancel
+  }, [anchorsEnabled, anchors])
 
   const contextEnabled = !!onContextChange
   useLayoutEffect(() => {

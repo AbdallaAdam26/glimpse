@@ -117,6 +117,16 @@ impl Session {
             .ok_or_else(|| Error::other("Import source is not the active document."))
     }
 
+    pub(crate) fn verify_active(&self, path: &str) -> io::Result<()> {
+        let active = self
+            .active_identity(path)
+            .map_err(|_| Error::other("Open this file first."))?;
+        if &regular_file(Path::new(path), false).map_err(|_| Error::other(CONFLICT))? != active {
+            return Err(Error::other(CONFLICT));
+        }
+        Ok(())
+    }
+
     fn require_active(&mut self, path: &str) -> io::Result<&mut Active> {
         self.active
             .as_mut()

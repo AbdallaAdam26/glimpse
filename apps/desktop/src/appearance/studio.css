@@ -113,10 +113,10 @@
 }
 @media (min-width: 761px) and (max-width: 959px) {
   .shell:has(#appearance[open]) .workspace { flex-direction: column }
-  .shell:has(#appearance[open]) :is(#context, #outline) { height: 40%; width: 100% }
+  .shell:has(#appearance[open]) :is(#context, #outline, #notes) { height: 40%; width: 100% }
 }
 @media (max-width: 760px) {
   .shell:has(#appearance[open]) .workspace { margin-bottom: 62dvh }
   .shell:has(#appearance[open]) .filebar { padding-block: 4px }
-  .shell:has(#appearance[open]) :is(#context, #outline) { display: none }
+  .shell:has(#appearance[open]) :is(#context, #outline, #notes) { display: none }
 }

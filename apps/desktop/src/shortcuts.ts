@@ -6,6 +6,7 @@ export function useFileShortcuts(open: () => void, save: () => void, browse: () 
   const shortcut = useEffectEvent((event: KeyboardEvent) => {
     if (!(event.metaKey || event.ctrlKey) || event.altKey || event.isComposing) return
     const key = event.key.toLowerCase()
+    if (key === 's' && event.target instanceof Element && event.target.closest('#notes form')) return
     if (key !== 'o' && (key !== 's' || event.shiftKey)) return
     event.preventDefault()
     if (event.repeat || document.querySelector('dialog[open]')) return

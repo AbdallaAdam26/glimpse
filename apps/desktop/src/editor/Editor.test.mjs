@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { build } from 'esbuild'
 import { chromium, webkit } from 'playwright'
+import { anchorChecks } from './anchorChecks.mjs'
 import { appearanceChecks } from './appearanceChecks.mjs'
 import { importChecks } from './importChecks.mjs'
 import { insightChecks } from './insightChecks.mjs'
@@ -31,15 +32,19 @@ test('desktop editor', async t => {
         const diagram = createRoot(host)
         flushSync(() => diagram.render(<BlockDiagram block={block} jump={() => {}} follow={() => {}} />))
       }
+      import { resolveAnchor } from './noteAnchor'
+      window.resolveAnchor = resolveAnchor
       import { findExport } from './exports'
       window.findExport = findExport
       const root = createRoot(document.body.appendChild(document.createElement('div')))
-      window.mount = ([initialText, path='sample.ts', key=1, withOutline=false, initialLevel, withContext=false]) => {
+      window.mount = ([initialText, path='sample.ts', key=1, withOutline=false, initialLevel, withContext=false, withAnchor=false]) => {
         window.contexts = []
+        window.anchors = []
         window.changes = []
         window.outlines = []
-        window.jump = jumpTo => flushSync(() => root.render(
+        window.jump = (jumpTo, enabled=withAnchor) => flushSync(() => root.render(
           <Editor key={key} path={path} initialText={initialText} jumpTo={jumpTo} initialLevel={initialLevel}
+            onAnchorChange={enabled ? value => anchors.push(value) : undefined}
             onContextChange={withContext ? value => contexts.push(value) : undefined}
             onOutlineChange={withOutline ? items => outlines.push(items) : undefined}
             onChange={text => changes.push(text)} />
@@ -189,6 +194,7 @@ test('desktop editor', async t => {
   await contextChecks(t, page, mount)
   await insightChecks(t, page, mount)
   await importChecks(t, page, mount)
+  await anchorChecks(t, page, { mount, click, sample, latest })
   await appearanceChecks(t, page, { mount, click, sample, selection, latest })
   assert.deepEqual(errors, [])
 })

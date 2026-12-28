@@ -1,76 +1,15 @@
+pub(super) use crate::storage::UNAVAILABLE;
+use crate::storage::{check_directory, existing};
 use serde::{Serialize, de::DeserializeOwned};
 use std::{
-    fs::{self, File, OpenOptions},
-    io::{ErrorKind, Read, Write},
-    path::{Component, Path},
+    fs,
+    io::{Read, Write},
+    path::Path,
 };
 use tempfile::NamedTempFile;
 
 pub(super) const MAX_BYTES: u64 = 4096;
-pub(super) const UNAVAILABLE: &str = "Settings storage unavailable.";
 const WRITE_ERROR: &str = "Could not save settings.";
-
-fn redirected(meta: &fs::Metadata) -> bool {
-    #[cfg(windows)]
-    {
-        use std::os::windows::fs::MetadataExt;
-        meta.file_attributes() & 0x400 != 0
-    }
-    #[cfg(unix)]
-    meta.is_symlink()
-}
-
-fn check_directory(dir: &Path) -> Result<(), &'static str> {
-    if !dir.is_absolute() || dir.components().any(|c| c == Component::ParentDir) {
-        return Err(UNAVAILABLE);
-    }
-    for path in dir.ancestors().collect::<Vec<_>>().into_iter().rev() {
-        #[cfg(target_os = "macos")]
-        if path == Path::new("/var") || path == Path::new("/tmp") {
-            continue;
-        }
-        match path.symlink_metadata() {
-            Ok(meta) if meta.is_dir() && !redirected(&meta) => (),
-            Err(err) if err.kind() == ErrorKind::NotFound => break,
-            _ => return Err(UNAVAILABLE),
-        }
-    }
-    Ok(())
-}
-
-fn existing(dir: &Path, name: &str) -> Result<Option<File>, &'static str> {
-    check_directory(dir)?;
-    let path = dir.join(name);
-    match path.symlink_metadata() {
-        Ok(meta) if meta.is_file() && !redirected(&meta) => (),
-        Err(err) if err.kind() == ErrorKind::NotFound => return Ok(None),
-        _ => return Err(UNAVAILABLE),
-    }
-    let mut options = OpenOptions::new();
-    options.read(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
-    }
-    #[cfg(windows)]
-    {
-        use std::os::windows::fs::OpenOptionsExt;
-        options.custom_flags(0x00200000);
-    }
-    let file = options.open(path).map_err(|_| UNAVAILABLE)?;
-    let meta = file.metadata().map_err(|_| UNAVAILABLE)?;
-    #[cfg(unix)]
-    let links = std::os::unix::fs::MetadataExt::nlink(&meta);
-    #[cfg(windows)]
-    let links = winapi_util::file::information(&file)
-        .map_err(|_| UNAVAILABLE)?
-        .number_of_links();
-    if !meta.is_file() || redirected(&meta) || links != 1 {
-        return Err(UNAVAILABLE);
-    }
-    Ok(Some(file))
-}
 
 pub(super) fn load<T: DeserializeOwned + Default>(
     dir: &Path,

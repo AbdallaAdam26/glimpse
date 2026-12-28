@@ -39,3 +39,5 @@ The [relationship diagram](apps/desktop/src/editor/diagram/BlockDiagram.tsx) ada
 [Import previews](apps/desktop/src/context/peek.ts) reuse the CodeMirror JavaScript and TypeScript parsers and the [native workspace implementation](apps/desktop/src-tauri/src/workspace/imports.rs). Glimpse performs a bounded search for direct exports without loading or running the target module.
 
 Midnight and Porcelain are original [Glimpse palettes](apps/desktop/src/appearance/palette.ts). Syntax styling uses Lezer highlight tags and CodeMirror. Appearance storage uses the existing Serde, serde_json and tempfile dependencies.
+
+The [notes store](apps/desktop/src-tauri/src/notes/store.rs) uses [RustCrypto sha2 0.11.3](https://crates.io/crates/sha2/0.11.3) and [hex 0.4.3](https://crates.io/crates/hex/0.4.3) for path identifiers and revisions. Both are available under MIT or Apache-2.0. These identifiers do not encrypt note text. The editor uses the existing CodeMirror and Lezer parsers to anchor notes to symbols.

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useState } from 'react'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { getCurrentWindow } from '@tauri-apps/api/window'
+import type { NoteStatus } from './notes/model'
 import { useDiscardDialog } from './dialogs'
 
 type DiskFile = { path: string; text: string }
@@ -10,9 +11,12 @@ export function useFile() {
   const [file, setFile] = useState<BufferState | null>(null)
   const [busy, setBusy] = useState<'Opening' | 'Saving' | null>(null)
   const [error, setError] = useState('')
+  const [noteStatus, setNoteStatus] = useState<NoteStatus>('clean')
+  const pendingNotes = noteStatus === 'saving'
   const dirty = file !== null && file.text !== file.original
+  const unsaved = dirty || noteStatus !== 'clean'
   const name = file?.path.split(/[\\/]/).pop() ?? ''
-  const { prompt, confirmDiscard } = useDiscardDialog(name, dirty, !!busy)
+  const { prompt, confirmDiscard } = useDiscardDialog(name, unsaved, !!busy || pendingNotes, noteStatus === 'draft')
   const change = useCallback((text: string) => {
     setFile(current => current && { ...current, text })
   }, [])
@@ -23,6 +27,7 @@ export function useFile() {
     try {
       const next = await load()
       if (!next) return false
+      setNoteStatus('clean')
       setFile({ ...next, workspaceId, id: (file?.id ?? 0) + 1, initialText: next.text, original: next.text })
       setError('')
       return true
@@ -75,14 +80,14 @@ export function useFile() {
   }, [])
 
   useEffect(() => {
-    if (!dirty) return
+    if (!unsaved) return
     function guard(event: BeforeUnloadEvent) {
       event.preventDefault()
       event.returnValue = true
     }
     window.addEventListener('beforeunload', guard)
     return () => window.removeEventListener('beforeunload', guard)
-  }, [dirty])
+  }, [unsaved])
 
-  return { file, busy, dirty, open, openWorkspaceFile, save, change, error, dismiss: () => setError(''), prompt }
+  return { file, busy, dirty, pendingNotes, setNoteStatus, open, openWorkspaceFile, save, change, error, dismiss: () => setError(''), prompt }
 }
