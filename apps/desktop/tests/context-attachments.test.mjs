@@ -1,75 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { start } from './fixture.mjs'
-
-const block = 'function read() { return helper() }'
-const helper = 'function helper() { return 7 }'
-const target = 'docs/example.txt'
-const excerpt = 'α\r\n<b>🌙</b>\rthree'
-const disk = 'private\n' + excerpt + '\nlast\n'
-const request = { id: 'root', path: '/project/app.ts', relativePath: target }
-const focused = locator => locator.evaluate(node => node === document.activeElement)
-
-async function setup(t, { width = 960, python = false, direct = false } = {}) {
-  const file = python ? 'app.py' : 'app.ts'
-  const text = python ? 'def read():\n    return helper()' : block + '\n' + helper
-  const app = await start(t, text, width, { defaultLevel: 4, fontSize: 14 })
-  const { page, key, editor, click, calls } = app
-  await page.evaluate(({ disk, file, target }) => {
-    window.root = { id: 'root', name: 'project' }
-    window.next.path = '/project/' + file
-    window.disk = disk
-    window.copies = []
-    Object.defineProperty(navigator, 'clipboard', { value: {
-      async writeText(text) { window.copies.push(text) },
-    } })
-    const invoke = window.__TAURI_INTERNALS__.invoke
-    window.__TAURI_INTERNALS__.invoke = async (cmd, args) => {
-      if (!cmd.includes('workspace') && cmd !== 'read_context_attachment') return invoke(cmd, args)
-      window.calls.push([cmd, args])
-      if (cmd === 'open_workspace') return window.root
-      if (cmd === 'workspace_files') return { files: [file, 'other.md', target], truncated: true }
-      if (cmd === 'open_workspace_file') return window.next
-      if (cmd === 'read_context_attachment') {
-        if (window.delayRead) await new Promise(resolve => { window.resume = resolve })
-        if (window.excluded) throw 'Excluded'
-        return { relativePath: args.relativePath, text: window.disk }
-      }
-      throw Error(cmd)
-    }
-  }, { disk, file, target })
-  if (direct) await key('Control+o')
-  else {
-    await key('Control+p')
-    await page.getByRole('option', { name: file }).click()
-  }
-  await editor.waitFor()
-  await key('F8')
-  await click('Preview context')
-  const preview = page.getByRole('region', { name: 'Context preview' })
-  const source = preview.getByLabel('Selected source')
-  const attach = preview.getByRole('button', { name: /Attach workspace excerpt/ })
-  const copy = preview.getByRole('button', { name: 'Copy selected context' })
-  const picker = page.getByRole('dialog', { name: 'Attach workspace excerpt' })
-  const first = preview.getByLabel('First line')
-  const last = preview.getByLabel('Last line')
-  const copies = () => page.evaluate(() => window.copies)
-  const reads = async () => (await calls()).filter(([cmd]) => cmd === 'read_context_attachment')
-  async function choose() {
-    await attach.focus()
-    await key('Enter')
-    await picker.getByRole('combobox').fill('example')
-    await picker.getByRole('option', { name: target }).waitFor()
-    await key('Enter')
-  }
-  async function include() {
-    await choose()
-    await first.fill('2')
-    await last.fill('4')
-    await click('Include excerpt')
-  }
-  return { ...app, preview, source, attach, copy, picker, first, last, copies, reads, choose, include }
-}
+import { setup, block, helper, target, excerpt, request, focused } from './attachmentFixture.mjs'
 
 test('keyboard selection includes only confirmed whole lines, counts exact bytes and removes cleanly', async t => {
   const { page, key, click, calls, copies, reads, preview, source, attach, copy, picker, first, last, choose, errors } =
@@ -132,6 +63,8 @@ test('changed text outside the excerpt and revoked access both block clipboard w
   await copy.click()
   await preview.getByText(/Nothing copied/).waitFor()
   assert.equal((await reads()).length, 3)
+  assert.equal(await page.evaluate(() => window.rejections), 2)
+  assert.deepEqual(await page.evaluate(() => window.attempts), ['write', 'write'])
   assert.deepEqual(await copies(), [])
   assert.equal(await source.textContent(), before)
   assert.deepEqual(errors, [])

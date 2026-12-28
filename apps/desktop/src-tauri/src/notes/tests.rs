@@ -1,5 +1,6 @@
 mod export;
 mod failures;
+mod python;
 use super::*;
 use serde_json::{json, to_value};
 use sha2::Digest;
@@ -24,10 +25,14 @@ struct Fixture {
 
 impl Fixture {
     fn new() -> Self {
+        Self::with_source("fixture.ts", "source omitted")
+    }
+
+    fn with_source(name: &str, source: &str) -> Self {
         let root = tempdir().unwrap();
         let data = root.path().join("local");
-        let file = root.path().join("fixture.ts");
-        fs::write(&file, "source omitted").unwrap();
+        let file = root.path().join(name);
+        fs::write(&file, source).unwrap();
         let path = file.canonicalize().unwrap().to_str().unwrap().to_owned();
         let mut session = Session::default();
         session.open(Some(file)).unwrap();

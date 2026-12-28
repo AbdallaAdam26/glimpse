@@ -12,6 +12,7 @@ import { restoreChecks } from './restoreChecks.mjs'
 import { rangeChecks } from './rangeChecks.mjs'
 import { actionChecks } from './actionChecks.mjs'
 import { anchorChecks } from './anchorChecks.mjs'
+import { pythonAnchorChecks } from './pythonAnchorChecks.mjs'
 import { appearanceChecks } from './appearanceChecks.mjs'
 import { workspaceCallerChecks } from './workspaceCallerChecks.mjs'
 import { importChecks } from './importChecks.mjs'
@@ -72,6 +73,8 @@ test('desktop editor', async t => {
       import { sliceSource } from './sourceRanges'
       window.sliceSource = sliceSource
       import { resolveAnchor } from './noteAnchor'
+      import { pythonReader } from './pythonStructure'
+      window.pythonParser = pythonReader.parser
       window.resolveAnchor = resolveAnchor
       import { namedExport, importedCalls } from './workspaceCallers'
       window.namedExport = namedExport
@@ -256,6 +259,7 @@ test('desktop editor', async t => {
   await rangeChecks(t, page, { mount, click, latest })
   await actionChecks(t, page, { mount, key, latest, sample })
   await anchorChecks(t, page, { mount, click, sample, latest })
+  await pythonAnchorChecks(t, page, { mount, click, latest })
   await accessChecks(t, page, { mount, sample, selection, key, click })
   await displayChecks(t, page, { mount, click, sample, selection, key })
   await focusChecks(t, page, { mount, click, selection, key, latest })

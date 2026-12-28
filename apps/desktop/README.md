@@ -113,6 +113,8 @@ Place the caret on a nonblank line and choose **Notes** in the file bar or press
 - Escape in Notes returns to the editor. Closing the panel or switching to Context or Outline retains the draft for this open file. A dot on Notes indicates a draft or pending save. Switching files or quitting prompts before discarding a draft. Canceling the picker keeps it.
 - If saving fails, the draft stays available. Choose **Reload notes** after a revision conflict. If the same entry changed or disappeared, **Save as new** keeps the draft separate. The app blocks file switches while a note save is pending.
 
+Python notes in `.py` and `.pyi` files use the enclosing symbol path when available. This lets **Jump** distinguish identical lines in different methods after code moves. New Python anchors use mode 5 (fingerprint prefix `15`). Earlier mode 0 line anchors remain readable and keep their original fingerprints until you explicitly relocate them.
+
 Notes are stored independently of source and history. The local app data contains plaintext note bodies, symbols and single-line source excerpts of up to 240 Unicode code points, including excerpts captured from unsaved code. Saving a note does not insert or save source. Notes follow the file path across restarts. Renaming a file starts a separate collection. See [native notes storage](src-tauri/README.md#anchored-notes).
 
 ### Export saved notes
@@ -163,7 +165,9 @@ In JavaScript and TypeScript, use Tab and Space to include attached documentatio
 
 For a file opened from the current workspace, choose **Attach workspace excerpt…** to search that folder’s file list. Select another eligible UTF-8 text file (up to 128 KiB on disk), enter the first and last line numbers (one-based, inclusive) and review the excerpt. Press Enter or choose **Include excerpt** to append it. Escape cancels the picker or range form. Only one excerpt can be attached. **Remove excerpt** clears it. Closing the preview, editing the buffer or changing blocks, files or workspaces also clears it. Attachments are local and never saved.
 
-**Copy selected context** rechecks the entire attached file on disk. If it changed or is no longer eligible, copying stops. Remove the excerpt and choose it again to refresh it. The clipboard receives only the displayed source, with current-file ranges in file order followed by the confirmed excerpt, excluding its final line separator. The app preserves each range’s original line endings and separates ranges with two LF characters. The byte total includes these separators. File paths, labels, revision metadata and unchecked ranges are not added. Review the source itself before copying. The preview makes no network requests.
+**Copy selected context** starts a plain-text clipboard request on your click. With an excerpt attached, it releases the text only after rechecking the entire attached file on disk. If it changed or is no longer eligible, copying stops. Remove the excerpt and choose it again to refresh it. Changing the selection or closing the preview cancels a pending check. If the clipboard denies access or cannot accept deferred text, Glimpse reports the failure without retrying. Without an attachment, the button writes the selected text directly.
+
+The clipboard receives only the displayed source, with current-file ranges in file order followed by the confirmed excerpt, excluding its final line separator. The app preserves each range’s original line endings and separates ranges with two LF characters. The byte total includes these separators. File paths, labels, revision metadata and unchecked ranges are not added. Review the source itself before copying. The preview makes no network requests.
 
 Escape inside the preview closes it and returns focus to the disclosure. Edits, block changes and source jumps dismiss the selection. Reopening starts with just the selected block.
 
