@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
 import { contextSource } from '../../editor/contextExcerpts'
+import { contextOmissions } from '../../editor/contextOmissions'
+import { ContextOmissions } from '../../intelligence/ContextOmissions'
 import { ContextDisclosure } from '../ContextDisclosure'
 import type { BlockContext } from '../../editor/blockContext'
 import { manifest, reasons, selection, type Entry } from './manifest'
@@ -25,7 +27,9 @@ function Preview({ block, text, filename, workspace }: Props) {
   const ranges = useMemo(() => manifest(text, block, filename), [text, block, filename])
   const [included, setIncluded] = useState(new Set<number>())
   const selected = useMemo(() => ranges && selection(ranges.entries, included), [ranges, included])
-  const source = useMemo(() => selected && contextSource(selected.source, attachments), [selected, attachments])
+  const combined = useMemo(() => selected && contextSource(selected.source, attachments), [selected, attachments])
+  const [omitted, setOmitted] = useState(new Set<number>())
+  const preview = useMemo(() => combined == null ? null : contextOmissions(combined, omitted), [combined, omitted])
   if (!ranges || !selected) return <p role="alert">No verified block range for this revision. Check the source and select the block again.</p>
   const { entries, primary } = ranges
   const key = JSON.stringify([[...included], attachments.map(item => item.request.relativePath)])
@@ -35,13 +39,20 @@ function Preview({ block, text, filename, workspace }: Props) {
     if (next.has(from)) next.delete(from)
     else next.add(from)
     setIncluded(next)
+    setOmitted(new Set())
+  }
+
+  function changeAttachments(next: Attachment[]) {
+    setAttachments(next)
+    setOmitted(new Set())
   }
 
   return <>
     <div className="preview-file"><bdi>{filename}</bdi> · Revision {block.revision}</div>
     <div className="preview-range"><RangeInfo entry={primary} /></div>
-    {source == null ? <p role="alert">Invalid excerpt selection. Remove the affected excerpts and try again.</p>
-      : <SourceText label="Selected source" key={key} source={source} />}
+    {combined == null ? <p role="alert">Invalid excerpt selection. Remove the affected excerpts and try again.</p>
+      : !preview ? <p role="alert">Invalid line selection. Close and reopen the preview to review omissions again.</p>
+      : <SourceText label="Selected source" key={key} source={preview.source} />}
     {entries.length > 1 && <div role="group" aria-label="Optional same-file ranges">
       {entries.map(entry => entry.kind !== 'block' &&
         <label key={entry.from} className="preview-range">
@@ -51,9 +62,12 @@ function Preview({ block, text, filename, workspace }: Props) {
     </div>}
     {block.rangesPartial && <div className="partial">Partial range list · Some supporting source may be missing.</div>}
     {workspace && <WorkspaceExcerpt workspace={workspace} imports={block.imports} items={attachments}
-      change={setAttachments} choice={choice} choose={setChoice} />}
-    {source != null && <CopyControls source={source} omitted={selected.omitted} attachments={attachments}
-      choosing={!!choice} selectionKey={key} />}
+      change={changeAttachments} choice={choice} choose={setChoice} />}
+    {preview && <>
+      <ContextOmissions lines={preview.lines} omitted={omitted} change={setOmitted} />
+      <CopyControls source={preview.source} omitted={selected.omitted} attachments={attachments}
+        choosing={!!choice} selectionKey={key + ':' + [...omitted].join(',')} />
+    </>}
   </>
 }
 

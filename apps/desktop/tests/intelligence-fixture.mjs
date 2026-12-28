@@ -49,7 +49,7 @@ const { outputFiles } = await build({
   ` },
 })
 
-export async function mount(t) {
+export async function mount(t, files = outputFiles) {
   const browser = await chromium.launch()
   t.after(() => browser.close())
   const page = await browser.newPage({ viewport: { width: 320, height: 540 } })
@@ -62,7 +62,7 @@ export async function mount(t) {
   })
   t.after(() => assert.deepEqual(errors, []))
   await page.setContent('<main id="context"></main>')
-  for (const file of outputFiles) {
+  for (const file of files) {
     if (file.path.endsWith('.css')) await page.addStyleTag({ content: file.text })
     else await page.addScriptTag({ content: file.text })
   }
