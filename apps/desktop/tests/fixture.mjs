@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 
-export async function start(t, text, width, preferences) {
+export async function start(t, text, width, preferences, appearance) {
   const server = await createServer({ server: { port: 0, hmr: false } })
   t.after(() => server.close())
   await server.listen()
@@ -13,7 +13,8 @@ export async function start(t, text, width, preferences) {
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   const path = '/tmp/example.ts'
-  await page.addInitScript(({ file, preferences }) => {
+  await page.addInitScript(({ file, preferences, appearance }) => {
+    window.appearances = []
     window.preferences = []
     window.next = file
     window.calls = []
@@ -24,6 +25,16 @@ export async function start(t, text, width, preferences) {
       async invoke(cmd, args) {
         if (cmd === 'plugin:event|listen') return 1
         if (cmd === 'plugin:window|destroy') { window.destroyed = true; return }
+        if (cmd.endsWith('_appearance')) {
+          window.appearances.push([cmd, args])
+          if (cmd === 'load_appearance') {
+            if (appearance === 'reject') throw 'Unavailable'
+            return appearance ?? { mode: 'dark', dark: {}, light: {} }
+          }
+          if (window.delayAppearance) await new Promise(resolve => { window.finishAppearance = resolve })
+          if (window.failAppearance) throw 'Unavailable'
+          return
+        }
         if (cmd.endsWith('_reader_settings')) {
           window.preferences.push([cmd, args])
           if (cmd === 'load_reader_settings') {
@@ -51,7 +62,7 @@ export async function start(t, text, width, preferences) {
         throw Error(cmd)
       },
     }
-  }, { file: { path, text }, preferences })
+  }, { file: { path, text }, preferences, appearance })
   await page.goto(server.resolvedUrls.local[0])
   const key = value => page.keyboard.press(value)
   const click = name => page.getByRole('button', { name, exact: true }).click()

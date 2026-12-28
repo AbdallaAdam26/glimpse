@@ -1,0 +1,109 @@
+use super::storage;
+use serde::{
+    Deserialize, Deserializer, Serialize,
+    de::{Error, MapAccess, Visitor},
+};
+use std::{collections::BTreeMap, fmt, path::Path};
+
+const FILE: &str = "appearance.json";
+const INVALID: &str = "Invalid appearance settings.";
+const KEYS: &[&str] = &[
+    "bg",
+    "panel",
+    "ink",
+    "dim",
+    "line",
+    "accent",
+    "selection",
+    "keyword",
+    "function",
+    "variable",
+    "property",
+    "type",
+    "string",
+    "number",
+    "comment",
+    "operator",
+    "constant",
+    "diagramBg",
+    "nodeBg",
+    "nodeLabel",
+    "connector",
+    "activePath",
+];
+
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct Appearance {
+    mode: String,
+    dark: Palette,
+    light: Palette,
+}
+
+impl Default for Appearance {
+    fn default() -> Self {
+        Self {
+            mode: "dark".into(),
+            dark: Palette::default(),
+            light: Palette::default(),
+        }
+    }
+}
+
+impl Appearance {
+    fn checked(self) -> Result<Self, &'static str> {
+        match self.mode.as_str() {
+            "dark" | "light" | "system" => Ok(self),
+            _ => Err(INVALID),
+        }
+    }
+}
+
+#[derive(Debug, Default, Serialize, PartialEq, Eq)]
+struct Palette(BTreeMap<String, String>);
+
+impl<'de> Deserialize<'de> for Palette {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        deserializer.deserialize_map(PaletteVisitor)
+    }
+}
+
+struct PaletteVisitor;
+
+impl<'de> Visitor<'de> for PaletteVisitor {
+    type Value = Palette;
+
+    fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+        formatter.write_str("a palette of #RRGGBB colors")
+    }
+
+    fn visit_map<M: MapAccess<'de>>(self, mut map: M) -> Result<Palette, M::Error> {
+        let mut colors = BTreeMap::new();
+        while let Some((key, color)) = map.next_entry::<String, String>()? {
+            if !KEYS.contains(&key.as_str())
+                || color.len() != 7
+                || !color.starts_with('#')
+                || !color[1..].bytes().all(|b| b.is_ascii_hexdigit())
+                || colors.insert(key, color).is_some()
+            {
+                return Err(M::Error::custom(INVALID));
+            }
+        }
+        Ok(Palette(colors))
+    }
+}
+
+pub fn load(dir: &Path) -> Result<Appearance, &'static str> {
+    storage::load::<Appearance>(dir, FILE, INVALID)?.checked()
+}
+
+pub fn save(dir: &Path, settings: serde_json::Value) -> Result<(), &'static str> {
+    if !settings.is_object() {
+        return Err(INVALID);
+    }
+    let value = serde_json::from_value::<Appearance>(settings).map_err(|_| INVALID)?;
+    storage::save(dir, FILE, &value.checked()?)
+}
+
+#[cfg(test)]
+mod tests;

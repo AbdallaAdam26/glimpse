@@ -1,4 +1,6 @@
+use super::storage::{MAX_BYTES, UNAVAILABLE};
 use super::*;
+use std::{fs, io::Read};
 use tempfile::tempdir;
 
 fn preferences(default_level: u8, font_size: u8) -> ReaderSettings {

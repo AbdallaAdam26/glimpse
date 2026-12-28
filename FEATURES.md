@@ -17,7 +17,7 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 - [x] Read-only session history for the current file. Keep at most 20 prior versions or 32 MiB in memory. Switching files or quitting clears history. The [native tests](apps/desktop/src-tauri/src/history/tests.rs) and [shell checks](apps/desktop/tests/shell.test.mjs) exercise storage and preview separately.
 - [x] Outline navigation and history preview verified in a separate macOS instance with a disposable TypeScript file.
 - [x] [Four reading levels](apps/desktop/README.md#reading-controls) for JavaScript and TypeScript. Summary uses signatures and available documentation. Preview keeps representative lines and labels omissions. [Chromium checks](apps/desktop/src/editor/readingChecks.mjs) exercise navigation and editing. AI explanations are still pending.
-- [x] Default reading level and text size persist locally. A macOS restart retained level 2 and 18 px in an isolated configuration. Only these two values are saved. Windows and Linux verification remains open.
+- [x] Default reading level and text size persist locally. A macOS restart retained level 2 and 18 px in an isolated configuration. The reader settings file contains only these two values. Windows and Linux verification remains open.
 - [x] **F8** opens [local block context](apps/desktop/src/ContextPanel.tsx). Select a function or method to see its signature, documentation and source evidence, including folded lines. Unambiguous direct calls can link to same-file definitions. The panel flags incomplete results and caps the list at 32 facts. [Chromium checks](apps/desktop/tests/context.test.mjs) use simulated file commands.
 - [x] Verified F8 Context, same-file definition jumps and Back in an isolated macOS instance. Model explanations are pending.
 - [x] [Native folder commands](apps/desktop/src-tauri/README.md#on-demand-workspace-navigation) list a selected directory on demand and open eligible files. Listings expose truncation after 200 visible entries or a scan limit. Rust workspace tests use temporary directories. Name exclusions and local ignore patterns cannot identify every sensitive file.
@@ -27,6 +27,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 - [x] Verified insight text, caller navigation, Back and a cross-file preview in an isolated macOS instance. Both disposable source files were unchanged.
 - [x] [Peek at imported definitions](apps/desktop/tests/peek.test.mjs) from Context for supported relative workspace imports. Reads are on demand and limited to 512 KiB. Export parsing has a separate 256,000 character limit. The excerpt discloses skipped lines and shortened rows.
 - [ ] Package aliases, indirect re-exports, cross-file caller indexing and dynamic dispatch remain unresolved.
+- [x] **Reading → Appearance** supports Midnight, Porcelain and system appearance, separate light and dark overrides, searchable color controls, preview, reset, undo, redo and contrast warnings. [Browser checks](apps/desktop/tests/appearance.test.mjs) exercise the studio. [Native storage](apps/desktop/src-tauri/src/settings/appearance.rs) validates the 22 supported color keys before writing.
+- [ ] Verify native appearance changes across restart, including the macOS picker. Color warnings do not cover every combination.
 
 ## HTML prototype 01
 

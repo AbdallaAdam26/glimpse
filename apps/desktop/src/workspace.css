@@ -6,7 +6,7 @@
   width: clamp(185px, 21vw, 290px);
   border-right: 1px solid var(--line);
   overflow: auto;
-  background: #15171b;
+  background: color-mix(in srgb, var(--panel) 60%, var(--bg));
   padding-bottom: 12px;
 }
 #outline h2 {

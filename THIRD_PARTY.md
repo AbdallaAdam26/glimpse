@@ -37,3 +37,5 @@ The [relationship diagram](apps/desktop/src/editor/diagram/BlockDiagram.tsx) ada
 [Local behavior and trade-off descriptions](apps/desktop/src/editor/insights.ts) and [caller lookup](apps/desktop/src/editor/callers.ts) use the existing CodeMirror and Lezer parse tree. The rules and descriptions are original to Glimpse.
 
 [Import previews](apps/desktop/src/context/peek.ts) reuse the CodeMirror JavaScript and TypeScript parsers and the [native workspace implementation](apps/desktop/src-tauri/src/workspace/imports.rs). Glimpse performs a bounded search for direct exports without loading or running the target module.
+
+Midnight and Porcelain are original [Glimpse palettes](apps/desktop/src/appearance/palette.ts). Syntax styling uses Lezer highlight tags and CodeMirror. Appearance storage uses the existing Serde, serde_json and tempfile dependencies.
