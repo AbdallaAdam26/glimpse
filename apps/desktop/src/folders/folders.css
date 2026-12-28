@@ -1,0 +1,86 @@
+.shell .start > .action:not(.reading-toggle) {
+  box-sizing: border-box;
+  width: min(238px, 90vw);
+  justify-content: space-between;
+  gap: 8px;
+}
+.start .folder-toggle { margin-top: 8px }
+.shell dialog.folders {
+  width: 570px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  font-size: 13px;
+}
+.folders[open], .folder-content, .directory {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.folders header, .folders nav, .breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.folders header {
+  padding: 10px 12px 10px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.shell .folders h2 { margin: 0 auto 0 0; font-size: 15px; font-weight: 600 }
+.folders .action { padding: 6px 8px }
+.folders header .action, .folders nav .action { color: var(--dim) }
+.folders nav { padding: 8px 12px 4px }
+.breadcrumbs { flex: 1; overflow: auto; scrollbar-width: thin }
+.breadcrumbs .action { padding: 5px; gap: 8px; outline-offset: -2px }
+.breadcrumbs .action + .action::before { content: '/'; color: var(--dim) }
+.breadcrumbs .action:disabled { color: var(--ink); opacity: 1; font-weight: 600 }
+.breadcrumbs bdi { max-width: 28ch; text-overflow: ellipsis; overflow: hidden }
+.folders p { color: var(--dim); margin: 8px 20px 14px; overflow-wrap: anywhere }
+.folders [role="alert"], .folders .truncated { color: #efc096; font-size: 12px }
+.folders [role="alert"] { max-height: 18vh; overflow: auto }
+.directory input {
+  flex: none;
+  margin: 4px 16px 10px;
+  padding: 8px 10px;
+  border: 1px solid #414852;
+  border-radius: 6px;
+  color: var(--ink);
+  background: var(--bg);
+  font: inherit;
+}
+.directory input::placeholder { color: var(--dim) }
+.directory input:focus { outline: none; border-color: var(--accent) }
+.directory ul {
+  list-style: none;
+  margin: 0;
+  padding: 0 10px 10px;
+}
+.folder-results { overflow-y: auto; max-height: 50dvh }
+.directory footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  border-top: 1px solid var(--line);
+  padding: 9px 16px;
+  font-size: 12px;
+  color: var(--dim);
+}
+.directory .action {
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  font-weight: 400;
+  outline-offset: -2px;
+}
+.directory .action:focus-visible { background: var(--line) }
+.directory svg { flex: none; color: var(--dim) }
+.directory .action:has(span) svg { color: var(--accent) }
+.directory bdi { overflow: hidden; text-overflow: ellipsis; white-space: pre }
+.directory .action span { margin-left: auto; font: 18px/1 system-ui; color: var(--dim) }
+@media (max-width: 560px) {
+  .folders header { padding-inline: 12px; flex-wrap: wrap }
+  .folders nav { padding-inline: 6px }
+  .folders .action { padding-inline: 6px }
+  .folders h2 { flex: 1; min-width: 72px }
+  .breadcrumbs bdi { max-width: 35vw }
+}

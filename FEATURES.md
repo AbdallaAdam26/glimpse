@@ -19,9 +19,9 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 - [x] [Four reading levels](apps/desktop/README.md#reading-controls) for JavaScript and TypeScript. Summary uses signatures and available documentation. Preview keeps representative lines and labels omissions. [Chromium checks](apps/desktop/src/editor/readingChecks.mjs) exercise navigation and editing. AI explanations are still pending.
 - [x] Default reading level and text size persist locally. A macOS restart retained level 2 and 18 px in an isolated configuration. Only these two values are saved. Windows and Linux verification remains open.
 - [x] **F8** opens [local block context](apps/desktop/src/ContextPanel.tsx). Select a function or method to see its signature, documentation and source evidence, including folded lines. Unambiguous direct calls can link to same-file definitions. The panel flags incomplete results and caps the list at 32 facts. [Chromium checks](apps/desktop/tests/context.test.mjs) use simulated file commands.
-- [ ] Verify Context in the native webview. Cross-file resolution and model explanations are pending.
-- [x] [Native folder commands](apps/desktop/src-tauri/README.md#on-demand-workspace-navigation) list a selected directory on demand and open eligible files. Listings expose truncation after 200 visible entries or a scan limit. The 12 Rust workspace tests use temporary directories. Name exclusions and local ignore patterns cannot identify every sensitive file.
-- [ ] Connect the folder picker and browser to the shell and verify switching files with unsaved changes.
+- [x] Verified F8 Context, same-file definition jumps and Back in an isolated macOS instance. Cross-file resolution and model explanations are pending.
+- [x] [Native folder commands](apps/desktop/src-tauri/README.md#on-demand-workspace-navigation) list a selected directory on demand and open eligible files. Listings expose truncation after 200 visible entries or a scan limit. The 14 Rust workspace tests use temporary directories. Name exclusions and local ignore patterns cannot identify every sensitive file.
+- [x] Browse one folder at a time, filter entries and return via breadcrumbs. [Browser checks](apps/desktop/tests/folders.test.mjs) cover unsaved edits and failed switches. A disposable macOS workspace verified selection, cancellation, nested listings, Back, ignored entries, opening and saving.
 
 ## HTML prototype 01
 

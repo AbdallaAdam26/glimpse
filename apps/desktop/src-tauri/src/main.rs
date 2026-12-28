@@ -12,7 +12,7 @@ use std::sync::Mutex;
 fn main() {
     tauri::Builder::default()
         .manage(Mutex::new(Session::default()))
-        .manage(Mutex::new(workspace::Workspace::default()))
+        .manage(workspace::commands::WorkspaceState::default())
         .invoke_handler(tauri::generate_handler![
             commands::open_file,
             commands::save_file,

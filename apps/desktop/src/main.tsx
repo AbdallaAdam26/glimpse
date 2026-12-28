@@ -1,16 +1,23 @@
-import type { CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { createRoot } from 'react-dom/client'
 import folio from '../../../brand/silver-folio.svg'
+import { FolderBrowser, type Location } from './folders/FolderBrowser'
 import { Reading } from './Reading'
 import { useReaderSettings } from './useReaderSettings'
 import { useFile } from './useFile'
 import { modifier, useFileShortcuts } from './shortcuts'
 import { Workspace } from './Workspace'
 import './shell.css'
+import './folders/folders.css'
 
 function App() {
-  const { file, busy, dirty, open, save, change, error, dismiss, prompt } = useFile()
-  useFileShortcuts(open, save)
+  const { file, busy, dirty, open, openWorkspaceFile, save, change, error, dismiss, prompt } = useFile()
+  const [location, setLocation] = useState<Location>()
+  const [browsing, setBrowsing] = useState(false)
+  function browse() {
+    if (!busy) setBrowsing(true)
+  }
+  useFileShortcuts(open, save, browse)
   const reader = useReaderSettings()
   const style = { '--glimpse-font-size': reader.settings.fontSize + 'px' } as CSSProperties
 
@@ -18,10 +25,18 @@ function App() {
     {file ? 'Open…' : busy ? 'Opening…' : 'Open file…'} <kbd>{modifier}O</kbd>
   </button>
 
+  const folderShortcut = modifier === '⌘' ? '⇧⌘O' : 'Ctrl+Shift+O'
+  const folder = <button className="action folder-toggle" disabled={!!busy} onClick={browse}
+    aria-haspopup="dialog" aria-keyshortcuts="Meta+Shift+O Control+Shift+O" title={`Browse folder (${folderShortcut})`}>
+    {file ? 'Folder' : location ? 'Browse folder' : 'Open folder…'}
+    {!file && <kbd>{folderShortcut}</kbd>}
+  </button>
+
   return <div className="shell" style={style}>
     {file ? <Workspace key={file.id} path={file.path} initialText={file.initialText}
       onChange={change} busy={busy} defaultLevel={reader.settings.defaultLevel}
       actions={<>
+        {folder}
         <Reading {...reader} />
         <span className="status" role="status">{busy ? busy + '…' : dirty ? 'Unsaved' : 'Saved'}</span>
         {opener}
@@ -31,12 +46,15 @@ function App() {
       <img src={folio} width="84" height="84" alt="" />
       <h1>Glimpse</h1>
       {opener}
+      {folder}
       <Reading {...reader} />
     </main>}
     {error && <div className="notice" role="alert">
       <span>{error}</span>
       <button className="action" onClick={dismiss}>Dismiss</button>
     </div>}
+    {browsing && <FolderBrowser location={location} navigate={setLocation}
+      openFile={openWorkspaceFile} close={() => setBrowsing(false)} />}
     {prompt}
   </div>
 }

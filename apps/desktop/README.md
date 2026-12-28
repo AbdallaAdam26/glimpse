@@ -16,6 +16,16 @@ The local CLI merges `dev.config.json` to start Vite on `http://localhost:1420`.
 
 Open a local file with **⌘O** on macOS or **Ctrl+O** elsewhere. Edit and save with **⌘S** or **Ctrl+S**. Opening another file or closing the window prompts before discarding unsaved changes. Canceling the picker keeps the current buffer. There is no automatic recovery after a forced quit.
 
+## Browse a folder
+
+Choose **Open folder…** at startup or **Folder** in the file bar. **⇧⌘O** on macOS or **Ctrl+Shift+O** elsewhere opens the same browser. Select a folder in the native picker. Glimpse lists one directory at a time and remembers the current location until you quit or choose **Change folder…**.
+
+- Type to filter the listed names. Use ↑ and ↓ to navigate. Enter opens the focused item or the first filter result. Home and End move between the first and last rows.
+- Select a breadcrumb to return to an ancestor. **Back** or **Alt+↑** moves up one directory. On a row, → enters a folder and ← goes up. **Refresh** lists the current directory again.
+- Escape closes the browser. Browsing leaves your edits in place. Opening a file uses the same discard prompt as **Open…**. Canceling or encountering an error keeps the current editor and undo history.
+
+The browser shows up to 200 visible children per directory. **Partial listing** means the native listing reached a limit. Filtering searches only the returned entries. There is no recursive scan. Ignore rules and file exclusions can hide entries. See [native folder navigation](src-tauri/README.md#on-demand-workspace-navigation) for limits and exclusions.
+
 ## Reading controls
 
 Choose **Reading** on the startup screen or in the file bar. **Default level** applies the next time you open a supported file. **Text size** updates the editor immediately from 12 to 24 px. **Reset** restores Preview and 14 px. Changes save automatically. Press Escape or choose **Done** to close the popover.
@@ -61,7 +71,7 @@ npm run tauri:build
 ```
 
 - `npm run build` type-checks the frontend and builds `dist`. The Tauri configuration should use `frontendDist` of `../dist` and the dev URL above.
-- `npm test` runs the shell and editor tests in isolated Chromium. Shell tests use the real editor and simulated Tauri IPC to check block context, reading preferences, navigation, read-only history, shortcuts, save races, conflicts and close handling. The editor tests bundle their fixture with the desktop project’s pinned [esbuild](https://github.com/evanw/esbuild) dependency.
+- `npm test` runs the shell and editor tests in isolated Chromium. Shell tests use the real editor and simulated Tauri IPC to check folder browsing, block context, reading preferences, navigation, read-only history, shortcuts, save races, conflicts and close handling. The editor tests bundle their fixture with the desktop project’s pinned [esbuild](https://github.com/evanw/esbuild) dependency.
 - `npm run tauri:build` runs the frontend build before the native release build. Append `-- --no-bundle` for an executable without installers.
 
 ## Native integration check

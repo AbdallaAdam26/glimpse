@@ -46,6 +46,10 @@ Only the latest successful selection grants workspace access. Treat its ID as an
 
 A listing returns up to 200 visible children, with directories first and names sorted within each group. It stops at an extra visible child or after examining 4,096 names if more remain. In either case `truncated` is true. The subset depends on filesystem order. There is no recursive scan, index or pagination. An eligible direct request can still open a file beyond the returned subset.
 
+Listings can overlap each other and a workspace file open. Document changes remain exclusive. While the native folder picker is visible, the current workspace stays available and another folder picker cannot open. A new selection waits for in-flight workspace reads before replacing the grant.
+
+On macOS, a selected root under `/tmp`, `/var` or `/etc` may resolve to the corresponding `/private` directory only when the remaining path is identical. This exception applies only to the system prefix at selection. Links within a workspace remain excluded.
+
 ### Scope and filtering
 
 Paths are UTF-8, slash-separated, at most 4,096 bytes and 64 components. Empty paths are valid only for root listings. Absolute paths, empty components, dot traversal, backslashes, colons, links, multiply linked files and special files are refused. The native side checks the selected directory identity and resolves each component before reading. Unix lookups use directory handles and no-follow opens. Windows checks reparse points and holds directory handles during traversal.

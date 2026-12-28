@@ -17,24 +17,34 @@ export function useFile() {
     setFile(current => current && { ...current, text })
   }, [])
 
+  async function openDocument(load: () => Promise<DiskFile | null>) {
+    if (!await confirmDiscard('Discard and open…')) return false
+    setBusy('Opening')
+    try {
+      const next = await load()
+      if (!next) return false
+      setFile({ ...next, id: (file?.id ?? 0) + 1, initialText: next.text, original: next.text })
+      setError('')
+      return true
+    } finally {
+      setBusy(null)
+    }
+  }
+
   async function open() {
     if (!isTauri()) {
       setError('File access requires the desktop app. Start it with npm run tauri:dev.')
       return
     }
-    if (!await confirmDiscard('Discard and open…')) return
-    setBusy('Opening')
     try {
-      const next = await invoke<DiskFile | null>('open_file')
-      if (next) {
-        setFile({ ...next, id: (file?.id ?? 0) + 1, initialText: next.text, original: next.text })
-        setError('')
-      }
+      await openDocument(() => invoke<DiskFile | null>('open_file'))
     } catch (reason) {
       setError(`Couldn’t open file. ${reason}`)
-    } finally {
-      setBusy(null)
     }
+  }
+
+  function openWorkspaceFile(id: string, relativePath: string) {
+    return openDocument(() => invoke<DiskFile>('open_workspace_file', { id, relativePath }))
   }
 
   async function save() {
@@ -74,5 +84,5 @@ export function useFile() {
     return () => window.removeEventListener('beforeunload', guard)
   }, [dirty])
 
-  return { file, busy, dirty, open, save, change, error, dismiss: () => setError(''), prompt }
+  return { file, busy, dirty, open, openWorkspaceFile, save, change, error, dismiss: () => setError(''), prompt }
 }
