@@ -49,9 +49,35 @@ Use the exact `path` returned when opening or creating the file. All three comma
 | `invoke("read_history", { path, id })` | The previous text as a string. Unknown, expired or cleared IDs reject. Reading leaves the file and save baseline unchanged. |
 | `invoke("clear_history", { path })` | Resolves with no value. Drops all prior versions without changing the file or editor undo stack. |
 
-History lives in native process memory only. Canceling the picker, failing to open a file or reopening the same file at the same path preserves it. Opening another file, opening a replacement at the same path or quitting drops it. Switching back starts with empty history. There is no history file or crash recovery.
+History lives in native process memory only. Canceling the picker, failing to open a file or reopening the same file at the same path preserves it. Opening another file, opening a replacement at the same path or quitting drops it. Switching back starts with empty history. There is no history file or automatic crash recovery.
 
 Run `cargo test --locked history` for the retention, IPC metadata and file session checks.
+
+## Manual draft checkpoint
+
+One optional checkpoint per active file can survive a restart. Only explicit save and clear requests write checkpoint data. Opening, editing, saving source, changing files and quitting never create, update or clear a checkpoint. Source read-only mode allows these separate draft operations. They leave the original file, active grant, conflict baseline and session history unchanged.
+
+| Tauri call | Action |
+| --- | --- |
+| `invoke("load_checkpoint", { path })` | Load the current record. A missing record creates nothing. |
+| `invoke("save_checkpoint", { path, revision, text })` | Replace the checkpoint with the complete supplied draft. |
+| `invoke("clear_checkpoint", { path, revision })` | Remove the draft text and timestamp. Keep a generation marker so old requests stay stale. |
+
+All three return `{ revision: string, text: string | null, savedAt: number | null }`. A missing or cleared checkpoint has two null fields. An empty string is a saved draft with a timestamp in Unix milliseconds. The limit is 2 MiB (2,097,152 UTF-8 bytes) before JSON escaping. NUL bytes are rejected. Original line endings and Unicode are preserved.
+
+### Coordinating with the editor
+
+Use the exact absolute path returned when opening or creating the active file. Load its opaque revision before the first write, serialize updates and keep the revision returned after every save or clear. Even saving identical text advances the revision. On conflict, retain the current buffer, reload and let the user reconcile. Discard late results if the active document changed. A load returns text for explicit review or restoration into the buffer. Applying it must respect unsaved changes and read-only mode. Normal source saving remains a separate action.
+
+The source must still be the same regular file at the active path. Missing or replaced files require reopening before recovery. An in-place external edit keeps its identity and the usual save conflict checks still apply. Checkpoints follow the canonical path across successful source saves. A rename uses a separate key. Reusing a path can expose an older draft, so review it before restoring.
+
+### Local storage and limits
+
+Tauri’s app-local data directory contains a separate `.checkpoints-v1` folder. It cannot overlap the selected workspace or contain the active document. The filename is the lowercase SHA-256 digest of the UTF-8 path plus `.json`. The record stores its hashed filename, generation, timestamp and **plaintext draft**. No source path is added to metadata. Paths or sensitive information typed into the draft remain in its text. Clearing replaces the record without secure erasure. There is no automatic pruning or aggregate storage cap.
+
+The store rejects redirected directories, linked files and malformed records. The encoded record bound is 12 MiB plus 512 bytes for worst-case JSON escaping and metadata. Unix creates the checkpoint directory with mode `0700` and files with `0600` subject to umask. Ownership and group/other permissions are checked. Windows relies on inherited app-data permissions. A separate advisory lock coordinates checkpoint writers across instances. A same-directory temporary file is synced and atomically published after checking the active identity and prior revision. Outside programs ignoring locks can race the final checks.
+
+Run `cargo test --locked --offline checkpoint` with cached dependencies. Tests use temporary source and data directories. Storage shares the notes helpers below and uses existing [rustix](https://github.com/bytecodealliance/rustix) with its Unix `process` feature for the effective user ID. No new Tauri capabilities are required.
 
 ## Anchored notes
 
