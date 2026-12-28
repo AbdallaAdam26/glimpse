@@ -61,3 +61,46 @@ test('folder guide omits markup, code, unsafe text and uncertain or excessive ex
     assert.equal(description(text), undefined, text)
   }
 })
+
+test('exact package main takes the entry slot once and preserves README and feature order', () => {
+  const paths = Object.freeze(['src/middleware.ts', 'index.js', 'README.md', 'package.json', 'src/auth.ts',
+    'src/middleware.ts', 'main.ts', 'test/session.test.ts'])
+  const expected = {
+    description: intro,
+    steps: [
+      { relativePath: 'README.md', reason: 'Hint · Root README' },
+      { relativePath: 'src/middleware.ts', reason: 'From package.json · main' },
+      { relativePath: 'src/auth.ts', reason: 'Hint · Named auth' },
+    ],
+  }
+  assert.deepEqual(readingGuide(paths, readme(intro), 'src/middleware.ts'), expected)
+  assert.deepEqual(readingGuide([...paths].reverse(), readme(intro), './src/middleware.ts'), expected)
+  for (const ext of ['js', 'jsx', 'cjs', 'mjs', 'ts', 'tsx', 'cts', 'mts']) {
+    const path = 'src/café.' + ext
+    assert.deepEqual(readingGuide(['package.json', 'main.js', path], null, path).steps,
+      [{ relativePath: path, reason: 'From package.json · main' }])
+  }
+})
+
+test('package main needs both scanned paths and never resolves modules or guesses spelling', () => {
+  const paths = ['index.ts', 'lib/start.js', 'pkg/package.json']
+  const root = [...paths, 'package.json']
+  const fallback = readingGuide(paths, null)
+  assert.deepEqual(readingGuide(paths, null, 'lib/start.js'), fallback)
+  for (const value of [undefined, null, 5, '', 'lib/start', 'lib/Start.js', ' lib/start.js', 'lib/start.js ',
+    'lib/missing.js', '././lib/start.js', 'lib/../lib/start.js', '/lib/start.js', 'lib//start.js', 'lib']) {
+    assert.deepEqual(readingGuide(root, null, value), fallback, String(value))
+  }
+})
+
+test('package main rejects unsafe or unrelated paths while retaining existing filename hints', () => {
+  for (const path of ['dist/start.js', 'src/.cache/start.ts', '.hidden.js', 'src/../start.js', 'src//start.js',
+    'src/start.d.ts', 'src/start.d.cts', 'src/start.min.js', 'src/start.bundle.js', 'src/generated/start.mjs',
+    'vendor/start.ts', 'node_modules/start.js', 'third-party/start.ts', 'tests/start.js', '__tests__/start.ts',
+    'src/start.test.js', 'src/start.spec.ts', 'e2e/start.js', 'fixtures/start.js', 'src/start.py', 'src/start.rs',
+    'scripts/start', 'lib/start.js?x.js', 'lib/start#x.js', 'lib/%2e%2e/start.js', 'lib/start\u202e.js',
+    'lib/start\u0000.js', 'lib/start\\x.js', '/start.js', 'C:/start.js', 'x'.repeat(512) + '.ts']) {
+    const paths = ['package.json', 'main.js', path]
+    assert.deepEqual(readingGuide(paths, null, path), readingGuide(paths, null), path)
+  }
+})

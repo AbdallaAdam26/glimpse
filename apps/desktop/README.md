@@ -160,7 +160,7 @@ The browser shows up to 200 visible children per directory. **Partial listing** 
 
 ### Reading guide
 
-At the workspace root, **Reading guide** suggests up to three files in reading order. The hints use filenames, so a possible entry point can be different from what the project runs. When a short introduction is available, the guide quotes plain text from the named root README. Without a suitable introduction, the guide omits the description. It runs locally without a network request, change history or saved index.
+At the workspace root, **Reading guide** suggests up to three files in reading order. For the entry point, the guide prefers the root `package.json` field `main` when it names an eligible JavaScript or TypeScript file in the overview. **From package.json · main** marks that suggestion. The check strips one leading `./` and requires an exact path. It never guesses extensions, resolves modules or runs scripts. If there’s no match, the guide falls back to filename hints. When a short introduction is available, the guide quotes plain text from the named root README. Without a suitable introduction, the guide omits the description. It runs locally without a network request, change history or saved index.
 
 The filter stays focused while the guide loads. Type to hide the guide and filter the directory, or press Tab to reach the guide and Enter to collapse or expand it. It starts collapsed in short windows. Tab to a suggestion and press Enter to open it with the usual access and discard checks. Arrow keys in the filter still move through directory entries. **Refresh** updates both the listing and the root guide. Direct file opens bypass the guide.
 

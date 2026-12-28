@@ -6,6 +6,7 @@ import './guide.css'
 
 type Overview = {
   paths: string[]
+  packageMain?: string
   readme: { relativePath: string; text: string } | null
   truncated: boolean
   skipped: number
@@ -14,9 +15,9 @@ type Overview = {
 type Props = { id: string; hidden: boolean; activate: (entry: Entry) => void }
 
 async function loadGuide(id: string, current: () => boolean) {
-  const { paths, readme, skipped, truncated } = await workspaceScan<Overview>('workspace_overview', { id }, current)
+  const { paths, readme, packageMain, skipped, truncated } = await workspaceScan<Overview>('workspace_overview', { id }, current)
   if (!current()) return
-  const { description, steps } = readingGuide(paths, readme)
+  const { description, steps } = readingGuide(paths, readme, packageMain)
   const omitted = skipped ? skipped + (skipped === 1 ? ' entry skipped' : ' entries skipped') : ''
   return {
     description: readme && description ? { text: description, source: readme.relativePath } : undefined,

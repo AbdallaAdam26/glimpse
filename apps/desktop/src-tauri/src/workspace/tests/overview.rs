@@ -91,3 +91,5 @@ fn overview_limits_paths_and_reports_truncation() {
     assert_eq!(result["truncated"], true);
     assert!(result["paths"].as_array().unwrap().len() <= 1024);
 }
+
+mod package;
