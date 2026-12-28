@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react'
 import { ContextDisclosure } from '../context/ContextDisclosure'
+import type { ReportLine } from '../context/useEvidenceLine'
 import type { BlockContext } from '../editor/blockContext'
 import { blockWalkthrough } from '../editor/blockWalkthrough'
 import type { AccessWorkspace } from './accessWorkspace'
+import { useReportedLine } from './useReportedLine'
 import './blockWalkthrough.css'
 
 type Props = {
@@ -11,14 +13,21 @@ type Props = {
   text: string
   workspace?: AccessWorkspace
   jump: (line: number) => void
+  onEvidenceLine?: ReportLine
   resume?: boolean
 }
-type StepsProps = { steps: ReturnType<typeof blockWalkthrough>; jump: Props['jump']; autoFocus: boolean }
+type StepsProps = Pick<Props, 'jump' | 'onEvidenceLine'> & {
+  steps: ReturnType<typeof blockWalkthrough>
+  autoFocus: boolean
+}
 
-function Steps({ steps, jump, autoFocus }: StepsProps) {
+function Steps({ steps, jump, autoFocus, onEvidenceLine }: StepsProps) {
   const [index, setIndex] = useState(0)
+  const [focused, setFocused] = useState(false)
+  const [hovered, setHovered] = useState(false)
   const step = steps[index]
   const last = steps.length - 1
+  useReportedLine(focused || hovered ? step.line : undefined, onEvidenceLine)
 
   function go(target: number) {
     setIndex(Math.max(0, Math.min(last, target)))
@@ -37,7 +46,16 @@ function Steps({ steps, jump, autoFocus }: StepsProps) {
     event.stopPropagation()
   }
 
-  return <div className="walkthrough-steps" onKeyDown={navigate}>
+  return <div className="walkthrough-steps" onKeyDown={navigate}
+    onFocus={() => setFocused(true)}
+    onBlur={event => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false)
+    }}
+    onPointerMove={event => {
+      if (event.pointerType !== 'touch') setHovered(true)
+    }}
+    onPointerLeave={() => setHovered(false)}
+    onPointerCancel={() => setHovered(false)}>
     <div>Local parser · Source order{steps.length === 12 && ' · 12-step limit'}</div>
     <div className="walkthrough-controls">
       <button type="button" className="action" aria-disabled={index === 0} onClick={() => go(index - 1)}
@@ -50,11 +68,14 @@ function Steps({ steps, jump, autoFocus }: StepsProps) {
       <div>{step.description}</div>
       <code>{step.excerpt}</code>
     </div>
-    <button type="button" className="action" onClick={() => jump(step.line)}>Show source</button>
+    <button type="button" className="action" onClick={() => {
+      setHovered(false)
+      jump(step.line)
+    }}>Show source</button>
   </div>
 }
 
-export function BlockWalkthrough({ block, path, text, workspace, jump, resume = false }: Props) {
+export function BlockWalkthrough({ block, path, text, workspace, jump, onEvidenceLine, resume = false }: Props) {
   const steps = useMemo(() => blockWalkthrough(path, text, block), [path, text, block, block?.revision])
   const [resuming, setResuming] = useState(resume)
   useEffect(() => setResuming(false), [])
@@ -62,6 +83,6 @@ export function BlockWalkthrough({ block, path, text, workspace, jump, resume = 
   const scope = JSON.stringify([workspace?.id, workspace?.relativePath, path, block.revision])
   return <ContextDisclosure key={scope} block={block} text={text} initiallyOpen={resuming}
     className="block-walkthrough" label="Walkthrough" region="Walkthrough">
-    <Steps steps={steps} jump={jump} autoFocus={!resuming} />
+    <Steps steps={steps} jump={jump} autoFocus={!resuming} onEvidenceLine={onEvidenceLine} />
   </ContextDisclosure>
 }

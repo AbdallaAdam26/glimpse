@@ -3,6 +3,7 @@ import type { BlockContext } from '../editor/blockContext'
 import type { WorkspaceFile } from '../search/search'
 
 export type ReportLine = (line: number | undefined) => void
+export type EvidenceHandlers = ReturnType<typeof useEvidenceLine>['handlers']
 type Highlight = { owner: ReportLine; line: number }
 
 export function useEvidenceLine(block: BlockContext | null, path: string, text: string, workspace?: WorkspaceFile) {
@@ -18,7 +19,7 @@ export function useEvidenceLine(block: BlockContext | null, path: string, text: 
       }
       return report
     }
-    return { claim: reporter(), row: reporter() }
+    return { claim: reporter(), row: reporter(), walkthrough: reporter(), flow: reporter(), relationships: reporter() }
   }, [block, block?.revision, path, text, workspace?.id, workspace?.relativePath])
 
   useLayoutEffect(() => {
@@ -31,6 +32,6 @@ export function useEvidenceLine(block: BlockContext | null, path: string, text: 
     }
   }, [handlers])
 
-  const current = active?.owner === handlers.claim || active?.owner === handlers.row
+  const current = active && Object.values(handlers).includes(active.owner)
   return { handlers, line: block && current ? active.line : undefined }
 }

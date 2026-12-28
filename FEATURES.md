@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Side-panel walkthroughs, Flow and Relationships highlight visible source on focus and hover. The desktop build and 529 combined Chromium checks passed.
+
 - [x] Hovering or focusing an explanation or source evidence row highlights its visible line without unfolding or moving the editor. Verified 524 Chromium checks with offline fixtures.
 
 - [x] Reading preferences and profiles support 3, 5 or 10 visible Context evidence rows. Default 5. Verified 81 native settings and 23 browser checks.
