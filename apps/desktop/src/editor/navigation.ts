@@ -23,11 +23,11 @@ export function jumpToLine(view: EditorView, line: number) {
   view.focus()
 }
 
-export function revealPosition(view: EditorView, anchor: number) {
+export function revealPosition(view: EditorView, anchor: number, extra: StateEffect<unknown>[] = []) {
   const selection = EditorSelection.single(anchor)
   view.dispatch({
     selection,
-    effects: reveal(view.state, selection, EditorView.scrollIntoView(anchor, { y: 'center' })),
+    effects: [...reveal(view.state, selection, EditorView.scrollIntoView(anchor, { y: 'center' })), ...extra],
     annotations: [Transaction.addToHistory.of(false), recordJump(view, selection)],
   })
 }

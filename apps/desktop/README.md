@@ -26,6 +26,10 @@ Glimpse creates an empty standalone file and focuses it at **4 · Source** so yo
 
 Press **⌘K** on macOS or **Ctrl+K** elsewhere, or choose **Commands** at startup or the **›_** button in the file bar. Type part of an action, category or shortcut. The palette offers file and folder actions, Reading settings and Appearance. With a file open, it also offers Find, Undo, Redo, Notes and session history. Save appears for unsaved source. JavaScript, TypeScript, Python and Rust files add reading levels, block navigation, folds, Outline and block Context.
 
+Choose **Next syntax issue** or **Previous syntax issue** to jump between places where the local Lezer parser recovered from unexpected or missing syntax. Both commands inspect the current JavaScript, TypeScript, Python or Rust buffer, including unsaved edits, and work in read-only mode. Navigation wraps at either end. Each stop reports a line and column.
+
+A recovery point can follow the original mistake, and one mistake can produce several stops. The parser can miss errors and does no type checking or code execution. **Parser check incomplete** means the syntax tree was unavailable or the check exceeded its limits of 256,000 UTF-16 code units, 100,000 tree nodes or 512 distinct positions.
+
 In the primary editor, choose **Move line up**, **Move line down**, **Copy line up**, **Copy line down**, **Indent more** or **Indent less** to edit the current line or selected lines. **Toggle comment** is available for JavaScript, TypeScript, Python and Rust. If an edit would touch folded code, review the revealed lines and run the command again to edit. These commands require editing mode. Changes stay in the buffer until you save.
 
 **Select next occurrence** selects the word at the caret. Run it again to add the next match of the selection. This also works in read-only mode. When editing, typing replaces all selected matches together.

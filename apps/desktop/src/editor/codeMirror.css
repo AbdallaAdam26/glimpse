@@ -131,3 +131,10 @@
   overflow-wrap: anywhere;
   overflow: auto;
 }
+
+.glimpse-buffer .glimpse-syntax-status {
+  padding: 4px 12px;
+  font: 12px/1.5 system-ui, sans-serif;
+  color: var(--dim, #a3acb7);
+  overflow-wrap: anywhere;
+}
