@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Find related tests or source searches eligible workspace filenames without running tests. The build and 539 combined checks passed.
+
 - [x] The folder guide prioritizes eligible JavaScript and TypeScript package main paths. Verified 173 native workspace tests, 19 guide and browser checks and the desktop build.
 
 - [x] The command palette accepts keyboard shortcut queries and platform equivalents. Verified with simulated platform input in the 527-check run.

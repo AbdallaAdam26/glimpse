@@ -437,3 +437,5 @@ Python fallback summaries reuse the existing Lezer parser and Python expression 
 Shortcut matching uses existing Glimpse command metadata and JavaScript string operations. No third-party code was added.
 
 Entry suggestions use existing verified workspace reads, Serde and original local ranking rules. No external implementation or additional dependencies.
+
+Related filename ranking is original code using existing workspace listings and the Quick Open picker. No new dependencies.
