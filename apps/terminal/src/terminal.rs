@@ -16,6 +16,8 @@ use std::{
     },
 };
 
+const DEFAULT_PREVIEW_LINES: usize = 3;
+
 struct Screen(Termios);
 
 impl Screen {
@@ -79,10 +81,11 @@ fn view(
     path: &str,
     mut text: String,
     destination: Option<Destination>,
+    preview_lines: &mut usize,
     reload: impl Fn() -> io::Result<String>,
 ) -> io::Result<Option<(Place, String)>> {
     let color = crate::display::color_enabled();
-    let mut viewer = Viewer::new(path, &text, color);
+    let mut viewer = Viewer::new(path, &text, color, *preview_lines);
     let nested = destination.is_some();
     viewer.from_folder = nested;
     match destination {
@@ -96,14 +99,18 @@ fn view(
             if let Some((fresh, position)) = viewer.reload(reload()) {
                 drop(viewer);
                 text = fresh;
-                viewer = Viewer::new(path, &text, color);
+                viewer = Viewer::new(path, &text, color, *preview_lines);
                 viewer.from_folder = nested;
                 viewer.restore(position);
             }
             continue;
         }
         let back = key == Key::Char('q');
-        if !viewer.handle(key, rows) {
+        let keep_reading = viewer.handle(key, rows);
+        if let Some(lines) = viewer.preview_lines() {
+            *preview_lines = lines;
+        }
+        if !keep_reading {
             if nested && back {
                 let place = viewer.place();
                 return Ok(Some((place, text)));
@@ -115,15 +122,22 @@ fn view(
 
 pub fn run(path: &std::path::Path, file: std::fs::File, text: String) -> io::Result<()> {
     let (_screen, stop) = start()?;
-    view(&stop, &path.to_string_lossy(), text, None, || {
-        crate::browser::reload_direct(path, &file)
-    })
+    let mut preview_lines = DEFAULT_PREVIEW_LINES;
+    view(
+        &stop,
+        &path.to_string_lossy(),
+        text,
+        None,
+        &mut preview_lines,
+        || crate::browser::reload_direct(path, &file),
+    )
     .map(|_| ())
 }
 
 pub fn browse(mut browser: Browser) -> io::Result<()> {
     let (_screen, stop) = start()?;
     let mut resume = Resume::default();
+    let mut preview_lines = DEFAULT_PREVIEW_LINES;
     loop {
         let (key, rows) = next(&stop, |w, h| browser.frame(w, h))?;
         match browser.handle(key, rows) {
@@ -131,10 +145,14 @@ pub fn browse(mut browser: Browser) -> io::Result<()> {
             Action::Stay => {}
             Action::View(mut source, text) => {
                 let destination = resume.destination(&mut source, &text);
-                let Some((place, displayed)) =
-                    view(&stop, &source.label, text, Some(destination), || {
-                        source.reload(&browser)
-                    })?
+                let Some((place, displayed)) = view(
+                    &stop,
+                    &source.label,
+                    text,
+                    Some(destination),
+                    &mut preview_lines,
+                    || source.reload(&browser),
+                )?
                 else {
                     return Ok(());
                 };

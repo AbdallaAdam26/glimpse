@@ -51,7 +51,7 @@ fn inline_impl_keeps_method_only_and_preserves_real_indentation() {
 #[test]
 fn clipped_unicode_header_uses_original_color_offsets_and_local_search_cells() {
     let text = "struct 中;\r\nimpl 中 { pub fn café(&self) -> usize {\r\n    42\r\n} } // outside";
-    let mut view = Viewer::new("shared.rs", text, true);
+    let mut view = Viewer::new("shared.rs", text, true, 3);
     press(&mut view, "]zG");
     assert_eq!(view.line(1), "pub fn café(&self) -> usize {");
     assert_eq!(view.line(2), "    42");

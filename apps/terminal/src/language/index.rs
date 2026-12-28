@@ -1,4 +1,4 @@
-use super::{Deadline, Structure, Symbol, calls};
+use super::{Deadline, MAX_PREVIEW_LINES, Structure, Symbol, calls};
 use std::collections::{HashMap, HashSet};
 use tree_sitter::Node;
 
@@ -46,17 +46,15 @@ fn preview(body: Node<'_>, start: usize, end: usize) -> Vec<usize> {
         return (line > start).then_some(line).into_iter().collect();
     }
     let mut cursor = body.walk();
-    let lines: Vec<_> = body
+    let mut lines = body
         .named_children(&mut cursor)
         .filter(|node| !node.is_extra())
         .map(|node| node.start_position().row + 1)
-        .filter(|&line| line > start && line <= end)
-        .collect();
-    let mut selected: Vec<_> = lines.iter().take(2).copied().collect();
-    if let Some(&last) = lines.last() {
-        selected.push(last)
+        .filter(|&line| line > start && line <= end);
+    let mut selected: Vec<_> = lines.by_ref().take(MAX_PREVIEW_LINES - 1).collect();
+    if let Some(last) = lines.last() {
+        selected.push(last);
     }
-    selected.dedup();
     selected
 }
 

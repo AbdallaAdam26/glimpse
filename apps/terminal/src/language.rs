@@ -14,6 +14,7 @@ use std::{
 use tree_sitter::{ParseOptions, Parser};
 
 const MAX_DEPTH: usize = 96;
+pub const MAX_PREVIEW_LINES: usize = 5;
 pub const MAX_BYTES: usize = 256 * 1024;
 
 #[derive(Debug)]
@@ -26,7 +27,21 @@ pub struct Symbol<'a> {
     pub bytes: std::ops::Range<usize>,
     pub signature: String,
     pub evidence: evidence::Evidence,
-    pub preview: Vec<usize>,
+    preview: Vec<usize>,
+}
+
+impl Symbol<'_> {
+    pub fn preview(&self, limit: usize) -> impl Iterator<Item = usize> + '_ {
+        let front = limit.saturating_sub(1).max(1);
+        let last = self.preview.last().filter(|_| limit > 1);
+        let mut previous = None;
+        self.preview
+            .iter()
+            .take(front)
+            .chain(last)
+            .copied()
+            .filter(move |&line| previous.replace(line) != Some(line))
+    }
 }
 
 #[derive(Clone, Copy, Debug)]

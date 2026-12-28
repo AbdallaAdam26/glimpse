@@ -14,7 +14,7 @@ fn free_functions_and_impl_methods_have_exact_ranges_and_no_call_targets() {
     let method = &symbols[1];
     assert_eq!((method.name, method.line, method.end_line), ("café", 8, 13));
     assert_eq!(method.signature, "pub fn café(&self) -> usize");
-    assert_eq!(method.preview, [9, 10, 12]);
+    assert_eq!(method.preview(3).collect::<Vec<_>>(), [9, 10, 12]);
 }
 
 #[test]

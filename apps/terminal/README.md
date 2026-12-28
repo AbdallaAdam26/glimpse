@@ -125,6 +125,7 @@ The terminal uses the `ignore` crate with strict bracket parsing and case-insens
 | --- | --- |
 | r | Reload the active file from disk |
 | 1 / 2 / 3 / 4 | Outline / Signatures / Preview / Source |
+| `-` / `+` (or `=`) | Show fewer / more body lines in Preview (1–5) |
 | f | Fold or unfold the selected function |
 | z | Read the selected function in isolation. Press z or Escape to return |
 | [ / ] | Previous / next symbol, without wrapping |
@@ -165,7 +166,11 @@ Interactive Unix sessions use Tree-sitter to parse each snapshot once. Outline, 
 - Python and stubs (`.py`, `.pyi`) show top-level named `def` and `async def` functions. Decorated functions start at the first decorator. Signatures include decorators, parameters and return annotations through the header colon. Methods, conditional declarations and nested definitions have no separate outline entries. Reading a file never runs Python or imports any module.
 - Rust (`.rs`) shows named free functions, methods and associated functions in inherent and trait `impl` blocks, including inside inline modules. Ranges start at the function item (including visibility and modifiers) and end at the closing brace. Separate attributes and doc comments stay outside the fold. Signatures include generics and `where` clauses. Nested local functions, trait declarations and macro-generated items have no separate entries.
 
-Signatures hides the body. Preview opens by default and adds the starting lines of the first two and last body statements where available, plus surrounding source. Source shows every line outside manual folds.
+Signatures hides the body. Preview opens by default with three representative body lines per function, plus the signature and surrounding source. Source shows every line outside manual folds.
+
+In level 3, press `-` to show fewer lines or `+` (also `=`) to show more. The title shows the current limit. At 1, Preview shows the first statement. At 2–5 it shows the first one to four statement starts and the last statement start. The default of 3 keeps the first two and the last. Short bodies and statements sharing a line can produce fewer rows. The reader reuses the syntax index without reparsing.
+
+Adjusting the limit keeps manual folds and expansions intact. The current line or search hit can appear as an extra row so you keep your place. The limit follows you across files, resumed positions and reloads until quit. It writes no preferences. Other reading levels, isolated functions and plain output are unchanged.
 
 Try the Python example above. Press `1` to see `fetch` on lines 1–9, `format_label` on 11–12 and `outer` on 18–21. Use `]` and `[` to jump between functions. Press `4` then `f` to fold a function, and press `f` again to expand it.
 
@@ -271,7 +276,7 @@ The Unix client saves the terminal settings, enters the alternate screen and res
 
 ## Verification
 
-Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies contextual help, scrolling and dismissal, function context, source insights, two-hop call paths and call-site jumps, symbol filtering and jumps, syntax colors, `NO_COLOR`, folder traversal, Reading guide, Quick Open, Find in Files, Workspace Symbols, session resume across folders, pins and Quick Open, folder and pin filtering, pinning, direct and scoped reloads, root exclusions, selection restoration, failed opens, manual folds, isolated function reading and search, file switching, Python and stub views, Rust functions, impl methods and direct free-function calls, density changes, caller selection and cancellation, local jumps, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
+Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies contextual help, scrolling and dismissal, function context, source insights, two-hop call paths and call-site jumps, symbol filtering and jumps, syntax colors, `NO_COLOR`, folder traversal, Reading guide, Quick Open, Find in Files, Workspace Symbols, session resume across folders, pins and Quick Open, folder and pin filtering, pinning, direct and scoped reloads, root exclusions, selection restoration, failed opens, manual folds, isolated function reading and search, file switching, Python and stub views, Rust functions, impl methods and direct free-function calls, Preview line counts across files and reloads, density changes, caller selection and cancellation, local jumps, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
 
 ```sh
 cargo fmt --check

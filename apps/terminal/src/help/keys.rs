@@ -46,6 +46,7 @@ impl Topic {
                         ("", "Reading levels"),
                         ("1 / 2", "Outline / Signatures"),
                         ("3 / 4", "Preview / Source"),
+                        ("- / + or =", "Preview body lines (1–5)"),
                     ]);
                 }
                 lines.extend_from_slice(MOVE);

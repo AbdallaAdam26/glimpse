@@ -21,8 +21,11 @@ fn python_ranges_cover_decorators_async_and_nested_bodies() {
             fetch.signature,
             "@trace(\"read\") @checked async def fetch( name: str, ) -> str:"
         );
-        assert_eq!(fetch.preview, [6, 7, 9]);
-        assert_eq!(structure.symbols[2].preview, [19, 21]);
+        assert_eq!(fetch.preview(3).collect::<Vec<_>>(), [6, 7, 9]);
+        assert_eq!(
+            structure.symbols[2].preview(3).collect::<Vec<_>>(),
+            [19, 21]
+        );
         let call = structure
             .calls
             .iter()
@@ -39,7 +42,7 @@ fn python_stubs_and_decorated_classes_use_only_top_level_functions() {
     let text = "@overload\ndef decode(x: bytes) -> str: ...\n@overload\ndef decode(x: str) -> str: ...\n@tag\nclass C:\n    def method(self): ...\nasync def 読む() -> str: ...\n";
     let index = parse("a.pyi", text).unwrap();
     assert_eq!(index.symbols.len(), 3);
-    assert!(index.symbols[0].preview.is_empty());
+    assert!(index.symbols[0].preview(3).next().is_none());
     assert_eq!(
         index.symbols[0].signature,
         "@overload def decode(x: bytes) -> str:"

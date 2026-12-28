@@ -37,6 +37,27 @@ impl Viewer<'_> {
         }
     }
 
+    pub fn preview_lines(&self) -> Option<usize> {
+        self.reading.as_ref().map(|r| r.preview_lines)
+    }
+
+    pub(super) fn adjust_preview(&mut self, key: char) {
+        let offset = self.position().saturating_sub(self.top);
+        let Some(reading) = self.reading.as_mut().filter(|r| r.level == 3) else {
+            return;
+        };
+        let limit = if key == '-' {
+            reading.preview_lines.saturating_sub(1).max(1)
+        } else {
+            (reading.preview_lines + 1).min(crate::language::MAX_PREVIEW_LINES)
+        };
+        if limit != reading.preview_lines {
+            reading.preview_lines = limit;
+            reading.change_level(3, self.starts.len(), self.row, self.hit.is_some());
+            self.top = self.position().saturating_sub(offset);
+        }
+    }
+
     pub(super) fn navigate(&mut self, key: char) {
         let position = self.position();
         let offset = position.saturating_sub(self.top);
