@@ -34,6 +34,18 @@ Glimpse limits the body to 4 KiB, rejects unexpected fields and accepts UTC time
 
 **Billing remains unverified.** [Use balance](https://opencode.ai/docs/console/go/#usage-beyond-limits) can consume paid funds and starts enabled on Go Teams. Fresh meters cannot establish `BalanceFallback::Prevented` or reserve capacity. A successful offline check returns only `Ok(())`. No Go request, credential access, tool call or fallback is enabled.
 
+### Account and authorization binding
+
+[Console keys](https://opencode.ai/docs/console/api/) act for a member or service account in one workspace. The [Go usage endpoint](https://opencode.ai/docs/console/go/#usage) uses the same key as inference. Its documented meters contain no account or authorization generation. Identical meter values cannot establish a common origin.
+
+The [session binding](../apps/desktop/src-tauri/src/providers/go/session.rs) adds a local identity check. **Core integration is pending.** The existing [Go gate](../apps/desktop/src-tauri/src/go_gate.rs) calls `Policy::check_selection` with unbound facts. That API remains compatible and cannot detect swapped accounts by itself.
+
+1. Core owns a `go::Session::default()` for the active authorization. Call `session.begin()` for every verified account, provider workspace or authorization change, including reauthorization of the same account. Each call invalidates the previous generation. Call `session.revoke()` on disconnect or invalidation. Cancel pending work and invalidate old workspace consent on changes.
+2. Capture the returned `SessionId` **before** collecting evidence. Use that same handle for `id.bind_access(access)` and `id.parse_usage(status, body, observed_at_ms)`. Keep the resulting `BoundAccess` and `BoundUsage` intact. Discard failed refreshes and late results. Never attach a new handle to old facts or bytes.
+3. At preparation and acceptance, call `policy.check_bound_selection(&session, &expected, &access, usage.as_ref(), workspace_consent, now_ms)`. Save a clone of the original `expected` handle in the pending request. Recompute `workspace_consent` from the current lease each time. It overrides any cached consent flag. Supplying replacement access and usage together cannot authorize an earlier request.
+
+The handle contains no account data or credential. It stays in memory and never becomes an HTTP session header. The check rejects mismatched or inactive generations and retains the existing policy and freshness checks. It cannot authenticate raw evidence or detect an account change that Core never reports. Run `cargo test --locked --offline --lib providers::tests::go::session` from `apps/desktop/src-tauri` for the synthetic binding regressions.
+
 ## OpenCode Go offline request body
 
 [`providers::go::prepare_body(&Selection) -> Option<String>`](../apps/desktop/src-tauri/src/providers/go/request.rs) returns `None` when [selection validation](../apps/desktop/src-tauri/src/providers/selection.rs) fails. Otherwise it produces private JSON in memory. Core must separately gate the reviewed selection, provider, workspace consent, privacy and billing. The helper creates no client or headers and sends nothing.

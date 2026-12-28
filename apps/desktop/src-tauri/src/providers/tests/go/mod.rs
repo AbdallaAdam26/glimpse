@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 mod message;
 mod meters;
 mod request;
+mod session;
 
 const NOW: u64 = 1_709_164_800_000;
 

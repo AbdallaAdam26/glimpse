@@ -363,3 +363,5 @@ Rust observations use the existing Lezer Rust syntax tree. No new libraries.
 Context resizing shares the existing reference split interaction. No external code added.
 
 The selection timer follows the [intelligence specification](docs/INTELLIGENCE.md) and uses browser APIs.
+
+The [OpenCode account permissions](https://opencode.ai/docs/console/api/) and [usage documentation](https://opencode.ai/docs/console/go/#usage) inform the local session checks.

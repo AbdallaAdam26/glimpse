@@ -2,12 +2,14 @@ mod billing;
 mod json;
 mod message;
 mod request;
+mod session;
 mod timestamp;
 mod usage;
 
 use super::Provider;
 pub use message::{MessageError, parse_message};
 pub use request::prepare_body;
+pub use session::{BoundAccess, BoundUsage, Session, SessionId};
 pub use usage::Usage;
 
 const MODEL: &str = "qwen3.8-flash";
