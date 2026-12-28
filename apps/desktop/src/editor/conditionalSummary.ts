@@ -17,7 +17,7 @@ function atom(doc: Text, node: Node) {
   if (value && (node.name !== 'String' || /^['"][\p{L}\p{N} _-]*['"]$/u.test(value))) return value
 }
 
-function branch(doc: Text, node: Node) {
+export function simpleBranch(doc: Text, node: Node) {
   if (node.name !== 'CallExpression') return atom(doc, node)
   const name = simpleName(doc, node.firstChild)
   const args = node.getChild('ArgList')
@@ -41,8 +41,8 @@ export function conditionalSummary(doc: Text, expression: Node, statement?: Node
   const [test, yes, no] = node.getChildren('Expression')
   if (!test || !yes || !no) return
   const condition = conditionText(doc, unwrap(test))
-  const left = branch(doc, unwrap(yes))
-  const right = branch(doc, unwrap(no))
+  const left = simpleBranch(doc, unwrap(yes))
+  const right = simpleBranch(doc, unwrap(no))
   if (!condition || !left || !right) return
   const text = 'Returns ' + left + ' when ' + condition + ' and ' + right + ' otherwise.'
   if (text.length > 120 || /[\r\n\u2028\u2029]/.test(text)) return

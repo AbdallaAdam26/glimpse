@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { conditionalSummaryChecks } from './conditionalSummaryChecks.mjs'
+import { tryCatchChecks } from './tryCatchChecks.mjs'
 import { multiGuardChecks } from './multiGuardChecks.mjs'
 
 export async function summaryChecks(t, page, { mount, click, selection }) {
@@ -11,6 +12,7 @@ export async function summaryChecks(t, page, { mount, click, selection }) {
   const jump = line => page.evaluate(value => window.jump(value), { line, requestId: ++request })
 
   await conditionalSummaryChecks(t, page, { open, summary, jump, click })
+  await tryCatchChecks(t, page, { open, summary, current, click })
   await multiGuardChecks(t, page, { open, current, jump, click })
 
   await t.test('summaries use the folded source and follow the cursor without changing selection or text', async () => {
@@ -68,7 +70,7 @@ export async function summaryChecks(t, page, { mount, click, selection }) {
     for (const source of [
       'function f() { /* throw new Error() */ }',
       'function f(x) { if (x) save(); return 1 }',
-      'function f(x) { try { return read() } catch { return 0 } }',
+      'function f(x) { try { return read() } catch { log(); return 0 } }',
       'function f() { return xs.map(x => secret(x)) }',
       'function f() { return left /* always approved */ + right }',
       'function f() { return read?.() }',
