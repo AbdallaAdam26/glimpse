@@ -1,13 +1,12 @@
 mod billing;
 mod catalog;
-mod json;
 mod message;
 mod request;
 mod session;
 mod timestamp;
 mod usage;
 
-use super::Provider;
+use super::{Provider, json};
 pub use message::{MessageError, parse_message};
 pub use request::prepare_body;
 pub use session::{BoundAccess, BoundCatalog, BoundUsage, Session, SessionId};

@@ -74,16 +74,28 @@ fn only_completed_matching_candidate_is_released() {
     for wrong in [
         ANSWER.replace("2-1-3-7", "2-1-3-8"),
         ANSWER.replace("2-1-3-7", r"2-1-3-\u0038"),
-        ANSWER.replace("2-1-3-7", r#"2-1-3-7","requestId":"2-1-3-\u0037"#),
         ANSWER.replace(":9", ":8"),
         ANSWER.replace(":6", ":5"),
         ANSWER.replace(":10", ":11"),
-        ANSWER.replace(":9", ":9,\"revision\":9"),
     ] {
         let (review, pending) = completed(&wrong);
         assert_eq!(
             pending.accept(current(&review), selection()),
             Err(Error::WrongCandidate)
+        );
+    }
+}
+
+#[test]
+fn duplicate_target_keys_are_rejected_before_target_matching() {
+    for duplicate in [
+        ANSWER.replace("2-1-3-7", r#"2-1-3-7","requestId":"2-1-3-\u0037"#),
+        ANSWER.replace(":9", ":9,\"revision\":9"),
+    ] {
+        let (review, pending) = completed(&duplicate);
+        assert_eq!(
+            pending.accept(current(&review), selection()),
+            Err(Error::Stream(StreamError::InvalidCandidate))
         );
     }
 }

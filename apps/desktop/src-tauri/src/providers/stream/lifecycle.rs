@@ -1,5 +1,6 @@
 use super::output::{Item, matches_snapshot};
 use super::{StreamError, events::Event};
+use crate::providers::json::unique_object;
 use StreamError::InvalidEvent;
 
 const MAX_REASONING_ITEMS: usize = 8;
@@ -32,7 +33,7 @@ pub(super) struct Response {
 impl Response {
     pub(super) fn event(&mut self, name: Option<&str>, data: &str) -> Result<(), StreamError> {
         use Stage::*;
-        if !data.trim_start().starts_with('{') {
+        if !unique_object(data) {
             return Err(InvalidEvent);
         }
         let e: Event = serde_json::from_str(data).map_err(|_| InvalidEvent)?;
@@ -154,7 +155,7 @@ impl Response {
         if self.stage != Stage::Completed {
             return Err(StreamError::Interrupted);
         }
-        if !serde_json::from_str::<serde_json::Value>(&self.text).is_ok_and(|v| v.is_object()) {
+        if !unique_object(&self.text) {
             return Err(StreamError::InvalidCandidate);
         }
         Ok(self.text)

@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Offline ChatGPT and Go parsers reject duplicate keys in nested response objects before matching source targets.
+
 - [x] F8 Context supports repeated previous and next block navigation, including folded and read-only source. An open Walkthrough restarts at step one on explicit steps within the same snapshot. Ordinary switches collapse it.
 
 - [x] [ChatGPT authorization checks](apps/desktop/src-tauri/src/explanation_gate/tests/candidate/authorization.rs) reject changed authorization and model mismatches. Verified 120 library tests and three integration tests offline.
