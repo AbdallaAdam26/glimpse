@@ -1,6 +1,7 @@
 import { SourceInsights } from '../context/SourceInsights'
 import type { BlockContext } from '../editor/blockContext'
 import { AccessReview, type AccessWorkspace } from './AccessReview'
+import { useEvidence } from './useEvidence'
 import { useExplanation, type ResolveExplanation } from './useExplanation'
 import '../context/insights.css'
 import './explanation.css'
@@ -19,6 +20,7 @@ export type BlockExplanationProps = {
 export function BlockExplanation(props: BlockExplanationProps) {
   const { block, jump, expandTradeoffs, workspace } = props
   const explanation = useExplanation(props)
+  const { evidence, onEvidence } = useEvidence(props)
   if (!block) return null
 
   const supported = (row: { text: string; line: number }) => {
@@ -38,7 +40,14 @@ export function BlockExplanation(props: BlockExplanationProps) {
   return <div className="block-explanation" key={key}>
     {!!local && <div role="group" aria-label="Local parser evidence">
       <small>Local parser evidence{block.partial || block.rangesPartial ? ' · Partial' : ''}</small>
-      <SourceInsights summary={summary} insights={insights} jump={jump} expandTradeoffs={expandTradeoffs} />
+      <SourceInsights summary={summary} insights={insights} jump={jump} expandTradeoffs={expandTradeoffs}
+        onEvidence={range && !block.partial && !block.rangesPartial ? onEvidence : undefined} />
+      <div aria-live="polite" aria-atomic="true">
+        {evidence && <div className="explanation-evidence">
+          <small>L{evidence.line}</small>
+          <code>{evidence.excerpt}</code>
+        </div>}
+      </div>
     </div>}
     {explanation && <details className="insights">
       <summary>Provider explanation</summary>
