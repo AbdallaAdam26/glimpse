@@ -158,6 +158,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Terminal preview
 
+- [x] [Local source insights](apps/terminal/README.md#local-source-insights) link guard exits, skipped calls and consecutive awaits to source. Passed 124 unit tests, five CLI tests, PTY checks, formatting and strict Clippy.
+
 - [x] [Two-hop call paths](apps/terminal/README.md#two-hop-call-paths) show verified sites, shared targets, cycles and omissions. Passed 116 Rust unit tests, five CLI tests, PTY checks, formatting and strict Clippy.
 
 - [x] [Rust local call navigation](apps/terminal/src/language/index/rust/links.rs) supports context, caller selection and definition jumps. Passed 110 Rust unit tests, five CLI tests, PTY workflows, formatting and strict Clippy.

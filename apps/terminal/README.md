@@ -13,7 +13,7 @@ For paths named like options, use `--` before the filename, for example `cargo r
 
 ## Keyboard help
 
-Press `?` in the file reader, isolated function, folder browser, pinned list, function context, call paths or callers list. Help groups shortcuts for the current view. Function controls appear when the reader has a syntax index. A file opened from the browser shows how to get back to the folder.
+Press `?` in the file reader, isolated function, folder browser, pinned list, function context, source insights, call paths or callers list. Help groups shortcuts for the current view. Function controls appear when the reader has a syntax index. A file opened from the browser shows how to get back to the folder.
 
 Scroll help with ↑/↓ or `k`/`j`. Page Up and Page Down (or `b` and Space) move a page. Home and End (or `g` and `G`) go to the first and last pages. Text wraps on narrow screens. Escape or `?` closes help and restores the previous view, including search, folds and selection. While typing a search or filtering symbols, entries or pins, `?` stays literal. The line prompt still accepts digits only.
 
@@ -118,12 +118,13 @@ The terminal uses the `ignore` crate with strict bracket parsing and case-insens
 | z | Read the selected function in isolation. Press z or Escape to return |
 | [ / ] | Previous / next symbol, without wrapping |
 | `@` | Filter symbols in the current file and jump to a declaration |
+| s | Show local source insights for the selected function |
 | i | Show function context, resolved local calls and syntax sites |
 | t | Show outgoing local call paths up to two hops |
 | c | List incoming local calls to the selected function |
 | d | Follow a unique direct local call |
 | `:` then digits then Enter | Go to a one-based source line, even if hidden |
-| u or Backspace | Go back after a symbol, line, caller or definition jump |
+| u or Backspace | Go back after a symbol, line, insight, caller or definition jump |
 | ↑ ↓ or k j | Move one visible row |
 | ← → or h l | Pan eight display cells |
 | 0 | Return to the left edge |
@@ -187,6 +188,18 @@ Scroll and pan as usual. Home and End stay inside the function. Use `/` and Ente
 
 Press `z` or Escape outside prompts and help to restore the original selection, reading level, folds, viewport, search and jump history. A resized terminal adjusts the viewport to keep the selection visible. Reload, line and symbol jumps, calls, folding and level changes are unavailable until you return. The usual quit keys still work, including `q` to return to the folder when applicable.
 
+### Local source insights
+
+Press `s` on an indexed JavaScript, TypeScript, Python or Rust function to inspect its source. Try `requireAuth` in `session.ts` at level 1. The guard on line 2 returns when `!cookie` holds, skipping the call to `validateSession` on line 3. Select the strength with ↓ and press Enter to reveal the call. Use `u` or Backspace to return. Escape, `s` or `q` closes the list without moving. The `i` context and `t` call tree remain separate.
+
+- **Behavior** links to a single guard exit (`return`, `throw` or `raise`), a simple returned value, or the first of two consecutive awaits. Guards require a simple test, one exit and no alternative branch.
+- **Strength** links to a bare named call in the very next statement after a return guard. It describes which call the return skips. The name is taken from the call site without resolving its runtime binding.
+- **Tradeoff** links to the second await when consecutive statements in an async function directly await named calls. Waiting in sequence can add latency. The reader makes no claim about independence, actual duration or whether parallelism would be safe.
+
+The reader reuses the active snapshot’s Tree-sitter tree and keyword evidence on demand. It inspects only a supported prefix of the function body, stopping at an unsupported statement or unconditional exit. Direct calls may be standalone, simple bindings or return values, with simple identifier or scalar arguments. Rust postfix `.await` and a trailing `?` are supported. Nested scopes, indirect calls, promises already stored in variables, Python stubs and malformed input do not supply findings.
+
+At most four rows describe one guard and one await pair. A body over 8 KiB, 2,048 syntax nodes or 64 direct named children, or truncated keyword evidence, yields no findings. Names and conditions are limited to 48 UTF-8 bytes. An empty list indicates no supported findings. Analysis runs locally without executing code, contacting a service or saving results.
+
 ### Two-hop call paths
 
 Press `t` on an indexed function heading, folded row or body line. The text tree shows outgoing calls in the current file, followed under each branch by calls made by that callee. In `session.ts`, start on `requireAuth` and press `1` then `t`. The tree links `validateSession` at line 3 and its call to `readCache` at line 7.
@@ -247,7 +260,7 @@ The Unix client saves the terminal settings, enters the alternate screen and res
 
 ## Verification
 
-Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies contextual help, scrolling and dismissal, function context, two-hop call paths and call-site jumps, symbol filtering and jumps, syntax colors, `NO_COLOR`, folder traversal, Quick Open, Find in Files, Workspace Symbols, session resume across folders, pins and Quick Open, folder and pin filtering, pinning, direct and scoped reloads, root exclusions, selection restoration, failed opens, manual folds, isolated function reading and search, file switching, Python and stub views, Rust functions, impl methods and direct free-function calls, density changes, caller selection and cancellation, local jumps, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
+Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies contextual help, scrolling and dismissal, function context, source insights, two-hop call paths and call-site jumps, symbol filtering and jumps, syntax colors, `NO_COLOR`, folder traversal, Quick Open, Find in Files, Workspace Symbols, session resume across folders, pins and Quick Open, folder and pin filtering, pinning, direct and scoped reloads, root exclusions, selection restoration, failed opens, manual folds, isolated function reading and search, file switching, Python and stub views, Rust functions, impl methods and direct free-function calls, density changes, caller selection and cancellation, local jumps, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
 
 ```sh
 cargo fmt --check

@@ -178,6 +178,7 @@ impl<'a> Viewer<'a> {
         let list = match key {
             Key::Char('c') => Some(callers::Kind::Incoming),
             Key::Char('i') => Some(callers::Kind::Context),
+            Key::Char('s') => Some(callers::Kind::Insights),
             Key::Char('t') => Some(callers::Kind::Paths),
             _ => None,
         };

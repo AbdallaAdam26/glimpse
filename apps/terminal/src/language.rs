@@ -3,6 +3,7 @@ mod deadline;
 mod evidence;
 mod highlight;
 mod index;
+mod insights;
 use deadline::Deadline;
 pub use highlight::{Span, Tone};
 
@@ -17,6 +18,7 @@ pub const MAX_BYTES: usize = 256 * 1024;
 
 #[derive(Debug)]
 pub struct Symbol<'a> {
+    body: std::ops::Range<usize>,
     pub name_position: tree_sitter::Point,
     pub name: &'a str,
     pub line: usize,
@@ -38,6 +40,7 @@ pub struct Call<'a> {
 
 #[derive(Debug, Default)]
 pub struct Structure<'a> {
+    tree: Option<tree_sitter::Tree>,
     pub symbols: Vec<Symbol<'a>>,
     pub links_unavailable: bool,
     pub calls: Vec<Call<'a>>,
@@ -111,7 +114,7 @@ fn analyze_with_clock<'a>(
     let deadline = Deadline::new(now, Duration::from_millis(150));
     let tree = parse(&extension, text, deadline)?;
     let root = tree.root_node();
-    let structure = index::build(root, text, deadline, extension == "pyi")
+    let mut structure = index::build(root, text, deadline, extension == "pyi")
         .filter(|index| !index.symbols.is_empty());
     let spans = if color && !deadline.expired() {
         highlight::query(root, &extension)
@@ -120,6 +123,11 @@ fn analyze_with_clock<'a>(
     } else {
         Vec::new()
     };
+    if extension != "pyi"
+        && let Some(index) = &mut structure
+    {
+        index.tree = Some(tree);
+    }
     Some(Analysis { structure, spans })
 }
 

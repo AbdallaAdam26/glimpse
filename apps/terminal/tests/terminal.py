@@ -257,6 +257,31 @@ def callers(master):
     send(master, b"q")
 
 
+def source_insights(master):
+    def frame(key, marker, expected):
+        if key:
+            send(master, key)
+        screen = until(master, marker).rsplit(b"\x1b[2J", 1)[-1].decode()
+        assert expected in screen, (key, screen)
+        return screen
+
+    frame(b"", b"1/5 ", "3 Preview")
+    before = frame(b"1", b"1/5 ", "1 Outline")
+    screen = frame(b"s", b"1/4   Enter", "Source insights · run")
+    assert "L2:16  Behavior" in screen and "L3:21  Strength" in screen
+    assert "Awaits first before second" in screen
+    frame(b"\x1b[B", b"2/4   Enter", "skips this call to first")
+    assert frame(b"\x1b", b"1/5 ", "1 Outline") == before
+    frame(b"sG", b"4/4   Enter", "L4:12  Tradeoff")
+    resize(master, 3, 20)
+    frame(b"", b"4/4   Enter", "L4:12  Tradeoff")
+    resize(master, 7, 100)
+    frame(b"", b"4/4   Enter", "can add latency")
+    frame(b"\r", b"4/5 ", "return await second(x)")
+    assert frame(b"u", b"1/5 ", "1 Outline") == before
+    send(master, b"q")
+
+
 def call_paths(master):
     def frame(key, marker, expected):
         if key:
@@ -716,6 +741,8 @@ def exercise(source, action):
             context(master)
         elif action == "callers":
             callers(master)
+        elif action == "source_insights":
+            source_insights(master)
         elif action == "call_paths":
             call_paths(master)
         elif action == "rust_calls":
@@ -876,6 +903,14 @@ with tempfile.TemporaryDirectory() as directory:
     exercise(calls_file, "rust_calls")
     assert calls_file.read_bytes() == code
     print("Rust direct calls, context, caller selection and hidden-site return passed")
+
+    insights_file = Path(directory) / "insights.ts"
+    code = ("async function run(ok: boolean) {\n    if (!ok) { return; }\n"
+            "    const x = await first();\n    return await second(x);\n}\n").encode()
+    insights_file.write_bytes(code)
+    exercise(insights_file, "source_insights")
+    assert insights_file.read_bytes() == code
+    print("source insights, guard, consecutive awaits, resize, cancellation and return passed")
 
     paths_file = Path(directory) / "paths.rs"
     code = ("fn start() {\n    step();\n}\nfn step() {\n    leaf();\n"

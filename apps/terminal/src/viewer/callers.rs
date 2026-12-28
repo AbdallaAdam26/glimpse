@@ -10,11 +10,12 @@ pub(super) enum Kind {
     Incoming,
     Context,
     Paths,
+    Insights,
 }
 
 struct Site<'a> {
     direction: Cow<'static, str>,
-    name: &'a str,
+    name: Cow<'a, str>,
     line: usize,
     column: usize,
     bytes: usize,
@@ -42,6 +43,30 @@ impl Viewer<'_> {
             self.notice = Some("No function on this line".into());
             return;
         };
+        if kind == Kind::Insights {
+            let sites = reading
+                .index
+                .insights(symbol, self.text)
+                .into_iter()
+                .map(|fact| Site {
+                    direction: "".into(),
+                    name: fact.label.into(),
+                    line: fact.line,
+                    column: fact.column,
+                    bytes: fact.bytes,
+                })
+                .collect();
+            self.callers = Some(Callers {
+                title: format!(
+                    "Source insights · {} L{}–{}",
+                    symbol.name, symbol.line, symbol.end_line
+                ),
+                kind,
+                sites,
+                selected: 0,
+            });
+            return;
+        }
         if kind == Kind::Paths {
             self.callers = Some(paths::tree(&reading.index, symbol));
             return;
@@ -84,7 +109,7 @@ impl Viewer<'_> {
             };
             sites.push(Site {
                 direction: direction.into(),
-                name,
+                name: name.into(),
                 line: call.line,
                 column: call.column,
                 bytes: call.name.len(),
@@ -93,7 +118,7 @@ impl Viewer<'_> {
         if context {
             sites.extend(symbol.evidence.sites.iter().map(|site| Site {
                 direction: if site.guard { "guard " } else { "" }.into(),
-                name: site.keyword,
+                name: site.keyword.into(),
                 line: site.line,
                 column: site.column,
                 bytes: site.keyword.len(),
@@ -120,6 +145,7 @@ impl Viewer<'_> {
             Kind::Incoming => 'c',
             Kind::Context => 'i',
             Kind::Paths => 't',
+            Kind::Insights => 's',
         };
         let selected = &mut list.selected;
         match key {

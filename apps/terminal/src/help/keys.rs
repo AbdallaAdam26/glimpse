@@ -5,6 +5,7 @@ pub enum Topic {
     Pins,
     Calls { context: bool },
     Paths,
+    Insights,
 }
 
 pub(super) type Line = (&'static str, &'static str);
@@ -39,6 +40,7 @@ impl Topic {
                         ("i", "Function context and syntax"),
                         ("c", "Incoming callers"),
                         ("t", "Outgoing call paths, two hops"),
+                        ("s", "Local source insights"),
                         ("d", "Follow local definition"),
                         ("", "Reading levels"),
                         ("1 / 2", "Outline / Signatures"),
@@ -98,6 +100,16 @@ impl Topic {
                 ]);
                 lines.extend_from_slice(MOVE);
                 "Pins help"
+            }
+            Self::Insights => {
+                lines.extend([
+                    ("", "Source insights"),
+                    ("Enter", "Reveal the selected source site"),
+                    ("u", "Return after a jump"),
+                    ("s / Esc / q", "Close insights"),
+                ]);
+                lines.extend_from_slice(MOVE);
+                "Insights help"
             }
             Self::Paths => {
                 lines.extend([

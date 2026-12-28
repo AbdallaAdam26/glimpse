@@ -20,7 +20,9 @@ impl Callers<'_> {
                 out,
                 "\x1b[{first};1H{}",
                 crop(
-                    if self.kind == Kind::Paths {
+                    if self.kind == Kind::Insights {
+                        "No supported source insights"
+                    } else if self.kind == Kind::Paths {
                         "No resolved outgoing calls"
                     } else {
                         "No resolved local calls or syntax sites"
