@@ -9,6 +9,7 @@ mod filter;
 mod glimpseignore;
 mod help;
 mod pins;
+mod quick;
 mod reload;
 
 fn names(browser: &Browser) -> Vec<&str> {

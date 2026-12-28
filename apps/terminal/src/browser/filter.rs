@@ -4,6 +4,7 @@ use unicode_segmentation::UnicodeSegmentation;
 use unicode_width::UnicodeWidthStr;
 
 pub(super) struct Filter {
+    pub quick: Option<super::quick::Quick>,
     query: String,
     pub matches: Vec<usize>,
     pub position: Position,
@@ -12,10 +13,17 @@ pub(super) struct Filter {
 impl Filter {
     pub fn new(count: usize, selected: usize) -> Self {
         Self {
+            quick: None,
             query: String::new(),
             matches: (0..count).collect(),
             position: Position { selected, top: 0 },
         }
+    }
+
+    pub fn quick(scan: super::quick::Quick) -> Self {
+        let mut filter = Self::new(scan.len(), 0);
+        filter.quick = Some(scan);
+        filter
     }
 
     pub fn prompt(&self, width: usize) -> String {
@@ -43,14 +51,18 @@ impl Filter {
         let needle = self.query.to_lowercase();
         let pins = &browser.pins;
         let entries = &browser.page.listing.entries;
-        let count = if pins.visible {
+        let count = if let Some(scan) = &self.quick {
+            scan.len()
+        } else if pins.visible {
             pins.len()
         } else {
             entries.len()
         };
         self.matches.clear();
         self.matches.extend((0..count).filter(|&i| {
-            let label = if pins.visible {
+            let label = if let Some(scan) = &self.quick {
+                scan.path(i)
+            } else if pins.visible {
                 pins.path(i)
             } else {
                 &entries[i].name
@@ -70,13 +82,16 @@ impl Browser {
             Key::Escape => return Action::Stay,
             Key::Enter => {
                 if let Some(&index) = filter.matches.get(filter.position.selected) {
-                    let previous = std::mem::replace(&mut self.position().0.selected, index);
-                    match self.enter() {
+                    let result = if let Some(scan) = &filter.quick {
+                        scan.open(&self.root, index)
+                    } else {
+                        let previous = std::mem::replace(&mut self.position().0.selected, index);
+                        self.enter()
+                            .inspect_err(|_| self.position().0.selected = previous)
+                    };
+                    match result {
                         Ok(action) => return action,
-                        Err(err) => {
-                            self.position().0.selected = previous;
-                            self.notice = Some(format!("Cannot open: {err}"));
-                        }
+                        Err(err) => self.notice = Some(format!("Cannot open: {err}")),
                     }
                 }
             }

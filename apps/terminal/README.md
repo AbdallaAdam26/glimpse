@@ -25,6 +25,7 @@ Pass a directory in an interactive Unix terminal to list its immediate children,
 
 | Keys | Action |
 | --- | --- |
+| Ctrl+P | Quick Open by path across the chosen root from any folder |
 | / | Filter folder names or pinned paths. ↑/↓ select, Enter opens, Escape cancels |
 | Enter, → or l | Enter a directory or inspect a file |
 | ←, h, Backspace or Escape | Return to the parent, stopping at the chosen root |
@@ -42,7 +43,15 @@ Only the chosen directory and folders you enter are listed. The browser remember
 
 Folder browsing anchors access to the starting directory identity and opens each component with no-follow checks. It skips symlinks, multiply linked files, special files, non-UTF-8 names, dot entries and common generated folders such as `target`, `node_modules`, `dist`, `build` and `coverage`. On macOS the standard /tmp, /var and /etc aliases map to their physical locations under /private. Selected file identities and ignore rules are rechecked before displaying text. The browser does not provide a sandbox against concurrent filesystem mutation or mounted filesystems.
 
-The `ignore` crate matches local `.gitignore` then `.ignore` patterns in each directory, even outside repositories. Deeper matches take precedence. Rules outside the root, global Git configuration and repository exclude files are skipped. Unsafe or unreadable rule files and rule compilation errors prevent opening that directory. The active path allows at most 64 KiB of rules, 1,024 lines and 4 KiB per line. Listings stop at 1,024 visible entries or 8,192 inspected directory records and indicate truncation. Descent stops at 32 levels. There is no recursive scan or file watching.
+The `ignore` crate matches local `.gitignore` then `.ignore` patterns in each directory, even outside repositories. Deeper matches take precedence. Rules outside the root, global Git configuration and repository exclude files are skipped. Unsafe or unreadable rule files and rule compilation errors prevent opening that directory. The active path allows at most 64 KiB of rules, 1,024 lines and 4 KiB per line. Listings stop at 1,024 visible entries or 8,192 inspected directory records and indicate truncation. Descent stops at 32 levels. Ordinary listings stay within one directory. There is no file watching.
+
+### Quick Open
+
+Press Ctrl+P from a folder outside prompts to collect a fresh, temporary list of root-relative file paths. Type a path substring using the same filter controls as above, including `/` for a directory separator. Use ↑/↓ to select and Enter to open. Escape cancels. Both cancellation and `q` from the opened file restore the original folder, selection and scroll position. Reopen Quick Open to refresh the list.
+
+The scan visits folders breadth first and sorts results by path. It reads directory metadata and local ignore rules only. It skips links and applies the same exclusions and per-directory limits as browsing. Enter rechecks the root, parent and file identities and current rules before reading. Binary and oversized files can appear in results and fail on open. Identity checks use device and inode numbers, so the snapshot cannot detect inode reuse after deletion.
+
+Each invocation allows 256 directories including the root, 32,768 directory records, 4,096 file paths and 512 KiB of combined UTF-8 path text. The 500 ms deadline is cooperative. Filesystem operations and rule processing can run longer. A limit or an unreadable subfolder marks the list `Partial` (`!` on very small screens). There is no background scan or saved index.
 
 ### Session pins
 
@@ -163,7 +172,7 @@ The Unix client saves the terminal settings, enters the alternate screen and res
 
 ## Verification
 
-Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies contextual help, scrolling and dismissal, function context and call-site jumps, symbol filtering and jumps, syntax colors, `NO_COLOR`, folder traversal, folder and pin filtering, pinning, direct and scoped reloads, root exclusions, selection restoration, failed opens, manual folds, file switching, Python and stub views, density changes, caller selection and cancellation, local jumps, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
+Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies contextual help, scrolling and dismissal, function context and call-site jumps, symbol filtering and jumps, syntax colors, `NO_COLOR`, folder traversal, Quick Open, folder and pin filtering, pinning, direct and scoped reloads, root exclusions, selection restoration, failed opens, manual folds, file switching, Python and stub views, density changes, caller selection and cancellation, local jumps, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
 
 ```sh
 cargo fmt --check

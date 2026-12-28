@@ -1,5 +1,6 @@
 mod filter;
 mod pins;
+mod quick;
 mod render;
 mod rules;
 mod scope;
@@ -8,6 +9,8 @@ use crate::input::Key;
 pub(crate) use scope::reload_direct;
 use scope::{Entry, Listing, Root};
 use std::{io, path::Path};
+
+const MAX_DEPTH: usize = 32;
 
 pub enum Action {
     Stay,
@@ -114,7 +117,7 @@ impl Browser {
         if !entry.folder {
             return Source::open(&self.root, &self.trail, entry, &entry.name);
         }
-        if self.trail.len() >= 32 {
+        if self.trail.len() >= MAX_DEPTH {
             return Err(io::Error::other("Folder depth limit reached"));
         }
         self.trail.push(entry.clone());
@@ -142,6 +145,13 @@ impl Browser {
             )
         {
             return self.filter_key(key);
+        }
+        if key == Key::QuickOpen && self.filter.is_none() && !self.pins.visible {
+            match quick::Quick::scan(&self.root) {
+                Ok(scan) => self.filter = Some(filter::Filter::quick(scan)),
+                Err(err) => self.notice = Some(format!("Cannot scan: {err}")),
+            }
+            return Action::Stay;
         }
         let pins = self.pins.visible;
         let (position, count) = self.position();
