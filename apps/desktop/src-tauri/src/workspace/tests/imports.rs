@@ -249,3 +249,5 @@ fn absent_ignored_directory_does_not_mask_a_permitted_sibling_file() {
     fs::write(p.root.join(".gitignore"), "helper/\n").unwrap();
     assert_eq!(p.peek("./helper").unwrap().text, "value");
 }
+
+mod verify;

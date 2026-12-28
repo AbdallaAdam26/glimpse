@@ -3,6 +3,8 @@ export type Results = { matches: Match[]; truncated: boolean; skipped: number }
 export type SearchHit = { requestId: number; query: string; line: number; column: number }
 export type OpenMatch = (id: string, match: Match, query: string) => boolean | Promise<boolean>
 
+export type WorkspaceFile = { id: string; relativePath: string; openMatch: OpenMatch }
+
 export function queryError(query: string) {
   if (!query) return 'Enter text to search for.'
   if (/[\r\n]/.test(query)) return 'Search for one line at a time.'

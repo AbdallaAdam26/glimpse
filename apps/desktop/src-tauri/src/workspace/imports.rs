@@ -1,5 +1,5 @@
 use super::{
-    Peek, Workspace, denied, platform, policy,
+    PEEK_LIMIT, Peek, Workspace, denied, platform, policy,
     scope::{Directory, Root},
 };
 use crate::files::Session;
@@ -24,20 +24,46 @@ impl Workspace {
         session: &Session,
     ) -> io::Result<Peek> {
         let root = self.current(id)?;
-        let active = session.active_identity(from_path)?;
-        let source = root.relative(Path::new(from_path))?;
-        if !supported(&source) {
-            return Err(denied());
-        }
-        self.with_verified_file(id, &source, |_, identity| {
-            if &identity != active {
-                return Err(denied());
-            }
-            Ok(())
-        })?;
+        let source = active_module(root, from_path, session)?;
         let target = resolve(root, &source, specifier)?;
         self.peek(id, &target)
     }
+
+    pub(super) fn verify_import(
+        &self,
+        id: &str,
+        path: &str,
+        importer: &str,
+        specifier: &str,
+        session: &Session,
+    ) -> bool {
+        let Ok(root) = self.current(id) else {
+            return false;
+        };
+        let Ok(target) = active_module(root, path, session) else {
+            return false;
+        };
+        if !supported(importer) || importer == target {
+            return false;
+        }
+        let Ok((_, source)) = root.verified_file(importer) else {
+            return false;
+        };
+        source
+            .as_file()
+            .metadata()
+            .is_ok_and(|meta| meta.len() <= PEEK_LIMIT)
+            && resolve(root, importer, specifier).is_ok_and(|resolved| resolved == target)
+    }
+}
+
+fn active_module(root: &Root, path: &str, session: &Session) -> io::Result<String> {
+    let active = session.active_identity(path)?;
+    let relative = root.relative(Path::new(path))?;
+    if !supported(&relative) || &root.verified_file(&relative)?.1 != active {
+        return Err(denied());
+    }
+    Ok(relative)
 }
 
 fn resolve(root: &Root, source: &str, specifier: &str) -> io::Result<String> {

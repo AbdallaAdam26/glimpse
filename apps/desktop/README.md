@@ -107,7 +107,7 @@ Place the caret in a JavaScript or TypeScript function or method and choose **Co
 
 When local analysis identifies behavior, it appears below the signature. Expand **Strengths** or **Trade-offs** to inspect additional observations. Each observation links to the source line that supports it. Groups without observations stay hidden.
 
-**Callers in this file** lists direct call sites the parser can resolve to this declaration. Select a caller to reveal the call, then choose **Back** to return to the declaration. Larger lists start collapsed. Dynamic calls and callers in other files may be absent.
+**Callers in this file** lists direct call sites the parser can resolve to this declaration. Select a caller to reveal the call, then choose **Back** to return to the declaration. Larger lists start collapsed. Use the separate workspace lookup to check other files.
 
 - Select the signature or an evidence row to reveal its source line. **Definition** appears only for an unambiguous target in the same file.
 - Press **F8** again from the editor to focus the panel. **Back** returns from a definition to the call site, or from an import outside the block to the original block. Editing or closing the panel clears these return points.
@@ -116,6 +116,16 @@ When local analysis identifies behavior, it appears below the signature. Expand 
 Choose **Diagram** to see direct calls and imports grouped by relationship. Select a node with the mouse or arrow keys and press Enter or Space to inspect its locations. **Source** jumps to the occurrence. **Definition** is available for resolved local targets. Escape dismisses details. Choose **Evidence** to return to the list. The diagram describes references, without assuming execution order.
 
 Context and Outline share the available space. Opening either closes the other. On narrow windows Context sits below the editor. The panel starts closed, uses the editor’s local parser and makes no model requests.
+
+### Find workspace callers
+
+Open a JavaScript or TypeScript file from the current workspace and save any source edits. In **F8 → Context**, select a directly exported named function or a supported function assigned to an exported constant. Choose **Find workspace callers** in the evidence view. Only this action starts a disk search.
+
+Glimpse searches for the exported name, checks candidate files for calls bound to named imports (including aliases), then verifies each relative import against the active file. Results are grouped by path. Each excerpt highlights the callee and gives its one-based line and UTF-16 column. An ellipsis marks a shortened line. Select an excerpt to open the caller through the usual discard guard. The editor checks the text at that position again.
+
+**Partial results** reports search limits, skipped entries, incomplete parsing or failed checks. The lookup examines up to 24 distinct JS/TS candidates within 2 MiB of UTF-8 source, stopping early if the next 512 KiB peek could exceed the budget. [Find in Files limits](src-tauri/README.md#find-in-files) also apply. Only unambiguous, [verified relative imports](src-tauri/README.md#verify-workspace-callers) are shown. Default exports, re-exports, package imports, indirect calls and dynamic dispatch are outside this lookup.
+
+Results reflect disk snapshots and can become stale. **Cancel caller search** stops further checks. Hiding the results, changing blocks, editing, changing folders or closing Context discards them. No caller index is saved.
 
 ### Preview local context
 

@@ -37,7 +37,8 @@ fn main() {
             workspace::commands::search_workspace,
             workspace::commands::open_workspace_file,
             workspace::commands::peek_workspace_file,
-            workspace::commands::peek_workspace_import
+            workspace::commands::peek_workspace_import,
+            workspace::commands::verify_workspace_import
         ])
         .run(tauri::generate_context!())
         .expect("failed to run Glimpse");

@@ -10,6 +10,7 @@ import { rangeChecks } from './rangeChecks.mjs'
 import { actionChecks } from './actionChecks.mjs'
 import { anchorChecks } from './anchorChecks.mjs'
 import { appearanceChecks } from './appearanceChecks.mjs'
+import { workspaceCallerChecks } from './workspaceCallerChecks.mjs'
 import { importChecks } from './importChecks.mjs'
 import { insightChecks } from './insightChecks.mjs'
 import { contextChecks } from './contextChecks.mjs'
@@ -49,6 +50,9 @@ test('desktop editor', async t => {
       window.sliceSource = sliceSource
       import { resolveAnchor } from './noteAnchor'
       window.resolveAnchor = resolveAnchor
+      import { namedExport, importedCalls } from './workspaceCallers'
+      window.namedExport = namedExport
+      window.importedCalls = importedCalls
       import { findExport } from './exports'
       window.findExport = findExport
       const root = createRoot(document.body.appendChild(document.createElement('div')))
@@ -218,6 +222,7 @@ test('desktop editor', async t => {
   await contextChecks(t, page, mount)
   await insightChecks(t, page, mount)
   await importChecks(t, page, mount)
+  await workspaceCallerChecks(t, page, mount)
   await rangeChecks(t, page, { mount, click, latest })
   await actionChecks(t, page, { mount, key, latest, sample })
   await anchorChecks(t, page, { mount, click, sample, latest })

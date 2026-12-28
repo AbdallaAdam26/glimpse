@@ -1,23 +1,6 @@
-import { javascript } from '@codemirror/lang-javascript'
-import { Text } from '@codemirror/state'
 import type { Node } from './enclosing'
-import { identifier, sourceExtension, sourcePath } from './modulePaths'
-
-function parse(source: string, path: string) {
-  const parser = javascript({ typescript: /\.[cm]?tsx?$/i.test(path), jsx: /x$/i.test(path) }).language.parser
-  const pending = parser.startParse(source)
-  const deadline = performance.now() + 50
-  while (performance.now() < deadline) {
-    const tree = pending.advance()
-    if (!tree) continue
-    const cursor = tree.cursor()
-    let count = 0
-    do {
-      if (++count > 100000 || cursor.type.isError) return
-    } while (cursor.next())
-    return tree.topNode
-  }
-}
+import { identifier, sourcePath } from './modulePaths'
+import { parseModule } from './parseModule'
 
 function exportedName(node: Node) {
   let next = node.nextSibling
@@ -59,20 +42,15 @@ function uniqueBinding(root: Node, local: Node, source: string) {
   return true
 }
 
-export function findExport(text: string, relativePath: string, imported: string): { line: number, endLine: number } | null {
-  if (typeof relativePath !== 'string' || typeof imported !== 'string' || typeof text !== 'string') return null
-  const path = relativePath.replace(/^\.\//, '')
-  if (!sourcePath(path) || !sourceExtension.test(path) || !identifier.test(imported) ||
-      !text || text.length > 256000 || text.includes('\0')) return null
-  const source = text.replace(/\r\n?/g, '\n')
-  const root = parse(source, path)
-  if (!root) return null
+export function directExport(root: Node, source: string, imported: string) {
   const value = (node: Node) => source.slice(node.from, node.to)
   let found: Node | undefined
   let local: Node | null = null
   for (let item = root.firstChild; item; item = item.nextSibling) {
     if (item.name !== 'ExportDeclaration') continue
     const group = item.getChild('ExportGroup')
+    if (group?.getChildren('String').some(name => exportedName(name) &&
+        (value(name).includes('\\') || value(name).slice(1, -1) === imported))) return null
     if (group?.getChildren('VariableName').some(name => value(name) === imported && exportedName(name))) return null
     if (item.getChild('Star') && item.getChildren('VariableName').some(name => value(name) === imported)) return null
     const declaration = declarationOf(item)
@@ -84,6 +62,17 @@ export function findExport(text: string, relativePath: string, imported: string)
     local = name
   }
   if (!found || (local && !uniqueBinding(root, local, source))) return null
-  const doc = Text.of(source.split('\n'))
+  return found
+}
+
+export function findExport(text: string, relativePath: string, imported: string): { line: number, endLine: number } | null {
+  if (typeof relativePath !== 'string' || typeof imported !== 'string' || typeof text !== 'string') return null
+  const path = relativePath.replace(/^\.\//, '')
+  if (!sourcePath(path) || !identifier.test(imported)) return null
+  const parsed = parseModule(text, path)
+  if (!parsed) return null
+  const { tree, source, doc } = parsed
+  const found = directExport(tree.topNode, source, imported)
+  if (!found) return null
   return { line: doc.lineAt(found.from).number, endLine: doc.lineAt(found.to - 1).number }
 }
