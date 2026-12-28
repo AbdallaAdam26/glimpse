@@ -1,4 +1,4 @@
-use super::Snapshot;
+use super::{Kind, Snapshot};
 use crate::storage::{existing, records};
 use glimpse_core::check_text;
 use serde::{Deserialize, Serialize};
@@ -13,10 +13,10 @@ use std::{
 const LIMIT: u64 = 2 * 1024 * 1024;
 const RECORD_LIMIT: u64 = LIMIT * 6 + 512;
 const MAX_TIMESTAMP: u64 = (1 << 53) - 1;
-const CONFLICT: &str = "Checkpoint changed. Reload the checkpoint before trying again.";
+const CONFLICT: &str = "Local draft changed. Reload and review it before trying again.";
 
 fn invalid() -> Error {
-    Error::other("Invalid checkpoint record.")
+    Error::other("Invalid local draft record.")
 }
 
 fn private(_metadata: &fs::Metadata) -> io::Result<()> {
@@ -24,7 +24,7 @@ fn private(_metadata: &fs::Metadata) -> io::Result<()> {
     {
         use std::os::unix::fs::MetadataExt;
         if _metadata.uid() != rustix::process::geteuid().as_raw() || _metadata.mode() & 0o077 != 0 {
-            return Err(Error::other("Checkpoint storage must be private."));
+            return Err(Error::other("Local draft storage must be private."));
         }
     }
     Ok(())
@@ -51,27 +51,39 @@ impl Record {
 }
 
 pub(super) struct Store {
+    kind: Kind,
     dir: PathBuf,
     name: String,
 }
 
 impl Store {
-    pub fn new(data: &Path, path: &str, workspace: Option<&Path>) -> io::Result<Self> {
-        let dir = data.join(".checkpoints-v1");
+    pub fn new(kind: Kind, data: &Path, path: &str, workspace: Option<&Path>) -> io::Result<Self> {
+        let dir = data.join(match kind {
+            Kind::Checkpoint => ".checkpoints-v1",
+            Kind::Recovery => ".recovery-v1",
+        });
         records::check_location(&dir, path, workspace)?;
         match dir.symlink_metadata() {
             Ok(meta) => private(&meta)?,
             Err(err) if err.kind() == ErrorKind::NotFound => (),
             Err(err) => return Err(err),
         }
-        let name = format!("{}.json", hex::encode(Sha256::digest(path.as_bytes())));
-        Ok(Self { dir, name })
+        let mut hash = Sha256::new();
+        if matches!(kind, Kind::Recovery) {
+            hash.update(b"recovery-v1\0");
+        }
+        hash.update(path.as_bytes());
+        let name = format!("{}.json", hex::encode(hash.finalize()));
+        Ok(Self { kind, dir, name })
     }
 
     fn revision(&self, bytes: &[u8]) -> String {
         hex::encode(
             Sha256::new()
-                .chain_update(b"checkpoint-v1")
+                .chain_update(match self.kind {
+                    Kind::Checkpoint => "checkpoint-v1",
+                    Kind::Recovery => "recovery-v1",
+                })
                 .chain_update(&self.name)
                 .chain_update(bytes)
                 .finalize(),
@@ -131,7 +143,12 @@ impl Store {
         if let Some(text) = &text {
             check_text(text, LIMIT)?;
         }
-        let lock = records::lock(&self.dir, "Checkpoint update in progress.")?;
+        let lock = match self.kind {
+            Kind::Checkpoint => records::lock(&self.dir, "Checkpoint update in progress."),
+            Kind::Recovery => {
+                records::lock_record(&self.dir, &self.name, "Recovery update in progress.")
+            }
+        }?;
         private(&self.dir.symlink_metadata()?)?;
         private(&lock.metadata()?)?;
         let (revision, mut record) = self.read()?;
@@ -145,7 +162,7 @@ impl Store {
                 .map_err(Error::other)?
                 .as_millis();
             if !(1..=u128::from(MAX_TIMESTAMP)).contains(&millis) {
-                return Err(Error::other("Invalid checkpoint timestamp."));
+                return Err(Error::other("Invalid local draft timestamp."));
             }
             millis as u64
         } else {

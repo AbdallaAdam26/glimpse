@@ -1,16 +1,16 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { EditorView } from '@codemirror/view'
-import { enableExpansion, prepareComparison } from './diskDiff'
+import { comparisonLabels, enableExpansion, prepareComparison, type Baseline } from './diskDiff'
 import { revealChange } from './changeNavigation'
 import './diskComparison.css'
 
-type Props = { path: string; disk: string; buffer: string; baseline?: 'disk' | 'checkpoint' }
+type Props = { path: string; disk: string; buffer: string; baseline?: Baseline }
 
 export function DiskComparison({ path, disk, buffer, baseline = 'disk' }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView | null>(null)
   const [index, setIndex] = useState(0)
-  const checkpoint = baseline === 'checkpoint'
+  const labels = comparisonLabels[baseline]
   const data = useMemo(() => prepareComparison(path, disk, buffer, baseline), [path, disk, buffer, baseline])
 
   useLayoutEffect(() => {
@@ -35,10 +35,9 @@ export function DiskComparison({ path, disk, buffer, baseline = 'disk' }: Props)
     setIndex(next)
   }
 
-  return <section className="disk-comparison" data-baseline={baseline}
-    aria-label={checkpoint ? 'Read-only checkpoint differences' : 'Read-only differences'}>
+  return <section className="disk-comparison" data-baseline={baseline} aria-label={labels.region}>
     <div className="disk-legend">
-      <strong className="disk-old">− {checkpoint ? 'Checkpoint' : 'On disk'}</strong>
+      <strong className="disk-old">− {labels.legend}</strong>
       <strong className="disk-new">+ In editor</strong>
       <div className="disk-navigation" role="group" aria-label="Change navigation">
         <button type="button" aria-label="Previous change" title="Previous change"

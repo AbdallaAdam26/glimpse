@@ -5,9 +5,11 @@ use std::{fs, path::PathBuf};
 use tempfile::{TempDir, tempdir};
 
 mod failures;
+mod recovery;
 mod restart;
 
 struct Fixture {
+    kind: Kind,
     _root: TempDir,
     data: PathBuf,
     workspace: PathBuf,
@@ -26,6 +28,7 @@ impl Fixture {
         let mut session = Session::default();
         session.open(Some(file.clone())).unwrap();
         Self {
+            kind: Kind::Checkpoint,
             _root: root,
             data: base.join("local"),
             workspace,
@@ -36,6 +39,7 @@ impl Fixture {
 
     fn run(&self, request: Request) -> io::Result<Snapshot> {
         access(
+            self.kind,
             &self.session,
             &self.path,
             &self.data,
@@ -62,10 +66,16 @@ impl Fixture {
     }
 
     fn record(&self) -> PathBuf {
-        self.data.join(".checkpoints-v1").join(format!(
-            "{}.json",
-            hex::encode(Sha256::digest(self.path.as_bytes()))
-        ))
+        let (dir, hash) = match self.kind {
+            Kind::Checkpoint => (".checkpoints-v1", Sha256::digest(self.path.as_bytes())),
+            Kind::Recovery => (
+                ".recovery-v1",
+                Sha256::digest(format!("recovery-v1\0{}", self.path)),
+            ),
+        };
+        self.data
+            .join(dir)
+            .join(format!("{}.json", hex::encode(hash)))
     }
 }
 

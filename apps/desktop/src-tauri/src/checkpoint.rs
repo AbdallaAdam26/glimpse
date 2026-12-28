@@ -1,3 +1,4 @@
+pub(crate) mod recovery;
 mod store;
 
 use crate::{
@@ -20,6 +21,12 @@ pub struct Snapshot {
     saved_at: Option<u64>,
 }
 
+#[derive(Clone, Copy)]
+enum Kind {
+    Checkpoint,
+    Recovery,
+}
+
 enum Request {
     Load,
     Save { revision: String, text: String },
@@ -27,6 +34,7 @@ enum Request {
 }
 
 fn access(
+    kind: Kind,
     session: &Session,
     path: &str,
     data: &Path,
@@ -41,7 +49,7 @@ fn access(
         Ok(())
     };
     verify()?;
-    let store = store::Store::new(data, path, workspace)?;
+    let store = store::Store::new(kind, data, path, workspace)?;
     match request {
         Request::Load => {
             let loaded = store.load()?;
@@ -53,22 +61,27 @@ fn access(
     }
 }
 
-async fn run(app: AppHandle, path: String, request: Request) -> Result<Snapshot, String> {
+async fn run(
+    kind: Kind,
+    app: AppHandle,
+    path: String,
+    request: Request,
+) -> Result<Snapshot, String> {
     with_session(app.clone(), move |session| {
         let data = app
             .path()
             .app_local_data_dir()
-            .map_err(|_| Error::other("Checkpoint directory unavailable."))?;
+            .map_err(|_| Error::other("Local draft directory unavailable."))?;
         let state = app.state::<WorkspaceState>();
         let workspace = state.read()?;
-        access(session, &path, &data, workspace.root_path(), request)
+        access(kind, session, &path, &data, workspace.root_path(), request)
     })
     .await
 }
 
 #[tauri::command]
 pub async fn load_checkpoint(app: AppHandle, path: String) -> Result<Snapshot, String> {
-    run(app, path, Request::Load).await
+    run(Kind::Checkpoint, app, path, Request::Load).await
 }
 
 #[tauri::command]
@@ -78,7 +91,13 @@ pub async fn save_checkpoint(
     revision: String,
     text: String,
 ) -> Result<Snapshot, String> {
-    run(app, path, Request::Save { revision, text }).await
+    run(
+        Kind::Checkpoint,
+        app,
+        path,
+        Request::Save { revision, text },
+    )
+    .await
 }
 
 #[tauri::command]
@@ -87,7 +106,7 @@ pub async fn clear_checkpoint(
     path: String,
     revision: String,
 ) -> Result<Snapshot, String> {
-    run(app, path, Request::Clear { revision }).await
+    run(Kind::Checkpoint, app, path, Request::Clear { revision }).await
 }
 
 #[cfg(test)]

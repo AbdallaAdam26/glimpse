@@ -7,11 +7,20 @@ import { changeNavigation } from './changeNavigation'
 
 type Comparison = { original: string; current: string; marked: boolean }
 
-function prepareText(disk: string, buffer: string, checkpoint: boolean): Comparison | string {
-  const versions = checkpoint ? 'The checkpoint and editor buffer can each' : 'Each version can'
+export const comparisonLabels = {
+  disk: { legend: 'On disk', name: 'file on disk', region: 'Read-only differences' },
+  checkpoint: { legend: 'Checkpoint', name: 'checkpoint', region: 'Read-only checkpoint differences' },
+  recovery: { legend: 'Recovery draft', name: 'recovery draft', region: 'Read-only recovery draft differences' },
+}
+
+export type Baseline = keyof typeof comparisonLabels
+
+function prepareText(disk: string, buffer: string, baseline: Baseline): Comparison | string {
+  const { name } = comparisonLabels[baseline]
+  const versions = baseline === 'disk' ? 'Each version can' : `The ${name} and editor buffer can each`
   const limitMessage = `Too large for inline comparison. ${versions} contain up to 300,000 UTF-16 units, 10,000 lines and 10,000 units per line.`
   if (disk.length > 300_000 || buffer.length > 300_000) return limitMessage
-  if (disk === buffer) return checkpoint ? 'The current buffer matches the checkpoint.' : 'The current buffer matches the file on disk.'
+  if (disk === buffer) return `The current buffer matches the ${name}.`
   const endings = new Set<string>()
   for (const text of [disk, buffer]) {
     let start = 0
@@ -36,10 +45,9 @@ export function enableExpansion(view: EditorView) {
   }
 }
 
-export function prepareComparison(path: string, disk: string, buffer: string, baseline: 'disk' | 'checkpoint' = 'disk') {
-  const checkpoint = baseline === 'checkpoint'
-  const location = checkpoint ? 'in the checkpoint' : 'on disk'
-  const data = prepareText(disk, buffer, checkpoint)
+export function prepareComparison(path: string, disk: string, buffer: string, baseline: Baseline = 'disk') {
+  const location = baseline === 'disk' ? 'on disk' : `in the ${comparisonLabels[baseline].name}`
+  const data = prepareText(disk, buffer, baseline)
   if (typeof data === 'string') return data
   const syntax = !data.marked && supportsReading(path) && data.current.length < 80_000
   const state = EditorState.create({

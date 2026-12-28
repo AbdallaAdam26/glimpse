@@ -90,23 +90,51 @@ export async function diskChecks(t, page) {
     assert.equal(await page.getByLabel(/Minus lines are on disk/).count(), 1)
   })
 
-  await t.test('empty, identical and oversized checkpoint states identify the correct baseline', async () => {
+  await t.test('recovery drafts replace checkpoint labels and remain read-only with mixed endings', async () => {
+    const draft = '🌿\r\nsecond\rthird\n'
+    const buffer = '🍂\nsecond\nthird\n'
+    await compare(draft, buffer, 'checkpoint')
+    await compare(draft, buffer, 'recovery')
+    const region = page.getByRole('region', { name: 'Read-only recovery draft differences' })
+    assert.equal(await region.locator('.disk-old').innerText(), '− Recovery draft')
+    assert.equal(await region.locator('.disk-new').innerText(), '+ In editor')
+    assert.doesNotMatch(await region.innerText(), /checkpoint|on disk/i)
+    assert.match(await old.first().evaluate(el => getComputedStyle(el, '::before').content), /Recovery draft/)
+    assert.match((await old.allTextContents()).join(''), /🌿⟨CRLF⟩second⟨CR⟩/)
+    const content = region.getByLabel('Read-only comparison. Minus lines are in the recovery draft. Plus lines are in the editor.')
+    assert.equal(await content.getAttribute('aria-readonly'), 'true')
+    assert.equal(await region.locator('.cm-chunkButtons').count(), 0)
+    await content.focus()
+    await page.keyboard.insertText('x')
+    await page.keyboard.press('Backspace')
+    assert.deepEqual(await page.evaluate(() => {
+      diff.dispatch({ changes: { from: 0, insert: 'x' } })
+      return [diff.state.readOnly, diff.contentDOM.isContentEditable, diff.state.doc.toString()]
+    }), [true, false, buffer.replaceAll('\n', '⟨LF⟩\n')])
+    await compare(draft, buffer)
+    assert.equal(await region.count(), 0)
+    assert.equal(await page.getByLabel(/Minus lines are on disk/).count(), 1)
+  })
+
+  await t.test('empty, identical and oversized checkpoint and recovery states identify the correct baseline', async () => {
     const status = page.getByRole('status')
-    await compare('', '🌿', 'checkpoint')
-    assert.equal(await current.innerText(), '🌿')
-    await compare('🌿', '', 'checkpoint')
-    assert.equal(await old.innerText(), '🌿')
-    for (const text of ['', 'a\r\n🌿\rthird\n']) {
-      await compare(text, text, 'checkpoint')
-      assert.equal(await status.innerText(), 'The current buffer matches the checkpoint.')
-      await compare(text, text)
-      assert.equal(await status.innerText(), 'The current buffer matches the file on disk.')
-    }
-    for (const text of ['a'.repeat(300001), '\n'.repeat(10000), 'a'.repeat(10001), 'old\n'.repeat(2100)]) {
-      await compare(text, '', 'checkpoint')
-      assert.equal(await page.locator('.disk-diff').count(), 0)
-      assert.match(await status.innerText(), /Too large for inline comparison.*checkpoint/)
-      assert.doesNotMatch(await status.innerText(), /on disk/i)
+    for (const [baseline, name] of [['checkpoint', 'checkpoint'], ['recovery', 'recovery draft']]) {
+      await compare('', '🌿', baseline)
+      assert.equal(await current.innerText(), '🌿')
+      await compare('🌿', '', baseline)
+      assert.equal(await old.innerText(), '🌿')
+      for (const text of ['', 'a\r\n🌿\rthird\n']) {
+        await compare(text, text, baseline)
+        assert.equal(await status.innerText(), 'The current buffer matches the ' + name + '.')
+        await compare(text, text)
+        assert.equal(await status.innerText(), 'The current buffer matches the file on disk.')
+      }
+      for (const text of ['a'.repeat(300001), '\n'.repeat(10000), 'a'.repeat(10001), 'old\n'.repeat(2100)]) {
+        await compare(text, '', baseline)
+        assert.equal(await page.locator('.disk-diff').count(), 0)
+        assert.match(await status.innerText(), new RegExp('Too large for inline comparison.*' + name))
+        assert.doesNotMatch(await status.innerText(), /on disk/i)
+      }
     }
   })
   await changeNavigationChecks(t, page, compare)

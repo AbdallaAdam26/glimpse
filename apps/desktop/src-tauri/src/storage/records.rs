@@ -24,6 +24,17 @@ pub(crate) fn check_location(dir: &Path, path: &str, workspace: Option<&Path>) -
 }
 
 pub(crate) fn lock(dir: &Path, busy: &'static str) -> io::Result<File> {
+    lock_named(dir, ".lock", busy)
+}
+
+pub(crate) fn lock_record(dir: &Path, name: &str, busy: &'static str) -> io::Result<File> {
+    if Path::new(name).file_name() != Some(name.as_ref()) || name.contains([':', '\\']) {
+        return Err(Error::other(UNAVAILABLE));
+    }
+    lock_named(dir, &format!("{name}.lock"), busy)
+}
+
+fn lock_named(dir: &Path, name: &str, busy: &'static str) -> io::Result<File> {
     check_directory(dir).map_err(Error::other)?;
     let mut builder = fs::DirBuilder::new();
     let mut options = OpenOptions::new();
@@ -39,10 +50,10 @@ pub(crate) fn lock(dir: &Path, busy: &'static str) -> io::Result<File> {
         .read(true)
         .write(true)
         .create_new(true)
-        .open(dir.join(".lock"))
+        .open(dir.join(name))
     {
         Ok(file) => file,
-        Err(e) if e.kind() == ErrorKind::AlreadyExists => existing(dir, ".lock")
+        Err(e) if e.kind() == ErrorKind::AlreadyExists => existing(dir, name)
             .map_err(Error::other)?
             .ok_or_else(|| Error::other(UNAVAILABLE))?,
         Err(e) => return Err(e),
