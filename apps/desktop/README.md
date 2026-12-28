@@ -332,6 +332,8 @@ Canceling leaves notes and drafts intact. Existing files are never replaced. If 
 
 Place the caret in a JavaScript, TypeScript, Python or Rust function or method and choose **Context** in the file bar or press **F8**. The panel follows the caret. It shows the signature, source lines, attached documentation when available, and local syntax such as calls, guards, returns, throws, awaits and imports. These are source observations. They do not establish what runs at runtime. **Partial context** means some details may be missing.
 
+Use **Previous block** and **Next block** (the up and down chevrons in Context) to skim declarations in the editor’s block order. Press Enter or Space repeatedly to keep stepping. The controls stop at the ends of the file and work in read-only mode. A declaration without block evidence shows the empty state. Escape closes Context and returns focus to the current position. Restore an enlarged diagram before stepping.
+
 **Local parser evidence** appears below the signature when the current buffer supports a summary or observations. It follows unsaved edits and uses no external service. **Partial** flags incomplete block evidence or supporting source ranges. Expand **Strengths** or **Trade-offs** to inspect additional observations.
 
 Tab to a local sentence or hover over it to preview its numbered source line below the group. The excerpt stays within the verified block and leaves the caret and folds in place. Move away or press Escape to dismiss it. Click the sentence or press Enter or Space to jump to the line, even inside a fold. Partial blocks and imported insights omit this preview.

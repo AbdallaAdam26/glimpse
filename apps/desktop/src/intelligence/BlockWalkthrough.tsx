@@ -1,28 +1,36 @@
-import { useMemo, useState, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useState, type KeyboardEvent } from 'react'
 import { ContextDisclosure } from '../context/ContextDisclosure'
 import type { BlockContext } from '../editor/blockContext'
 import { blockWalkthrough } from '../editor/blockWalkthrough'
+import type { AccessWorkspace } from './accessWorkspace'
 import './blockWalkthrough.css'
 
-type Props = { block: BlockContext; path: string; text: string; jump: (line: number) => void }
-type StepsProps = { steps: ReturnType<typeof blockWalkthrough>; jump: Props['jump'] }
+type Props = {
+  block: BlockContext
+  path: string
+  text: string
+  workspace?: AccessWorkspace
+  jump: (line: number) => void
+  resume?: boolean
+}
+type StepsProps = { steps: ReturnType<typeof blockWalkthrough>; jump: Props['jump']; autoFocus: boolean }
 
-function Steps({ steps, jump }: StepsProps) {
+function Steps({ steps, jump, autoFocus }: StepsProps) {
   const [index, setIndex] = useState(0)
   const step = steps[index]
   const last = steps.length - 1
 
-  function move(delta: number) {
-    setIndex(current => Math.max(0, Math.min(last, current + delta)))
+  function go(target: number) {
+    setIndex(Math.max(0, Math.min(last, target)))
   }
 
   function navigate(event: KeyboardEvent) {
     if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
     switch (event.key) {
-      case 'ArrowLeft': case 'ArrowUp': move(-1); break
-      case 'ArrowRight': case 'ArrowDown': move(1); break
-      case 'Home': setIndex(0); break
-      case 'End': setIndex(last); break
+      case 'ArrowLeft': case 'ArrowUp': go(index - 1); break
+      case 'ArrowRight': case 'ArrowDown': go(index + 1); break
+      case 'Home': go(0); break
+      case 'End': go(last); break
       default: return
     }
     event.preventDefault()
@@ -32,10 +40,10 @@ function Steps({ steps, jump }: StepsProps) {
   return <div className="walkthrough-steps" onKeyDown={navigate}>
     <div>Local parser · Source order{steps.length === 12 && ' · 12-step limit'}</div>
     <div className="walkthrough-controls">
-      <button type="button" className="action" aria-disabled={index === 0} onClick={() => move(-1)}
+      <button type="button" className="action" aria-disabled={index === 0} onClick={() => go(index - 1)}
         aria-keyshortcuts="ArrowLeft ArrowUp Home">Previous step</button>
-      <button type="button" className="action" aria-disabled={index === last} onClick={() => move(1)}
-        aria-keyshortcuts="ArrowRight ArrowDown End" autoFocus>Next step</button>
+      <button type="button" className="action" aria-disabled={index === last} onClick={() => go(index + 1)}
+        aria-keyshortcuts="ArrowRight ArrowDown End" autoFocus={autoFocus}>Next step</button>
     </div>
     <div role="status" aria-atomic="true">
       <div className="walkthrough-position"><span>Step {index + 1} of {steps.length}</span><small>L{step.line}</small></div>
@@ -46,11 +54,14 @@ function Steps({ steps, jump }: StepsProps) {
   </div>
 }
 
-export function BlockWalkthrough({ block, path, text, jump }: Props) {
-  const steps = useMemo(() => blockWalkthrough(path, text, block), [path, text, block, block.revision])
+export function BlockWalkthrough({ block, path, text, workspace, jump, resume = false }: Props) {
+  const steps = useMemo(() => blockWalkthrough(path, text, block), [path, text, block, block?.revision])
+  const [resuming, setResuming] = useState(resume)
+  useEffect(() => setResuming(false), [])
   if (steps.length < 2) return null
-  return <ContextDisclosure key={JSON.stringify([path, block.revision])} block={block} text={text}
+  const scope = JSON.stringify([workspace?.id, workspace?.relativePath, path, block.revision])
+  return <ContextDisclosure key={scope} block={block} text={text} initiallyOpen={resuming}
     className="block-walkthrough" label="Walkthrough" region="Walkthrough">
-    <Steps steps={steps} jump={jump} />
+    <Steps steps={steps} jump={jump} autoFocus={!resuming} />
   </ContextDisclosure>
 }

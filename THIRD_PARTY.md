@@ -409,3 +409,5 @@ Python conditional analysis reuses the existing Lezer Python parser and shared b
 Retry handling reuses existing workspace checks and browser cancellation APIs.
 
 Model checks use the [Responses event reference](https://developers.openai.com/api/reference/resources/responses/streaming-events) and existing synthetic stream fixtures.
+
+Context stepping uses existing React components and CodeMirror block navigation. The controls and synthetic navigation fixtures are original work with no additional dependencies.

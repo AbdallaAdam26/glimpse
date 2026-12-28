@@ -79,9 +79,9 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, search
   const [jumpTo, setJump] = useState<{ line: number; requestId: number; offset?: number }>()
   const history = useSessionHistory(readOnly, () => focusEditor(workspace.current))
   const recovery = useRecoveryDraft(path, text, text !== original, readOnly || !!busy || history.open)
-  const reader = useReaderNavigation(path, expanded)
+  const reader = useReaderNavigation(path, expanded || inspecting)
   const completionsEnabled = settings.localCompletions && !!reader.actions.symbols && !readOnly
-  const trail = useSymbolTrail(settings.symbolBreadcrumbs && !!reader.actions.symbols, completionsEnabled, visit, pins.active)
+  const trail = useSymbolTrail(settings.symbolBreadcrumbs && !!reader.actions.symbols, completionsEnabled, visit, pins.active, inspecting)
   const localCompletions = completionsEnabled && !trail.outline
   const [miss, setMiss] = useState<{ requestId: number; error: string }>()
 
@@ -130,7 +130,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, search
   }
 
   function focusPanel(target: Panel) {
-    workspace.current?.querySelector<HTMLButtonElement>('#' + target + ' button:enabled')?.focus()
+    workspace.current?.querySelector<HTMLButtonElement>('#' + target + ' button:enabled:not(.block-steps button)')?.focus()
   }
 
   function openDiagram() {
@@ -191,6 +191,10 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, search
         if (narrow()) setPanel(null)
       }}>
         {inspecting ? <ContextPanel expandTradeoffs={context.expandTradeoffs}
+          steps={{ items: reader.items, line: trail.line, move: action => {
+            context.reset()
+            reader.actions.editor(action)
+          } }}
           enlarged={fullDiagram} toggleSize={() => setExpandedAt(fullDiagram ? undefined : diagramKey)}
           views={views} diagram={diagram} toggleDiagram={() => setPanel(diagram ? 'context' : 'diagram')}
           workspaceFile={workspaceFile} original={original} path={path} text={text} block={context.block}

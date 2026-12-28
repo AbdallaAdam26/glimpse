@@ -1,6 +1,8 @@
+import { useLayoutEffect, useRef, useState } from 'react'
 import { isPython, supportsAnalysis, supportsContext } from './editor/languages'
 import { callerTarget } from './context/workspace/callerPaths'
 import { SinceLastSave } from './context/SinceLastSave'
+import { BlockSteps, type Steps } from './context/BlockSteps'
 import { ContextFrame } from './context/ContextFrame'
 import { DiagramSize } from './context/flow/DiagramSize'
 import { SourceEvidence } from './context/SourceEvidence'
@@ -22,6 +24,7 @@ type Props = {
   original: string
   path: string
   text: string
+  steps: Steps
   navigationId: number
   block: BlockContext | null
   expandTradeoffs: boolean
@@ -40,15 +43,39 @@ function range(start: number, end: number) {
   return start === end ? 'L' + start : 'L' + start + '–' + end
 }
 
-export function ContextPanel({ workspaceFile: workspace, original, path, text, navigationId, block, expandTradeoffs,
+type WalkthroughOrigin = {
+  block: BlockContext
+  text: string
+  path: string
+  id?: string
+  relativePath?: string
+}
+
+export function ContextPanel({ workspaceFile: workspace, original, path, text, steps, navigationId, block, expandTradeoffs,
   views, diagram, toggleDiagram, enlarged, toggleSize, close, jump, follow, back }: Props) {
+  const section = useRef<HTMLElement>(null)
+  const [origin, setOrigin] = useState<WalkthroughOrigin>()
+  const resume = !!origin && !!block && origin.block !== block && origin.block.revision === block.revision &&
+    origin.path === path && origin.text === text && origin.id === workspace?.id && origin.relativePath === workspace?.relativePath
+
+  useLayoutEffect(() => {
+    if (origin) queueMicrotask(() => setOrigin(current => current === origin ? undefined : current))
+  }, [origin])
+
+  const move: Steps['move'] = action => {
+    const open = section.current?.querySelector('.block-walkthrough [role="region"]:not([hidden])')
+    setOrigin(open && block ? { block, text, path, id: workspace?.id, relativePath: workspace?.relativePath } : undefined)
+    steps.move(action)
+  }
+
   const dirty = text !== original
   const analysis = supportsAnalysis(path)
   const language = isPython(path) ? 'Python' : analysis ? 'JavaScript or TypeScript' : 'Rust'
   return <ContextFrame language={language} close={close} restore={enlarged ? toggleSize : undefined}>
     <header>
       <h2 id="context-title">Context</h2>
-      {back && <button className="action" onClick={back}>Back</button>}
+      {back && <button className="action context-back" onClick={back}>Back</button>}
+      {!enlarged && <BlockSteps {...steps} move={move} name={block?.name} />}
       {views && <button className="action" onClick={toggleDiagram}>
         {diagram ? 'Evidence' : 'Diagram'}
       </button>}
@@ -61,7 +88,7 @@ export function ContextPanel({ workspaceFile: workspace, original, path, text, n
           <ContextDiagram views={views} workspace={workspace}
             block={block} path={path} text={text} jump={jump} follow={follow} />
         </div>
-      : <section key={block.line + '-' + block.name} aria-label={block.name}>
+      : <section ref={section} key={block.line + '-' + block.name} aria-label={block.name}>
         <button className="action declaration" onClick={() => jump(block.line)}
           aria-label={'Show ' + block.name + ' at line ' + block.line}>
           <span>{block.kind}</span><span>{range(block.line, block.endLine)}</span>
@@ -83,7 +110,8 @@ export function ContextPanel({ workspaceFile: workspace, original, path, text, n
           <WorkspaceCallers key={navigationId} {...workspace} path={path} text={text} block={block} />}
         {workspace && block.imports?.length ? <ImportPeek key={workspace.id} items={block.imports}
           workspace={workspace} path={path} /> : null}
-        <BlockWalkthrough block={block} path={path} text={text} jump={jump} />
+        <BlockWalkthrough block={block} path={path} text={text} jump={jump} resume={resume}
+          workspace={workspace && { id: workspace.id, relativePath: workspace.relativePath }} />
         <SourceEvidence key={[block.revision, block.sourceRanges?.find(range => range.kind === 'block')?.from].join(':')}
           facts={block.facts} language={language} jump={jump} follow={follow} />
       </section>}

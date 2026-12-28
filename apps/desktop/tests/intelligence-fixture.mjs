@@ -33,11 +33,12 @@ const { outputFiles } = await build({
     window.render = patch => {
       props = { ...props, ...patch }
       const Panel = props.walkthrough ? BlockWalkthrough : BlockExplanation
-      flushSync(() => root.render(<Panel {...props} jump={line => jumps.push(line)} />))
+      const key = props.walkthrough && props.block ? props.block.line + '-' + props.block.name : undefined
+      flushSync(() => root.render(<Panel key={key} {...props} jump={line => jumps.push(line)} />))
     }
-    window.select = ({ text, path = 'sample.ts', line = 2, revision = 0, enabled, expandTradeoffs, walkthrough }) => {
+    window.select = ({ text, path = 'sample.ts', line = 2, revision = 0, enabled, expandTradeoffs, walkthrough, resume }) => {
       const parser = contextUpdates(path, block => render({
-        block, path, text, expandTradeoffs, walkthrough, resolve: enabled ? resolve : undefined,
+        block, path, text, expandTradeoffs, walkthrough, resume, resolve: enabled ? resolve : undefined,
       }))
       for (let i = 0; i < revision; i++) parser.changed()
       const state = EditorState.create({ doc: text, extensions: [readingLanguage(path)] })
