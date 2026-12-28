@@ -1,22 +1,28 @@
 import { ensureSyntaxTree } from '@codemirror/language'
 import type { EditorSelection, Text } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
-import { visitSymbols } from './outline'
+import { outlineColumn, visitSymbols, type OutlineItem } from './outline'
 import { revealPosition } from './navigation'
 
 type Block = { from: number, line: number }
 type Direction = 1 | -1
 
-function neighbor(blocks: Block[], head: number, line: number, direction: Direction) {
+function neighbors<T extends { line: number }>(blocks: T[], line: number, atOrBefore: (block: T) => boolean) {
   let low = 0, high = blocks.length
   while (low < high) {
     const mid = (low + high) >>> 1
-    if (blocks[mid].from <= head) low = mid + 1
+    if (atOrBefore(blocks[mid])) low = mid + 1
     else high = mid
   }
-  if (blocks[low - 1]?.line === line) return low - 1 + direction
-  if (blocks[low]?.line === line) return low + direction
-  return direction === 1 ? low : low - 1
+  if (blocks[low - 1]?.line === line) return { previous: low - 2, next: low }
+  if (blocks[low]?.line === line) return { previous: low - 1, next: low + 1 }
+  return { previous: low - 1, next: low }
+}
+
+export function blockAvailability(items: OutlineItem[], line: number, column: number) {
+  const { previous, next } = neighbors(items, line, item =>
+    item.line < line || item.line === line && outlineColumn(item) <= column)
+  return { previous: previous >= 0, next: next < items.length }
 }
 
 export function blockNavigation() {
@@ -55,7 +61,8 @@ export function blockNavigation() {
       let target: number | undefined
       for (const step of steps) {
         const { head } = view.state.selection.main
-        const index = neighbor(blocks, head, doc.lineAt(head).number, step)
+        const { previous, next } = neighbors(blocks, doc.lineAt(head).number, block => block.from <= head)
+        const index = step === 1 ? next : previous
         if (!blocks[index]) continue
         target = index
         revealPosition(view, blocks[index].from)

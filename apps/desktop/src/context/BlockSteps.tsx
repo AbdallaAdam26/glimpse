@@ -1,13 +1,15 @@
 import { useLayoutEffect, useRef } from 'react'
+import { blockAvailability } from '../editor/blockNavigation'
+import type { ReadingPosition } from '../editor/readingPosition'
 import type { OutlineItem } from '../editor/outline'
 
 export type Steps = {
   items?: OutlineItem[]
-  line?: number
+  position?: ReadingPosition
   move: (action: 'previousBlock' | 'nextBlock') => void
 }
 
-export function BlockSteps({ items, line, move, name }: Steps & { name?: string }) {
+export function BlockSteps({ items, position, move }: Steps) {
   const pressed = useRef<HTMLButtonElement | null>(null)
   useLayoutEffect(() => {
     const button = pressed.current
@@ -18,14 +20,10 @@ export function BlockSteps({ items, line, move, name }: Steps & { name?: string 
     })
   })
 
-  const first = items?.at(0)
-  const last = items?.at(-1)
+  const bounds = items && position && blockAvailability(items, position.line, position.column)
   function control(previous: boolean) {
     const label = previous ? 'Previous block' : 'Next block'
-    const edge = previous ? first : last
-    const adjacent = items?.at(previous ? 1 : -2)
-    const available = !!edge && !!line && ((previous ? line > edge.line : line < edge.line) ||
-      (line === edge.line && adjacent?.line === line && name !== edge.name))
+    const available = previous ? bounds?.previous : bounds?.next
     return <button type="button" className="action" title={label} aria-label={label}
       aria-disabled={!available} tabIndex={available ? 0 : -1}
       onClick={event => {
