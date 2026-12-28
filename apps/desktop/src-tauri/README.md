@@ -31,3 +31,33 @@ Both fields are required integers. Reading levels run from 1 through 4 and font 
 A save validates the input, writes and syncs a temporary file in the same directory, then atomically replaces the settings file. Invalid input leaves the previous settings intact. Loading rejects malformed files, files over 4 KiB and storage errors without rewriting the file. Both commands refuse symlinks at the app directory or settings file. An explicit valid save can replace malformed JSON.
 
 Run `cargo test --locked settings` for isolated temporary-directory and input validation tests. They never use the installed app’s configuration.
+
+## On-demand workspace navigation
+
+These native commands are independent of the single-file picker. The frontend must handle unsaved edits before opening another document.
+
+| Tauri call | Result |
+| --- | --- |
+| `invoke("open_workspace")` | Opens the native directory picker. Returns `{ name: string, id: string }` or `null` on cancel. Selection does not enumerate the tree. |
+| `invoke("list_workspace", { id, relativePath: "" })` | Lists the selected root. Pass a returned directory’s `relativePath` to list just that directory. Returns `{ entries: Array<{ name: string, relativePath: string, directory: boolean }>, truncated: boolean }`. |
+| `invoke("open_workspace_file", { id, relativePath })` | Returns the same `{ path: string, text: string }` as `open_file`, with the same UTF-8, size, save and session history rules. Use the returned document path for save and history. |
+
+Only the latest successful selection grants workspace access. Treat its ID as an opaque session value. A canceled or failed selection preserves the previous grant. A replaced root requires reselection. Selecting a directory, listing it or failing to open a document leaves the active file and its history alone. Nothing records the workspace on disk.
+
+A listing returns up to 200 visible children, with directories first and names sorted within each group. It stops at an extra visible child or after examining 4,096 names if more remain. In either case `truncated` is true. The subset depends on filesystem order. There is no recursive scan, index or pagination. An eligible direct request can still open a file beyond the returned subset.
+
+### Scope and filtering
+
+Paths are UTF-8, slash-separated, at most 4,096 bytes and 64 components. Empty paths are valid only for root listings. Absolute paths, empty components, dot traversal, backslashes, colons, links, multiply linked files and special files are refused. The native side checks the selected directory identity and resolves each component before reading. Unix lookups use directory handles and no-follow opens. Windows checks reparse points and holds directory handles during traversal.
+
+The same name exclusions apply to direct requests and listings. They cover common dependency, VCS, cache and build directories, dot names except `.gitignore`, `.gitattributes` and `.editorconfig`, and common secret names such as environment files, credentials, tokens and private keys. See [the name policy](src/workspace/policy.rs). Exclusions are conservative and can hide ordinary source files. They cannot identify sensitive content stored under an unrelated name.
+
+Each request reads only local `.gitignore` files along its route, starting at the selected root. Later matches and deeper files take precedence. Rules support comments, anchored and directory-only patterns, escapes, wildcards, simple character classes, recursive `**` and `!` exceptions. Exceptions cannot reopen excluded parents or override the name policy. Linked, unreadable, malformed or over-budget rule files fail the request. The combined UTF-8 rule budget is 64 KiB per request.
+
+This is a bounded Git-style matcher. It omits global excludes, Git metadata, tracked-file exceptions and advanced bracket syntax. It matches Unicode characters and conservatively treats exclusion patterns as case-insensitive on macOS and Windows. No Git process runs.
+
+### Dependencies and checks
+
+The picker uses [rfd](https://github.com/PolyMeilex/rfd), and [same-file](https://github.com/BurntSushi/same-file) checks file identity. The local rule translator uses [Rust regex](https://github.com/rust-lang/regex) for bounded pattern sets. [rustix](https://github.com/bytecodealliance/rustix) supplies Unix directory-relative operations. [winapi-util](https://github.com/BurntSushi/winapi-util) supplies Windows link counts. Versions are pinned in `Cargo.lock`.
+
+Run `cargo test --locked --offline workspace` with cached dependencies. Tests use [tempfile](https://github.com/Stebalien/tempfile) fixtures and bypass the GUI.

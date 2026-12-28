@@ -1300,13 +1300,16 @@ name = "glimpse"
 version = "0.1.0"
 dependencies = [
  "libc",
+ "regex",
  "rfd",
+ "rustix",
  "same-file",
  "serde",
  "serde_json",
  "tauri",
  "tauri-build",
  "tempfile",
+ "winapi-util",
 ]
 
 [[package]]
