@@ -1,3 +1,4 @@
+import { relativeSource } from '../peek'
 import type { BlockContext } from '../../editor/blockContext'
 import { isPython, isRust, supportsAnalysis } from '../../editor/languages'
 
@@ -14,17 +15,19 @@ function supported({ branchFlow, line, endLine }: BlockContext) {
   if (last.label && valid(last.line) && last.line >= previous) return branchFlow
 }
 
-export function diagramViews(path: string, block: BlockContext) {
+export function diagramViews(path: string, block: BlockContext, workspace: boolean) {
   const calls = block.facts.some(item => item.kind === 'call')
   const branches = supported(block)
   const rust = isRust(path)
+  const dependencies = workspace && block.imports?.some(item => relativeSource(path, item.specifier))
   const flowFirst = !calls && (rust || isPython(path))
-  if (flowFirst && !branches) return
+  if (flowFirst && !branches && !dependencies) return
   const choices = rust && !calls ? [] : ['Relationships']
   const hasPath = rust
     ? block.kind === 'function' && block.facts.some(item => item.kind === 'call' && item.targetLine !== undefined)
     : supportsAnalysis(path) && calls && !/\.pyi$/i.test(path)
   if (hasPath) choices.push('Call path')
   if (branches) choices.push('Flow')
-  return { branches, choices, initial: flowFirst ? 'Flow' : 'Relationships' }
+  if (dependencies) choices.push('Dependencies')
+  return { branches, choices, initial: flowFirst && branches ? 'Flow' : 'Relationships' }
 }

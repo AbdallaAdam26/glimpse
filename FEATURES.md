@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [F8 Dependencies](apps/desktop/tests/dependencies.test.mjs) groups direct workspace imports, checks up to 16 modules on demand and opens verified definitions in Peek or reference. Desktop build, 253 native tests and 347 combined editor and dependency tests passed. Browser checks mock IPC.
+
 - [x] [Syntax palette](apps/desktop/tests/appearance-inheritance.test.mjs) customizes classes, parameters and punctuation separately. Passed desktop build, 248 native tests, formatting and strict Clippy, 24 browser tests and 340 editor tests.
 
 - [x] [Reading settings search](apps/desktop/tests/reading-search.test.mjs) finds controls, per-language tab widths, Profiles and Appearance. The build and 350 combined editor and browser checks passed, including keyboard filtering, narrow windows and save retries.

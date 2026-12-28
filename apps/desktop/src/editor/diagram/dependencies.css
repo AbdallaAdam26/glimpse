@@ -1,0 +1,50 @@
+#context .dependency-map {
+  flex: 1;
+  min-height: 0;
+  background: var(--diagram-bg, #101010);
+  color: var(--ink, #d9dce2);
+  overflow-wrap: anywhere;
+  scroll-padding: 6px;
+}
+.dependency-map > strong, .dependency-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: var(--node-label, #ffa0a0);
+  background: var(--node-bg, #3f1919);
+  font: 550 13px/1.4 system-ui, sans-serif;
+}
+.dependency-map > strong { width: fit-content; max-width: 100% }
+.dependency-map ul { list-style: none; margin: 0; padding: 0 0 0 8px }
+.dependency-map li {
+  --branch: var(--connector, #8a8a8a);
+  position: relative;
+  padding: 8px 0 0 14px;
+}
+.dependency-map li.selected { --branch: var(--active-path, #99bcfa) }
+.dependency-map li::before, .dependency-map li::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-left: 1px solid var(--branch);
+  pointer-events: none;
+}
+.dependency-map li::before { bottom: 0 }
+.dependency-map li:last-child::before { display: none }
+.dependency-map li::after {
+  height: 18px;
+  width: 11px;
+  border-bottom: 1px solid var(--branch);
+  border-bottom-left-radius: 6px;
+}
+.dependency-map li > small { display: block; color: var(--dim, #a3acb7); font-size: 12px }
+.dependency-item { width: 100%; cursor: pointer; text-align: left; overflow-wrap: anywhere; white-space: normal }
+.dependency-item:hover, .dependency-item[aria-expanded=true] { border-color: var(--active-path, #99bcfa) }
+.dependency-map button:focus-visible { outline: 2px solid var(--active-path, #99bcfa); outline-offset: 2px }
+.dependency-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px }
+.dependency-actions .action { color: var(--active-path, #99bcfa); font-size: 12px }

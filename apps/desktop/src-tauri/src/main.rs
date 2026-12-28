@@ -67,6 +67,7 @@ fn main() {
             workspace::commands::active::read_context_attachment,
             workspace::commands::active::read_workspace_reference,
             workspace::commands::active::peek_workspace_import,
+            workspace::commands::active::resolve_workspace_imports,
             workspace::commands::active::verify_workspace_import
         ])
         .run(tauri::generate_context!())

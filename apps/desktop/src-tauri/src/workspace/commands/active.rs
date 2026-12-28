@@ -57,6 +57,19 @@ pub async fn peek_workspace_import(
 }
 
 #[tauri::command]
+pub async fn resolve_workspace_imports(
+    app: AppHandle,
+    id: String,
+    from_path: String,
+    specifiers: Vec<String>,
+) -> Result<Vec<Option<String>>, String> {
+    with_workspace_session(app, move |workspace, session| {
+        workspace.resolve_imports(&id, &from_path, &specifiers, session)
+    })
+    .await
+}
+
+#[tauri::command]
 pub async fn verify_workspace_import(
     app: AppHandle,
     id: String,

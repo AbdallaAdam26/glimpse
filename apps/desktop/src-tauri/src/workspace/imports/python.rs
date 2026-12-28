@@ -1,18 +1,7 @@
-use super::{PEEK_LIMIT, Peek, Root, denied, is_directory, policy};
+use super::{PEEK_LIMIT, Root, denied, is_directory, policy};
 use crate::files::Session;
 use same_file::Handle;
 use std::io::{self, Error};
-
-pub(super) fn peek(
-    root: &Root,
-    from_path: &str,
-    specifier: &str,
-    session: &Session,
-) -> io::Result<Peek> {
-    let (source, active) = root.verified_active(from_path, session)?;
-    let (relative, target) = sibling(root, &source, active, specifier)?;
-    Peek::read(&relative, target, PEEK_LIMIT)
-}
 
 pub(super) fn verify(
     root: &Root,
@@ -29,14 +18,14 @@ pub(super) fn verify(
     if caller == active || caller.as_file().metadata()?.len() > PEEK_LIMIT {
         return Ok(false);
     }
-    let (relative, resolved) = sibling(root, importer, caller, specifier)?;
+    let (relative, resolved) = sibling(root, importer, &caller, specifier)?;
     Ok(relative == target && resolved == active)
 }
 
-fn sibling(
+pub(super) fn sibling(
     root: &Root,
     source: &str,
-    source_identity: Handle,
+    source_identity: &Handle,
     specifier: &str,
 ) -> io::Result<(String, Handle)> {
     let name = specifier.strip_prefix('.').ok_or_else(denied)?;
@@ -57,7 +46,7 @@ fn sibling(
         ));
     }
     let (_, target) = root.verified_file(&relative)?;
-    if target == source_identity {
+    if &target == source_identity {
         return Err(denied());
     }
     Ok((relative, target))

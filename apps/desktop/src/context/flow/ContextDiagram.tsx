@@ -3,6 +3,8 @@ import type { BlockContext } from '../../editor/blockContext'
 import { sliceSource } from '../../editor/sourceRanges'
 import { BlockDiagram } from '../../editor/diagram/BlockDiagram'
 import { Callers } from '../Callers'
+import type { WorkspaceFile } from '../../search/search'
+import { Dependencies } from './Dependencies'
 import { CallPath } from './CallPath'
 import { isPython, isRust } from '../../editor/languages'
 import type { diagramViews } from './diagramViews'
@@ -10,6 +12,7 @@ import { BranchFlow } from './BranchFlow'
 import './flow.css'
 
 type Props = {
+  workspace?: WorkspaceFile
   block: BlockContext
   views: NonNullable<ReturnType<typeof diagramViews>>
   path: string
@@ -30,11 +33,14 @@ function conditionLabels(block: BlockContext, guards: NonNullable<BlockContext['
   })
 }
 
-export function ContextDiagram({ path, text, views, ...props }: Props) {
+export function ContextDiagram({ path, text, views, workspace, ...props }: Props) {
   const { branches, choices, initial } = views
-  const [view, show] = useState(initial)
+  const [selected, show] = useState<{ block: BlockContext; view: string }>()
+  const view = selected?.block === props.block ? selected.view : initial
 
   function content() {
+    if (view === 'Dependencies' && workspace) return <Dependencies workspace={workspace} path={path}
+      block={props.block} jump={props.jump} />
     if (view === 'Call path') return <CallPath {...props} path={path} text={text} />
     if (view === 'Flow' && branches) return <BranchFlow text={text} flow={branches} name={props.block.name} jump={props.jump}
       conditions={conditionLabels(props.block, branches.guards, path, text)} />
@@ -49,7 +55,7 @@ export function ContextDiagram({ path, text, views, ...props }: Props) {
   return <>
     {choices.length > 1 && <div className="diagram-choice" role="group" aria-label="Diagram type">
       {choices.map(choice => <button key={choice} className="action" aria-pressed={view === choice}
-        onClick={() => show(choice)}>{choice}</button>)}
+        onClick={() => show({ block: props.block, view: choice })}>{choice}</button>)}
     </div>}
     {content()}
   </>

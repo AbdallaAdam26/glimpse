@@ -1,0 +1,75 @@
+use super::{PEEK_LIMIT, Root, Session, Workspace, denied, python, resolve, supported};
+use crate::workspace::Peek;
+use same_file::Handle;
+use std::io;
+
+const MAX_IMPORTS: usize = 16;
+
+struct Importer<'a> {
+    root: &'a Root,
+    source: String,
+    identity: Handle,
+}
+
+impl<'a> Importer<'a> {
+    fn new(root: &'a Root, path: &str, session: &Session) -> io::Result<Self> {
+        let (source, identity) = root.verified_active(path, session)?;
+        if !source.ends_with(".py") && !supported(&source) {
+            return Err(denied());
+        }
+        Ok(Self {
+            root,
+            source,
+            identity,
+        })
+    }
+
+    fn peek(&self, specifier: &str) -> io::Result<Peek> {
+        let (relative, target) = if self.source.ends_with(".py") {
+            python::sibling(self.root, &self.source, &self.identity, specifier)?
+        } else {
+            let relative = resolve(self.root, &self.source, specifier)?;
+            let (_, target) = self.root.verified_file(&relative)?;
+            (relative, target)
+        };
+        Peek::read(&relative, target, PEEK_LIMIT)
+    }
+}
+
+impl Workspace {
+    pub(in crate::workspace) fn peek_import(
+        &self,
+        id: &str,
+        from_path: &str,
+        specifier: &str,
+        session: &Session,
+    ) -> io::Result<Peek> {
+        Importer::new(self.current(id)?, from_path, session)?.peek(specifier)
+    }
+
+    pub(in crate::workspace) fn resolve_imports(
+        &self,
+        id: &str,
+        from_path: &str,
+        specifiers: &[String],
+        session: &Session,
+    ) -> io::Result<Vec<Option<String>>> {
+        if specifiers.len() > MAX_IMPORTS
+            || specifiers.iter().enumerate().any(|(i, spec)| {
+                spec.is_empty() || spec.len() > 4096 || specifiers[..i].contains(spec)
+            })
+        {
+            return Err(io::Error::other(
+                "Expected up to 16 distinct, nonempty module specifiers of at most 4096 bytes each.",
+            ));
+        }
+        let root = self.current(id)?;
+        let importer = Importer::new(root, from_path, session)?;
+        let paths = specifiers
+            .iter()
+            .map(|specifier| importer.peek(specifier).ok().map(|peek| peek.relative_path))
+            .collect();
+        root.verified_active(from_path, session)?;
+        Ok(paths)
+    }
+}
