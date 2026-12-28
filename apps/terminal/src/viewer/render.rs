@@ -28,17 +28,30 @@ impl Viewer<'_> {
             format!("/{}   n next   N previous   Esc clear", self.query)
         } else if self.reading.is_some() {
             format!(
-                "{exit}  r reload  : line  u back  / find  @ symbols  i context  c callers  f fold/unfold  1–4 view  [ ] jump  d def"
+                "? help  {exit}  r reload  : line  u back  / find  @ symbols  i context  c callers  f fold/unfold  1–4 view"
             )
         } else {
             format!(
-                "{exit}   r reload   : line   u back   / search   hjkl scroll   g/G first/last   Space/b page"
+                "? help   {exit}   r reload   : line   u back   / search   hjkl scroll   g/G first/last   Space/b page"
             )
         };
         format!(" {}/{}   {detail}", self.row + 1, self.starts.len())
     }
 
     pub fn frame(&mut self, path: &str, width: usize, height: usize) -> String {
+        if self.help.open {
+            use crate::help::Topic;
+            let topic = match &self.callers {
+                Some(list) => Topic::Calls {
+                    context: list.context,
+                },
+                None => Topic::Reader {
+                    indexed: self.reading.is_some(),
+                    nested: self.from_folder,
+                },
+            };
+            return self.help.frame(topic, width, height, self.color);
+        }
         if let Some(picker) = &self.picker {
             return picker.frame(width, height, self.color);
         }

@@ -11,7 +11,7 @@ struct Site<'a> {
 
 pub(super) struct Callers<'a> {
     title: String,
-    context: bool,
+    pub(super) context: bool,
     sites: Vec<Site<'a>>,
     selected: usize,
 }
