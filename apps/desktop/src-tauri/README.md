@@ -275,10 +275,20 @@ Run `cargo test --locked --offline settings::profiles::portable` for isolated te
 | Palette group | Optional keys |
 | --- | --- |
 | Surface | `bg`, `panel`, `ink`, `dim`, `line`, `accent`, `selection` |
-| Code | `keyword`, `function`, `variable`, `property`, `type`, `string`, `number`, `comment`, `operator`, `constant` |
+| Code | `keyword`, `function`, `variable`, `property`, `type`, `string`, `number`, `comment`, `operator`, `constant`, `class`, `parameter`, `punctuation` |
 | Diagram | `diagramBg`, `nodeBg`, `nodeLabel`, `connector`, `activePath` |
 
-Optional top-level `darkStyles` and `lightStyles` objects store independent overrides for the ten Code keys above. Each entry requires exactly two booleans, `bold` and `italic`. For example, `"darkStyles": {"comment": {"bold": true, "italic": false}}` changes dark comments only. Empty maps are valid. Older files remain valid and absent style fields stay omitted on save. To remove an override, omit it from the replacement settings.
+Optional top-level `darkStyles` and `lightStyles` objects store independent overrides for the Code keys above. Each entry requires exactly two booleans, `bold` and `italic`. For example, `"darkStyles": {"comment": {"bold": true, "italic": false}}` changes dark comments only. Empty maps are valid. Older files remain valid and absent style fields stay omitted on save. To remove an override, omit it from the replacement settings.
+
+Colors and styles are independent. Native settings and version 1 portable themes leave absent overrides absent, including when an older theme customizes the parent tokens. The frontend resolves these defaults separately for each palette.
+
+| Label | Key | Inherited color | Inherited style |
+| --- | --- | --- | --- |
+| Classes | `class` | `type` | `type` |
+| Parameters | `parameter` | `variable` | `variable` |
+| Punctuation | `punctuation` | `ink` | Normal weight and upright text |
+
+The frontend uses `--class`, `--parameter` and `--punctuation` with corresponding `-style` and `-weight` variables. An explicit style with both flags set to `false` overrides inherited bold or italic formatting.
 
 Unknown keys, nulls, invalid styles and invalid colors are rejected. Loading rejects duplicate JSON keys, malformed data and files over 4 KiB without rewriting them. A valid save can replace malformed data. Invalid saves leave the previous file intact.
 
@@ -331,8 +341,11 @@ A `tokenColors` rule takes a `scope` string or an array of strings. Each may lis
 | `keyword` | `keyword`, `storage.modifier` |
 | `function` | `entity.name.function`, `entity.name.method`, `support.function`, `variable.function` |
 | `variable` | `variable` |
+| `parameter` | `variable.parameter` |
+| `punctuation` | `punctuation` |
 | `property` | `variable.other.property`, `variable.other.object-property`, `support.type.property-name`, `support.variable.property`, `meta.object-literal.key`, `entity.other.attribute-name`, `entity.name.property` |
-| `type` | `entity.name.type`, `entity.name.class`, `entity.name.struct`, `entity.name.enum`, `entity.name.interface`, `support.type`, `support.class`, `storage.type` |
+| `type` | `entity.name.type`, `entity.name.struct`, `entity.name.enum`, `entity.name.interface`, `support.type`, `storage.type` |
+| `class` | `entity.name.class`, `entity.name.type.class`, `entity.other.inherited-class`, `support.class`, `support.type.class` |
 | `string` | `string` |
 | `number` | `constant.numeric` |
 | `comment` | `comment` |

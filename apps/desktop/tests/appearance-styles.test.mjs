@@ -3,22 +3,23 @@ import test from 'node:test'
 import { setup, source } from './appearanceFixture.mjs'
 
 const legacy = { mode: 'dark', dark: { keyword: '#DDBBFF' }, light: {} }
-const tokens = ['Keyword', 'Function', 'Variable', 'Property', 'Type', 'String', 'Number', 'Comment', 'Operator', 'Constant']
+const tokens = ['Classes', 'Parameters', 'Punctuation', 'Keyword', 'Function', 'Variable', 'Property', 'Type', 'String', 'Number', 'Comment', 'Operator', 'Constant']
 const font = locator => locator.evaluate(node => {
   const { fontWeight, fontStyle } = getComputedStyle(node)
   return [fontWeight, fontStyle]
 })
 
-test('legacy palettes show all ten keyboard style pairs and preview every token at narrow width', async t => {
+test('legacy palettes show all thirteen keyboard style pairs and preview every token at narrow width', async t => {
   const { open, dialog, field, key, color, click, writes, errors } = await setup(t, legacy, 360)
   await open()
   const sample = dialog.getByRole('region', { name: 'Sample code' })
   assert.equal(await color('keyword'), '#DDBBFF')
-  assert.equal(await dialog.locator('.token-buttons').count(), 10)
+  assert.equal(await dialog.locator('.token-buttons').count(), tokens.length)
   await dialog.getByRole('searchbox').fill('italic')
-  assert.equal(await dialog.locator('input[type=text]').count(), 10)
+  assert.equal(await dialog.locator('input[type=text]').count(), tokens.length)
   for (const name of tokens) {
-    const token = sample.locator('span[style*="var(--' + name.toLowerCase() + '-weight)"]').first()
+    const property = name === 'Classes' ? 'class' : name === 'Parameters' ? 'parameter' : name.toLowerCase()
+    const token = sample.locator('span[style*="var(--' + property + '-weight)"]').first()
     const comment = name === 'Comment'
     assert.deepEqual(await font(token), ['400', comment ? 'italic' : 'normal'], name)
     await field('Bold ' + name).focus()

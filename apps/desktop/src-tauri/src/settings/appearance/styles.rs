@@ -6,8 +6,19 @@ use serde::{
 use std::{collections::BTreeMap, fmt};
 
 pub(super) const CODE_KEYS: &[&str] = &[
-    "keyword", "function", "variable", "property", "type", "string", "number", "comment",
-    "operator", "constant",
+    "keyword",
+    "function",
+    "variable",
+    "property",
+    "type",
+    "string",
+    "number",
+    "comment",
+    "operator",
+    "constant",
+    "class",
+    "parameter",
+    "punctuation",
 ];
 
 pub(super) type Styles = BTreeMap<String, TokenStyle>;

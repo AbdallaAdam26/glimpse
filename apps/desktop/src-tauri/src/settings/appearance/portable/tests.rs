@@ -22,7 +22,12 @@ fn cancellation_and_round_trips_leave_settings_and_existing_files_unchanged() {
     appearance::save(root, saved.clone()).unwrap();
     assert!(import(|| None).unwrap().is_none());
     assert!(!export(styled(), || None).unwrap());
-    for (i, draft) in [json!(Appearance::default()), styled()]
+    let mut extended = styled();
+    for key in ["class", "parameter", "punctuation"] {
+        extended["dark"][key] = json!("#aBc123");
+        extended["lightStyles"][key] = json!({"bold":true,"italic":false});
+    }
+    for (i, draft) in [json!(Appearance::default()), styled(), extended]
         .into_iter()
         .enumerate()
     {
@@ -41,7 +46,7 @@ fn cancellation_and_round_trips_leave_settings_and_existing_files_unchanged() {
         assert_eq!(fs::read(path).unwrap(), bytes);
         assert_eq!(json!(appearance::load(root).unwrap()), saved);
     }
-    assert_eq!(fs::read_dir(root).unwrap().count(), 3);
+    assert_eq!(fs::read_dir(root).unwrap().count(), 4);
 }
 
 #[test]
@@ -60,6 +65,13 @@ fn invalid_drafts_fail_on_import_and_before_export_dialog() {
         ("source", json!("private")),
         ("light", json!({"unknown":"#112233"})),
         ("dark", json!({"keyword":"#abc"})),
+        ("light", json!({"class":"#1234"})),
+        ("dark", json!({"punctuation":null})),
+        ("darkStyles", json!({"parameter":{"italic":true}})),
+        (
+            "lightStyles",
+            json!({"punctuation":{"bold":1,"italic":false}}),
+        ),
         ("lightStyles", Value::Null),
         ("darkStyles", json!({"bg":{"bold":true,"italic":false}})),
         ("darkStyles", json!({"keyword":{"bold":true}})),

@@ -243,3 +243,5 @@ The [desktop Rust reader](apps/desktop/src/editor/rustLanguage.ts) uses [@codemi
 [Reading search](apps/desktop/src/readingSearch.ts) uses React and existing Glimpse control labels and tab-width metadata. No new dependencies.
 
 [Terminal jump history](apps/terminal/src/viewer/history.rs) uses existing Glimpse navigation and Rust standard library collections. No new dependencies.
+
+[Declaration highlighting](apps/desktop/src/editor/declarationTokens.ts) uses existing CodeMirror and Lezer syntax APIs. Native validation reuses Serde and the existing VS Code theme subset importer. No new dependencies.

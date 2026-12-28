@@ -27,9 +27,16 @@ fn key(scope: &str) -> Option<&'static str> {
         | ("entity", Some("name"), Some("property")) => "property",
         ("variable", Some("other"), Some("constant"))
         | ("entity", Some("name"), Some("constant")) => "constant",
+        ("variable", Some("parameter"), _) => "parameter",
         ("variable", _, _) => "variable",
-        ("entity", Some("name"), Some("type" | "class" | "struct" | "enum" | "interface"))
-        | ("support", Some("type" | "class"), _)
+        ("punctuation", _, _) => "punctuation",
+        ("entity", Some("name"), Some("type")) if parts.next() == Some("class") => "class",
+        ("entity", Some("name"), Some("class"))
+        | ("entity", Some("other"), Some("inherited-class"))
+        | ("support", Some("class"), _)
+        | ("support", Some("type"), Some("class")) => "class",
+        ("entity", Some("name"), Some("type" | "struct" | "enum" | "interface"))
+        | ("support", Some("type"), _)
         | ("storage", Some("type"), _) => "type",
         ("string", _, _) => "string",
         ("constant", Some("numeric"), _) => "number",

@@ -3,9 +3,12 @@ import test from 'node:test'
 import { setup, source } from './appearanceFixture.mjs'
 
 const theme = {
-  mode: 'light', dark: { keyword: '#EFEFEF' }, light: { keyword: '#453467' },
+  mode: 'light', dark: { keyword: '#EFEFEF' }, light: { keyword: '#453467', class: '#243587', parameter: '#642195', punctuation: '#003355' },
   darkStyles: { comment: { bold: false, italic: false } },
-  lightStyles: { keyword: { bold: true, italic: true } },
+  lightStyles: {
+    keyword: { bold: true, italic: true }, class: { bold: false, italic: true },
+    parameter: { bold: true, italic: false }, punctuation: { bold: true, italic: true },
+  },
 }
 
 async function studio(t, width = 360) {
@@ -34,7 +37,11 @@ test('keyboard import previews both palettes and styles as one undoable step bef
   await key('Enter')
   await dialog.getByText(/Previewing imported theme/).waitFor()
   assert.equal(await root.getAttribute('data-theme'), 'light')
-  assert.equal(await color('keyword'), theme.light.keyword)
+  for (const key of Object.keys(theme.light)) {
+    assert.equal(await color(key), theme.light[key])
+    assert.equal(await color(key + '-weight'), theme.lightStyles[key].bold ? 'bold' : 'normal')
+    assert.equal(await color(key + '-style'), theme.lightStyles[key].italic ? 'italic' : 'normal')
+  }
   assert.equal(await color('keyword-weight'), 'bold')
   assert.equal(await color('keyword-style'), 'italic')
   assert.ok(await dialog.locator('.studio').evaluate(el => el.scrollWidth <= el.clientWidth))
@@ -92,7 +99,7 @@ test('malformed imports, dialog cancellations and export errors preserve an edit
   assert.ok(await button('Export theme').isDisabled())
   await click('Dark')
   await field('Text').fill('#abcdef')
-  await page.evaluate(() => { window.theme.darkStyles.comment = { bold: true } })
+  await page.evaluate(() => { window.theme.darkStyles.class = { bold: true } })
   await click('Import theme')
   await dialog.getByText(/Invalid Glimpse theme/).waitFor()
   await page.evaluate(() => { window.themeError = 'Expected version 1' })

@@ -1,6 +1,6 @@
 import { TokenButtons } from './TokenButtons'
 import { defaultStyle, isCodeKey, type CodeKey, type Styles, type TokenStyle } from './tokenStyles'
-import { groups, hex, labels, palettes, type Colors, type Field, type Theme } from './palette'
+import { groups, hex, labels, palettes, parents, type Colors, type Field, type Theme } from './palette'
 
 type Props = {
   inert: boolean
@@ -28,18 +28,20 @@ export function Fields({ inert, theme, colors, styles, changeStyle, values, quer
         const value = values[key] ?? colors[key]
         const custom = values[key] !== undefined || (isCodeKey(key) && styles[key] !== undefined)
         const label = labels[key]
+        const parent = parents[key]
+        const fallback = parent ? colors[parent] : palettes[theme][key]
         return <div className="color-field" key={key}>
           <input type="color" value={colors[key]} aria-label={'Pick ' + label}
             onPointerDown={finish} onBlur={finish} onChange={event => change(key, event.target.value)} />
           <label htmlFor={'hex-' + key}>{label}</label>
-          {isCodeKey(key) && <TokenButtons label={label} style={styles[key] ?? defaultStyle(key)}
+          {isCodeKey(key) && <TokenButtons label={label} style={styles[key] ?? defaultStyle(key, styles)}
             change={value => changeStyle(key, value)} />}
           <input type="text" id={'hex-' + key} value={value} spellCheck={false}
             aria-invalid={!hex(value)} aria-describedby={!hex(value) ? 'hex-error' : undefined}
-            title={values[key] !== undefined ? 'Custom color' : 'Built-in color'}
+            title={values[key] !== undefined ? 'Custom color' : parent ? 'Follows ' + labels[parent] : 'Built-in color'}
             onBlur={finish} onChange={event => change(key, event.target.value)} />
           {custom ? <button aria-label={'Reset ' + label}
-            title={'Reset to ' + palettes[theme][key] + (isCodeKey(key) ? ' and default font style' : '')}
+            title={'Reset to ' + fallback + (isCodeKey(key) ? ' and default font style' : '')}
             onClick={() => {
               change(key)
               document.getElementById('hex-' + key)?.focus()

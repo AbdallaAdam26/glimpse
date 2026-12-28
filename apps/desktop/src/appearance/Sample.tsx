@@ -10,16 +10,21 @@ function token(key: CodeKey, text: string) {
   }}>{text}</span>
 }
 
+function punctuation(text: string) {
+  return token('punctuation', text)
+}
+
 export function Sample() {
   const lines: ReactNode[] = [
+    <>{token('keyword', 'class')} {token('class', 'Page')} {punctuation('{')} {token('property', 'name')} {token('operator', '=')} {token('string', '""')} {punctuation('}')}</>,
     token('comment', '// Use a fallback for empty titles'),
-    <>{token('keyword', 'function')} {token('function', 'title')}({token('variable', 'page')}: {token('type', 'Page')}) {'{'}</>,
-    <>  {token('keyword', 'const')} {token('variable', 'name')} {token('operator', '=')} {token('variable', 'page')}.{token('property', 'name')}</>,
-    <>  {token('keyword', 'if')} (<span style={{ background: 'var(--selection)' }}>{token('variable', 'name')}.{token('property', 'length')}</span> {token('operator', '===')} {token('number', '0')}) {'{'}</>,
+    <>{token('keyword', 'function')} {token('function', 'title')}{punctuation('(')}{token('parameter', 'page')}{punctuation(':')} {token('type', 'Page')}{punctuation(')')} {punctuation('{')}</>,
+    <>  {token('keyword', 'const')} {token('variable', 'name')} {token('operator', '=')} {token('variable', 'page')}{punctuation('.')}{token('property', 'name')}</>,
+    <>  {token('keyword', 'if')} {punctuation('(')}<span style={{ background: 'var(--selection)' }}>{token('variable', 'name')}{punctuation('.')}{token('property', 'length')}</span> {token('operator', '===')} {token('number', '0')}{punctuation(')')} {punctuation('{')}</>,
     <>    {token('keyword', 'return')} {token('string', '"Untitled"')}</>,
-    '  }',
-    <>  {token('keyword', 'return')} {token('function', 'format')}({token('variable', 'name')}, {token('constant', 'true')})</>,
-    '}',
+    <>  {punctuation('}')}</>,
+    <>  {token('keyword', 'return')} {token('function', 'format')}{punctuation('(')}{token('variable', 'name')}{punctuation(',')} {token('constant', 'true')}{punctuation(')')}</>,
+    punctuation('}'),
   ]
   return <div className="appearance-sample" aria-label="Sample code" role="region">
     <div>

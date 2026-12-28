@@ -1,4 +1,4 @@
-import { codeKeys, validStyles, type StyleSettings } from './tokenStyles'
+import { codeKeys, styleParents, validStyles, type StyleSettings } from './tokenStyles'
 
 const midnight = {
   bg: '#111316', panel: '#181b1f', ink: '#d9dce2', dim: '#a3acb7', line: '#292e35',
@@ -9,13 +9,15 @@ const midnight = {
   diagramBg: '#101010', nodeBg: '#3f1919', nodeLabel: '#ffa0a0', connector: '#8a8a8a', activePath: '#99bcfa',
 }
 
-export type Field = keyof typeof midnight
+const inherited = { ...styleParents, punctuation: 'ink' } as const
+
+export type Field = keyof typeof midnight | keyof typeof inherited
 export type Colors = Record<Field, string>
 export type Theme = 'light' | 'dark'
 export type Settings = StyleSettings & { mode: Theme | 'system'; dark: Partial<Colors>; light: Partial<Colors> }
 export const defaults: Settings = { mode: 'dark', dark: {}, light: {} }
 
-export const palettes: Record<Theme, Colors> = {
+const bases: Record<Theme, typeof midnight> = {
   dark: midnight,
   light: {
     bg: '#fcfcfd', panel: '#f3f4f6', ink: '#23262e', dim: '#5b6270', line: '#dce0e6',
@@ -38,12 +40,14 @@ export const groups = [
 export const labels: Colors = {
   bg: 'Background', panel: 'Panel', ink: 'Text', dim: 'Muted text', line: 'Border',
   accent: 'Accent', selection: 'Selection', keyword: 'Keyword', function: 'Function',
+  class: 'Classes', parameter: 'Parameters', punctuation: 'Punctuation',
   variable: 'Variable', property: 'Property', type: 'Type', string: 'String', number: 'Number',
   comment: 'Comment', operator: 'Operator', constant: 'Constant', diagramBg: 'Diagram background',
   nodeBg: 'Node background', nodeLabel: 'Node label', connector: 'Connector', activePath: 'Active path',
 }
 
-export const fields = Object.keys(midnight) as Field[]
+export const fields = Object.keys(labels) as Field[]
+export const parents: Partial<Record<Field, Field>> = inherited
 export const hex = (value: unknown) => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)
 
 export function record(value: unknown): value is Record<string, unknown> {
@@ -56,17 +60,26 @@ export function valid(value: unknown): value is Settings {
     (!('lightStyles' in value) || validStyles(value.lightStyles)) &&
     (value.mode === 'light' || value.mode === 'dark' || value.mode === 'system') &&
     [value.light, value.dark].every(map => record(map) &&
-      Object.entries(map).every(([key, color]) => Object.hasOwn(midnight, key) && hex(color)))
+      Object.entries(map).every(([key, color]) => Object.hasOwn(labels, key) && hex(color)))
 }
 
 export function effective(settings: Settings, theme: Theme) {
-  const colors = { ...palettes[theme] }
+  const base = bases[theme]
+  const overrides: Partial<Colors> = {}
   for (const key of fields) {
     const color = settings[theme][key]
-    if (color && hex(color)) colors[key] = color
+    if (color && hex(color)) overrides[key] = color
   }
-  return colors
+  const colors = { ...base, ...overrides }
+  return {
+    ...colors,
+    class: colors.class ?? colors[inherited.class],
+    parameter: colors.parameter ?? colors[inherited.parameter],
+    punctuation: colors.punctuation ?? colors[inherited.punctuation],
+  }
 }
+
+export const palettes = { dark: effective(defaults, 'dark'), light: effective(defaults, 'light') }
 
 export function variables(colors: Colors) {
   return Object.fromEntries(fields.map(key => [

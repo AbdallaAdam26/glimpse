@@ -10,8 +10,8 @@ const saved = {
   light: { nodeBg: '#ffeecc', keyword: '#111111' }, lightStyles: { number: bold, keyword: bold },
 }
 const mapped = {
-  colors: { bg: '#fffaf0', keyword: '#663399' },
-  styles: { comment: regular, keyword: regular, string: bold }, skipped: 4,
+  colors: { bg: '#fffaf0', keyword: '#663399', class: '#112244', parameter: '#543210', punctuation: '#313131' },
+  styles: { comment: regular, keyword: regular, string: bold, type: bold, class: bold, parameter: bold, punctuation: bold }, skipped: 4,
 }
 
 async function studio(t) {
@@ -48,6 +48,10 @@ test('VS Code import merges only the previewed palette in one keyboard undo step
   assert.equal(await color('comment-style'), 'normal')
   assert.equal(await color('keyword-weight'), 'normal')
   assert.equal(await color('string-weight'), 'bold')
+  for (const key of ['class', 'parameter', 'punctuation']) {
+    assert.equal(await color(key), mapped.colors[key])
+    assert.equal(await color(key + '-weight'), 'bold')
+  }
   await key('Control+z')
   assert.equal(await color('accent'), '#345678')
   assert.equal(await color('keyword'), saved.light.keyword)
@@ -59,7 +63,7 @@ test('VS Code import merges only the previewed palette in one keyboard undo step
   await dialog.waitFor({ state: 'hidden' })
   const settings = {
     ...saved, light: { ...saved.light, accent: '#345678', ...mapped.colors },
-    lightStyles: { number: bold, comment: regular, string: bold },
+    lightStyles: { number: bold, comment: regular, string: bold, type: bold, class: bold, parameter: bold, punctuation: bold },
   }
   assert.deepEqual((await writes()).at(-1), ['save_appearance', { settings }])
   assert.deepEqual(errors, [])
@@ -77,6 +81,7 @@ test('cancel, empty mapping, malformed payloads and native errors leave prior dr
   await check(null, 'Import canceled.')
   await check({ colors: {}, styles: {}, skipped: 1 }, /No supported.*Skipped 1 unsupported entry/)
   for (const patch of [
+    { colors: { parameter: '#abc' } }, { styles: { punctuation: { bold: 1, italic: false } } },
     { colors: { nodeLabel: '#123456' } }, { colors: { ink: '#12345678' } }, { colors: [] },
     { styles: { comment: { bold: true } } }, { styles: { bg: regular } }, { styles: null },
     { skipped: -1 }, { skipped: 0.5 }, { skipped: '4' }, { mode: 'dark' },

@@ -2,13 +2,13 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { setup, source } from './appearanceFixture.mjs'
 
-test('startup studio previews 22 searchable colors, keeps controls readable and cancels without writing', async t => {
+test('startup studio previews 25 searchable colors, keeps controls readable and cancels without writing', async t => {
   const { page, click, key, open, dialog, field, color, root, writes, errors } = await setup(t, undefined, 360)
   await open()
   await dialog.getByRole('region', { name: 'Sample code' }).waitFor()
   assert.equal(await root.getAttribute('data-theme'), 'dark')
-  assert.equal(await dialog.locator('input[type=text]').count(), 22)
-  assert.equal(await dialog.locator('input[type=color]').count(), 22)
+  assert.equal(await dialog.locator('input[type=text]').count(), 25)
+  assert.equal(await dialog.locator('input[type=color]').count(), 25)
   assert.equal(await dialog.getByText(/Low contrast/).count(), 0)
   const search = dialog.getByRole('searchbox')
   await search.fill('diagram')
