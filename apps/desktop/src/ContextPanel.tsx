@@ -1,6 +1,7 @@
 import { isPython, supportsAnalysis, supportsContext } from './editor/languages'
 import { callerTarget } from './context/workspace/callerPaths'
 import { SinceLastSave } from './context/SinceLastSave'
+import { ContextFrame } from './context/ContextFrame'
 import { SourceEvidence } from './context/SourceEvidence'
 import type { BlockContext } from './editor/blockContext'
 import type { diagramViews } from './context/flow/diagramViews'
@@ -41,12 +42,7 @@ export function ContextPanel({ workspaceFile: workspace, original, path, text, n
   const dirty = text !== original
   const analysis = supportsAnalysis(path)
   const language = isPython(path) ? 'Python' : analysis ? 'JavaScript or TypeScript' : 'Rust'
-  return <aside id="context" data-language={language} aria-labelledby="context-title" onKeyDown={event => {
-    if (event.key === 'Escape') {
-      event.preventDefault()
-      close()
-    }
-  }}>
+  return <ContextFrame language={language} close={close}>
     <header>
       <h2 id="context-title">Context</h2>
       {back && <button className="action" onClick={back}>Back</button>}
@@ -56,9 +52,11 @@ export function ContextPanel({ workspaceFile: workspace, original, path, text, n
       <button className="action" aria-label="Close context" onClick={close} autoFocus>Close</button>
     </header>
     {!block ? <p role="status">Place the caret in a {language} function or method.</p>
-      : views && diagram ? <ContextDiagram views={views} workspace={workspace}
-          key={[workspace?.id, path, block.revision, block.line, block.endLine, block.name].join(':')}
-          block={block} path={path} text={text} jump={jump} follow={follow} />
+      : views && diagram ? <div className="context-views"
+          key={[workspace?.id, path, block.revision, block.line, block.endLine, block.name].join(':')}>
+          <ContextDiagram views={views} workspace={workspace}
+            block={block} path={path} text={text} jump={jump} follow={follow} />
+        </div>
       : <section key={block.line + '-' + block.name} aria-label={block.name}>
         <button className="action declaration" onClick={() => jump(block.line)}
           aria-label={'Show ' + block.name + ' at line ' + block.line}>
@@ -84,5 +82,5 @@ export function ContextPanel({ workspaceFile: workspace, original, path, text, n
         <BlockWalkthrough block={block} path={path} text={text} jump={jump} />
         <SourceEvidence facts={block.facts} language={language} jump={jump} follow={follow} />
       </section>}
-  </aside>
+  </ContextFrame>
 }

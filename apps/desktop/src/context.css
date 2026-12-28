@@ -1,6 +1,10 @@
 #context[data-language="Rust"] .relation-intro h3 { display: none }
 #context[hidden] { display: none }
 #context {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
   flex: none;
   display: flex;
   flex-direction: column;
@@ -10,6 +14,16 @@
   font-size: 13px;
   overflow-wrap: anywhere;
 }
+#context > .split-handle {
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto 0 -1px;
+  background: transparent;
+}
+#context > .split-handle[aria-orientation=horizontal] { inset: -1px 0 auto 0 }
+#context > .split-handle[aria-orientation=horizontal] + header { padding-top: 8px }
+.context-views { display: contents }
+#context[data-short] .context-views { display: block; overflow: auto }
 #context header {
   display: flex;
   align-items: center;

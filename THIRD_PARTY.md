@@ -359,3 +359,5 @@ Request serialization follows [OpenCode inference](https://opencode.ai/docs/cons
 Citation navigation reuses the existing selection validator and original Unicode fixtures.
 
 Rust observations use the existing Lezer Rust syntax tree. No new libraries.
+
+Context resizing shares the existing reference split interaction. No external code added.
