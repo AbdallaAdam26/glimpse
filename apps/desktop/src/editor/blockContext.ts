@@ -1,7 +1,9 @@
-import { contextImports } from './contextImports'
+import type { SourceRange } from './sourceRanges'
+import { contextRanges } from './contextRanges'
+import { contextReferences } from './contextReferences'
 import type { Text } from '@codemirror/state'
 import type { Bindings } from './contextBindings'
-import type { Enclosing } from './enclosing'
+import type { Enclosing, Node } from './enclosing'
 import { sourceInsights } from './insights'
 import { sourceFacts } from './contextFacts'
 
@@ -13,6 +15,8 @@ export type BlockContext = {
   signature: string
   documentation?: string
   revision: number
+  sourceRanges?: SourceRange[]
+  rangesPartial?: boolean
   insights?: Array<{ kind: 'behavior' | 'strength' | 'tradeoff', text: string, line: number }>
   callers?: Array<{ name: string, line: number }>
   imports?: Array<{ specifier: string, imported: string, local: string, line: number }>
@@ -32,16 +36,18 @@ function documentation(doc: Text, block: Enclosing) {
   if (prev.name === 'BlockComment' && doc.sliceString(prev.from, prev.from + 3) === '/**') return prev
   if (prev.name !== 'LineComment') return
   const to = prev.to
-  while (prev.prevSibling?.name === 'LineComment' && to - prev.from < 1024 &&
+  while (prev.prevSibling?.name === 'LineComment' &&
          doc.lineAt(prev.from).number === doc.lineAt(prev.prevSibling.to).number + 1) {
-    prev = prev.prevSibling
+    const before: Node = prev.prevSibling
+    if (doc.sliceString(doc.lineAt(before.from).from, before.from).trim()) break
+    prev = before
   }
   const line = doc.lineAt(prev.from)
   if (!doc.sliceString(line.from, prev.from).trim()) return { from: prev.from, to }
 }
 
 export function blockContext(doc: Text, block: Enclosing, bindings: Bindings, revision: number): BlockContext | null {
-  const { fn, start, body, kind, name, nameEnd } = block
+  const { start, body, kind, name, nameEnd } = block
   const evidence = sourceFacts(block, bindings)
   if (!evidence) return null
   let partial = evidence.partial
@@ -61,15 +67,17 @@ export function blockContext(doc: Text, block: Enclosing, bindings: Bindings, re
     ...fact, line: doc.lineAt(from).number, label: excerpt(from, to, 100),
   }))
 
-  const references = contextImports(doc, fn, bindings)
+  const label = name ? excerpt(name.from, nameEnd ?? name.to, 100) : excerpt(start, body.from, 100)
+  const references = contextReferences(doc, block, bindings)
   const incoming = bindings.callers(block)
   const insights = evidence.partial ? [] : sourceInsights(doc, block, bindings, evidence.calls)
   return {
+    ...contextRanges(doc, block, label, comment, bindings, references),
     ...(references.imports.length ? { imports: references.imports } : {}),
     ...(insights.length ? { insights } : {}),
     ...(incoming.callers.length ? { callers: incoming.callers } : {}),
-    name: name ? excerpt(name.from, nameEnd ?? name.to, 100) : excerpt(start, body.from, 100),
-    kind, line: doc.lineAt(start).number, endLine: doc.lineAt(fn.to - 1).number,
+    name: label,
+    kind, line: doc.lineAt(start).number, endLine: doc.lineAt(block.end - 1).number,
     signature, ...(notes ? { documentation: notes } : {}), revision,
     facts, partial: partial || incoming.partial || references.partial,
   }

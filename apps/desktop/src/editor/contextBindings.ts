@@ -2,8 +2,8 @@ import type { Text } from '@codemirror/state'
 import { callerIndex } from './callers'
 import { initializer, isFunction, type Enclosing, type Node, type Tree } from './enclosing'
 
-type Binding = { targetLine: number, targetFrom: number, imported?: never } |
-  { imported: Node, local: Node, targetLine?: never, targetFrom?: never }
+type Binding = { targetLine: number, target: Node, imported?: never } |
+  { imported: Node, local: Node, targetLine?: never, target?: never }
 type Span = { from: number, to: number }
 
 function topLevel(node: Node) {
@@ -18,13 +18,13 @@ function definition(doc: Text, name: Node): Binding | undefined {
   if (imported?.name === 'ImportDeclaration') return { imported, local: name }
   if (!topLevel(parent)) return
   if (parent.name === 'FunctionDeclaration' && parent.getChild('Block')) {
-    return { targetLine: doc.lineAt(parent.from).number, targetFrom: parent.from }
+    return { targetLine: doc.lineAt(parent.from).number, target: parent }
   }
   if (parent.name !== 'VariableDeclaration' || !parent.getChild('const')) return
   for (let next = name.nextSibling; next && next.name !== ','; next = next.nextSibling) {
     if (!next.type.is('Expression')) continue
     const fn = initializer(next)
-    if (fn) return { targetLine: doc.lineAt(name.from).number, targetFrom: fn.from }
+    if (fn) return { targetLine: doc.lineAt(name.from).number, target: fn }
   }
 }
 
@@ -54,17 +54,21 @@ export function contextBindings(doc: Text, tree: Tree) {
   const definitions = new Map<string, Binding>()
   const blocked = new Set<string>()
   const shadows = new Map<string, Span[]>()
-  let hasImports = false
+  const typeNames = new Set<string>()
+  let invalid = tree.length !== doc.length || tree.topNode.name !== 'Script'
   let partial = false
   let unsafe = false
   let count = 0
   const cursor = tree.cursor()
   do {
+    if (cursor.type.isError) invalid = true
     if (++count > 100000) {
       partial = true
-      break
+      if (count > 500000) invalid = true
+      if (invalid) break
+      continue
     }
-    if (cursor.type.isError || cursor.name === 'WithStatement') unsafe = true
+    if (invalid || cursor.name === 'WithStatement') unsafe = true
     if (cursor.name === 'CallExpression') calls.record(cursor.node)
     let left = writeTarget(cursor, doc)
     while (left?.name === 'ParenthesizedExpression') left = left.getChild('Expression')
@@ -76,11 +80,13 @@ export function contextBindings(doc: Text, tree: Tree) {
     if (left?.name === 'ObjectPattern' || left?.name === 'ArrayPattern') unsafe = true
     if (cursor.name !== 'VariableDefinition' && cursor.name !== 'TypeDefinition') continue
     const node = cursor.node
-    if (node.name === 'TypeDefinition' && node.parent?.name !== 'EnumDeclaration') continue
     const name = doc.sliceString(node.from, node.to)
+    if (node.name === 'TypeDefinition') {
+      typeNames.add(name)
+      if (node.parent?.name !== 'EnumDeclaration') continue
+    }
     if (name.includes('\\')) unsafe = true
     const binding = definition(doc, node)
-    if (binding?.imported) hasImports = true
     if (binding) {
       if (definitions.has(name)) blocked.add(name)
       else definitions.set(name, binding)
@@ -103,12 +109,13 @@ export function contextBindings(doc: Text, tree: Tree) {
   function resolve(node: Node) {
     if (node.to - node.from > 128) return
     const name = doc.sliceString(node.from, node.to)
+    if (node.name === 'TypeName' && typeNames.has(name)) return
     if (unshadowed(name, node)) return definitions.get(name)
   }
 
   const isGlobal = (name: string, node: Node) => !definitions.has(name) && unshadowed(name, node)
   const callers = (block: Enclosing) => calls.find(block, resolve)
-  return { resolve, isGlobal, callers, partial, unsafe, hasImports }
+  return { resolve, isGlobal, callers, partial, unsafe, invalid, hasBindings: definitions.size > 0 }
 }
 
 export type Bindings = ReturnType<typeof contextBindings>

@@ -34,13 +34,13 @@ function variableAt(declaration: Node, pos: number) {
   if (fn && name) return { fn, name, start: start === declaration.from ? start : name.from }
 }
 
-function owner(fn: Node) {
+function wrapped(fn: Node) {
   let outer = fn
   while (outer.parent?.name === 'ParenthesizedExpression' ||
          (outer.parent?.name === 'BinaryExpression' && (outer.parent.getChild('as') || outer.parent.getChild('satisfies')))) {
     outer = outer.parent
   }
-  return outer.parent
+  return outer
 }
 
 export function describe(fn: Node) {
@@ -48,9 +48,11 @@ export function describe(fn: Node) {
   if (!body || body.from === body.to) return null
   if (body.name === 'Block' && (body.firstChild?.name !== '{' || body.lastChild?.name !== '}')) return null
 
-  const parent = owner(fn)
+  const outer = wrapped(fn)
+  const parent = outer.parent
   let declaration = fn
   let start = fn.from
+  let end = fn.to
   let name = fn.getChild('VariableDefinition')
   if (parent?.name === 'VariableDeclaration') {
     const binding = variableAt(parent, fn.from)
@@ -58,10 +60,13 @@ export function describe(fn: Node) {
       declaration = parent
       start = binding.start
       name = binding.name
+      end = parent.getChild(',') ? outer.to : parent.to
     }
-  } else if (parent?.name === 'Property' || parent?.name === 'PropertyDeclaration') {
+  } else if (parent?.name === 'ExportDeclaration' || parent?.name === 'Property' || parent?.name === 'PropertyDeclaration') {
     declaration = parent
     start = parent.from
+    end = parent.to
+    name ??= parent.getChild('default')
   }
   const method = ['MethodDeclaration', 'Property', 'PropertyDeclaration'].includes(declaration.name)
   if (method) {
@@ -75,7 +80,7 @@ export function describe(fn: Node) {
   }
   if (name && name.from === name.to) return null
   const nameEnd = name?.name === '[' ? declaration.getChild(']')?.to : name?.to
-  return { fn, body, declaration, start, name, nameEnd, kind: method ? 'method' : 'function' }
+  return { fn, body, declaration, start, end, name, nameEnd, kind: method ? 'method' : 'function' }
 }
 
 export function enclosing(tree: Tree, doc: Text, head: number) {

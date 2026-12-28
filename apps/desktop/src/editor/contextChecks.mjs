@@ -26,6 +26,13 @@ export async function contextChecks(t, page, mount) {
     assert.deepEqual(block, {
       name: 'read', kind: 'function', line: 4, endLine: 11, revision: 0,
       signature: 'export async function read(id: string)', documentation: 'Read 🌿 data.', partial: false,
+      rangesPartial: false,
+      sourceRanges: [
+        { kind: 'block', label: 'read', from: 93, to: 318, line: 4, endLine: 11 },
+        { kind: 'documentation', label: 'read', from: 72, to: 92, line: 3, endLine: 3 },
+        { kind: 'import', label: 'get', from: 0, to: 37, line: 1, endLine: 1 },
+        { kind: 'definition', label: 'finish', from: 320, to: 358, line: 13, endLine: 13 },
+      ],
       imports: [{ specifier: './store', imported: 'load', local: 'get', line: 1 }],
       insights: [
         { kind: 'behavior', line: 5, text: 'Returns null when id is falsy.' },
