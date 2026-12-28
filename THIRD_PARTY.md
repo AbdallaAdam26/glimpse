@@ -245,3 +245,5 @@ The [desktop Rust reader](apps/desktop/src/editor/rustLanguage.ts) uses [@codemi
 [Terminal jump history](apps/terminal/src/viewer/history.rs) uses existing Glimpse navigation and Rust standard library collections. No new dependencies.
 
 [Declaration highlighting](apps/desktop/src/editor/declarationTokens.ts) uses existing CodeMirror and Lezer syntax APIs. Native validation reuses Serde and the existing VS Code theme subset importer. No new dependencies.
+
+[Dependency map](apps/desktop/src/editor/diagram/DependencyMap.tsx) uses existing React and Context diagram patterns. [Batch lookup](apps/desktop/src-tauri/src/workspace/imports/lookup.rs) shares the workspace resolver, same-file identity checks and bounded text reader. No new dependencies.

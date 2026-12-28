@@ -2,7 +2,7 @@ use super::*;
 
 const SOURCE: &str = "from .helpers import foo as bar\n\ndef run():\n    return bar()\n";
 
-fn project(source: &str) -> Project {
+pub(super) fn project(source: &str) -> Project {
     let mut p = Project::new();
     let path = p.root.join(source);
     fs::write(&path, SOURCE).unwrap();

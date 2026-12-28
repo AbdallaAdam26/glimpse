@@ -1,7 +1,8 @@
+mod lookup;
 mod python;
 
 use super::{
-    PEEK_LIMIT, Peek, Workspace, denied, platform, policy,
+    PEEK_LIMIT, Workspace, denied, platform, policy,
     scope::{Directory, Root},
 };
 use crate::files::Session;
@@ -15,22 +16,6 @@ pub(super) fn supported(path: &str) -> bool {
 }
 
 impl Workspace {
-    pub(super) fn peek_import(
-        &self,
-        id: &str,
-        from_path: &str,
-        specifier: &str,
-        session: &Session,
-    ) -> io::Result<Peek> {
-        let root = self.current(id)?;
-        if from_path.ends_with(".py") {
-            return python::peek(root, from_path, specifier, session);
-        }
-        let source = active_module(root, from_path, session)?;
-        let target = resolve(root, &source, specifier)?;
-        self.peek(id, &target)
-    }
-
     pub(super) fn verify_import(
         &self,
         id: &str,

@@ -382,6 +382,7 @@ These native commands are independent of the single-file picker. The frontend mu
 | `invoke("read_workspace_reference", { id, path, relativePath })` | Returns `{ relativePath: string, text: string }` for a different eligible workspace file up to 512 KiB (524,288 bytes). |
 | `invoke("read_context_attachment", { id, path, relativePath })` | Returns `{ relativePath: string, text: string }` for another eligible workspace file up to 128 KiB (131,072 bytes). |
 | `invoke("peek_workspace_import", { id, fromPath, specifier })` | Looks up a relative JS/TS import or Python sibling module from the active document. Returns `{ relativePath: string, text: string }` with the matched workspace-relative path and the complete disk text, subject to the same 512 KiB peek limit. |
+| `invoke("resolve_workspace_imports", { id, fromPath, specifiers })` | Returns an array of strings or `null` values in input order. Each entry is a verified workspace-relative module path or `null`. |
 | `invoke("verify_workspace_import", { id, path, relativePath, specifier })` | Returns a boolean indicating whether the candidate importer’s relative specifier uniquely resolves to the active document in this workspace. |
 
 Only the latest successful selection grants workspace access. Treat its ID as an opaque session value. A canceled or failed selection preserves the previous grant. A replaced root requires reselection. Selecting a directory, listing it or failing to open a document leaves the active file and its history alone. Selecting a workspace does not persist the grant or create saved pins.
@@ -390,7 +391,7 @@ A listing returns up to 200 visible children, with directories first and names s
 
 A peek uses the same root identity, path, ignore, name and link checks as a workspace open. Only UTF-8 text without NUL bytes is accepted. Oversized files reject the request without returning partial text. The ordinary editor limit remains 16 MiB. A peek reads from disk even for the active file. It leaves unsaved edits, the save grant, the last confirmed disk text and session history untouched. To edit a peeked file, open it explicitly.
 
-Listings and direct file peeks can overlap each other and a workspace file open. Reference reads, attachment reads and import peeks hold the document session to keep the active file stable. Concurrent operations that require the session can return a busy error. While the native folder picker is visible, the current workspace stays available and another folder picker cannot open. A new selection waits for ordinary workspace reads. Quick Open releases the workspace lock before traversal and rejects results if the grant changes or the root is replaced.
+Listings and direct file peeks can overlap each other and a workspace file open. Reference reads, attachment reads, import peeks and dependency lookups hold the document session to keep the active file stable. Concurrent operations that require the session can return a busy error. While the native folder picker is visible, the current workspace stays available and another folder picker cannot open. A new selection waits for ordinary workspace reads. Quick Open releases the workspace lock before traversal and rejects results if the grant changes or the root is replaced.
 
 On macOS, a selected root under `/tmp`, `/var` or `/etc` may resolve to the corresponding `/private` directory only when the remaining path is identical. This exception applies only to the system prefix at selection. Links within a workspace remain excluded.
 
@@ -474,6 +475,14 @@ Run `cargo test --locked --offline workspace_symbol`, `cargo test --locked --off
 Pass the current workspace ID, the exact absolute `path` returned for the active file as `fromPath`, and the unquoted string from a static import as `specifier`. For example, from `src/screens/home.tsx`, `../format` can resolve to `src/format.ts`. The editor identifies static import literals. Rust validates the path and resolves it without parsing the active buffer, executing code or reading package configuration.
 
 Both source and target must pass the workspace checks. The source file must still have the active document’s identity. Peeking grants no save access and leaves the active buffer, conflict baseline and history untouched.
+
+#### F8 Diagram dependencies
+
+Call `invoke("resolve_workspace_imports", { id, fromPath, specifiers })` on demand with the current workspace ID, exact active absolute file path and up to 16 distinct unquoted specifier strings. Each string must be nonempty and at most 4,096 UTF-8 bytes. Duplicate strings, invalid batches, stale grants and unsupported, excluded or replaced active files reject the request. An empty array still checks the active file and returns `[]`.
+
+The result is a `(string | null)[]` in the same order. For example, from `src/main.ts`, the input `["./helper", "some-package", "./helper.ts"]` can return `["src/helper.ts", null, "src/helper.ts"]`. Different specifiers may resolve to the same file. Missing, ambiguous, unsupported, linked, excluded, oversized or invalid text targets each produce `null` without dropping other results.
+
+Resolution uses the single-import rules below. Native code checks each resolved file in turn as UTF-8 text without NUL bytes up to 512 KiB, discards its contents and rechecks the active file before returning. The response contains no source. Paths are a snapshot and grant no access. An explicit Peek checks the file again. The command follows no transitive imports, executes no packages and leaves the document, history and save grant unchanged.
 
 #### Python sibling modules
 

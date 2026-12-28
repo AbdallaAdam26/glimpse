@@ -38,7 +38,7 @@ export function ContextPanel({ workspaceFile: workspace, original, path, text, n
   const dirty = text !== original
   const analysis = supportsAnalysis(path)
   const language = isPython(path) ? 'Python' : analysis ? 'JavaScript or TypeScript' : 'Rust'
-  const views = block && diagramViews(path, block)
+  const views = block && diagramViews(path, block, !!workspace)
   return <aside id="context" data-language={language} aria-labelledby="context-title" onKeyDown={event => {
     if (event.key === 'Escape') {
       event.preventDefault()
@@ -54,7 +54,8 @@ export function ContextPanel({ workspaceFile: workspace, original, path, text, n
       <button className="action" aria-label="Close context" onClick={close} autoFocus>Close</button>
     </header>
     {!block ? <p role="status">Place the caret in a {language} function or method.</p>
-      : views && diagram ? <ContextDiagram views={views} key={[block.revision, block.line, block.endLine, block.name].join(':')}
+      : views && diagram ? <ContextDiagram views={views} workspace={workspace}
+          key={[workspace?.id, path, block.revision, block.line, block.endLine, block.name].join(':')}
           block={block} path={path} text={text} jump={jump} follow={follow} />
       : <section key={block.line + '-' + block.name} aria-label={block.name}>
         <button className="action declaration" onClick={() => jump(block.line)}

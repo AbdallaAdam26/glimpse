@@ -15,20 +15,26 @@ export function relativeSource(path: string, specifier: string) {
   return relative !== specifier && sourcePath(relative)
 }
 
+export function validTarget(path: string, current: string, specifier: string, target: unknown): target is string {
+  if (typeof target !== 'string' || /[\\:\0]/.test(target) ||
+      target.split('/').some(part => !part || part === '.' || part === '..')) return false
+  if (!path.endsWith('.py')) return sourceExtension.test(target)
+  return target === current.slice(0, current.lastIndexOf('/') + 1) + specifier.slice(1) + '.py'
+}
+
 const maxLines = 24
 const maxColumns = 240
 
-export async function readDefinition(workspace: WorkspaceFile, fromPath: string, item: SymbolImport, signal: AbortSignal) {
+export async function readDefinition(workspace: Pick<WorkspaceFile, 'id' | 'relativePath'>, fromPath: string,
+  item: SymbolImport, signal: AbortSignal, expected?: string) {
   const { id, relativePath: current } = workspace
   if (!relativeSource(fromPath, item.specifier)) throw Error()
   const { relativePath, text } = await invoke<Target>('peek_workspace_import', {
     id, fromPath, specifier: item.specifier,
   })
   signal.throwIfAborted()
-  if (fromPath.endsWith('.py')) {
-    const folder = current.slice(0, current.lastIndexOf('/') + 1)
-    if (relativePath !== folder + item.specifier.slice(1) + '.py') throw Error()
-  } else if (!sourceExtension.test(relativePath)) throw Error()
+  if (expected !== undefined && relativePath !== expected) throw Error()
+  if (!validTarget(fromPath, current, item.specifier, relativePath)) throw Error()
   const { findExport } = await import('../editor/exports')
   signal.throwIfAborted()
   const range = findExport(text, relativePath, item.imported)

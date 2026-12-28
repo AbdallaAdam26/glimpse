@@ -324,6 +324,14 @@ Select a name to jump to its definition, or **Call · L…** below it for a spec
 
 **Cycle** marks a link back to an ancestor and stops that branch. The view groups repeated calls by line and shows up to eight distinct declarations and twelve links. **Partial path** flags incomplete results. Unresolved calls stay in Relationships. If no local link can be verified, the view says so.
 
+### Inspect workspace dependencies
+
+Choose **F8 → Diagram → Dependencies** in a workspace JavaScript, TypeScript or Python block that uses a [supported relative import](#peek-at-an-imported-definition). The map groups imported names and aliases by module. It uses the live buffer and checks up to 16 distinct specifiers on disk only when you choose Dependencies. The [native lookup](src-tauri/README.md#f8-diagram-dependencies) returns paths only. It follows no transitive imports and executes no code.
+
+**Unresolved** means a module path could not be verified. **Not checked** marks entries outside the batch. **Partial dependencies** means some imports may be missing or unchecked. Use the arrow keys to move between names and Enter or Space to reveal actions. **Import · L…** jumps to the import and **Back** returns to the block. For resolved modules, **Peek** reads the definition on request. **Open in reference** checks the path and export again. A verified path alone does not establish that the named export exists.
+
+Editing, switching blocks or changing folders dismisses the map. To refresh a changed path, switch to **Relationships** and choose **Dependencies** again.
+
 ### Trace early exits
 
 In **F8 → Diagram**, choose **Flow** for a supported JavaScript, TypeScript, Python or Rust function or method. Flow shows simple chains of up to four conditions with a direct exit on each Yes branch and a final fallback. **Relationships** returns to the call diagram.
