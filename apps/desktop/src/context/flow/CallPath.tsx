@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
 import type { BlockContext } from '../../editor/blockContext'
 import type { callPath } from '../../editor/callPath'
+import type { ReportLine } from '../useEvidenceLine'
+import { useEvidenceButtons } from '../useEvidenceButtons'
 import { diagramKeys } from './diagramKeys'
 import './callPath.css'
 
 type Graph = NonNullable<ReturnType<typeof callPath>>
 type Props = {
+  onEvidenceLine?: ReportLine
   path: string
   text: string
   block: BlockContext
@@ -13,7 +16,8 @@ type Props = {
   jump: (line: number) => void
 }
 
-function Tree({ graph, go }: { graph: Graph; go: (line: number) => void }) {
+function Tree({ graph, go, onEvidenceLine }: { graph: Graph; go: (line: number) => void; onEvidenceLine?: ReportLine }) {
+  const preview = useEvidenceButtons(onEvidenceLine)
   const nodes = new Map(graph.nodes.map(node => [node.line, node]))
   const links = new Map<number, Map<number, Set<number>>>()
   for (const { from, to, line } of graph.edges) {
@@ -31,12 +35,12 @@ function Tree({ graph, go }: { graph: Graph; go: (line: number) => void }) {
     const cycle = parents.includes(line)
     const children = !cycle && parents.length < 2 ? links.get(line) : undefined
     return <li key={line}>
-      <button className="flow-node" onClick={() => go(line)}
+      <button className="flow-node" {...preview(line, () => go(line))}
         aria-label={'Go to definition of ' + node.name + ' at line ' + line + (cycle ? ', cycle' : '')}>
         <span dir="auto">{node.name}</span><small>{cycle && 'Cycle · '}L{line}</small>
       </button>
       {sites && caller && <div className="call-sites">
-        {Array.from(sites, site => <button key={site} className="action" onClick={() => go(site)}
+        {Array.from(sites, site => <button key={site} className="action" {...preview(site, () => go(site))}
           aria-label={'Call from ' + caller.name + ' to ' + node.name + ' at line ' + site}>Call · L{site}</button>)}
       </div>}
       {children && <ul>{Array.from(children, ([to, at]) => branch(to, [...parents, line], at))}</ul>}
@@ -46,7 +50,7 @@ function Tree({ graph, go }: { graph: Graph; go: (line: number) => void }) {
   return <ul className="call-tree">{branch(graph.nodes[0].line, [])}</ul>
 }
 
-export function CallPath({ path, text, block, follow, jump }: Props) {
+export function CallPath({ path, text, block, follow, jump, onEvidenceLine }: Props) {
   const [graph, setGraph] = useState<Graph | null | 'failed'>()
   useEffect(() => {
     let active = true
@@ -68,7 +72,7 @@ export function CallPath({ path, text, block, follow, jump }: Props) {
       : <>
         <p>In this file · Up to two calls deep</p>
         {graph.truncated && <p role="status" className="partial">Partial path · Some calls may be missing.</p>}
-        <Tree graph={graph} go={go} />
+        <Tree graph={graph} go={go} onEvidenceLine={onEvidenceLine} />
       </>}
   </section>
 }

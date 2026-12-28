@@ -1,18 +1,22 @@
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { BlockContext } from '../../editor/blockContext'
 import type { incomingCalls } from '../../editor/incomingCalls'
+import type { ReportLine } from '../useEvidenceLine'
+import { useEvidenceButtons } from '../useEvidenceButtons'
 import { diagramKeys } from './diagramKeys'
 import { IncomingEdges } from './IncomingEdges'
 import './callerMap.css'
 
 type Props = {
+  onEvidenceLine?: ReportLine
   block: BlockContext
   incoming: ReturnType<typeof incomingCalls>
   follow: (target: number, origin: number) => void
   jump: (line: number) => void
 }
 
-export function CallerMap({ block, incoming: { sites, partial }, follow, jump }: Props) {
+export function CallerMap({ block, incoming: { sites, partial }, follow, jump, onEvidenceLine }: Props) {
+  const preview = useEvidenceButtons(onEvidenceLine)
   const id = useId()
   const [choice, select] = useState<{ block: BlockContext; index: number }>()
   const selected = choice?.block === block ? choice.index : -1
@@ -37,7 +41,7 @@ export function CallerMap({ block, incoming: { sites, partial }, follow, jump }:
     const label = (site ? 'Caller ' : 'Declaration ') + name + ' at line ' + line
     const expanded = selected === index
     return <div key={index} className="relation-item">
-      <button className="relation-node" aria-label={label} title={label} aria-expanded={expanded}
+      <button {...preview(line)} className="relation-node" aria-label={label} title={label} aria-expanded={expanded}
         aria-controls={expanded ? id : undefined} onClick={() => select(expanded ? undefined : { block, index })}>
         <small>{site ? 'Call' : 'Declaration'} · L{line}</small>
         <span dir="auto">{name}</span>
@@ -46,7 +50,7 @@ export function CallerMap({ block, incoming: { sites, partial }, follow, jump }:
         {site && <p><bdi>{name}</bdi> calls <bdi>{block.name}</bdi> on line {line}.</p>}
         {site && !site.excerpt ? <small>Excerpt unavailable</small> : <code>{site ? site.excerpt : block.signature}</code>}
         <button className="action flow-source" aria-label={'Show source at line ' + line}
-          onClick={() => site ? follow(line, block.line) : jump(line)}>Show source · L{line}</button>
+          {...preview(line, () => site ? follow(line, block.line) : jump(line))}>Show source · L{line}</button>
       </div>}
     </div>
   }

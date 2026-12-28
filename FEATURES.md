@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Same-file Call path and Callers preview visible lines without moving the reader. The desktop build and 22 focused browser checks passed.
+
 - [x] Side-panel walkthroughs, Flow and Relationships highlight visible source on focus and hover. The desktop build and 529 combined Chromium checks passed.
 
 - [x] Hovering or focusing an explanation or source evidence row highlights its visible line without unfolding or moving the editor. Verified 524 Chromium checks with offline fixtures.
