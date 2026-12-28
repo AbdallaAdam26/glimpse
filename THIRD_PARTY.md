@@ -191,3 +191,5 @@ The [desktop Rust reader](apps/desktop/src/editor/rustLanguage.ts) uses [@codemi
 [Tab display](apps/desktop/src/editor/readerDisplay.ts) uses existing [CodeMirror tab size](https://codemirror.net/docs/ref/#state.EditorState.tabSize) and Glimpse settings and profile storage. No new dependencies or copied code.
 
 [Smart pairs](apps/desktop/src/editor/smartPairs.ts) uses [@codemirror/autocomplete 6.20.4](https://www.npmjs.com/package/@codemirror/autocomplete/v/6.20.4) directly. Its [MIT notice](apps/desktop/notices/codemirror-lang-rust.txt) is identical to the existing CodeMirror Rust notice.
+
+[Rust focus ranges](apps/desktop/src/editor/focusRange.ts) reuse the existing CodeMirror Rust grammar and Lezer syntax tree with Glimpse scope checks. No new dependencies.

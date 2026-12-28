@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Rust focus dimming](apps/desktop/tests/focus-dimming.test.mjs) keeps function attributes in focus and skips uncertain or oversized blocks. Verified in the editor and browser including independent reference panes and read-only mode.
+
 - [x] [Auto-close pairs](apps/desktop/tests/smart-pairs.test.mjs) is opt-in across live settings and portable profiles. Verified desktop build, 235 native tests, 277 editor tests and focused browser coverage for toggling and legacy profiles.
 
 - [x] [Tab widths](apps/desktop/tests/tab-widths.test.mjs) set visual tab stops to 2, 4 or 8 columns with optional JavaScript, TypeScript, Python and Rust overrides. Reading profiles retain the overrides. Main, reference and isolated views use the file language. Build, 232 native tests and 21 browser workflows passed with simulated IPC, including tab and CRLF preservation.
