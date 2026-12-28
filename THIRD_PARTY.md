@@ -305,3 +305,5 @@ Caller activation reuses Glimpse import resolution, local parsers and existing T
 The workspace caller map reuses Glimpse SVG connectors, existing module eligibility rules and the local scan pipeline. No additional dependencies or borrowed code.
 
 [Explanation validation](apps/desktop/src/intelligence/explanation.ts) uses Glimpse block snapshots, React, browser cancellation and plain text. No third-party code or new dependencies.
+
+The [subscription policy](docs/PROVIDERS.md) references [OpenAI plan permissions](https://developers.openai.com/siwc/token-sharing-open-source), [Claude Code usage rules](https://code.claude.com/docs/en/legal-and-compliance) and [OpenCode ACP](https://opencode.ai/docs/acp/). No provider SDK or external code was added.

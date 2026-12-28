@@ -1,5 +1,6 @@
 import { SourceInsights } from '../context/SourceInsights'
 import type { BlockContext } from '../editor/blockContext'
+import { AccessReview, type AccessWorkspace } from './AccessReview'
 import { useExplanation, type ResolveExplanation } from './useExplanation'
 import '../context/insights.css'
 import './explanation.css'
@@ -10,11 +11,12 @@ export type BlockExplanationProps = {
   text: string
   jump: (line: number) => void
   expandTradeoffs?: boolean
+  workspace?: AccessWorkspace
   resolve?: ResolveExplanation
 }
 
 export function BlockExplanation(props: BlockExplanationProps) {
-  const { block, jump, expandTradeoffs } = props
+  const { block, jump, expandTradeoffs, workspace } = props
   const explanation = useExplanation(props)
   if (!block) return null
 
@@ -26,7 +28,9 @@ export function BlockExplanation(props: BlockExplanationProps) {
   const summary = block.summary && supported(block.summary) ? block.summary : undefined
   const insights = block.insights?.filter(supported)
   const local = summary || insights?.length
-  if (!local && !explanation) return null
+  const review = workspace && <AccessReview id={workspace.id} relativePath={workspace.relativePath}
+    path={props.path} block={block} text={props.text} />
+  if (!local && !explanation) return review ?? null
   const range = block.sourceRanges?.find(item => item.kind === 'block')
   const key = JSON.stringify([props.path, block.revision, block.line, block.endLine, block.name, range?.from])
 
@@ -39,5 +43,6 @@ export function BlockExplanation(props: BlockExplanationProps) {
       <summary>Provider explanation</summary>
       <SourceInsights {...explanation} jump={jump} />
     </details>}
+    {review}
   </div>
 }

@@ -6,3 +6,18 @@
 }
 #context .block-explanation .insights { margin-block: 2px }
 #context .block-explanation .source-link span { unicode-bidi: isolate; overflow-wrap: anywhere }
+#context .access-review [role=region] {
+  margin: 4px 6px 10px;
+  padding-block: 8px;
+  border-block: 1px solid var(--line);
+  color: var(--dim);
+  font-size: 12px;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+}
+#context .access-review [role=region] > :first-child { color: var(--ink); font-weight: 550 }
+#context .access-review [role=status] { margin-block: 8px }
+#context .access-review dl { margin: 2px 0 }
+#context .access-review dl div { display: flex; justify-content: space-between; gap: 6px }
+#context .access-review dt { color: var(--ink) }
+#context .access-review dd { margin: 0 }

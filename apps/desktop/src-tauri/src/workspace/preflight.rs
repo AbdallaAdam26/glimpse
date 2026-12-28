@@ -1,0 +1,64 @@
+use super::{Session, Workspace, denied};
+use glimpse::providers::{Access, Block, Capability, Policy, Provider};
+use serde::Serialize;
+use std::io;
+
+#[derive(Serialize)]
+pub struct Preflight {
+    providers: [ProviderStatus; 3],
+}
+
+#[derive(Serialize)]
+struct ProviderStatus {
+    id: &'static str,
+    status: Status,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "lowercase")]
+enum Status {
+    Disabled,
+    Unsupported,
+}
+
+fn review(provider: Provider) -> io::Result<ProviderStatus> {
+    let id = match provider {
+        Provider::ChatGpt => "chatgpt",
+        Provider::Claude => "claude",
+        Provider::OpenCode => "opencode",
+    };
+    let status = match provider.capability() {
+        Capability::ApiOrCloud | Capability::ConfiguredAcp => Status::Unsupported,
+        Capability::DirectPlanPreview => {
+            match Policy::default().preflight_selection(provider, Access::default()) {
+                Err(Block::Disabled) => Status::Disabled,
+                _ => return Err(io::Error::other("Provider review unavailable.")),
+            }
+        }
+    };
+    Ok(ProviderStatus { id, status })
+}
+
+impl Workspace {
+    pub(super) fn explanation_preflight(
+        &self,
+        id: &str,
+        path: &str,
+        relative: &str,
+        session: &Session,
+    ) -> io::Result<Preflight> {
+        let root = self.current(id)?;
+        if session.active_workspace() != Some((id, relative))
+            || root.verified_active(path, session)?.0 != relative
+        {
+            return Err(denied());
+        }
+        Ok(Preflight {
+            providers: [
+                review(Provider::ChatGpt)?,
+                review(Provider::Claude)?,
+                review(Provider::OpenCode)?,
+            ],
+        })
+    }
+}

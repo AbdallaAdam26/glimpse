@@ -1,4 +1,5 @@
 use super::{Peek, Session, Workspace, run};
+use crate::workspace::preflight::Preflight;
 use std::{io, sync::Mutex};
 use tauri::{AppHandle, Manager};
 
@@ -13,6 +14,19 @@ async fn with_workspace_session<T: Send + 'static>(
             .map_err(|_| io::Error::other("File operation in progress."))?;
         let workspace = workspace.read()?;
         action(&workspace, &session)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn explanation_preflight(
+    app: AppHandle,
+    id: String,
+    path: String,
+    relative_path: String,
+) -> Result<Preflight, String> {
+    with_workspace_session(app, move |workspace, session| {
+        workspace.explanation_preflight(&id, &path, &relative_path, session)
     })
     .await
 }
