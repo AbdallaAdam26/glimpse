@@ -102,9 +102,9 @@ export function useFile(readOnly: boolean, workspaceId?: string) {
     return openDocument({ workspaceId: id, relativePath, searchHit })
   }
 
-  const openMatch: OpenMatch = (id, { relativePath, line, column }, query) => {
+  const openMatch: OpenMatch = (id, { relativePath, line, column }, query, wholeWord) => {
     if (operating.current || busy || pendingNotes) return false
-    const searchHit = { requestId: ++hitId.current, line, column, query }
+    const searchHit = { requestId: ++hitId.current, line, column, query, wholeWord }
     if (file?.workspaceId === id && file.relativePath === relativePath) {
       setFile(current => current?.id === file.id ? { ...current, searchHit } : current)
       return true

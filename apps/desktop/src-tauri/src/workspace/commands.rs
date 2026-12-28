@@ -57,8 +57,10 @@ impl WorkspaceState {
         self.enumerate(id, |root, current| scan::collect(root, current))
     }
 
-    fn search(&self, id: &str, query: &str) -> io::Result<Results> {
-        self.enumerate(id, |root, current| search::run(root, query, current))
+    fn search(&self, id: &str, query: &str, options: search::Options) -> io::Result<Results> {
+        self.enumerate(id, |root, current| {
+            search::run(root, query, options, current)
+        })
     }
 
     fn symbols(&self, id: &str, query: &str) -> io::Result<Candidates> {
@@ -159,8 +161,20 @@ pub async fn search_workspace(
     app: AppHandle,
     id: String,
     query: String,
+    ignore_case: Option<bool>,
+    whole_word: Option<bool>,
 ) -> Result<Results, String> {
-    run(app, move |workspace, _| workspace.search(&id, &query)).await
+    if ignore_case == Some(false) || whole_word == Some(false) {
+        return Err("Pass true or omit disabled search options.".into());
+    }
+    let options = search::Options {
+        ignore_case: ignore_case.is_some(),
+        whole_word: whole_word.is_some(),
+    };
+    run(app, move |workspace, _| {
+        workspace.search(&id, &query, options)
+    })
+    .await
 }
 
 #[tauri::command]

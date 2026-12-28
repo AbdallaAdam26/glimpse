@@ -20,7 +20,7 @@ fn literal_first_hit_per_line_uses_utf16_and_all_three_line_endings() {
         "A.*\r\n\t🦀e\u{301}a.* a.*\r\ra.*\na123\n<x>a.*</x>\r\n",
     )
     .unwrap();
-    let result = run(&root, "a.*", || Ok(())).unwrap();
+    let result = run(&root, "a.*", Options::default(), || Ok(())).unwrap();
     assert_eq!(
         serde_json::to_value(result).unwrap(),
         json!({
@@ -38,7 +38,7 @@ fn validates_bytes_without_trimming_and_clips_only_around_complete_matches() {
     let (_temp, path, root) = fixture();
     let query = "🦀".repeat(32);
     for invalid in ["", "x\n", "\ry", "a\0b", &format!("{query}x")] {
-        assert!(run(&root, invalid, || panic!()).is_err());
+        assert!(run(&root, invalid, Options::default(), || panic!()).is_err());
     }
     let side = "界".repeat(210);
     fs::write(
@@ -46,12 +46,18 @@ fn validates_bytes_without_trimming_and_clips_only_around_complete_matches() {
         format!("{query}{side}\n{side}{query}{side}\n{side}{query}\n  "),
     )
     .unwrap();
-    let result = run(&root, &query, || Ok(())).unwrap();
+    let result = run(&root, &query, Options::default(), || Ok(())).unwrap();
     assert_eq!(result.matches.len(), 3);
     for hit in result.matches {
         assert!(hit.preview.len() <= PREVIEW_BYTES && hit.preview.contains(&query));
     }
-    assert_eq!(run(&root, "  ", || Ok(())).unwrap().matches[0].line, 4);
+    assert_eq!(
+        run(&root, "  ", Options::default(), || Ok(()))
+            .unwrap()
+            .matches[0]
+            .line,
+        4
+    );
 }
 
 #[test]
@@ -72,7 +78,7 @@ fn filters_exclusions_and_counts_binary_oversized_and_invalid_candidates() {
         .unwrap()
         .set_len(PEEK_LIMIT + 1)
         .unwrap();
-    let result = run(&root, "needle", || Ok(())).unwrap();
+    let result = run(&root, "needle", Options::default(), || Ok(())).unwrap();
     assert_eq!(result.matches.len(), 1);
     assert_eq!(result.matches[0].relative_path, "src/a");
     assert_eq!(result.skipped, 3);
@@ -84,11 +90,11 @@ fn hit_and_byte_caps_distinguish_complete_from_partial_results() {
     let (_temp, path, root) = fixture();
     let file = path.join("a");
     fs::write(&file, "x\n".repeat(200)).unwrap();
-    let exact = run(&root, "x", || Ok(())).unwrap();
+    let exact = run(&root, "x", Options::default(), || Ok(())).unwrap();
     assert_eq!(exact.matches.len(), 200);
     assert!(!exact.truncated);
     fs::write(&file, "x\n".repeat(201)).unwrap();
-    let extra = run(&root, "x", || Ok(())).unwrap();
+    let extra = run(&root, "x", Options::default(), || Ok(())).unwrap();
     assert_eq!(extra.matches.len(), 200);
     assert!(extra.truncated);
     fs::write(&file, b"\xffxx").unwrap();
@@ -96,7 +102,7 @@ fn hit_and_byte_caps_distinguish_complete_from_partial_results() {
     let limited = |bytes, deadline| {
         search(
             &root,
-            "x",
+            &Matcher::Literal("x"),
             scan::candidates(&root, || Ok(())).unwrap(),
             || Ok(()),
             deadline,
@@ -135,7 +141,7 @@ fn verifies_candidates_again_after_enumeration_and_rejects_replaced_root() {
     fs::write(path.join(".gitignore"), "ignore\n").unwrap();
     let result = search(
         &root,
-        "needle",
+        &Matcher::Literal("needle"),
         candidates,
         || Ok(()),
         Instant::now() + Duration::from_secs(2),
@@ -150,7 +156,7 @@ fn verifies_candidates_again_after_enumeration_and_rejects_replaced_root() {
     assert!(
         search(
             &root,
-            "needle",
+            &Matcher::Literal("needle"),
             candidates,
             || Ok(()),
             Instant::now() + Duration::from_secs(2),
@@ -171,7 +177,7 @@ fn search_file_cap_marks_partial_and_preserves_found_matches() {
     assert!(candidates.truncated);
     let result = search(
         &root,
-        "text",
+        &Matcher::Literal("text"),
         candidates,
         || Ok(()),
         Instant::now() + Duration::from_secs(2),
@@ -190,7 +196,7 @@ fn grant_revoked_before_return_discards_collected_hits() {
     let started = std::cell::Cell::new(false);
     let result = search(
         &root,
-        "found",
+        &Matcher::Literal("found"),
         candidates,
         || {
             if started.replace(true) {
@@ -203,3 +209,5 @@ fn grant_revoked_before_return_discards_collected_hits() {
     );
     assert!(result.is_err());
 }
+
+mod options;

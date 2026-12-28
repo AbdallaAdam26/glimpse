@@ -17,6 +17,7 @@ test('palette searches only on submit, filters references and opens the complete
   await input.fill('ead')
   assert.deepEqual(await calls(), [['open_workspace', {}]])
   assert.match(await dialog.innerText(), /On disk.*Case-sensitive/)
+  assert.equal(await dialog.getByRole('checkbox').count(), 0)
   await key('Enter')
   await dialog.getByText('2 symbols').waitFor()
   assert.equal(await options.count(), 2)

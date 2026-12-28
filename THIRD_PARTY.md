@@ -277,3 +277,5 @@ Review corrections for #1, #5, #52, #70 and #86 use existing CodeMirror navigati
 Distraction-free mode uses the existing React workspace, command palette and CodeMirror toolbar. No new dependencies.
 
 Workspace preview revalidation uses existing same-file identities, workspace scope checks and the shared Rust reader. No new dependencies.
+
+[Search matching](apps/desktop/src-tauri/src/workspace/search/matcher.rs) uses the existing [regex](https://crates.io/crates/regex/1.13.2) crate (MIT or Apache-2.0) with escaped literal input. No new dependencies.

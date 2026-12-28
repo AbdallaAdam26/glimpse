@@ -96,23 +96,37 @@ fn search_workspace_requires_current_grant_and_does_not_take_a_session() {
     fs::create_dir(&path).unwrap();
     fs::write(path.join("demo.ts"), "disk").unwrap();
     let state = WorkspaceState::default();
-    assert!(state.search("1", "disk").is_err());
+    assert!(
+        state
+            .search("1", "disk", search::Options::default())
+            .is_err()
+    );
     let id = state.choose(|| Some(path.clone())).unwrap().unwrap().id;
     let scan_guard = state.enumeration.try_lock().unwrap();
-    assert!(state.search(&id, "disk").is_err());
+    assert!(
+        state
+            .search(&id, "disk", search::Options::default())
+            .is_err()
+    );
     drop(scan_guard);
     let root = state.read().unwrap().current(&id).unwrap().clone();
-    let candidates = state.search(&id, "disk").unwrap();
+    let candidates = state
+        .search(&id, "disk", search::Options::default())
+        .unwrap();
     assert_eq!(
         serde_json::to_value(candidates).unwrap()["matches"][0]["preview"],
         "disk"
     );
-    let result = search::run(&root, "disk", || {
+    let result = search::run(&root, "disk", search::Options::default(), || {
         state.choose(|| Some(path.clone()))?;
         state.read()?.current(&id).map(|_| ())
     });
     assert!(result.is_err());
-    assert!(state.search(&id, "disk").is_err());
+    assert!(
+        state
+            .search(&id, "disk", search::Options::default())
+            .is_err()
+    );
 }
 
 #[test]

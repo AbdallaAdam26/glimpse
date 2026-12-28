@@ -1,11 +1,15 @@
+mod matcher;
+
 use super::{PEEK_LIMIT, Peek, Root, scan};
 use glimpse_core::read_text;
+use matcher::Matcher;
 use serde::Serialize;
 use std::{
     io,
     time::{Duration, Instant},
 };
 
+const QUERY_BYTES: usize = 128;
 const MAX_HITS: usize = 200;
 pub(super) const MAX_BYTES: u64 = 16 * 1024 * 1024;
 const PREVIEW_BYTES: usize = 256;
@@ -17,6 +21,8 @@ struct Hit {
     line: usize,
     column: usize,
     preview: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    matched: Option<String>,
 }
 
 #[derive(Default, Serialize)]
@@ -26,18 +32,26 @@ pub struct Results {
     skipped: usize,
 }
 
+#[derive(Default)]
+pub(super) struct Options {
+    pub ignore_case: bool,
+    pub whole_word: bool,
+}
+
 pub(super) fn run(
     root: &Root,
     query: &str,
+    options: Options,
     current: impl Fn() -> io::Result<()>,
 ) -> io::Result<Results> {
     let deadline = deadline_for(query)?;
+    let matcher = Matcher::new(query, options)?;
     let candidates = scan::candidates(root, &current)?;
-    search(root, query, candidates, current, deadline, MAX_BYTES)
+    search(root, &matcher, candidates, current, deadline, MAX_BYTES)
 }
 
 pub(super) fn deadline_for(query: &str) -> io::Result<Instant> {
-    if query.is_empty() || query.len() > 128 || query.contains(['\r', '\n', '\0']) {
+    if query.is_empty() || query.len() > QUERY_BYTES || query.contains(['\r', '\n', '\0']) {
         return Err(io::Error::other(
             "Enter a single line of text between 1 and 128 UTF-8 bytes.",
         ));
@@ -47,22 +61,24 @@ pub(super) fn deadline_for(query: &str) -> io::Result<Instant> {
 
 fn search(
     root: &Root,
-    query: &str,
+    matcher: &Matcher<'_>,
     candidates: scan::Files,
     current: impl Fn() -> io::Result<()>,
     deadline: Instant,
     remaining: u64,
 ) -> io::Result<Results> {
     let mut result = Results::default();
-    (result.truncated, result.skipped) = visit(
+    let (truncated, skipped) = visit(
         root,
         candidates,
         current,
         deadline,
         remaining,
         PEEK_LIMIT,
-        |file| result.find(&file.relative_path, &file.text, query, deadline),
+        |file| result.find(&file.relative_path, &file.text, matcher, deadline),
     )?;
+    result.truncated |= truncated;
+    result.skipped = skipped;
     Ok(result)
 }
 
@@ -129,7 +145,7 @@ fn read(
 }
 
 impl Results {
-    fn find(&mut self, path: &str, text: &str, query: &str, deadline: Instant) -> bool {
+    fn find(&mut self, path: &str, text: &str, matcher: &Matcher<'_>, deadline: Instant) -> bool {
         let lines = text
             .split('\n')
             .flat_map(|part| part.strip_suffix('\r').unwrap_or(part).split('\r'));
@@ -137,13 +153,20 @@ impl Results {
             if i.is_multiple_of(256) && Instant::now() >= deadline {
                 return false;
             }
-            let Some(offset) = line.find(query) else {
-                continue;
+            let range = match matcher.first(line, deadline) {
+                Ok(Some(range)) => range,
+                Ok(None) => continue,
+                Err(()) => return false,
             };
+            if range.len() > QUERY_BYTES {
+                self.truncated = true;
+                continue;
+            }
+            let offset = range.start;
             if self.matches.len() == MAX_HITS {
                 return false;
             }
-            let context = (PREVIEW_BYTES - query.len()) / 2;
+            let context = (PREVIEW_BYTES - range.len()) / 2;
             let start = line.ceil_char_boundary(
                 offset
                     .saturating_sub(context)
@@ -155,6 +178,8 @@ impl Results {
                 line: i + 1,
                 column: line[..offset].encode_utf16().count() + 1,
                 preview: line[start..end].to_owned(),
+                matched: matches!(matcher, Matcher::Configured { .. })
+                    .then(|| line[range].to_owned()),
             });
         }
         true
