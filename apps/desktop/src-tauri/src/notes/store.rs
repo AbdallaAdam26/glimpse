@@ -6,7 +6,6 @@ use crate::storage::{existing, records};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
-    fs::File,
     io::{self, Error, Read},
     path::{Path, PathBuf},
 };
@@ -85,7 +84,7 @@ impl Store {
         Ok(())
     }
 
-    pub(super) fn lock(&self) -> io::Result<File> {
+    pub(super) fn lock(&self) -> io::Result<records::RecordLock> {
         records::lock(&self.dir, "Notes save in progress.")
     }
 

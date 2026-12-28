@@ -122,16 +122,6 @@ impl<'a> Store<'a> {
         let lock =
             records::lock_record(&self.dir, &self.name, "Local revision update in progress.")?;
         records::private(&lock.metadata()?)?;
-        let result = self.commit(expected, change);
-        let _ = lock.unlock();
-        result
-    }
-
-    fn commit(
-        &self,
-        expected: &str,
-        change: impl FnOnce(&mut Record) -> io::Result<()>,
-    ) -> io::Result<Listing> {
         let (_, mut record) = self.load(Some(expected))?;
         record.advance()?;
         change(&mut record)?;
