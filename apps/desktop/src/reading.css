@@ -30,7 +30,19 @@
 #reading::backdrop { background: transparent }
 #reading > div { padding: 16px }
 #reading h2 { margin: 0; font-size: 15px }
-#reading .profile-heading { margin: -5px -6px 10px 0 }
+#reading .profile-heading { margin: 6px 0 10px }
+#reading input[type=search] {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 7px;
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+}
+#reading input::placeholder { color: var(--dim) }
+#reading :is(.reading-pair, .typography-controls, .display-controls):empty { display: none }
 #reading label, #reading footer { display: flex; align-items: center; justify-content: space-between }
 #reading select {
   width: 130px;
@@ -48,7 +60,7 @@
 #reading .action { padding: 5px 8px; background: transparent }
 #reading .action:hover { background: var(--line) }
 #reading footer { margin: 16px -6px -4px }
-#reading footer button:last-child { color: var(--accent) }
+#reading footer button:last-child { margin-left: auto; color: var(--accent) }
 #reading .appearance-toggle {
   width: 100%;
   justify-content: space-between;

@@ -1,0 +1,58 @@
+import { useRef, useState, type KeyboardEvent } from 'react'
+import { labels, languages } from './tabWidths'
+
+const terms = {
+  'Default level': 'reading density outline summary preview source opening',
+  'Preview lines': 'level 3 body count limit',
+  'Font family': 'typography typeface monospace system menlo monaco courier',
+  'Text size': 'typography font scale zoom px pixels',
+  'Line spacing': 'typography height leading compact standard relaxed',
+  Ligatures: 'typography font joined characters',
+  'Line numbers': 'gutter relative absolute numbering',
+  Whitespace: 'white space trailing spaces invisible characters',
+  'Wrap long lines': 'word wrapping text soft wrap',
+  'Highlight active line': 'current row cursor caret',
+  'Block summaries': 'summary function descriptions',
+  'Block treatment': 'minimal separators document plain bordered outlines indentation guides',
+  'Focus dimming': 'dim inactive code subtle medium',
+  'Auto-close pairs': 'auto close autoclose smart pairs brackets braces parentheses quotes',
+  Profiles: 'named presets save import export portable settings',
+  Appearance: 'themes colors colours syntax highlighting contrast dark light system bold italic palette background diagrams tokens',
+}
+
+type Field = keyof typeof terms
+export type ReadingMatch = (label: Field) => boolean
+
+export function useReadingSearch() {
+  const input = useRef<HTMLInputElement>(null)
+  const [query, setQuery] = useState('')
+  const words = query.toLowerCase().match(/\S+/g) ?? []
+  function includes(text: string) {
+    const tokens = text.toLowerCase().split(' ')
+    return words.every(word => tokens.some(token => token.startsWith(word)))
+  }
+  const fields = (Object.keys(terms) as Field[]).filter(label => includes(label + ' ' + terms[label]))
+  const matches: ReadingMatch = label => fields.includes(label)
+  const tabs = languages.filter(key => includes(labels[key] + ' tab widths tabs indentation size columns inherit'))
+  const count = tabs.length + fields.length
+
+  function keydown(event: KeyboardEvent<HTMLDialogElement>) {
+    if (event.nativeEvent.isComposing) return
+    if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'f') {
+      event.preventDefault()
+      input.current?.focus()
+      input.current?.select()
+    } else if (event.key === 'Escape' && query) {
+      event.preventDefault()
+      setQuery('')
+      input.current?.focus()
+    } else if (event.key === 'Enter' && event.target === input.current) {
+      event.preventDefault()
+      if (words.length && !event.repeat) {
+        event.currentTarget.querySelector<HTMLElement>('button[aria-haspopup], select, input[type=checkbox]')?.focus()
+      }
+    }
+  }
+
+  return { input, query, setQuery, matches, tabs, count, keydown }
+}

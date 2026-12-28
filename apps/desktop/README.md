@@ -143,7 +143,9 @@ The separate [local overview scan](src-tauri/README.md#folder-overview) checks u
 
 ## Reading controls
 
-Choose **Reading** on the startup screen or in the file bar. **Default level** applies the next time you open a supported file. **Text size** updates the editor immediately from 12 to 24 px. Changes save automatically. Press Escape or choose **Done** to close the popover.
+Choose **Reading** on the startup screen or in the file bar. **Default level** applies the next time you open a supported file. **Text size** updates the editor immediately from 12 to 24 px. Changes save automatically. Choose **Done** to close the popover.
+
+Press **⌘F** or **Ctrl+F** inside Reading to search settings. Try “line height”, “Python tabs”, “presets” or “theme”. **Enter** focuses the first match. Matching tab widths appear directly. Searching leaves preferences unchanged and hides Reset. **Escape** clears the query first, then closes Reading. Closing also clears the search.
 
 Display preferences update the open editor immediately and keep your current reading level, edits and undo history.
 
