@@ -34,6 +34,9 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 - [ ] Export notes to Markdown.
 - [x] **Cmd/Ctrl+K** searches [available commands](apps/desktop/src/navigation/commands.ts). **F6** enables block navigation using J/K or arrows and folding with Space. [Editor checks](apps/desktop/src/editor/actionChecks.mjs) cover repeated actions, nested folds and ordinary typing.
 - [x] **Cmd/Ctrl+P** ranks workspace paths locally after a bounded, on-demand filename scan. Partial listings are marked. A disposable macOS workspace verified nested files, ignore rules and cancellation with unsaved changes. [Browser checks](apps/desktop/tests/quick-open.test.mjs) use simulated native calls.
+- [x] A disposable macOS app exercised command selection, block navigation, folding and return to editing with unchanged source.
+- [x] **F8 → Preview context** shows the complete selected block, including folded and unsaved lines. Same-file supporting ranges start excluded. [Chromium tests](apps/desktop/tests/context-preview.test.mjs) check explicit copying, invalidation and mixed line endings with a simulated clipboard.
+- [ ] Verify native clipboard behavior. No source is sent to a provider.
 
 ## HTML prototype 01
 

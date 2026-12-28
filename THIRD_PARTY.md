@@ -43,3 +43,5 @@ Midnight and Porcelain are original [Glimpse palettes](apps/desktop/src/appearan
 The [notes store](apps/desktop/src-tauri/src/notes/store.rs) uses [RustCrypto sha2 0.11.3](https://crates.io/crates/sha2/0.11.3) and [hex 0.4.3](https://crates.io/crates/hex/0.4.3) for path identifiers and revisions. Both are available under MIT or Apache-2.0. These identifiers do not encrypt note text. The editor uses the existing CodeMirror and Lezer parsers to anchor notes to symbols.
 
 The [command palette](apps/desktop/src/navigation/Navigation.tsx) and [file ranking](apps/desktop/src/navigation/rank.ts) are original Glimpse code. Keyboard actions reuse CodeMirror commands and the on-demand filename scan uses the existing native workspace filters and filesystem dependencies.
+
+The [context preview](apps/desktop/src/context/preview/manifest.ts) uses the existing CodeMirror and Lezer source ranges, browser TextEncoder and Clipboard APIs. No external service or new dependency is involved.

@@ -30,13 +30,13 @@ export function callerIndex(doc: Text) {
     references.set(key, sites)
   }
 
-  function find(block: Enclosing, resolve: (node: Node) => { targetFrom?: number } | undefined) {
+  function find(block: Enclosing, resolve: (node: Node) => { target?: Node } | undefined) {
     const callers: Array<{ name: string, line: number }> = []
-    if (!block.name || resolve(block.name)?.targetFrom !== block.fn.from) return { callers, partial: false }
+    if (!block.name || resolve(block.name)?.target?.from !== block.fn.from) return { callers, partial: false }
     const key = doc.sliceString(block.name.from, block.name.to)
     const sites = references.get(key) ?? []
     for (const site of sites.slice(0, 128)) {
-      if (resolve(site)?.targetFrom !== block.fn.from) continue
+      if (resolve(site)?.target?.from !== block.fn.from) continue
       const name = callerName(doc, site)
       const line = doc.lineAt(site.from).number
       if (!name || callers.some(item => item.line === line && item.name === name)) continue

@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { build } from 'esbuild'
 import { chromium, webkit } from 'playwright'
+import { rangeChecks } from './rangeChecks.mjs'
 import { actionChecks } from './actionChecks.mjs'
 import { anchorChecks } from './anchorChecks.mjs'
 import { appearanceChecks } from './appearanceChecks.mjs'
@@ -33,6 +34,8 @@ test('desktop editor', async t => {
         const diagram = createRoot(host)
         flushSync(() => diagram.render(<BlockDiagram block={block} jump={() => {}} follow={() => {}} />))
       }
+      import { sliceSource } from './sourceRanges'
+      window.sliceSource = sliceSource
       import { resolveAnchor } from './noteAnchor'
       window.resolveAnchor = resolveAnchor
       import { findExport } from './exports'
@@ -195,6 +198,7 @@ test('desktop editor', async t => {
   await contextChecks(t, page, mount)
   await insightChecks(t, page, mount)
   await importChecks(t, page, mount)
+  await rangeChecks(t, page, { mount, click, latest })
   await actionChecks(t, page, { mount, key, latest, sample })
   await anchorChecks(t, page, { mount, click, sample, latest })
   await appearanceChecks(t, page, { mount, click, sample, selection, latest })

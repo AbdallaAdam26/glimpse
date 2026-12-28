@@ -86,6 +86,16 @@ Choose **Diagram** to see direct calls and imports grouped by relationship. Sele
 
 Context and Outline share the available space. Opening either closes the other. On narrow windows Context sits below the editor. The panel starts closed, uses the editor’s local parser and makes no model requests.
 
+### Preview local context
+
+In **F8 → Context**, choose **Preview context** under the signature. The preview includes the complete selected block from the current buffer, including unsaved changes and folded lines. It shows the file name, editor revision, one-based line numbers, UTF-8 byte counts and zero-based UTF-16 offsets. Offsets count each line ending as one character and exclude the end position.
+
+Use Tab and Space to include attached documentation, referenced imports or local definitions. All optional ranges start unchecked. An import adds its declaration only. No other file is opened. The preview reports unchecked ranges and flags incomplete range lists. If the editor cannot verify a complete block, copying is unavailable.
+
+**Copy selected context** writes only the displayed source to the clipboard, in file order. The app preserves each range’s original line endings and separates ranges with two LF characters. The byte total includes these separators. File paths, labels, revision metadata and unchecked ranges are not added. Review the source itself before copying. The preview makes no network requests.
+
+Escape inside the preview closes it and returns focus to the disclosure. Edits, block changes and source jumps dismiss the selection. Reopening starts with just the selected block.
+
 ### Peek at an imported definition
 
 Open a JavaScript or TypeScript file through **Folder**, place the caret in a function or method and press **F8**. In the evidence view, **Peek** lists local names for supported static relative imports used by that block. Click a name or focus it with Tab and press Enter or Space. Select it again to dismiss the preview. Escape closes Context and returns focus to the editor.
@@ -112,7 +122,7 @@ npm run tauri:build
 ```
 
 - `npm run build` type-checks the frontend and builds `dist`. The Tauri configuration should use `frontendDist` of `../dist` and the dev URL above.
-- `npm test` runs the shell and editor tests in isolated Chromium. Shell tests use the real editor and simulated Tauri IPC to check command navigation, Quick Open, local notes and revision conflicts, appearance previews and persistence, folder browsing, import previews, source insights, caller navigation, block context, reading preferences, navigation, read-only history, shortcuts, save races, conflicts and close handling. The editor tests bundle their fixture with the desktop project’s pinned [esbuild](https://github.com/evanw/esbuild) dependency.
+- `npm test` runs the shell and editor tests in isolated Chromium. Shell tests use the real editor and simulated Tauri IPC to check context previews and simulated clipboard writes, command navigation, Quick Open, local notes and revision conflicts, appearance previews and persistence, folder browsing, import previews, source insights, caller navigation, block context, reading preferences, navigation, read-only history, shortcuts, save races, conflicts and close handling. The editor tests bundle their fixture with the desktop project’s pinned [esbuild](https://github.com/evanw/esbuild) dependency.
 - `npm run tauri:build` runs the frontend build before the native release build. Append `-- --no-bundle` for an executable without installers.
 
 ## Native integration check

@@ -89,7 +89,8 @@ export function Workspace({ workspaceId, path, initialText, text, onNoteStatus, 
           onAnchorChange={anchor.onAnchorChange}
           onContextChange={inspecting ? context.setBlock : undefined}
           initialLevel={initialLevel} onOutlineChange={expanded ? setItems : undefined} jumpTo={jumpTo} />
-        {inspecting ? <ContextPanel workspaceId={workspaceId} path={path} block={context.block} close={() => toggle('context')}
+        {inspecting ? <ContextPanel workspaceId={workspaceId} path={path} text={text} block={context.block}
+          navigationId={jumpTo?.requestId ?? 0} close={() => toggle('context')}
           jump={context.evidence} follow={context.follow} back={context.back} /> : <aside id="context" hidden />}
         {annotating ? <Suspense fallback={<span role="status">Loading notes…</span>}>
           <Notes store={notes} caret={anchor.caret} text={text} jump={jump} close={() => toggle('notes')} />
