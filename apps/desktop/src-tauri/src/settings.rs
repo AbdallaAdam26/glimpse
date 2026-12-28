@@ -19,7 +19,7 @@ const INVALID: &str = concat!(
     "Expected integer reading level 1–4 and integer font size 12–24. ",
     "Optional settings include fontFamily (system, menlo, monaco or courier), ",
     "lineSpacing (compact, standard or relaxed), boolean ligatures, display preferences, ",
-    "boolean smartPairs, integer previewLines (1–5), boolean blockSummaries, ",
+    "boolean smartPairs, integer previewLines (1–5), boolean blockSummaries, summaryPlacement (inline), ",
     "blockTreatment (minimal, document, bordered or guides), focusDimming (off, subtle or medium) ",
     "and integer contextLimitKiB (0, 8, 32 or 128)."
 );
@@ -60,6 +60,15 @@ enum BlockTreatment {
     Document,
     Bordered,
     Guides,
+}
+
+#[derive(Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+enum SummaryPlacement {
+    #[default]
+    #[serde(skip)]
+    Bottom,
+    Inline,
 }
 
 fn summaries_enabled_by_default() -> bool {
@@ -113,6 +122,12 @@ pub struct ReaderSettings {
         deserialize_with = "typography::from_string",
         skip_serializing_if = "is_default"
     )]
+    summary_placement: SummaryPlacement,
+    #[serde(
+        default,
+        deserialize_with = "typography::from_string",
+        skip_serializing_if = "is_default"
+    )]
     block_treatment: BlockTreatment,
     #[serde(default, skip_serializing_if = "FocusDimming::is_off")]
     focus_dimming: FocusDimming,
@@ -136,6 +151,7 @@ impl Default for ReaderSettings {
             preview_lines: PreviewLines::default(),
             display: ReaderDisplay::default(),
             block_summaries: summaries_enabled_by_default(),
+            summary_placement: SummaryPlacement::default(),
             block_treatment: BlockTreatment::default(),
             focus_dimming: FocusDimming::default(),
             context_limit_kib: ContextLimit::default(),

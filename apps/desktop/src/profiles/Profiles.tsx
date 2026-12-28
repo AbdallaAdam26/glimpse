@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { blockTreatments } from '../readerSettings'
+import { blockTreatments, summaryPlacements } from '../readerSettings'
 import { tabSummary } from '../tabWidths'
 import { ConfirmHistory } from '../history/ConfirmHistory'
 import type { useReaderSettings } from '../useReaderSettings'
@@ -102,6 +102,8 @@ export function Profiles({ settings, save, status, close }: Props) {
             </label>
             <p aria-live="polite">{selected.name} · Level {selected.settings.defaultLevel} · {selected.settings.fontSize} px
               <br />Preview lines · {selected.settings.previewLines}
+              <br />Summary placement · {summaryPlacements[selected.settings.summaryPlacement]}
+              {!selected.settings.blockSummaries && ' (summaries off)'}
               <br />Block treatment · {blockTreatments[selected.settings.blockTreatment]}
               <br />Auto-close pairs · {selected.settings.smartPairs ? 'On' : 'Off'}
               <br />Tab widths · {tabSummary(selected.settings.display.tabWidths)}

@@ -7,7 +7,7 @@ const current = { defaultLevel: 4, fontSize: 14 }
 const saved = { name: 'Desk', settings: { defaultLevel: 2, fontSize: 16 } }
 const incoming = { name: 'Desk', settings: {
   defaultLevel: 1, previewLines: 5, fontSize: 18, fontFamily: 'menlo', lineSpacing: 'relaxed', ligatures: true,
-  blockTreatment: 'guides', focusDimming: 'medium', contextLimitKiB: 8, blockSummaries: false, smartPairs: true,
+  summaryPlacement: 'inline', blockTreatment: 'guides', focusDimming: 'medium', contextLimitKiB: 8, blockSummaries: false, smartPairs: true,
   display: { wrap: true, lineNumbers: 'relative', activeLine: false, whitespace: 'all' },
 } }
 
@@ -41,7 +41,7 @@ test('import reviews every setting, requires a distinct name and explicit additi
   await preview.waitFor()
   assert.ok(await preview.evaluate(el => !el.scrollTop && el.scrollWidth <= el.clientWidth))
   assert.deepEqual(await preview.locator('dd').allTextContents(), [
-    '1 · Outline', '5', 'Menlo · 18 px', 'Relaxed', 'On', 'On', 'relative', 'Off', 'all', 'Default 4', 'Off', 'Indent guides', 'medium', 'On', '8 KiB',
+    '1 · Outline', '5', 'Menlo · 18 px', 'Relaxed', 'On', 'On', 'relative', 'Off', 'all', 'Default 4', 'Off', 'Inline', 'Indent guides', 'medium', 'On', '8 KiB',
   ])
   assert.equal(await name.inputValue(), 'Desk')
   assert.ok(await add.isDisabled())

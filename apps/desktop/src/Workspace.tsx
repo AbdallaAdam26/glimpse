@@ -49,7 +49,7 @@ type Props = {
 
 export default function Workspace({ pins, readOnly, workspaceFile, searchHit, path, initialText, startEditing, text, original, onNoteStatus, onChange, busy, actions }: Props) {
   const { settings } = useReaderPreferences()
-  const { defaultLevel, display, blockSummaries, focusDimming } = settings
+  const { defaultLevel, display, blockSummaries, summaryPlacement, focusDimming } = settings
   const [initialPosition] = useState(() => searchHit ? undefined : pins.active?.read())
   const [initialLevel] = useState(startEditing ? 4 : defaultLevel)
   const reference = useReference()
@@ -82,8 +82,11 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
   }
 
   const { canInspect } = reader.actions
-  const summarize = canInspect && blockSummaries
-  const context = useBlockContext(inspecting || summarize, jump)
+  const showSummary = canInspect && blockSummaries && !inspecting
+  const context = useBlockContext(inspecting || showSummary, jump)
+  const openContext = () => toggle('context')
+  const inlineSummary = showSummary && summaryPlacement === 'inline' && context.block?.summary
+    ? { block: context.block, open: openContext } : undefined
 
   function change(value: string) {
     reader.invalidate()
@@ -126,10 +129,11 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
             initialPosition={initialPosition} onPositionChange={pins.active?.remember}
             searchHit={searchHit} onSearchHitResult={onSearchHitResult}
             onAnchorChange={anchor.onAnchorChange}
-            onContextChange={context.onContextChange}
+            onContextChange={context.onContextChange} inlineSummary={inlineSummary}
             initialLevel={initialLevel} previewLines={settings.previewLines} smartPairs={settings.smartPairs}
             display={display} blockTreatment={settings.blockTreatment} focusDimming={focusDimming} jumpTo={jumpTo} />
-          {summarize && !inspecting && <BlockSummary summary={context.block?.summary} open={() => toggle('context')} />}
+          {showSummary && summaryPlacement === 'bottom' &&
+            <BlockSummary summary={context.block?.summary} open={openContext} />}
         </div>
         {workspaceFile && <ReferenceSplit key={workspaceFile.id} id={workspaceFile.id} path={path}
           current={workspaceFile.relativePath} reference={reference}

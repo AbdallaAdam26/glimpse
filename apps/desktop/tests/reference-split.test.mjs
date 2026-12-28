@@ -307,3 +307,26 @@ test('Reading switches live block treatments on both panes without reopening or 
   assert.equal(await primary.innerText(), text)
   assert.deepEqual(errors, [])
 })
+
+test('inline summaries stay in the primary pane and out of the source save', async t => {
+  const { page, primary, reference, calls, status, open, key, click, errors } = await setup(t)
+  await page.keyboard.insertText('export ')
+  await status('Unsaved')
+  await open()
+  await reference.waitFor()
+  const snapshot = await reference.elementHandle()
+  await click('Reading')
+  await page.getByLabel('Summary placement').selectOption('inline')
+  await click('Done')
+  await primary.locator('.glimpse-inline-summary').waitFor()
+  assert.equal(await page.locator('.glimpse-inline-summary').count(), 1)
+  assert.equal(await reference.innerText(), python)
+  assert.ok(await snapshot.evaluate(el => el.isConnected))
+  await primary.focus()
+  await key('Control+s')
+  await status('Saved')
+  assert.deepEqual((await calls()).filter(([cmd]) => cmd === 'save_file'), [
+    ['save_file', { path: '/project/' + main, original: text, text: 'export ' + text }],
+  ])
+  assert.deepEqual(errors, [])
+})

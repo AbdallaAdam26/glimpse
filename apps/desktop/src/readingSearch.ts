@@ -13,6 +13,7 @@ const terms = {
   'Wrap long lines': 'word wrapping text soft wrap',
   'Highlight active line': 'current row cursor caret',
   'Block summaries': 'summary function descriptions',
+  'Summary placement': 'block summaries inline above declaration bottom line position',
   'Block treatment': 'minimal separators document plain bordered outlines indentation guides',
   'Focus dimming': 'dim inactive code subtle medium',
   'Auto-close pairs': 'auto close autoclose smart pairs brackets braces parentheses quotes',

@@ -249,3 +249,5 @@ The [desktop Rust reader](apps/desktop/src/editor/rustLanguage.ts) uses [@codemi
 [Dependency map](apps/desktop/src/editor/diagram/DependencyMap.tsx) uses existing React and Context diagram patterns. [Batch lookup](apps/desktop/src-tauri/src/workspace/imports/lookup.rs) shares the workspace resolver, same-file identity checks and bounded text reader. No new dependencies.
 
 [Rust module analysis](apps/desktop/src/editor/rustModules.ts) reuses the existing Lezer Rust grammar and binding checks. The [native resolver](apps/desktop/src-tauri/src/workspace/imports/rust.rs) reuses workspace file identity and text limits. No new dependencies.
+
+[Inline summary widget](apps/desktop/src/editor/inlineSummary.ts) uses existing CodeMirror decorations and transaction APIs. Preference storage reuses Serde. No new dependencies.

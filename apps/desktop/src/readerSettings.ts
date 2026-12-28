@@ -11,6 +11,7 @@ export const blockTreatments = {
   guides: 'Indent guides',
 }
 
+export const summaryPlacements = { bottom: 'Bottom line', inline: 'Inline' }
 export const previewCounts = [1, 2, 3, 4, 5] as const
 export const contextLimits = [0, 8, 32, 128] as const
 
@@ -21,6 +22,7 @@ export type Settings = Typography & {
   display: ReaderDisplay
   blockTreatment: keyof typeof blockTreatments
   blockSummaries: boolean
+  summaryPlacement: keyof typeof summaryPlacements
   smartPairs: boolean
   focusDimming: FocusDimming
   contextLimitKiB: typeof contextLimits[number]
@@ -33,6 +35,7 @@ export const defaults: Settings = {
   ...standardType,
   blockTreatment: 'minimal',
   blockSummaries: true,
+  summaryPlacement: 'bottom',
   smartPairs: false,
   focusDimming: 'off',
   contextLimitKiB: 0,
@@ -71,6 +74,8 @@ export function readSettings(value: unknown): Settings | undefined {
   if (!validTreatment(blockTreatment)) return
   const blockSummaries = 'blockSummaries' in value ? value.blockSummaries : defaults.blockSummaries
   if (typeof blockSummaries !== 'boolean') return
+  if ('summaryPlacement' in value && value.summaryPlacement !== 'inline') return
+  const summaryPlacement = 'summaryPlacement' in value ? 'inline' : defaults.summaryPlacement
   const smartPairs = 'smartPairs' in value ? value.smartPairs : defaults.smartPairs
   if (typeof smartPairs !== 'boolean') return
   const focusDimming = 'focusDimming' in value ? value.focusDimming : defaults.focusDimming
@@ -82,14 +87,14 @@ export function readSettings(value: unknown): Settings | undefined {
   if (!validDisplay(display)) return
   return {
     defaultLevel, previewLines, fontSize, ...typography, display,
-    blockTreatment, blockSummaries, smartPairs, focusDimming, contextLimitKiB,
+    blockTreatment, blockSummaries, summaryPlacement, smartPairs, focusDimming, contextLimitKiB,
   }
 }
 
 export function storedSettings(settings: Settings) {
   const {
     defaultLevel, previewLines, fontSize, display,
-    blockTreatment, blockSummaries, smartPairs, focusDimming, contextLimitKiB,
+    blockTreatment, blockSummaries, summaryPlacement, smartPairs, focusDimming, contextLimitKiB,
   } = settings
   const base = {
     defaultLevel,
@@ -99,6 +104,7 @@ export function storedSettings(settings: Settings) {
     ...(contextLimitKiB !== 0 && { contextLimitKiB }),
     ...(blockTreatment !== defaults.blockTreatment && { blockTreatment }),
     ...(!blockSummaries && { blockSummaries }),
+    ...(summaryPlacement === 'inline' && { summaryPlacement }),
     ...(smartPairs && { smartPairs }),
     ...(focusDimming !== 'off' && { focusDimming }),
   }
