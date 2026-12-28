@@ -28,6 +28,7 @@ export type BufferProps = {
   onLocationChange?: (state: LocationState) => void
   onOutlineChange?: (items: OutlineItem[]) => void
   initialLevel?: Level
+  startEditing?: boolean
   initialPosition?: ReadingPosition
   onPositionChange?: (position: ReadingPosition) => void
   display?: ReaderDisplay
@@ -39,7 +40,7 @@ export type BufferProps = {
 
 export function useBuffer({
   initialText, path, display, focusDimming, readOnly = false, onChange, onLocationChange, onOutlineChange,
-  onContextChange, onAnchorChange, initialLevel = 3, initialPosition,
+  onContextChange, onAnchorChange, initialLevel = 3, initialPosition, startEditing,
 }: BufferProps) {
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView | null>(null)
@@ -112,6 +113,7 @@ export function useBuffer({
       dispatchTransactions: dispatchSafely,
     })
     editor.current = view
+    if (startEditing && !readOnly) view.focus()
     return () => {
       editor.current = null
       view.destroy()

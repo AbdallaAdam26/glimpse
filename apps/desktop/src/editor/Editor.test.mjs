@@ -10,6 +10,7 @@ import { searchHitChecks } from './searchHitChecks.mjs'
 import { diskChecks } from './diskChecks.mjs'
 import { referenceChecks } from './referenceChecks.mjs'
 import { referenceTargetChecks } from './referenceTargetChecks.mjs'
+import { newFileChecks } from './newFileChecks.mjs'
 import { restoreChecks } from './restoreChecks.mjs'
 import { rangeChecks } from './rangeChecks.mjs'
 import { actionChecks } from './actionChecks.mjs'
@@ -87,7 +88,7 @@ test('desktop editor', async t => {
       window.findExport = findExport
       window.findExportTarget = findExportTarget
       const root = createRoot(document.body.appendChild(document.createElement('div')))
-      window.mount = ([initialText, path='sample.ts', key=1, withOutline=false, initialLevel, withContext=false, withAnchor=false, display, initialHit, readOnly, focusDimming, initialPosition, pinned=false]) => {
+      window.mount = ([initialText, path='sample.ts', key=1, withOutline=false, initialLevel, withContext=false, withAnchor=false, display, initialHit, readOnly, focusDimming, initialPosition, pinned=false, startEditing]) => {
         window.lock = value => { readOnly = value; window.jump() }
         window.setDisplay = next => { display = next; window.jump() }
         window.setDimming = value => { focusDimming = value; window.jump() }
@@ -105,7 +106,7 @@ test('desktop editor', async t => {
           <Editor focusDimming={focusDimming} readOnly={readOnly} display={display} key={key} path={path} initialText={initialText} jumpTo={jumpTo} command={command} initialLevel={initialLevel}
             searchHit={searchHit} onSearchHitResult={(id, error) => searchResults.push([id, error ?? null])}
             restore={restore} onRestoreResult={(id, error) => restoreResults.push([id, error ?? null, changes.length])}
-            initialPosition={initialPosition} onPositionChange={pinned ? value => positions.push(value) : undefined}
+            startEditing={startEditing} initialPosition={initialPosition} onPositionChange={pinned ? value => positions.push(value) : undefined}
             onLocationChange={value => locations.push(value)}
             onAnchorChange={enabled ? value => anchors.push(value) : undefined}
             onContextChange={withContext ? value => contexts.push(value) : undefined}
@@ -278,6 +279,7 @@ test('desktop editor', async t => {
   await restoreChecks(t, page, { mount, sample, selection, key })
   await referenceChecks(t, page, { mount, sample, selection, key, latest })
   await referenceTargetChecks(t, page, { mount, sample, selection, key, latest })
+  await newFileChecks(t, page, { mount, click, key, latest })
   await diskChecks(t, page)
   assert.deepEqual(errors, [])
 })

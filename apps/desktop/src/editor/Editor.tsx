@@ -22,8 +22,9 @@ export default function Editor(props: Props) {
 
 function BufferView(props: Props) {
   const { jumpTo, command, restore, onPositionChange } = props
-  const [initialPosition] = useState(() => props.searchHit ? undefined : validPosition(props.initialPosition))
-  const initialLevel = initialPosition?.level ?? props.initialLevel ?? 3
+  const [initialPosition] = useState(() =>
+    props.startEditing || props.searchHit ? undefined : validPosition(props.initialPosition))
+  const initialLevel = props.startEditing ? 4 : initialPosition?.level ?? props.initialLevel ?? 3
   const { host, editor, review, supported, positions } = useBuffer({ ...props, initialPosition, initialLevel })
   const { level, controls, act, open, jump, navigate, exit, selected, showSource } =
     useEditorActions(editor, supported, initialLevel, !!initialPosition)

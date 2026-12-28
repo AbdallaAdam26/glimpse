@@ -19,7 +19,7 @@ fn grant(session: &Session, path: &str) -> io::Result<u64> {
     Ok(session.generation)
 }
 
-fn current(path: &Path) -> io::Result<Handle> {
+pub(super) fn current(path: &Path) -> io::Result<Handle> {
     let parent = path.parent().ok_or_else(|| Error::other(UNSAFE))?;
     let name = path
         .file_name()
@@ -57,19 +57,12 @@ fn copy(
     text: &str,
     choose: impl FnOnce() -> Option<PathBuf>,
 ) -> io::Result<bool> {
-    let writable_session = || -> io::Result<_> {
-        let guard = session
-            .try_lock()
-            .map_err(|_| Error::other("File operation in progress."))?;
-        guard.require_source_writable()?;
-        Ok(guard)
-    };
-    let generation = grant(&*writable_session()?, path)?;
+    let generation = grant(&*Session::writable_session(session)?, path)?;
     check_text(text, SOURCE_LIMIT)?;
     let Some(destination) = choose() else {
         return Ok(false);
     };
-    let session = writable_session()?;
+    let session = Session::writable_session(session)?;
     if grant(&session, path)? != generation {
         return Err(Error::other(STALE));
     }

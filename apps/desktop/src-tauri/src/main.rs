@@ -18,6 +18,7 @@ fn main() {
         .manage(workspace::commands::WorkspaceState::default())
         .invoke_handler(tauri::generate_handler![
             commands::open_file,
+            files::create::create_file,
             commands::save_file,
             commands::get_source_read_only,
             commands::set_source_read_only,

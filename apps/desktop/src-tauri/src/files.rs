@@ -1,3 +1,4 @@
+pub(crate) mod create;
 pub(crate) mod disk;
 
 use crate::history::{History, Version};
@@ -7,6 +8,7 @@ use std::{
     fs::{self, OpenOptions},
     io::{self, Error, Read, Write},
     path::{Path, PathBuf},
+    sync::{Mutex, MutexGuard},
 };
 use tempfile::NamedTempFile;
 
@@ -62,6 +64,14 @@ impl Session {
         self.source_read_only
     }
 
+    fn writable_session(state: &Mutex<Self>) -> io::Result<MutexGuard<'_, Self>> {
+        let session = state
+            .try_lock()
+            .map_err(|_| Error::other("File operation in progress."))?;
+        session.require_source_writable()?;
+        Ok(session)
+    }
+
     fn require_source_writable(&self) -> io::Result<()> {
         if self.source_read_only {
             return Err(Error::other(
@@ -90,7 +100,10 @@ impl Session {
             .into_string()
             .map_err(|_| Error::other("Path is not UTF-8."))?;
         let text = read_text(identity.as_file(), SOURCE_LIMIT)?;
-        let document = Document { path, text };
+        Ok(self.activate(Document { path, text }, identity))
+    }
+
+    fn activate(&mut self, document: Document, identity: Handle) -> Document {
         if !self.active.as_ref().is_some_and(|active| {
             active.document.path == document.path && active.identity == identity
         }) {
@@ -101,7 +114,7 @@ impl Session {
             identity,
         });
         self.generation += 1;
-        Ok(document)
+        document
     }
 
     pub(crate) fn active_identity(&self, path: &str) -> io::Result<&Handle> {
