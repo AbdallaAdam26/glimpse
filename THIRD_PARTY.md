@@ -185,3 +185,5 @@ The [desktop Rust reader](apps/desktop/src/editor/rustLanguage.ts) uses [@codemi
 [Isolated source](apps/desktop/src/editor/IsolatedBlock.tsx) uses existing [CodeMirror](https://codemirror.net/) search, syntax and line number extensions and Glimpse Context ranges. No new dependencies or copied code.
 
 [Terminal isolation](apps/terminal/src/viewer/isolation.rs) uses existing [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) declaration spans and Glimpse rendering and navigation. No new dependencies or copied code.
+
+[Rust Flow](apps/desktop/src/editor/rustFlow.ts) uses the installed [Lezer Rust grammar](https://www.npmjs.com/package/@lezer/rust/v/1.0.3) and Glimpse branch diagram components. No new dependencies or copied code.

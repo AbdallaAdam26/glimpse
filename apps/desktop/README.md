@@ -179,7 +179,7 @@ Open a `.rs` file directly, through **Folder** or with **Quick Open**. Use **Out
 
 **Summary** folds function bodies and supported data declarations. **Preview** shows selected lines from longer bodies. **Source** reveals the full text. Use **Find Workspace Symbols** (⌘T or Ctrl+T) to search saved Rust declarations across a folder. A match inside a raw identifier selects the entire name, including `r#`.
 
-Press **F8** in a Rust function or `impl` method with a complete body. Context follows the current buffer, including unsaved edits and folded lines. Select the signature, a summary, an insight or an evidence row to jump to its source. Evidence can include direct calls, early-return guards, explicit returns and `.await`. **Diagram** appears for direct calls and links to their call sites.
+Press **F8** in a Rust function or `impl` method with a complete body. Context follows the current buffer, including unsaved edits and folded lines. Select the signature, a summary, an insight or an evidence row to jump to its source. Evidence can include direct calls, early-return guards, explicit returns and `.await`. **Diagram** links direct calls to their call sites and offers [Flow](#trace-early-exits) for supported early returns.
 
 **Preview context** includes the declaration’s attributes and full body. Attached Rust doc comments are optional and start unchecked. The signature jumps to the declaration line even when attributes start earlier. Rust Context does not expand macros, resolve imports or callers, or follow call paths.
 
@@ -278,9 +278,11 @@ Select a name to jump to its definition, or **Call · L…** below it for a spec
 
 ### Trace early exits
 
-In **F8 → Diagram**, choose **Flow** for a supported JavaScript, TypeScript or Python function or method. Flow shows simple chains of up to four conditions with a direct exit on each Yes branch and a final fallback. **Relationships** returns to the call diagram.
+In **F8 → Diagram**, choose **Flow** for a supported JavaScript, TypeScript, Python or Rust function or method. Flow shows simple chains of up to four conditions with a direct exit on each Yes branch and a final fallback. **Relationships** returns to the call diagram.
 
 Python Flow shows `if` and `elif` predicates with their original `return` or `raise` statements, including a final exit after the guards or in an `else` branch. When a supported Python block has no calls, Diagram opens directly in Flow. Type stubs (`.pyi`), complex blocks and incomplete code omit Flow. JavaScript and TypeScript keep their parenthesized conditions and `return` or `throw` labels.
+
+Rust Flow shows up to four top-level `if` guards that each return immediately, followed by an explicit return or a simple final expression. The diagram keeps the original predicates and exit text, including semicolons. A final expression appears as written. Without direct calls, **Diagram** opens Flow alone. With direct calls, switch between **Relationships** and **Flow**. Rust has no Call path view. More complex branches, intervening statements and partial blocks omit Flow.
 
 Choose **Yes** to trace a condition’s exit or **No** to continue to the next condition or fallback. Choosing a later branch includes the preceding No routes. The diagram reflects the current source, including unsaved edits. It never runs the code. Select a condition or exit and choose **Show source** to jump to its line. Use Tab or the arrow keys to move between controls, Enter or Space to activate, and Escape to clear the trace before closing Context. Changing blocks or editing resets the diagram selection.
 

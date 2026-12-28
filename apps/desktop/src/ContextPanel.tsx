@@ -4,6 +4,7 @@ import { sourceExtension } from './editor/modulePaths'
 import { SinceLastSave } from './context/SinceLastSave'
 import { SourceEvidence } from './context/SourceEvidence'
 import type { BlockContext } from './editor/blockContext'
+import { diagramViews } from './context/flow/diagramViews'
 import { ContextDiagram } from './context/flow/ContextDiagram'
 import { BlockIsolation } from './context/BlockIsolation'
 import { ContextPreview } from './context/preview/ContextPreview'
@@ -37,8 +38,7 @@ export function ContextPanel({ workspaceFile: workspace, original, path, text, n
   const dirty = text !== original
   const analysis = supportsAnalysis(path)
   const language = isPython(path) ? 'Python' : analysis ? 'JavaScript or TypeScript' : 'Rust'
-  const hasDiagram = block && (sourceExtension.test(path) || (language === 'Python' && block.branchFlow?.guards.length) ||
-    block.facts.some(fact => fact.kind === 'call'))
+  const views = block && diagramViews(path, block)
   return <aside id="context" data-language={language} aria-labelledby="context-title" onKeyDown={event => {
     if (event.key === 'Escape') {
       event.preventDefault()
@@ -48,13 +48,13 @@ export function ContextPanel({ workspaceFile: workspace, original, path, text, n
     <header>
       <h2 id="context-title">Context</h2>
       {back && <button className="action" onClick={back}>Back</button>}
-      {hasDiagram && <button className="action" onClick={() => setDiagram(!diagram)}>
+      {views && <button className="action" onClick={() => setDiagram(!diagram)}>
         {diagram ? 'Evidence' : 'Diagram'}
       </button>}
       <button className="action" aria-label="Close context" onClick={close} autoFocus>Close</button>
     </header>
     {!block ? <p role="status">Place the caret in a {language} function or method.</p>
-      : hasDiagram && diagram ? <ContextDiagram key={[block.revision, block.line, block.endLine, block.name].join(':')}
+      : views && diagram ? <ContextDiagram views={views} key={[block.revision, block.line, block.endLine, block.name].join(':')}
           block={block} path={path} text={text} jump={jump} follow={follow} />
       : <section key={block.line + '-' + block.name} aria-label={block.name}>
         <button className="action declaration" onClick={() => jump(block.line)}
