@@ -1,12 +1,15 @@
 import { useState } from 'react'
 import type { BlockContext } from './editor/blockContext'
 import { BlockDiagram } from './editor/diagram/BlockDiagram'
+import { ImportPeek } from './context/ImportPeek'
 import { Callers } from './context/Callers'
 import { SourceInsights } from './context/SourceInsights'
 import './context.css'
 import './context/insights.css'
 
 type Props = {
+  workspaceId?: string
+  path: string
   block: BlockContext | null
   close: () => void
   jump: (line: number) => void
@@ -18,7 +21,7 @@ function range(start: number, end: number) {
   return start === end ? 'L' + start : 'L' + start + '–' + end
 }
 
-export function ContextPanel({ block, close, jump, follow, back }: Props) {
+export function ContextPanel({ workspaceId, path, block, close, jump, follow, back }: Props) {
   const [diagram, setDiagram] = useState(false)
   return <aside id="context" aria-labelledby="context-title" onKeyDown={event => {
     if (event.key === 'Escape') {
@@ -47,12 +50,14 @@ export function ContextPanel({ block, close, jump, follow, back }: Props) {
         {block.documentation && <p className="documentation">{block.documentation}</p>}
         {block.partial && <p className="partial" role="status">Partial context · Some details may be missing.</p>}
         <Callers block={block} follow={follow} />
+        {workspaceId && block.imports?.length ? <ImportPeek items={block.imports}
+          workspaceId={workspaceId} path={path} /> : null}
         {block.facts.length > 0 && <ol aria-label="Source evidence">
           {block.facts.map(({ kind, label, line, targetLine }, index) =>
             <li key={index}>
               <button className="action evidence" onClick={() => jump(line)}
-                aria-label={kind + ' ' + label + ', line ' + line}>
-                <span>{kind}</span><code>{label}</code><small>L{line}</small>
+                aria-label={(kind === 'import' ? label : kind + ' ' + label) + ', line ' + line}>
+                {kind !== 'import' && <span>{kind}</span>}<code>{label}</code><small>L{line}</small>
               </button>
               {targetLine !== undefined && <button className="action definition"
                 aria-label={'Go to definition of ' + label + ' at line ' + targetLine}

@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { build } from 'esbuild'
 import { chromium, webkit } from 'playwright'
+import { importChecks } from './importChecks.mjs'
 import { insightChecks } from './insightChecks.mjs'
 import { contextChecks } from './contextChecks.mjs'
 import { readingChecks } from './readingChecks.mjs'
@@ -22,6 +23,8 @@ test('desktop editor', async t => {
       import { foldedRanges } from '@codemirror/language'
       import { EditorSelection } from '@codemirror/state'
       import Editor from './Editor'
+      import { findExport } from './exports'
+      window.findExport = findExport
       const root = createRoot(document.body.appendChild(document.createElement('div')))
       window.mount = ([initialText, path='sample.ts', key=1, withOutline=false, initialLevel, withContext=false]) => {
         window.contexts = []
@@ -177,5 +180,6 @@ test('desktop editor', async t => {
   await readingChecks(t, page, { mount, click, latest, sample, selection, key })
   await contextChecks(t, page, mount)
   await insightChecks(t, page, mount)
+  await importChecks(t, page, mount)
   assert.deepEqual(errors, [])
 })

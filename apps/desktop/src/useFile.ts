@@ -4,7 +4,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 import { useDiscardDialog } from './dialogs'
 
 type DiskFile = { path: string; text: string }
-type BufferState = DiskFile & { id: number; initialText: string; original: string }
+type BufferState = DiskFile & { id: number; workspaceId?: string; initialText: string; original: string }
 
 export function useFile() {
   const [file, setFile] = useState<BufferState | null>(null)
@@ -17,13 +17,13 @@ export function useFile() {
     setFile(current => current && { ...current, text })
   }, [])
 
-  async function openDocument(load: () => Promise<DiskFile | null>) {
+  async function openDocument(load: () => Promise<DiskFile | null>, workspaceId?: string) {
     if (!await confirmDiscard('Discard and open…')) return false
     setBusy('Opening')
     try {
       const next = await load()
       if (!next) return false
-      setFile({ ...next, id: (file?.id ?? 0) + 1, initialText: next.text, original: next.text })
+      setFile({ ...next, workspaceId, id: (file?.id ?? 0) + 1, initialText: next.text, original: next.text })
       setError('')
       return true
     } finally {
@@ -44,7 +44,7 @@ export function useFile() {
   }
 
   function openWorkspaceFile(id: string, relativePath: string) {
-    return openDocument(() => invoke<DiskFile>('open_workspace_file', { id, relativePath }))
+    return openDocument(() => invoke<DiskFile>('open_workspace_file', { id, relativePath }), id)
   }
 
   async function save() {

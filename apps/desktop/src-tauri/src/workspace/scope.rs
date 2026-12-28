@@ -67,6 +67,12 @@ impl Root {
         Ok((Self { path, identity }, name))
     }
 
+    pub fn relative(&self, path: &std::path::Path) -> io::Result<String> {
+        let relative = path.strip_prefix(&self.path).map_err(|_| denied())?;
+        let value = relative.to_str().ok_or_else(denied)?;
+        Ok(value.replace(std::path::MAIN_SEPARATOR, "/"))
+    }
+
     pub fn resolve(&self, relative: &str) -> io::Result<Directory> {
         if !relative.is_empty() {
             policy::validate(relative)?;
