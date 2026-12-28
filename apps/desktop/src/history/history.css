@@ -1,7 +1,10 @@
 .shell dialog.history { width: 700px; max-width: calc(100vw - 70px); padding: 16px; max-height: 85dvh }
 .history header { display: flex; gap: 12px; align-items: center; margin-bottom: 12px }
-.shell .history header h2 { margin: 0 }
-.history header span { margin-right: auto; font-size: 12px; color: var(--dim) }
+.shell .history header h2 { margin: 0 auto 0 0 }
+.history .history-switch { color: var(--accent) }
+.checkpoint-info { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px; color: var(--dim); font-size: 13px }
+.checkpoint-info button { color: var(--accent) }
+.checkpoint-diff { flex: 1 0 min(38dvh, 400px); min-height: 190px; overflow: auto }
 .history p { overflow-wrap: anywhere }
 .history select { font: inherit; width: 100%; padding: 6px; background: var(--line); color: var(--ink) }
 .history pre {
@@ -24,8 +27,8 @@
 @media (max-width: 540px) {
   .shell dialog.history { max-width: calc(100vw - 50px); padding: 12px; font-size: 13px }
   .history header { flex-wrap: wrap; gap: 4px }
-  .history header span { order: 1; width: 100% }
-  .history header button { margin-left: auto }
+  .history .history-switch { font-size: 12px }
+  .checkpoint-diff { flex-basis: 30dvh; min-height: 150px }
   .history pre { height: 32dvh }
   .history .action { padding-inline: 7px }
 }

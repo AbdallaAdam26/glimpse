@@ -2,19 +2,17 @@ use super::{
     Snapshot,
     model::{self, Note, invalid},
 };
-use crate::storage::{check_directory, existing};
+use crate::storage::{existing, records};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
-    fs::{self, File},
-    io::{self, Error, ErrorKind, Read, Write},
+    fs::File,
+    io::{self, Error, Read},
     path::{Path, PathBuf},
 };
-use tempfile::NamedTempFile;
 
 const LIMIT: u64 = 6 * 1024 * 1024;
 const CONFLICT: &str = "Notes changed. Reload notes and try again.";
-const UNAVAILABLE: &str = "Notes storage unavailable.";
 
 #[derive(Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -32,20 +30,7 @@ pub(super) struct Store {
 impl Store {
     pub(super) fn new(data: &Path, path: &str, workspace: Option<&Path>) -> io::Result<Self> {
         let dir = data.join(".notes-v1");
-        check_directory(&dir).map_err(Error::other)?;
-        let parent = dir
-            .ancestors()
-            .find(|p| p.exists())
-            .ok_or_else(|| Error::other(UNAVAILABLE))?;
-        let physical = parent
-            .canonicalize()?
-            .join(dir.strip_prefix(parent).unwrap());
-        if Path::new(path).starts_with(&physical)
-            || workspace
-                .is_some_and(|root| physical.starts_with(root) || root.starts_with(&physical))
-        {
-            return Err(Error::other("Notes storage must be outside the workspace."));
-        }
+        records::check_location(&dir, path, workspace)?;
         let name = format!("{}.json", hex::encode(Sha256::digest(path.as_bytes())));
         Ok(Self { dir, name })
     }
@@ -101,25 +86,7 @@ impl Store {
     }
 
     pub(super) fn lock(&self) -> io::Result<File> {
-        check_directory(&self.dir).map_err(Error::other)?;
-        let mut builder = fs::DirBuilder::new();
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::DirBuilderExt;
-            builder.mode(0o700);
-        }
-        builder.recursive(true).create(&self.dir)?;
-        check_directory(&self.dir).map_err(Error::other)?;
-        let lock = match File::create_new(self.dir.join(".lock")) {
-            Ok(file) => file,
-            Err(e) if e.kind() == ErrorKind::AlreadyExists => existing(&self.dir, ".lock")
-                .map_err(Error::other)?
-                .ok_or_else(|| Error::other(UNAVAILABLE))?,
-            Err(e) => return Err(e),
-        };
-        lock.try_lock()
-            .map_err(|_| Error::other("Notes save in progress."))?;
-        Ok(lock)
+        records::lock(&self.dir, "Notes save in progress.")
     }
 
     pub(super) fn save(
@@ -142,14 +109,10 @@ impl Store {
         if bytes.len() as u64 > LIMIT {
             return Err(invalid());
         }
-        let mut staged = NamedTempFile::new_in(&self.dir)?;
-        staged.write_all(&bytes)?;
-        staged.as_file().sync_all()?;
-        verify()?;
-        self.check_revision(&current)?;
-        staged
-            .persist(self.dir.join(&self.name))
-            .map_err(|_| Error::other(UNAVAILABLE))?;
+        records::replace(&self.dir, &self.name, &bytes, || {
+            verify()?;
+            self.check_revision(&current)
+        })?;
         Ok(Snapshot {
             revision: self.revision(&bytes),
             notes: record.notes,

@@ -107,3 +107,5 @@ The [reference pane](apps/desktop/src/editor/ReferenceEditor.tsx) uses React and
 [Context copy limits](apps/desktop/src/editor/contextBudget.ts) use the browser TextEncoder API, existing CodeMirror source ranges and Serde preferences. No additional dependencies were introduced.
 
 [Primary caret restoration](apps/desktop/src/editor/useBuffer.ts) uses CodeMirror’s view focus API. Playwright drives the Chromium regression checks. No dependencies were added.
+
+[Local checkpoints](apps/desktop/src-tauri/src/checkpoint.rs) reuse Serde, sha2, hex and tempfile. The rustix process feature supplies Unix ownership checks. [Checkpoint comparisons](apps/desktop/src/editor/DiskComparison.tsx) reuse CodeMirror Merge. No new packages were added.

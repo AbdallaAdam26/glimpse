@@ -67,6 +67,34 @@ export async function restoreChecks(t, page, { mount, sample, selection, key }) 
     assert.deepEqual(await changes(), [revision, '\n' + revision, revision, original, '\r\n' + original])
   })
 
+  await t.test('checkpoint restores respect the lock and undo exactly across empty and Unicode mixed endings', async () => {
+    const buffer = 'const label = "🍂"\r\n'
+    await mount(buffer, 'checkpoint.ts', 905, false, 4)
+    const state = () => page.evaluate(() => sourceState())
+    const lock = value => page.evaluate(value => window.lock(value), value)
+    for (const checkpoint of ['', mixed]) {
+      await lock(true)
+      const before = await state()
+      await restore(buffer, checkpoint)
+      assert.match((await results()).at(-1)[1], /read-only/)
+      assert.deepEqual(await state(), before)
+      await lock(false)
+      await restore(buffer, checkpoint)
+      assert.equal((await results()).at(-1)[1], null)
+      assert.deepEqual(await state(), [checkpoint, 1, 0])
+      await lock(true)
+      await act('undo')
+      assert.deepEqual(await state(), [checkpoint, 1, 0])
+      await lock(false)
+      await act('undo')
+      assert.deepEqual(await state(), [buffer, 0, 1])
+      await act('redo')
+      assert.deepEqual(await state(), [checkpoint, 1, 0])
+      await act('undo')
+    }
+    assert.deepEqual(await changes(), ['', buffer, '', buffer, mixed, buffer, mixed, buffer])
+  })
+
   await t.test('restore round-trips empty, mixed and newline-only revisions through undo and redo', async () => {
     await mount('', 'restore.txt', 903)
     const lf = mixed.replace(/\r\n?/g, '\n')

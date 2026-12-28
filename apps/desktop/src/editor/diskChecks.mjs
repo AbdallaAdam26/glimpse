@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 
 export async function diskChecks(t, page) {
-  const compare = (disk, buffer) => page.evaluate(props => compare(props), { path: 'session.ts', disk, buffer })
+  const compare = (disk, buffer, baseline) =>
+    page.evaluate(props => compare(props), { path: 'session.ts', disk, buffer, baseline })
   const old = page.locator('.disk-diff .cm-deletedLine')
   const current = page.locator('.disk-diff .cm-changedLine')
   await t.test('disk comparison is read-only, labeled, wrapped and keyboard expandable', async () => {
@@ -57,6 +58,54 @@ export async function diskChecks(t, page) {
       await compare('', text)
       assert.equal(await page.locator('.disk-diff').count(), 0)
       assert.equal(await page.getByText(/Too large for inline comparison/).count(), 1)
+    }
+  })
+  await t.test('checkpoint comparison relabels the same read-only diff including accessible minus cues', async () => {
+    const saved = '🌿\r\ne\u0301\rthird\n'
+    const buffer = '🍂\nsecond\nthird\n'
+    await compare(saved, buffer)
+    const legend = page.locator('.disk-old')
+    const cue = () => old.first().evaluate(el => getComputedStyle(el, '::before').content)
+    assert.equal(await legend.innerText(), '− On disk')
+    assert.match(await cue(), /On disk/)
+    await compare(saved, buffer, 'checkpoint')
+    const region = page.getByRole('region', { name: 'Read-only checkpoint differences' })
+    assert.equal(await legend.innerText(), '− Checkpoint')
+    assert.match(await cue(), /Checkpoint/)
+    assert.doesNotMatch(await region.innerText(), /on disk/i)
+    assert.match((await old.allTextContents()).join(''), /🌿⟨CRLF⟩e\u0301⟨CR⟩/)
+    const content = region.getByLabel(/Minus lines are in the checkpoint. Plus lines are in the editor/)
+    assert.equal(await content.getAttribute('aria-readonly'), 'true')
+    await content.focus()
+    await page.keyboard.insertText('x')
+    await page.keyboard.press('Backspace')
+    assert.deepEqual(await page.evaluate(() => {
+      diff.dispatch({ changes: { from: 0, insert: 'x' } })
+      return [diff.state.readOnly, diff.contentDOM.isContentEditable, diff.state.doc.toString()]
+    }), [true, false, buffer.replaceAll('\n', '⟨LF⟩\n')])
+    await compare(saved, buffer, 'disk')
+    assert.equal(await legend.innerText(), '− On disk')
+    assert.match(await cue(), /On disk/)
+    assert.equal(await page.getByLabel(/Minus lines are on disk/).count(), 1)
+  })
+
+  await t.test('empty, identical and oversized checkpoint states identify the correct baseline', async () => {
+    const status = page.getByRole('status')
+    await compare('', '🌿', 'checkpoint')
+    assert.equal(await current.innerText(), '🌿')
+    await compare('🌿', '', 'checkpoint')
+    assert.equal(await old.innerText(), '🌿')
+    for (const text of ['', 'a\r\n🌿\rthird\n']) {
+      await compare(text, text, 'checkpoint')
+      assert.equal(await status.innerText(), 'The current buffer matches the checkpoint.')
+      await compare(text, text)
+      assert.equal(await status.innerText(), 'The current buffer matches the file on disk.')
+    }
+    for (const text of ['a'.repeat(300001), '\n'.repeat(10000), 'a'.repeat(10001), 'old\n'.repeat(2100)]) {
+      await compare(text, '', 'checkpoint')
+      assert.equal(await page.locator('.disk-diff').count(), 0)
+      assert.match(await status.innerText(), /Too large for inline comparison.*checkpoint/)
+      assert.doesNotMatch(await status.innerText(), /on disk/i)
     }
   })
 }

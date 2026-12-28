@@ -1,22 +1,8 @@
-import { Component, lazy, Suspense, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { CopyStatus } from './RecoveryNotice'
 import type { Recovery } from './useDiskRecovery'
-
-const Comparison = lazy(async () => ({ default: (await import('../editor/DiskComparison')).DiskComparison }))
-
-class ComparisonBoundary extends Component<{ children: ReactNode }> {
-  state = { failed: false }
-
-  static getDerivedStateFromError() {
-    return { failed: true }
-  }
-
-  render() {
-    if (this.state.failed) return <p role="alert">Couldn’t display the differences. Your edits are still available.</p>
-    return this.props.children
-  }
-}
+import { Comparison } from './Comparison'
 
 function DiskRead({ path, buffer }: { path: string; buffer: string }) {
   const [disk, setDisk] = useState<string>()
@@ -35,9 +21,7 @@ function DiskRead({ path, buffer }: { path: string; buffer: string }) {
   if (error) return <p role="alert">{error}</p>
   if (disk === undefined) return <p role="status">Reading from disk…</p>
   if (disk === buffer) return <p role="status">The current buffer matches the file on disk.</p>
-  return <Suspense fallback={<p role="status">Preparing comparison…</p>}>
-    <Comparison path={path} disk={disk} buffer={buffer} />
-  </Suspense>
+  return <Comparison path={path} disk={disk} buffer={buffer} />
 }
 
 type Props = { path: string; buffer: string; recovery: Recovery }
@@ -60,9 +44,7 @@ export function CompareDialog({ path, buffer, recovery }: Props) {
     </header>
     <div id="compare-path" title={path} dir="rtl"><bdi dir="ltr">{path}</bdi></div>
     <div className="comparison-body">
-      <ComparisonBoundary key={request}>
-        <DiskRead path={path} buffer={buffer} />
-      </ComparisonBoundary>
+      <DiskRead key={request} path={path} buffer={buffer} />
     </div>
     <footer>
       <CopyStatus recovery={recovery} />

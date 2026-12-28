@@ -19,7 +19,7 @@ fn grant(session: &Session, path: &str) -> io::Result<u64> {
     Ok(session.generation)
 }
 
-pub(super) fn current(path: &Path) -> io::Result<Handle> {
+pub(crate) fn current(path: &Path) -> io::Result<Handle> {
     let parent = path.parent().ok_or_else(|| Error::other(UNSAFE))?;
     let name = path
         .file_name()

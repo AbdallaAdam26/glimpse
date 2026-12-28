@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod checkpoint;
 mod commands;
 mod files;
 mod history;
@@ -27,6 +28,9 @@ fn main() {
             commands::list_history,
             commands::read_history,
             commands::clear_history,
+            checkpoint::load_checkpoint,
+            checkpoint::save_checkpoint,
+            checkpoint::clear_checkpoint,
             notes::load_notes,
             notes::save_notes,
             notes::export_notes,

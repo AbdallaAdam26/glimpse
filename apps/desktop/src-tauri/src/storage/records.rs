@@ -1,0 +1,68 @@
+use super::{UNAVAILABLE, check_directory, existing};
+use std::{
+    fs::{self, File, OpenOptions},
+    io::{self, Error, ErrorKind, Write},
+    path::Path,
+};
+use tempfile::NamedTempFile;
+
+pub(crate) fn check_location(dir: &Path, path: &str, workspace: Option<&Path>) -> io::Result<()> {
+    check_directory(dir).map_err(Error::other)?;
+    let parent = dir
+        .ancestors()
+        .find(|p| p.exists())
+        .ok_or_else(|| Error::other(UNAVAILABLE))?;
+    let physical = parent
+        .canonicalize()?
+        .join(dir.strip_prefix(parent).unwrap());
+    if Path::new(path).starts_with(&physical)
+        || workspace.is_some_and(|root| physical.starts_with(root) || root.starts_with(&physical))
+    {
+        return Err(Error::other("Local records must be outside the workspace."));
+    }
+    Ok(())
+}
+
+pub(crate) fn lock(dir: &Path, busy: &'static str) -> io::Result<File> {
+    check_directory(dir).map_err(Error::other)?;
+    let mut builder = fs::DirBuilder::new();
+    let mut options = OpenOptions::new();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
+        builder.mode(0o700);
+        options.mode(0o600);
+    }
+    builder.recursive(true).create(dir)?;
+    check_directory(dir).map_err(Error::other)?;
+    let lock = match options
+        .read(true)
+        .write(true)
+        .create_new(true)
+        .open(dir.join(".lock"))
+    {
+        Ok(file) => file,
+        Err(e) if e.kind() == ErrorKind::AlreadyExists => existing(dir, ".lock")
+            .map_err(Error::other)?
+            .ok_or_else(|| Error::other(UNAVAILABLE))?,
+        Err(e) => return Err(e),
+    };
+    lock.try_lock().map_err(|_| Error::other(busy))?;
+    Ok(lock)
+}
+
+pub(crate) fn replace(
+    dir: &Path,
+    name: &str,
+    bytes: &[u8],
+    verify: impl FnOnce() -> io::Result<()>,
+) -> io::Result<()> {
+    let mut staged = NamedTempFile::new_in(dir)?;
+    staged.write_all(bytes)?;
+    staged.as_file().sync_all()?;
+    verify()?;
+    staged
+        .persist(dir.join(name))
+        .map_err(|_| Error::other(UNAVAILABLE))?;
+    Ok(())
+}

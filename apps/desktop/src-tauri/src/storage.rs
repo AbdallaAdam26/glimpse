@@ -1,3 +1,5 @@
+pub(crate) mod records;
+
 use std::{
     fs::{self, File, OpenOptions},
     io::ErrorKind,

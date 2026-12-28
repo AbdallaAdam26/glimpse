@@ -6,11 +6,11 @@ import { syntaxColors } from './syntaxColors'
 
 type Comparison = { original: string; current: string; marked: boolean }
 
-const limitMessage = 'Too large for inline comparison. Each version can contain up to 300,000 UTF-16 units, 10,000 lines and 10,000 units per line.'
-
-function prepareText(disk: string, buffer: string): Comparison | string {
+function prepareText(disk: string, buffer: string, checkpoint: boolean): Comparison | string {
+  const versions = checkpoint ? 'The checkpoint and editor buffer can each' : 'Each version can'
+  const limitMessage = `Too large for inline comparison. ${versions} contain up to 300,000 UTF-16 units, 10,000 lines and 10,000 units per line.`
   if (disk.length > 300_000 || buffer.length > 300_000) return limitMessage
-  if (disk === buffer) return 'The current buffer matches the file on disk.'
+  if (disk === buffer) return checkpoint ? 'The current buffer matches the checkpoint.' : 'The current buffer matches the file on disk.'
   const endings = new Set<string>()
   for (const text of [disk, buffer]) {
     let start = 0
@@ -35,8 +35,10 @@ export function enableExpansion(view: EditorView) {
   }
 }
 
-export function prepareComparison(path: string, disk: string, buffer: string) {
-  const data = prepareText(disk, buffer)
+export function prepareComparison(path: string, disk: string, buffer: string, baseline: 'disk' | 'checkpoint' = 'disk') {
+  const checkpoint = baseline === 'checkpoint'
+  const location = checkpoint ? 'in the checkpoint' : 'on disk'
+  const data = prepareText(disk, buffer, checkpoint)
   if (typeof data === 'string') return data
   const syntax = !data.marked && supportsReading(path) && data.current.length < 80_000
   const state = EditorState.create({
@@ -47,7 +49,7 @@ export function prepareComparison(path: string, disk: string, buffer: string) {
       EditorState.changeFilter.of(() => false),
       EditorView.contentAttributes.of({
         tabindex: '0', 'aria-readonly': 'true',
-        'aria-label': 'Read-only comparison. Minus lines are on disk. Plus lines are in the editor.',
+        'aria-label': `Read-only comparison. Minus lines are ${location}. Plus lines are in the editor.`,
       }),
       EditorView.lineWrapping, lineNumbers(),
       syntax ? [readingLanguage(path), syntaxColors] : [],
@@ -65,7 +67,7 @@ export function prepareComparison(path: string, disk: string, buffer: string) {
   const original = getOriginalDoc(state)
   if (chunks.some(chunk => chunk.toA > chunk.fromA &&
     original.lineAt(chunk.endA).number - original.lineAt(chunk.fromA).number >= 2000)) {
-    return 'Too large for inline comparison. A single change spans more than 2,000 lines on disk.'
+    return `Too large for inline comparison. A single change spans more than 2,000 lines ${location}.`
   }
   const coarse = chunks.some(chunk => !chunk.precise)
   const summary = `${chunks.length} changed ${chunks.length === 1 ? 'region' : 'regions'}${coarse ? ' · Approximate diff' : ''}`
