@@ -169,3 +169,5 @@ The [desktop Rust reader](apps/desktop/src/editor/rustLanguage.ts) uses [@codemi
 [Rust workspace symbol lookup](apps/desktop/src/editor/workspaceSymbols.ts) uses the existing [Lezer Rust grammar](https://www.npmjs.com/package/@lezer/rust/v/1.0.3), Glimpse declaration visitor and native workspace scan. No new dependencies or copied code.
 
 [Local record locking](apps/desktop/src-tauri/src/storage/records.rs) uses the existing Rust standard library [File locking API](https://doc.rust-lang.org/std/fs/struct.File.html#method.unlock). No additional dependencies or copied code.
+
+[Rust block evidence](apps/desktop/src/editor/rustContext.ts) and [insights](apps/desktop/src/editor/rustInsights.ts) use the installed [CodeMirror Rust language](https://github.com/codemirror/lang-rust), Lezer syntax trees and Glimpse Context components. No new dependencies or copied code.

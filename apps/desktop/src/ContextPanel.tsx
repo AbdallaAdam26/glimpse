@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { isPython } from './editor/languages'
+import { isPython, supportsAnalysis } from './editor/languages'
 import { sourceExtension } from './editor/modulePaths'
 import { SinceLastSave } from './context/SinceLastSave'
 import { SourceEvidence } from './context/SourceEvidence'
@@ -34,9 +34,11 @@ function range(start: number, end: number) {
 export function ContextPanel({ workspaceFile: workspace, original, path, text, navigationId, block, close, jump, follow, back }: Props) {
   const [diagram, setDiagram] = useState(false)
   const dirty = text !== original
-  const python = isPython(path)
-  const hasDiagram = block && (!python || block.branchFlow?.guards.length || block.facts.some(fact => fact.kind === 'call'))
-  return <aside id="context" aria-labelledby="context-title" onKeyDown={event => {
+  const analysis = supportsAnalysis(path)
+  const language = isPython(path) ? 'Python' : analysis ? 'JavaScript or TypeScript' : 'Rust'
+  const hasDiagram = block && (sourceExtension.test(path) || (language === 'Python' && block.branchFlow?.guards.length) ||
+    block.facts.some(fact => fact.kind === 'call'))
+  return <aside id="context" data-language={language} aria-labelledby="context-title" onKeyDown={event => {
     if (event.key === 'Escape') {
       event.preventDefault()
       close()
@@ -50,7 +52,7 @@ export function ContextPanel({ workspaceFile: workspace, original, path, text, n
       </button>}
       <button className="action" aria-label="Close context" onClick={close} autoFocus>Close</button>
     </header>
-    {!block ? <p role="status">Place the caret in a {python ? 'Python' : 'JavaScript or TypeScript'} function or method.</p>
+    {!block ? <p role="status">Place the caret in a {language} function or method.</p>
       : hasDiagram && diagram ? <ContextDiagram key={[block.revision, block.line, block.endLine, block.name].join(':')}
           block={block} path={path} text={text} jump={jump} follow={follow} />
       : <section key={block.line + '-' + block.name} aria-label={block.name}>
@@ -60,19 +62,19 @@ export function ContextPanel({ workspaceFile: workspace, original, path, text, n
           <code>{block.signature || block.name}</code>
         </button>
         <SourceInsights summary={block.summary} insights={block.insights} jump={jump} />
-        {dirty && <SinceLastSave path={path} original={original} current={text} block={block} jump={jump} />}
+        {analysis && dirty && <SinceLastSave path={path} original={original} current={text} block={block} jump={jump} />}
         <ContextPreview key={[block.revision, navigationId, workspace?.id].join(':')} block={block} text={text}
           workspace={workspace && { id: workspace.id, path, current: workspace.relativePath }}
           filename={path.split(/[\\/]/).at(-1) ?? ''} />
         {block.documentation && <p className="documentation">{block.documentation}</p>}
         {block.partial && <p className="partial" role="status">Partial context · Some details may be missing.</p>}
-        <Callers block={block} follow={follow} />
+        {analysis && <Callers block={block} follow={follow} />}
         {workspace && !dirty && block.kind === 'function' &&
           (path.endsWith('.py') || (sourceExtension.test(path) && /^export\b/.test(block.signature))) &&
           <WorkspaceCallers key={navigationId} {...workspace} path={path} text={text} block={block} />}
-        {workspace && block.imports?.length ? <ImportPeek key={workspace.id} items={block.imports}
+        {analysis && workspace && block.imports?.length ? <ImportPeek key={workspace.id} items={block.imports}
           workspace={workspace} path={path} /> : null}
-        <SourceEvidence facts={block.facts} python={python} jump={jump} follow={follow} />
+        <SourceEvidence facts={block.facts} language={language} jump={jump} follow={follow} />
       </section>}
   </aside>
 }

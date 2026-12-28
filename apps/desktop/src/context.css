@@ -1,3 +1,4 @@
+#context[data-language="Rust"] .relation-intro h3 { display: none }
 #context[hidden] { display: none }
 #context {
   flex: none;

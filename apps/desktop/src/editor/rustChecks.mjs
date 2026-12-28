@@ -45,7 +45,7 @@ export async function rustChecks(t, page, { mount, click, key, latest, selection
     await key('j')
     assert.equal(await line(), 13)
     await key('Escape')
-    assert.deepEqual(await page.evaluate(() => contexts), [null])
+    assert.equal(await page.evaluate(() => contexts.at(-1)?.name), 'inner')
     assert.equal(await latest(), undefined)
   })
 
@@ -99,7 +99,7 @@ export async function rustChecks(t, page, { mount, click, key, latest, selection
     assert.equal((await outline())[2].name, 'café')
   })
 
-  await t.test('Rust malformed bodies stay visible and fresh edits update the outline without local analysis', async () => {
+  await t.test('Rust malformed bodies stay visible and fresh edits update the outline without local references', async () => {
     const text = 'fn read() {}\nfn main() { read(); }\nfn broken() { let x = ; }\nfn unfinished( {'
     await mount(text, 'broken.rs', 5703, true, 2, true)
     assert.deepEqual(await outline(), [item('read', 'function', 1), item('main', 'function', 2)])
@@ -120,6 +120,6 @@ export async function rustChecks(t, page, { mount, click, key, latest, selection
     assert.equal(await page.locator('.glimpse-definition-peek').count(), 0)
     await page.evaluate(() => select([[3, 7]]))
     assert.equal(await page.locator('.glimpse-reference-highlight').count(), 0)
-    assert.deepEqual(await page.evaluate(() => contexts), [null])
+    assert.equal(await page.evaluate(() => contexts.at(-1)?.name), 'read')
   })
 }

@@ -35,7 +35,9 @@ test('Rust workspace search selects a Unicode method and excludes imports, calls
   await editor.waitFor()
   assert.equal(await page.evaluate(() => getSelection().toString()), name)
   await key('F8')
-  assert.equal(await page.getByRole('complementary', { name: 'Context' }).count(), 0)
+  const panel = page.getByRole('complementary', { name: 'Context' })
+  await panel.getByRole('button', { name: 'Show ' + name + ' at line 3' }).waitFor()
+  assert.equal(await panel.getByRole('button', { name: 'Diagram' }).count(), 0)
   assert.deepEqual(await calls(), [
     ['open_workspace', {}], ['workspace_symbol_candidates', { id: 'root', query: '记录' }],
     ['open_workspace_file', { id: 'root', relativePath: rust.relativePath }],

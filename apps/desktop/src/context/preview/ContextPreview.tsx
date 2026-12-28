@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
 import { ContextDisclosure } from '../ContextDisclosure'
-import { isPython } from '../../editor/languages'
 import type { BlockContext } from '../../editor/blockContext'
 import { manifest, reasons, selection, type Entry } from './manifest'
 import type { Attachment, Workspace } from './attachment'
@@ -21,7 +20,7 @@ function RangeInfo({ entry }: { entry: Entry }) {
 
 function Preview({ block, text, filename, workspace }: Props) {
   const [attachment, setAttachment] = useState<Attachment>()
-  const ranges = useMemo(() => manifest(text, block, isPython(filename)), [text, block, filename])
+  const ranges = useMemo(() => manifest(text, block, filename), [text, block, filename])
   const [included, setIncluded] = useState(new Set<number>())
   const selected = useMemo(() => ranges && selection(ranges.entries, included), [ranges, included])
   if (!ranges || !selected) return <p role="alert">No verified block range for this revision. Check the source and select the block again.</p>
