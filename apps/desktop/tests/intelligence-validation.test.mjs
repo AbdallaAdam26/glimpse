@@ -33,6 +33,36 @@ test('uses the trusted normalized UTF-16 range to derive one-based evidence line
     [{ kind: 'strength', line: 4, text: claim.text }])
 })
 
+test('rejects repetitions of the summary across citations and categories', () => {
+  const otherLine = { from: target.from, to: target.from + 8, text: '  Returns   a\u00a0 leaf  ' }
+  for (const category of ['strengths', 'tradeoffs']) {
+    for (const claim of [behavior, otherLine, { ...otherLine, text: behavior.text }]) {
+      assert.equal(validate({ ...response, [category]: [claim] }), undefined)
+    }
+  }
+})
+
+test('rejects repeated insights within and across categories regardless of line', () => {
+  const first = { from: target.from, to: target.from + 8, text: 'Uses a literal' }
+  const repeat = { ...behavior, text: ' Uses  a literal.  ' }
+  for (const claims of [
+    { strengths: [first, repeat] },
+    { tradeoffs: [first, repeat] },
+    { strengths: [first], tradeoffs: [repeat] },
+    { strengths: [first], tradeoffs: [{ ...behavior, text: first.text }] },
+  ]) assert.equal(validate({ ...response, ...claims }), undefined)
+})
+
+test('keeps case-sensitive identifiers and distinct prose at the same citation', () => {
+  const strengths = [{ ...behavior, text: 'Uses  key.' }, { ...behavior, text: 'Uses Key.' }]
+  const tradeoffs = [{ ...behavior, text: 'Uses key?' }]
+  assert.deepEqual(validate({ ...response, strengths, tradeoffs }).insights, [
+    { kind: 'strength', line: 5, text: 'Uses  key.' },
+    { kind: 'strength', line: 5, text: 'Uses Key.' },
+    { kind: 'tradeoff', line: 5, text: 'Uses key?' },
+  ])
+})
+
 test('multiline citations skip only delimiters inside the absolute UTF-16 span', () => {
   const prefix = 'log("🌱");\n  }\n\t\n  ]); \n  '
   for (const token of ['値', '🌿', '<-', '??', '::', 'return x']) {
@@ -84,12 +114,14 @@ test('requires an exact request, revision and whole block with a bounded JSON en
   for (const change of [
     { requestId: 'b' }, { revision: 1 }, { revision: '0' }, { from: 16 }, { to: target.to - 1 },
     { action: 'open' }, { url: 'https://invalid.example' }, { path: '../other' }, { behavior: null },
-    { strengths: undefined }, { tradeoffs: {} }, { strengths: Array(4).fill(behavior) },
+    { strengths: undefined }, { tradeoffs: {} },
+    { strengths: Array.from({ length: 4 }, (_, i) => ({ ...behavior, text: 'Point ' + i })) },
   ]) assert.equal(validate({ ...response, ...change }), undefined)
   assert.equal(validateExplanation(JSON.stringify(response), target, source + ' ', 4), undefined)
 })
 
 test('rejects the whole result for any invalid claim, action or split surrogate', () => {
+  const tradeoff = { ...behavior, text: 'The value is fixed.' }
   const emoji = target.from + source.indexOf('🌿')
   for (const change of [
     { from: target.from - 1 }, { to: target.to + 1 }, { to: from }, { from: from + 7 },
@@ -98,5 +130,5 @@ test('rejects the whole result for any invalid claim, action or split surrogate'
     { text: '' }, { text: '  ' }, { text: 'x'.repeat(241) }, { text: '\u202efake' },
     { text: 'a\nb' }, { text: { html: '<img>' } }, { href: 'file:///a' }, { line: 42 },
     { onClick: 'open' }, { image: 'https://invalid.example' },
-  ]) assert.equal(validate({ ...response, tradeoffs: [{ ...behavior, ...change }] }), undefined, JSON.stringify(change))
+  ]) assert.equal(validate({ ...response, tradeoffs: [{ ...tradeoff, ...change }] }), undefined, JSON.stringify(change))
 })
