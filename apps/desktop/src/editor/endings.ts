@@ -49,6 +49,11 @@ export function revisionEndings(source: string) {
 export function serialize(state: EditorState) {
   const { preferred, mixed } = state.field(endings)
   if (!mixed) return state.doc.sliceString(0, undefined, preferred)
+  const source = state.doc.toString()
   let index = 0
-  return state.doc.toString().replace(/\n/g, () => mixed[index++])
+  return source.replace(/\n/g, (_, offset) => {
+    const previous = mixed[index - 1]
+    const ending = mixed[index++]
+    return previous === '\r' && ending === '\n' && source[offset - 1] === '\n' ? '\r\n' : ending
+  })
 }

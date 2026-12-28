@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { contextBudget } from './contextBudget.ts'
 
 export async function rangeChecks(t, page, { mount, click, latest }) {
   let key = 500
@@ -46,6 +47,49 @@ export async function rangeChecks(t, page, { mount, click, latest }) {
     ])
     await click('Source')
     assert.deepEqual((await read()).sourceRanges, block.sourceRanges)
+  })
+
+  await t.test('folded block budgets follow edits and undo without clipping or counting adjacent source', async () => {
+    const template = 'export function read() {\r\n  const x = "🌿"\r  return x\n}'
+    const active = template.replace('🌿', '🌿' + 'x'.repeat(8192 - Buffer.byteLength(template)))
+    const source = 'const a = 1;\r\n' + active + 'const b = 2;'
+    const initial = await open(source, 'read()', 2)
+    assert.equal(await page.evaluate(() => foldCount()), 1)
+    assert.deepEqual(await slices(source, initial), [['block', active]])
+    await click('Source')
+    await page.evaluate(() => {
+      const from = view.state.doc.toString().indexOf('🌿')
+      view.dispatch({ changes: [{ from: 0, insert: '\n' }, { from, insert: '終' }] })
+    })
+    await click('Summary')
+    assert.equal(await page.evaluate(() => foldCount()), 1)
+    const edited = await read()
+    assert.equal(edited.line, 3)
+    const entries = await slices(await latest(), edited)
+    assert.deepEqual(entries, [['block', active.replace('🌿', '終🌿')]])
+    assert.deepEqual(contextBudget(entries[0][1], 8), { bytes: 8195, limitBytes: 8192, overBytes: 3, allowed: false })
+    await click('Source')
+    await click('Undo')
+    assert.deepEqual(await slices(await latest(), await read()), [['block', active]])
+  })
+
+  await t.test('clearing a line between CR and LF preserves both block boundaries after folding', async () => {
+    const active = 'function read() {\r  run()\n  return "🌿"\r\n}'
+    const source = active + 'const next = 1;'
+    await open(source, 'read()')
+    await page.evaluate(() => {
+      const { from, to } = view.state.doc.line(2)
+      view.dispatch({ changes: { from, to } })
+    })
+    await click('Summary')
+    const text = await latest()
+    assert.equal(text, source.replace('  run()\n', '\r\n'))
+    const normalized = text.replace(/\r\n?/g, '\n')
+    assert.equal(normalized, await page.evaluate(() => view.state.doc.toString()))
+    assert.deepEqual(await slices(text, await read()), [['block', text.slice(0, text.indexOf('const next'))]])
+    await click('Source')
+    await click('Undo')
+    assert.equal(await latest(), source)
   })
 
   await t.test('adjacent declarations and wrapped arrows never absorb neighboring source', async () => {

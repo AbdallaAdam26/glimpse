@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useRef, useState, type KeyboardEvent, type
 import { useNoteCaret } from './notes/useNoteCaret'
 import type { NoteStatus } from './notes/model'
 import { useNotes } from './notes/useNotes'
-import type { Settings } from './readerSettings'
+import { useReaderPreferences } from './useReaderSettings'
 import Editor from './editor/Editor'
 import { SymbolPicker } from './navigation/SymbolPicker'
 import { useReaderNavigation } from './navigation/useReaderNavigation'
@@ -41,13 +41,13 @@ type Props = {
   readOnly: boolean
   dirty: boolean
   onNoteStatus: (status: NoteStatus) => void
-  settings: Settings
   onChange: (text: string) => void
   busy: 'Creating' | 'Opening' | 'Saving' | 'Copying' | null
   actions: (workspace: WorkspaceActions) => ReactNode
 }
 
-export default function Workspace({ pins, readOnly, workspaceFile, searchHit, path, initialText, startEditing, text, dirty, onNoteStatus, settings, onChange, busy, actions }: Props) {
+export default function Workspace({ pins, readOnly, workspaceFile, searchHit, path, initialText, startEditing, text, dirty, onNoteStatus, onChange, busy, actions }: Props) {
+  const { settings } = useReaderPreferences()
   const { defaultLevel, display, blockSummaries, focusDimming } = settings
   const [initialPosition] = useState(() => searchHit ? undefined : pins.active?.read())
   const [initialLevel] = useState(startEditing ? 4 : defaultLevel)

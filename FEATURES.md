@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Context copy limits](apps/desktop/tests/context-budget.test.mjs) count exact UTF-8 bytes across ranges and attachments. Choose 8, 32 or 128 KiB or leave copying unlimited. Over-limit previews remain complete. The production build, 24 focused checks and 142 native tests passed. A wider concurrent run exposed an intermittent caret failure after closing a refreshed reference.
+
 - [x] [New File](apps/desktop/README.md#new-file) creates an empty standalone file with Cmd/Ctrl+N and opens it in Source. Existing destinations are rejected. The production build, nine focused browser checks and ten native checks passed. The live Save dialog remains unverified.
 
 - [x] [Open in reference](apps/desktop/tests/reference-navigation.test.mjs) follows verified JS and TS imported definitions and workspace callers from Context. The primary editor keeps its position and edits. The production build and 289 desktop checks passed with mocked IPC.

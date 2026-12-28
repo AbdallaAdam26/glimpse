@@ -103,3 +103,5 @@ The [reference pane](apps/desktop/src/editor/ReferenceEditor.tsx) uses React and
 [Reference navigation](apps/desktop/src/reference/readReference.ts) uses the existing Glimpse resolver, CodeMirror selections and Lezer export analysis. [Terminal line jumps](apps/terminal/src/viewer/line_prompt.rs) reuse the reader’s input and navigation code. No dependencies were added.
 
 [File creation](apps/desktop/src-tauri/src/files/create.rs) uses the existing rfd picker, tempfile for no-clobber writes and same-file for identity checks. The initial editing state uses React and CodeMirror. No dependencies were added.
+
+[Context copy limits](apps/desktop/src/editor/contextBudget.ts) use the browser TextEncoder API, existing CodeMirror source ranges and Serde preferences. No additional dependencies were introduced.

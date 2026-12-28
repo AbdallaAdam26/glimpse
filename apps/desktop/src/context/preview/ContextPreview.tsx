@@ -4,7 +4,7 @@ import type { BlockContext } from '../../editor/blockContext'
 import { manifest, reasons, selection, type Entry } from './manifest'
 import type { Attachment, Workspace } from './attachment'
 import { WorkspaceExcerpt } from './WorkspaceExcerpt'
-import { CopyContext } from './CopyContext'
+import { CopyControls } from './CopyControls'
 import { SourceText } from './SourceText'
 import './preview.css'
 
@@ -27,7 +27,6 @@ function Preview({ block, text, filename, workspace }: Props) {
   const { entries, primary } = ranges
   const key = [...included].join(',') + (attachment ? ':attached' : '')
   const source = attachment ? selected.source + '\n\n' + attachment.range.source : selected.source
-  const bytes = selected.bytes + (attachment ? 2 + attachment.range.bytes : 0)
 
   function toggle(from: number) {
     const next = new Set(included)
@@ -49,10 +48,7 @@ function Preview({ block, text, filename, workspace }: Props) {
     </div>}
     {block.rangesPartial && <div className="partial">Partial range list · Some supporting source may be missing.</div>}
     {workspace && <WorkspaceExcerpt workspace={workspace} item={attachment} change={setAttachment} />}
-    <div className="preview-total" role="status">
-      {bytes} UTF-8 bytes · {selected.omitted} optional {selected.omitted === 1 ? 'range' : 'ranges'} omitted
-    </div>
-    <CopyContext key={key} source={source} attachment={attachment} />
+    <CopyControls source={source} omitted={selected.omitted} attachment={attachment} selectionKey={key} />
   </>
 }
 

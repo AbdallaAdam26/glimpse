@@ -64,6 +64,5 @@ export function manifest(text: string, block: BlockContext, python = false) {
 export function selection(entries: Entry[], included: Set<number>) {
   const chosen = entries.filter(entry => entry.kind === 'block' || included.has(entry.from))
   const source = chosen.map(entry => entry.source).join('\n\n')
-  const bytes = chosen.reduce((total, entry) => total + entry.bytes, 0) + 2 * (chosen.length - 1)
-  return { source, bytes, omitted: entries.length - chosen.length }
+  return { source, omitted: entries.length - chosen.length }
 }
