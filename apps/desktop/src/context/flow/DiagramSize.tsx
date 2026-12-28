@@ -1,0 +1,15 @@
+type Props = { enlarged: boolean; toggle: () => void }
+
+export function DiagramSize({ enlarged, toggle }: Props) {
+  const label = enlarged ? 'Restore diagram size' : 'Expand diagram'
+  return <button type="button" className="action diagram-size" aria-label={label} title={label}
+    onClick={event => {
+      event.currentTarget.focus({ preventScroll: true })
+      toggle()
+    }}>
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+      strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={enlarged ? 'M2 6h4V2m4 12v-4h4M6 6 2 2m8 8 4 4' : 'M2 6V2h4m4 12h4v-4M2 2l4 4m4 4 4 4'} />
+    </svg>
+  </button>
+}
