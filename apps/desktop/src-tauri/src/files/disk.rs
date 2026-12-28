@@ -1,3 +1,4 @@
+pub(crate) mod reload;
 pub(crate) mod status;
 
 use super::Session;
@@ -56,16 +57,23 @@ fn snapshot(path: &Path) -> io::Result<Option<(Handle, String)>> {
     let Some(disk) = lookup(path)? else {
         return Ok(None);
     };
+    read_snapshot(disk, || current(path)).map(Some)
+}
+
+fn read_snapshot(
+    disk: Handle,
+    verify: impl FnOnce() -> io::Result<Handle>,
+) -> io::Result<(Handle, String)> {
     let file = disk.as_file();
     let before = file.metadata()?;
     let text = read_text(file, SOURCE_LIMIT)?;
-    if current(path)? != disk
+    if verify()? != disk
         || before.len() != text.len() as u64
         || before.modified()? != file.metadata()?.modified()?
     {
         return Err(Error::other("File changed during comparison. Try again."));
     }
-    Ok(Some((disk, text)))
+    Ok((disk, text))
 }
 
 fn copy(

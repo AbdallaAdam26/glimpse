@@ -43,7 +43,7 @@ type Props = {
   readOnly: boolean
   onNoteStatus: (status: NoteStatus) => void
   onChange: (text: string) => void
-  busy: 'Creating' | 'Opening' | 'Saving' | 'Copying' | null
+  busy: 'Creating' | 'Opening' | 'Reloading' | 'Saving' | 'Copying' | null
   actions: (workspace: WorkspaceActions) => ReactNode
 }
 
@@ -117,7 +117,7 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
       busy={!!busy} noteStatus={notes.status} history={history.show}
       reference={workspaceFile ? () => reference.choose(true) : undefined} {...reader.actions} />
     <PinRow pins={pins} focus={() => focusEditor(workspace.current)} />
-    <main ref={mount} className="workspace" inert={busy === 'Opening'}
+    <main ref={mount} className="workspace" inert={busy === 'Opening' || busy === 'Reloading'}
       onKeyDown={panelKey}>
       <Outline items={reader.items ?? []} expanded={expanded} jump={jump} />
       <div className="source-split">

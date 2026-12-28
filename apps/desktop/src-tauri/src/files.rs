@@ -23,6 +23,7 @@ pub struct Document {
 struct Active {
     document: Arc<Document>,
     identity: Handle,
+    workspace: Option<(String, String)>,
 }
 
 #[derive(Default)]
@@ -87,23 +88,29 @@ impl Session {
         };
         let path = selected.canonicalize()?;
         let identity = regular_file(&path, false)?;
-        self.open_verified(path, identity).map(Some)
+        self.open_verified(path, identity, None).map(Some)
     }
 
     pub(crate) fn open_verified(
         &mut self,
         path: PathBuf,
         identity: Handle,
+        workspace: Option<(&str, &str)>,
     ) -> io::Result<Document> {
         let path = path
             .into_os_string()
             .into_string()
             .map_err(|_| Error::other("Path is not UTF-8."))?;
         let text = read_text(identity.as_file(), SOURCE_LIMIT)?;
-        Ok(self.activate(Document { path, text }, identity))
+        Ok(self.activate(Document { path, text }, identity, workspace))
     }
 
-    fn activate(&mut self, document: Document, identity: Handle) -> Document {
+    fn activate(
+        &mut self,
+        document: Document,
+        identity: Handle,
+        workspace: Option<(&str, &str)>,
+    ) -> Document {
         if !self.active.as_ref().is_some_and(|active| {
             active.document.path == document.path && active.identity == identity
         }) {
@@ -112,6 +119,7 @@ impl Session {
         self.active = Some(Active {
             document: Arc::new(document.clone()),
             identity,
+            workspace: workspace.map(|(id, relative)| (id.to_owned(), relative.to_owned())),
         });
         self.generation += 1;
         document

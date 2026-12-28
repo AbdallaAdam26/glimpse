@@ -33,3 +33,7 @@
   .compare-dialog footer span:not(:empty) { width: 100% }
   .compare-dialog header { padding-inline: 10px }
 }
+.reviewed-diff { height: 100% }
+.compare-dialog > p { margin: 8px 18px 0; overflow-wrap: anywhere; max-height: 18dvh; overflow: auto }
+.compare-dialog footer { flex-wrap: wrap; justify-content: flex-end }
+.compare-dialog footer button { white-space: nowrap }

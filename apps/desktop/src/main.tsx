@@ -23,8 +23,8 @@ const Workspace = lazy(() => import('./Workspace'))
 
 function App() {
   const source = useSourceMode()
-  const { file, recovery, disk, busy, dirty, pendingNotes, setNoteStatus, open, create, openWorkspaceFile, openMatch, save, change, error, dismiss, prompt } = useFile(source.readOnly)
   const [location, setLocation] = useState<Location>()
+  const { file, recovery, reload, reloadBlocked, disk, busy, dirty, pendingNotes, setNoteStatus, open, create, openWorkspaceFile, openMatch, save, change, error, dismiss, prompt } = useFile(source.readOnly, location?.id)
   const workspaceFile = location && file?.workspaceId === location.id && file.relativePath
     ? { id: location.id, relativePath: file.relativePath, openMatch } : undefined
   const pins = useWorkspacePins(location?.id, workspaceFile?.relativePath, openWorkspaceFile, !!busy || pendingNotes)
@@ -101,7 +101,8 @@ function App() {
       <button className="action" onClick={dismiss}>Dismiss</button>
     </div>}
     {file && <RecoveryNotice disk={disk} recovery={recovery} busy={!!busy} />}
-    {file && recovery.comparing && <CompareDialog key={'compare-' + file.id} path={file.path} buffer={file.text} recovery={recovery} />}
+    {file && recovery.comparing && <CompareDialog key={'compare-' + file.id} path={file.path} buffer={file.text} recovery={recovery}
+      dirty={dirty} reload={reload} blocked={reloadBlocked} reloading={busy === 'Reloading'} />}
     {browsing && <FolderBrowser managePins={pins.manage} location={location} navigate={setLocation}
       openFile={openWorkspaceFile} close={() => setBrowsing(false)} />}
     {pins.manager && location && <PinManager key={location.id} {...pins.manager} name={location.trail[0].name} />}

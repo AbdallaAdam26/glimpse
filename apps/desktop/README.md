@@ -345,7 +345,7 @@ Open **History → Local checkpoint** to keep one draft for the active file acro
 
 ### Check for external changes
 
-When the desktop window regains focus, Glimpse checks the active file against its identity and exact contents at open or the last successful source save. To check on demand, press **⌘K** or **Ctrl+K** and choose **Check for external changes**. Automatic checks stay quiet when nothing changed. A manual check also confirms an unchanged file, even when the editor has unsaved edits.
+When the desktop window regains focus, Glimpse checks the active file against its identity and exact contents at open, the last successful source save or the last confirmed reload. To check on demand, press **⌘K** or **Ctrl+K** and choose **Check for external changes**. Automatic checks stay quiet when nothing changed. A manual check also confirms an unchanged file, even when the editor has unsaved edits.
 
 If the file changed or was replaced, choose **Compare with Disk** to inspect a fresh read alongside the live buffer. A replacement can have identical text. For a missing or unavailable file, choose **Check again**. **Save a Copy** is available when editing is enabled. **Dismiss** hides the notice without changing the saved baseline.
 
@@ -357,7 +357,11 @@ When a save fails, the notice shows the file path and offers **Compare with Disk
 
 **Compare with Disk** reads the file once and shows a read-only comparison with the current buffer. Minus lines are on disk and plus lines are in the editor. Use **Refresh** to read again. Escape or **Close** returns focus to the previous control. An identical text result does not guarantee the file identity is unchanged. Normal Save still checks the original file and the last confirmed text.
 
-**Save a Copy** writes the current buffer, including unsaved edits and original line endings, to a new file chosen in the native dialog. Choose a different, unused filename. The copy contains only source text. It is available even if the original cannot be read. Saving a copy leaves the original open and preserves its unsaved status, undo stack, note drafts and session history. To reconcile external changes, keep a copy before reopening the disk version. There is no forced overwrite.
+**Reload from Disk** appears after a comparison is displayed or the text matches. Review first, then choose **Reload from Disk → Confirm reload**. This discards unsaved source edits and clears Undo and Redo, even in read-only mode. Save or discard any note draft first and wait for note saves to finish. **Cancel** returns to the comparison. A failed read or a comparison too large to display cannot be used to reload.
+
+Glimpse [rechecks the reviewed text and file access](src-tauri/README.md#reload-after-compare-with-disk), including the original workspace when applicable. If the file changes again, your current edits and undo history stay intact. Choose **Refresh** and review again. Success sets a fresh save baseline, keeps read-only mode unchanged and starts a new editor session with recovery recording off. A replacement file clears session history even if its text matches. Reload never writes to the source file.
+
+**Save a Copy** writes the current buffer, including unsaved edits and original line endings, to a new file chosen in the native dialog. Choose a different, unused filename. The copy contains only source text. It is available even if the original cannot be read. Saving a copy leaves the original open and preserves its unsaved status, undo stack, note drafts and session history. To reconcile external changes, keep a copy before reloading the disk version. There is no forced overwrite.
 
 Inline comparison uses [CodeMirror Merge](https://github.com/codemirror/merge) 6.13.0 (MIT). Large comparisons may be approximate or unavailable. See [native file limits and copy safeguards](src-tauri/README.md#disk-status-compare-with-disk-and-save-a-copy).
 

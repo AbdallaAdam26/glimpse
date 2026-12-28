@@ -22,7 +22,7 @@ fn activate(session: &mut Session, path: String, file: File) -> io::Result<Docum
         path,
         text: String::new(),
     };
-    Ok(session.activate(document, identity))
+    Ok(session.activate(document, identity, None))
 }
 
 fn create(

@@ -24,3 +24,12 @@ export async function loadDocument(source: Source, id: number): Promise<BufferSt
   if (source === 'new') return { ...buffer, startEditing: true }
   return source === 'open' ? buffer : { ...buffer, ...source }
 }
+
+export async function reloadDocument(file: BufferState, reviewed: string): Promise<BufferState> {
+  const { path, original, workspaceId, relativePath } = file
+  const result = await invoke<DiskFile>('reload_active_file', {
+    path, original, reviewed, workspaceId: workspaceId ?? null, relativePath: relativePath ?? null,
+  })
+  if (result?.path !== path || result.text !== reviewed) throw Error('Unexpected reload response.')
+  return { id: file.id + 1, path, text: reviewed, original: reviewed, initialText: reviewed, workspaceId, relativePath }
+}
