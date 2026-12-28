@@ -10,6 +10,7 @@ pub struct Location {
 impl Viewer<'_> {
     pub fn wants_reload(&self, key: &Key) -> bool {
         *key == Key::Char('r')
+            && self.isolation.is_none()
             && !self.help.open
             && self.picker.is_none()
             && self.callers.is_none()

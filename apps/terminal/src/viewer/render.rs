@@ -24,11 +24,17 @@ impl Viewer<'_> {
             notice.clone()
         } else if self.missing {
             format!("No match for /{}", self.query)
+        } else if self.isolation.is_some() {
+            if self.query.is_empty() {
+                format!("z/Esc back   / find   ? help   {exit}")
+            } else {
+                format!("/{}   n next   N previous   z/Esc back", self.query)
+            }
         } else if !self.query.is_empty() {
             format!("/{}   n next   N previous   Esc clear", self.query)
         } else if self.reading.is_some() {
             format!(
-                "? help  {exit}  r reload  : line  u back  / find  @ symbols  i context  c callers  f fold/unfold  1–4 view"
+                "? help  {exit}  r reload  : line  u back  / find  @ symbols  z isolate  i context  c callers  f fold/unfold  1–4 view"
             )
         } else {
             format!(
@@ -44,6 +50,9 @@ impl Viewer<'_> {
             let topic = match &self.callers {
                 Some(list) => Topic::Calls {
                     context: list.context,
+                },
+                None if self.isolation.is_some() => Topic::Isolation {
+                    nested: self.from_folder,
                 },
                 None => Topic::Reader {
                     indexed: self.reading.is_some(),
@@ -70,7 +79,16 @@ impl Viewer<'_> {
         let mut out = String::from("\x1b[H\x1b[2J");
         if height >= 3 {
             let level = reading.map_or("Source", |r| r.label());
-            let title = format!(" Glimpse   {level}   {path}   [read only]");
+            let title = if let Some(block) = &self.isolation {
+                format!(
+                    " Isolated L{}–{}   {}",
+                    block.range.start + 1,
+                    block.range.end,
+                    block.name
+                )
+            } else {
+                format!(" Glimpse   {level}   {path}   [read only]")
+            };
             crate::display::write_title(&mut out, &title, width, self.color);
         }
         let digits = self.starts.len().to_string().len();
@@ -84,18 +102,22 @@ impl Viewer<'_> {
                 start.saturating_sub(spare.min(8))
             };
         }
-        let single_status = height == 1 && (self.line_prompt.is_some() || self.notice.is_some());
+        let single_status = height == 1
+            && (self.line_prompt.is_some()
+                || self.notice.is_some()
+                || self.draft.is_some()
+                || self.missing);
         let source_rows = if single_status { 0 } else { rows };
         for (i, index) in (self.top..count).take(source_rows).enumerate() {
             let y = i + 1 + usize::from(height >= 3);
             let projected = reading.and_then(|r| r.rows.get(index));
-            let row = projected.map_or(index, |r| r.source);
+            let row = projected.map_or(self.source_range().start + index, |r| r.source);
             let line = projected
                 .and_then(|r| r.title.as_deref())
                 .unwrap_or_else(|| self.line(row));
             let color = if index == selected {
                 "\x1b[7m"
-            } else if !self.query.is_empty() && line.contains(&self.query) {
+            } else if !self.query.is_empty() && self.match_column(row, line).is_some() {
                 if self.color { "\x1b[33m" } else { "\x1b[4m" }
             } else {
                 ""
@@ -105,7 +127,7 @@ impl Viewer<'_> {
                 write!(out, " {:>digits$} │", row + 1).unwrap();
             }
             let source = color.is_empty() && projected.is_none_or(|r| r.title.is_none());
-            let offset = self.starts[row] as usize;
+            let offset = self.line_start(row);
             let spans = if source { self.spans.as_slice() } else { &[] };
             let (mut visible, used) = crop_styled(line, self.left, columns, syntax(spans, offset));
             if let Some(r) = reading.filter(|r| r.level == 3) {

@@ -59,6 +59,73 @@ def go_to_line(master):
     send(master, b"q")
 
 
+def shared_rows(master, rust):
+    def frame(key, marker):
+        if key:
+            send(master, key)
+        return until(master, marker.encode()).rsplit(b"\x1b[2J", 1)[-1].decode()
+
+    frame(b"", "3 Preview")
+    original = frame(b"4", "4 Source")
+    block = frame(b"z", "z/Esc back")
+    if rust:
+        assert "impl 中" in original and "outside" in original
+        assert "impl" not in block and "outside" not in block and "café" in block
+        styled = frame(b"G", "3/3 ")
+        assert " 1 │\x1b[35mpub\x1b[39m \x1b[35mfn\x1b[39m" in styled, styled
+        frame(b"/outside\r", "No match for /outside")
+        frame(" /café\r".lstrip().encode(), "1/3   /café")
+        resize(master, 3, 8)
+        narrow = frame(b"", "\x1b[3;1H")
+        assert " 1 │café" in narrow, narrow
+        resize(master, 7, 100)
+        frame(b"", "\x1b[7;1H")
+    else:
+        assert "const other" in original and "const unrelated" in original
+        assert "other" not in block and "unrelated" not in block
+        assert " 1 │function foo(){return 3;}" in block
+        frame(b"/other\r", "No match for /other")
+        frame(b"/unrelated\r", "No match for /unrelated")
+    assert frame(b"z", "4 Source") == original
+    send(master, b"q")
+
+
+def isolation(master):
+    def frame(key, marker, isolated=True):
+        if key:
+            send(master, key)
+        screen = until(master, marker.encode()).rsplit(b"\x1b[2J", 1)[-1].decode()
+        if isolated:
+            assert "requireAuth" not in screen and "JSON.parse" not in screen, screen
+        return screen
+
+    frame(b"", "z isolate", False)
+    frame(b"]", "6/19 ", False)
+    before = frame(b"f", "▸ L6–13", False)
+    block = frame(b"z", "z/Esc back")
+    assert "Isolated L6–13" in block and " 10 │  const expiry" in block
+    assert " 13 │}" in frame(b"G", "13/19 ")
+    frame(b"\x1b[6~", "13/19 ")
+    frame(b"g", "6/19 ")
+    frame(b"/zq?", "/zq?▏")
+    assert frame(b"\x1b", "z/Esc back") == block
+    frame(b"/cookie\r", "No match for /cookie")
+    frame(b"/return\r", "8/19   /return")
+    frame(b"N", "12/19 ")
+    frame(b"n", "8/19 ")
+    frame(b"?", "Isolation help")
+    frame(b"\x1b", "8/19 ")
+    resize(master, 3, 14)
+    frame(b"", "\x1b[3;1H")
+    resize(master, 7, 100)
+    frame(b"", "\x1b[7;1H")
+    assert frame(b"z", "▸ L6–13", False) == before
+    frame(b"z", "z/Esc back")
+    assert frame(b"\x1b", "▸ L6–13", False) == before
+    frame(b"z", "z/Esc back")
+    send(master, b"q")
+
+
 def folding(master):
     def frame(key, line, expected, hidden=()):
         if key:
@@ -478,7 +545,7 @@ def highlighting(master, color):
 def exercise(source, action):
     rows = 24 if action == "folding" else 7
     columns = 160 if action in ("quit", "interrupt", "terminate") else 100
-    with session([sys.argv[1], source], rows, action == "color", columns) as handles:
+    with session([sys.argv[1], source], rows, action in ("color", "shared_rust"), columns) as handles:
         master, slave, child, original = handles
         if action in ("color", "no_color"):
             highlighting(master, action == "color")
@@ -506,6 +573,10 @@ def exercise(source, action):
             browse(master)
         elif action == "line":
             go_to_line(master)
+        elif action in ("shared_js", "shared_rust"):
+            shared_rows(master, action == "shared_rust")
+        elif action == "isolate":
+            isolation(master)
         elif action == "folding":
             folding(master)
         elif action == "navigation":
@@ -653,6 +724,18 @@ with tempfile.TemporaryDirectory() as directory:
 
     queued_output(source)
     print("SIGTERM with unread fold output passed, terminal restored")
+    for suffix, action, code in [
+        ("js", "shared_js", "const other=1; function foo(){return 3;} const unrelated=2;"),
+        ("rs", "shared_rust", "impl 中 { pub fn café(&self) -> usize {\r\n    42\r\n} } // outside"),
+    ]:
+        shared = Path(directory) / f"shared.{suffix}"
+        shared.write_bytes(code.encode())
+        exercise(shared, action)
+        assert shared.read_bytes() == code.encode()
+    print("shared-row isolation, Unicode search offsets and syntax colors passed, terminal restored")
+    exercise(source, "isolate")
+    assert source.read_bytes() == fixture.read_bytes()
+    print("isolated reading, scoped search, resize, precise return and quit passed, terminal restored")
     exercise(source, "folding")
     assert source.read_bytes() == fixture.read_bytes()
     print("manual folding passed, terminal restored and fixture copy unchanged")

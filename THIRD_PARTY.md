@@ -183,3 +183,5 @@ The [desktop Rust reader](apps/desktop/src/editor/rustLanguage.ts) uses [@codemi
 [Terminal workspace search](apps/terminal/src/browser/find.rs) reuses Glimpse Quick Open, [ignore](https://github.com/BurntSushi/ripgrep/tree/master/crates/ignore), [rustix](https://github.com/bytecodealliance/rustix) and existing Unicode utilities. No new dependencies or copied code.
 
 [Isolated source](apps/desktop/src/editor/IsolatedBlock.tsx) uses existing [CodeMirror](https://codemirror.net/) search, syntax and line number extensions and Glimpse Context ranges. No new dependencies or copied code.
+
+[Terminal isolation](apps/terminal/src/viewer/isolation.rs) uses existing [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) declaration spans and Glimpse rendering and navigation. No new dependencies or copied code.

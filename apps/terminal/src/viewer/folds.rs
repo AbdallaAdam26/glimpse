@@ -7,8 +7,8 @@ pub(super) enum Fold {
     Open,
 }
 
-impl Reading<'_> {
-    pub fn symbol(&self, source: usize) -> Option<&Symbol<'_>> {
+impl<'a> Reading<'a> {
+    pub fn symbol(&self, source: usize) -> Option<&Symbol<'a>> {
         self.index
             .symbols
             .iter()

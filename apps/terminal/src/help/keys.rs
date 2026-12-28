@@ -1,5 +1,6 @@
 pub enum Topic {
     Reader { indexed: bool, nested: bool },
+    Isolation { nested: bool },
     Folder,
     Pins,
     Calls { context: bool },
@@ -33,6 +34,7 @@ impl Topic {
                         ("@", "Filter symbols and jump"),
                         ("[ / ]", "Previous or next symbol"),
                         ("f", "Fold or unfold function"),
+                        ("z", "Isolate function source"),
                         ("i", "Function context"),
                         ("c", "Incoming callers"),
                         ("d", "Follow local definition"),
@@ -50,6 +52,21 @@ impl Topic {
                     ("q", if nested { "Back to folder" } else { "Quit" }),
                 ]);
                 "Reader help"
+            }
+            Self::Isolation { nested } => {
+                lines.extend([
+                    ("", "Isolated source"),
+                    ("z / Esc", "Return to previous view"),
+                    ("/", "Search this function only"),
+                    ("n / N", "Next or previous match"),
+                ]);
+                lines.extend_from_slice(MOVE);
+                lines.extend([
+                    ("← → or h l", "Pan left or right"),
+                    ("0", "Reset pan"),
+                    ("q", if nested { "Back to folder" } else { "Quit" }),
+                ]);
+                "Isolation help"
             }
             Self::Folder => {
                 lines.extend([
