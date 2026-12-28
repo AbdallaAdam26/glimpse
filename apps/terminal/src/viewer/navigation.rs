@@ -1,4 +1,4 @@
-use super::{Viewer, escape, history::Back};
+use super::{Viewer, escape};
 use unicode_width::UnicodeWidthStr;
 
 impl Viewer<'_> {
@@ -25,12 +25,15 @@ impl Viewer<'_> {
             .map_or_else(|| self.source_range().start + index, |row| row.source);
     }
 
+    pub(super) fn hit_at(&self, row: usize, column: usize, bytes: usize) -> Option<(usize, usize)> {
+        let line = self.line(row);
+        line.get(column..column + bytes)
+            .map(|found| (escape(&line[..column]).width(), escape(found).width()))
+    }
+
     pub(super) fn reveal(&mut self, row: usize, column: usize, bytes: usize) {
         self.row = row;
-        let line = self.line(row);
-        self.hit = line
-            .get(column..column + bytes)
-            .map(|found| (escape(&line[..column]).width(), escape(found).width()));
+        self.hit = self.hit_at(row, column, bytes);
         if let Some(reading) = &mut self.reading {
             reading.unfold_destination(row);
             reading.project(self.starts.len(), Some(row));
@@ -104,7 +107,7 @@ impl Viewer<'_> {
                 self.row = target - 1;
                 reading.unfold_destination(self.row);
                 reading.project(count, None);
-                self.remember(Back::Call(call));
+                self.remember_call(call, offset);
             }
             _ => return,
         }

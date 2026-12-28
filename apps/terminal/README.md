@@ -144,7 +144,8 @@ The terminal uses the `ignore` crate with strict bracket parsing and case-insens
 | c | List incoming local calls to the selected function |
 | d | Follow a unique direct local call |
 | `:` then digits then Enter | Go to a one-based source line, even if hidden |
-| u or Backspace | Go back after a symbol, line, insight, caller or definition jump |
+| u or Backspace | Go back through recorded jumps |
+| U | Go forward after going back |
 | ↑ ↓ or k j | Move one visible row |
 | ← → or h l | Pan eight display cells |
 | 0 | Return to the left edge |
@@ -162,7 +163,15 @@ Reload accepts in-place changes only. The reader holds the original descriptor w
 
 Type `:42` and press Enter to reveal source line 42 at the current density. The number counts physical lines, including blank lines, with no extra line after a final newline. Backspace edits and Escape cancels without moving. Use up to eight ASCII digits. Empty, zero and out-of-range numbers keep the prompt open for correction. For a non-digit or excess digit, Backspace clears the `!` error before you continue. The prompt only accepts line numbers and never executes commands.
 
-Line jumps work in every interactive file, including unstructured text. Only the destination fold opens. Press `u` to return to your previous position. The last 64 jumps share one history per open file.
+Line jumps work in every interactive file, including unstructured text. Only the destination fold opens.
+
+### Back and forward
+
+Press `u` or Backspace to go back and uppercase `U` to go forward. Ctrl+K offers **Go back after jump** and **Go forward after jump** when available. Try `1`, `d`, `u`, `U` from the first function in `session.ts`. Back reveals the exact call on line 3 and Forward revisits the definition on line 6.
+
+The reader remembers the position you leave, including the selected line, call or match column, horizontal pan and viewport offset where space permits. History uses the current reading level and search query. Returning to a hidden source site reveals it while leaving unrelated folds alone. In isolated functions both directions are suspended until you return. In text prompts `U` stays input and Backspace edits.
+
+Both directions share a limit of 64 positions. A successful new jump from `:`, `@`, `d`, callers, context, insights or call paths clears the forward list. Scrolling, stepping between symbols with `[` or `]`, searching and canceling prompts leave it intact. Reloading unchanged text or a failed reload keeps history. A changed reload or leaving the file clears both directions, including when you later resume a file from the folder browser.
 
 The current line uses reverse video. Other matching lines appear in yellow or underlined with `NO_COLOR`. Search moves between lines and reveals the first occurrence on each line. It uses the original text, without case folding or Unicode normalization. The viewport resizes with the terminal. Long lines pan horizontally. Width calculations respect grapheme boundaries, but font and emulator choices can affect emoji width.
 
@@ -284,7 +293,7 @@ The Unix client saves the terminal settings, enters the alternate screen and res
 
 ## Verification
 
-Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies command palette filtering and dispatch, contextual help, scrolling and dismissal, function context, source insights, two-hop call paths and call-site jumps, symbol filtering and jumps, syntax colors, `NO_COLOR`, folder traversal, Reading guide, Quick Open, Find in Files, Workspace Symbols, session resume across folders, pins and Quick Open, folder and pin filtering, pinning, direct and scoped reloads, root exclusions, selection restoration, failed opens, manual folds, isolated function reading and search, file switching, Python and stub views, Rust functions, impl methods and direct free-function calls, Preview line counts across files and reloads, density changes, caller selection and cancellation, local jumps, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
+Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies command palette filtering and dispatch, contextual help, scrolling and dismissal, function context, source insights, two-hop call paths and call-site jumps, symbol filtering and jumps, syntax colors, `NO_COLOR`, folder traversal, Reading guide, Quick Open, Find in Files, Workspace Symbols, session resume across folders, pins and Quick Open, folder and pin filtering, pinning, direct and scoped reloads, root exclusions, selection restoration, failed opens, manual folds, isolated function reading and search, file switching, Python and stub views, Rust functions, impl methods and direct free-function calls, Preview line counts across files and reloads, density changes, caller selection and cancellation, local jumps, back and forward navigation, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
 
 ```sh
 cargo fmt --check

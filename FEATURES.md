@@ -174,6 +174,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Terminal preview
 
+- [x] [Forward navigation](apps/terminal/src/viewer/tests/forward.rs) revisits recorded jumps with U or the command palette. Passed 141 unit tests, five CLI tests, PTY checks, formatting and strict Clippy.
+
 - [x] [Command palette](apps/terminal/src/palette.rs) opens with Ctrl+K in the reader and folder browser. Passed 137 Rust unit tests, five CLI tests, the PTY suite, formatting and strict Clippy.
 
 - [x] [Preview density](apps/terminal/src/viewer/tests/preview.rs) adjusts the body line limit from one to five during the session. Passed 133 unit tests, five CLI tests, PTY checks, formatting and strict Clippy.

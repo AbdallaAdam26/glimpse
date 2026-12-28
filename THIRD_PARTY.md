@@ -241,3 +241,5 @@ The [desktop Rust reader](apps/desktop/src/editor/rustLanguage.ts) uses [@codemi
 [Guard summaries](apps/desktop/src/editor/multiGuardSummary.ts) use the existing Lezer JavaScript parser and Glimpse’s [session fixture](tests/fixtures/reader/session.ts). No external code or dependencies added.
 
 [Reading search](apps/desktop/src/readingSearch.ts) uses React and existing Glimpse control labels and tab-width metadata. No new dependencies.
+
+[Terminal jump history](apps/terminal/src/viewer/history.rs) uses existing Glimpse navigation and Rust standard library collections. No new dependencies.

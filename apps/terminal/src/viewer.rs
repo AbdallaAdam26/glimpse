@@ -33,7 +33,8 @@ pub struct Viewer<'a> {
     query: String,
     draft: Option<String>,
     line_prompt: Option<line_prompt::LinePrompt>,
-    back: VecDeque<history::Back<'a>>,
+    back: VecDeque<history::Position>,
+    forward: VecDeque<history::Position>,
     palette: Option<crate::palette::Palette>,
     help: crate::help::Help,
     notice: Option<String>,
@@ -69,6 +70,7 @@ impl<'a> Viewer<'a> {
             draft: None,
             line_prompt: None,
             back: VecDeque::new(),
+            forward: VecDeque::new(),
             palette: None,
             help: Default::default(),
             notice: None,
@@ -193,6 +195,13 @@ impl<'a> Viewer<'a> {
             self.toggle_isolation();
             return true;
         }
+        if matches!(key, Key::Char('u' | 'U') | Key::Backspace) {
+            if self.isolation.is_none() {
+                self.notice = None;
+                self.travel(key == Key::Char('U'));
+            }
+            return true;
+        }
         if self.isolation.is_some() {
             return self.handle_source(key, page);
         }
@@ -218,10 +227,6 @@ impl<'a> Viewer<'a> {
         }
         if key == Key::Char(':') {
             self.line_prompt = Some(Default::default());
-            return true;
-        }
-        if matches!(key, Key::Char('u') | Key::Backspace) {
-            self.go_back();
             return true;
         }
         self.handle_source(key, page)
