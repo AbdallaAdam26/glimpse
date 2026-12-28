@@ -172,3 +172,21 @@ test('multiline provider focus and hover preview and jump to the first meaningfu
   await strength.click()
   assert.deepEqual(await page.evaluate(() => [jumps, requests.length]), [[9, 5], 1])
 })
+
+test('provider line reporting clears on dismissal and resolver replacement without another request', async t => {
+  const { page, heading, summary, preview } = await open(t)
+  await page.evaluate(() => {
+    window.lines = []
+    render({ onEvidenceLine: line => lines.push(line) })
+  })
+  await summary.hover()
+  assert.deepEqual(await page.evaluate(() => lines), [6])
+  await heading.press('Enter')
+  await preview.waitFor({ state: 'hidden' })
+  assert.deepEqual(await page.evaluate(() => lines), [6, undefined])
+  await heading.press('Enter')
+  await summary.focus()
+  await page.evaluate(() => render({ resolve: undefined }))
+  await page.clock.runFor(500)
+  assert.deepEqual(await page.evaluate(() => [lines, jumps, requests.length]), [[6, undefined, 6, undefined], [], 1])
+})

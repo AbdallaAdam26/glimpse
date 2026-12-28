@@ -5,6 +5,7 @@ import { SinceLastSave } from './context/SinceLastSave'
 import { BlockSteps, type Steps } from './context/BlockSteps'
 import { ContextFrame } from './context/ContextFrame'
 import { DiagramSize } from './context/flow/DiagramSize'
+import type { ReportLine } from './context/useEvidenceLine'
 import { SourceEvidence } from './context/SourceEvidence'
 import type { BlockContext } from './editor/blockContext'
 import type { diagramViews } from './context/flow/diagramViews'
@@ -24,6 +25,7 @@ type Props = {
   original: string
   path: string
   text: string
+  evidence: { claim: ReportLine; row: ReportLine }
   steps: Steps
   navigationId: number
   block: BlockContext | null
@@ -51,7 +53,7 @@ type WalkthroughOrigin = {
   relativePath?: string
 }
 
-export function ContextPanel({ workspaceFile: workspace, original, path, text, steps, navigationId, block, expandTradeoffs,
+export function ContextPanel({ workspaceFile: workspace, original, path, text, evidence, steps, navigationId, block, expandTradeoffs,
   views, diagram, toggleDiagram, enlarged, toggleSize, close, jump, follow, back }: Props) {
   const section = useRef<HTMLElement>(null)
   const [origin, setOrigin] = useState<WalkthroughOrigin>()
@@ -94,7 +96,7 @@ export function ContextPanel({ workspaceFile: workspace, original, path, text, s
           <span>{block.kind}</span><span>{range(block.line, block.endLine)}</span>
           <code>{block.signature || block.name}</code>
         </button>
-        <BlockExplanation block={block} path={path} text={text} dirty={dirty} jump={jump} expandTradeoffs={expandTradeoffs}
+        <BlockExplanation onEvidenceLine={evidence.claim} block={block} path={path} text={text} dirty={dirty} jump={jump} expandTradeoffs={expandTradeoffs}
           workspace={workspace && { id: workspace.id, relativePath: workspace.relativePath }} />
         {dirty && supportsContext(path) && <SinceLastSave path={path} original={original} current={text} block={block} jump={jump} />}
         <div className="block-tools">
@@ -113,7 +115,7 @@ export function ContextPanel({ workspaceFile: workspace, original, path, text, s
         <BlockWalkthrough block={block} path={path} text={text} jump={jump} resume={resume}
           workspace={workspace && { id: workspace.id, relativePath: workspace.relativePath }} />
         <SourceEvidence key={[block.revision, block.sourceRanges?.find(range => range.kind === 'block')?.from].join(':')}
-          facts={block.facts} language={language} jump={jump} follow={follow} />
+          onEvidenceLine={evidence.row} facts={block.facts} language={language} jump={jump} follow={follow} />
       </section>}
   </ContextFrame>
 }

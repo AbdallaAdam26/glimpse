@@ -21,6 +21,16 @@
 .glimpse-buffer .cm-editor .cm-activeLine {
   background: color-mix(in srgb, var(--ink, #d9dce2) 4%, transparent);
 }
+.glimpse-buffer .cm-editor .cm-evidenceLine {
+  background-image: linear-gradient(to right, var(--accent, #9cc5fe) 2px,
+    color-mix(in srgb, var(--accent, #9cc5fe) 12%, transparent) 2px);
+}
+@media (forced-colors: active) {
+  .glimpse-buffer .cm-editor .cm-evidenceLine {
+    outline: 1px dashed Highlight;
+    outline-offset: -1px;
+  }
+}
 .glimpse-buffer .cm-editor.cm-focused :is(.cm-matchingBracket, .cm-nonmatchingBracket) {
   color: var(--ink, #d9dce2);
   background: var(--selection, #304663);
