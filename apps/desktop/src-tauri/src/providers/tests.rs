@@ -36,6 +36,20 @@ fn opt_in_and_workspace_consent_are_independent() {
 }
 
 #[test]
+fn go_is_disabled_and_never_uses_chatgpt_permission() {
+    assert_eq!(Provider::OpenCodeGo.capability(), Capability::GoPlanPreview);
+    assert_eq!(Policy::default(), Policy::Disabled);
+    assert_eq!(
+        Policy::default().preflight_selection(Provider::OpenCodeGo, included()),
+        Err(Block::Disabled)
+    );
+    assert_eq!(
+        Policy::ChatGptSelectionOnly.preflight_selection(Provider::OpenCodeGo, included()),
+        Err(Block::UnsupportedProvider)
+    );
+}
+
+#[test]
 fn chatgpt_access_cannot_enable_other_providers() {
     assert_eq!(Provider::Claude.capability(), Capability::ApiOrCloud);
     assert_eq!(Provider::OpenCode.capability(), Capability::ConfiguredAcp);

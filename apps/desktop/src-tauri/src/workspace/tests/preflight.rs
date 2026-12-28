@@ -20,7 +20,8 @@ fn explanation_preflight_returns_only_offline_statuses() {
             "providers": [
                 {"id":"chatgpt", "status":"disabled"},
                 {"id":"claude", "status":"unsupported"},
-                {"id":"opencode", "status":"unsupported"}
+                {"id":"opencode", "status":"unsupported"},
+                {"id":"opencode-go", "status":"disabled"}
             ]
         })
     );

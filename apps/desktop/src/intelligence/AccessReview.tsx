@@ -34,6 +34,7 @@ function ProviderStatus({ id, path, relativePath }: Request) {
       <div>Direct subscriptions in this build</div>
       <dl>{providers.map(({ name, status }) =>
         <div key={name}><dt>{name}</dt><dd>{status}</dd></div>)}</dl>
+      <div>OpenCode Go stays disabled until Glimpse can rule out paid overflow.</div>
     </>}
   </div>
 }

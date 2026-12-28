@@ -9,8 +9,12 @@ async function workspace(t, text = source) {
   const app = await setup(t, 360)
   const { page, quick, key, calls } = app
   const network = []
-  page.on('request', request => {
-    if (['fetch', 'xhr'].includes(request.resourceType())) network.push(request.url())
+  const origin = new URL(page.url()).origin
+  await page.route('**/*', route => {
+    const request = route.request()
+    if (new URL(request.url()).origin === origin && !['fetch', 'xhr'].includes(request.resourceType())) return route.continue()
+    network.push(request.url())
+    return route.abort()
   })
   await page.evaluate(({ a, b, text }) => {
     window.clipboardWrites = 0
@@ -20,6 +24,7 @@ async function workspace(t, text = source) {
     window.next = { path: '/project/' + a, text }
     const invoke = window.__TAURI_INTERNALS__.invoke
     window.__TAURI_INTERNALS__.invoke = async (cmd, args) => {
+      window.reviewCommands?.push(cmd)
       if (cmd !== 'explanation_preflight') return invoke(cmd, args)
       window.calls.push([cmd, structuredClone(args)])
       if (window.holdReview) await new Promise(resolve => { window.releaseReview = resolve })
@@ -28,6 +33,7 @@ async function workspace(t, text = source) {
         { id: 'chatgpt', status: 'disabled' },
         { id: 'claude', status: 'unsupported' },
         { id: 'opencode', status: 'unsupported' },
+        { id: 'opencode-go', status: 'disabled' },
       ] }
     }
   }, { a, b, text })
@@ -69,14 +75,20 @@ test('F8 and Preview context stay passive, explicit review passes only current w
   assert.equal(await preview.getByText('Review AI access').count(), 0)
   await click('Close preview')
   assert.deepEqual(await checks(), [])
+  await page.evaluate(() => { window.reviewCommands = [] })
   await review.press('Enter')
-  await access.getByText('ChatGPT', { exact: true }).waitFor()
+  await access.getByText('OpenCode Go', { exact: true }).waitFor()
   assert.deepEqual(await access.locator('dt, dd').allTextContents(), [
-    'ChatGPT', 'Disabled', 'Claude', 'Unsupported', 'OpenCode', 'Unsupported',
+    'ChatGPT', 'Disabled', 'Claude', 'Unsupported', 'OpenCode ACP', 'Unsupported', 'OpenCode Go', 'Disabled',
   ])
+  assert.equal(await access.locator('dl :is(a, button, input, select, textarea, [tabindex], [role="button"])').count(), 0)
   assert.deepEqual(await access.getByRole('button').allTextContents(), ['Review source'])
   assert.equal(await access.getByRole('link').count(), 0)
   assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth && document.body.scrollWidth <= innerWidth))
+  await page.keyboard.press('Escape')
+  await access.waitFor({ state: 'hidden' })
+  assert.ok(await review.evaluate(el => el === document.activeElement))
+  assert.deepEqual(await page.evaluate(() => window.reviewCommands), ['explanation_preflight'])
   assert.deepEqual(await checks(), [identity(a)])
   assert.deepEqual((await calls()).map(([cmd]) => cmd), [
     'open_workspace', 'workspace_files', 'open_workspace_file', 'explanation_preflight',
@@ -120,6 +132,10 @@ test('keyboard review shows only the complete folded block with LF byte count an
   await key('Escape')
   assert.ok(await toggle.evaluate(el => el === document.activeElement))
   assert.equal(await content.count(), 0)
+  await access.getByText('OpenCode Go', { exact: true }).waitFor()
+  await key('Escape')
+  assert.ok(await review.evaluate(el => el === document.activeElement))
+  assert.equal(await review.getAttribute('aria-expanded'), 'false')
   assert.equal(await page.evaluate(() => window.clipboardWrites), 0)
   assert.deepEqual(await calls(), [...beforeReview, ['explanation_preflight', identity(a)]])
 })

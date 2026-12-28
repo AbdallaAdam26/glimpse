@@ -5,6 +5,7 @@ pub enum Provider {
     ChatGpt,
     Claude,
     OpenCode,
+    OpenCodeGo,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -12,6 +13,7 @@ pub enum Capability {
     DirectPlanPreview,
     ApiOrCloud,
     ConfiguredAcp,
+    GoPlanPreview,
 }
 
 impl Provider {
@@ -20,6 +22,7 @@ impl Provider {
             Self::ChatGpt => Capability::DirectPlanPreview,
             Self::Claude => Capability::ApiOrCloud,
             Self::OpenCode => Capability::ConfiguredAcp,
+            Self::OpenCodeGo => Capability::GoPlanPreview,
         }
     }
 }
@@ -92,7 +95,7 @@ impl Policy {
         if self == Self::Disabled {
             return Err(Block::Disabled);
         }
-        if provider.capability() != Capability::DirectPlanPreview {
+        if provider != Provider::ChatGpt {
             return Err(Block::UnsupportedProvider);
         }
         if !access.workspace_consent {

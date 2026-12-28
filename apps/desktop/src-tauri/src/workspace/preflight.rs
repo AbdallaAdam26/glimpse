@@ -5,7 +5,7 @@ use std::io;
 
 #[derive(Serialize)]
 pub struct Preflight {
-    providers: [ProviderStatus; 3],
+    providers: [ProviderStatus; 4],
 }
 
 #[derive(Serialize)]
@@ -26,10 +26,11 @@ fn review(provider: Provider) -> io::Result<ProviderStatus> {
         Provider::ChatGpt => "chatgpt",
         Provider::Claude => "claude",
         Provider::OpenCode => "opencode",
+        Provider::OpenCodeGo => "opencode-go",
     };
     let status = match provider.capability() {
         Capability::ApiOrCloud | Capability::ConfiguredAcp => Status::Unsupported,
-        Capability::DirectPlanPreview => {
+        Capability::DirectPlanPreview | Capability::GoPlanPreview => {
             match Policy::default().preflight_selection(provider, Access::default()) {
                 Err(Block::Disabled) => Status::Disabled,
                 _ => return Err(io::Error::other("Provider review unavailable.")),
@@ -58,6 +59,7 @@ impl Workspace {
                 review(Provider::ChatGpt)?,
                 review(Provider::Claude)?,
                 review(Provider::OpenCode)?,
+                review(Provider::OpenCodeGo)?,
             ],
         })
     }
