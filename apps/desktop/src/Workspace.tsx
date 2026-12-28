@@ -11,6 +11,7 @@ import { useImportPeek } from './context/useImportPeek'
 import { BlockSummary } from './context/BlockSummary'
 import { tradeoffHint } from './editor/tradeoffHint'
 import { ContextPanel } from './ContextPanel'
+import { diagramViews } from './context/flow/diagramViews'
 import { useBlockContext } from './useBlockContext'
 import type { SearchHit, WorkspaceFile } from './search/search'
 import { OpenReference, useReference } from './reference/ReferenceLink'
@@ -58,7 +59,10 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
   const reference = useReference(workspaceFile, path)
   const peekImport = useImportPeek(workspaceFile, path)
   const [distractionFree, setDistractionFree] = useState(false)
-  const [panel, setPanel] = useState<Panel | null>(null)
+  const [view, setPanel] = useState<Panel | 'diagram' | 'directDiagram' | null>(null)
+  const diagram = view === 'diagram' || view === 'directDiagram'
+  const panel = diagram ? 'context' : view
+  const [checkingDiagram, checkDiagram] = useState(false)
   const expanded = panel === 'outline'
   const inspecting = panel === 'context'
   const annotating = panel === 'notes'
@@ -91,7 +95,9 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
 
   const { canInspect } = reader.actions
   const showSummary = canInspect && blockSummaries && !inspecting
-  const context = useBlockContext(inspecting || showSummary, jump)
+  const context = useBlockContext(inspecting || showSummary || (canInspect && checkingDiagram), jump)
+  const views = (inspecting || checkingDiagram) && context.block
+    ? diagramViews(path, context.block, !!workspaceFile, view === 'directDiagram') : undefined
   const hint = showSummary && settings.tradeoffHints && context.block ? tradeoffHint(context.block) : undefined
   const openContext = () => toggle('context', !!hint)
   const inlineSummary = showSummary && summaryPlacement === 'inline' && context.block?.summary
@@ -112,6 +118,16 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
     if (panel === next) focusEditor(workspace.current)
   }
 
+  function focusPanel(target: Panel) {
+    workspace.current?.querySelector<HTMLButtonElement>('#' + target + ' button:enabled')?.focus()
+  }
+
+  function openDiagram() {
+    if (inspecting) focusPanel('context')
+    else context.reset()
+    setPanel('directDiagram')
+  }
+
   function toggleDistractionFree() {
     const active = document.activeElement
     if (!workspace.current?.contains(active) || (!distractionFree && active?.closest('.glimpse-tools'))) {
@@ -129,11 +145,12 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
     if (event.repeat) return
     const target = event.key === 'F9' ? 'notes' : 'context'
     if (panel !== target) toggle(target)
-    else workspace.current?.querySelector<HTMLButtonElement>('#' + target + ' button:enabled')?.focus()
+    else focusPanel(target)
   }
 
   return <>
     <FileBar distractionFree={distractionFree} toggleDistractionFree={toggleDistractionFree}
+      checkDiagram={checkDiagram} openDiagram={views?.direct ? openDiagram : undefined}
       path={path} trail={distractionFree ? undefined : trail.items} jump={jump} panel={panel} panelKey={panelKey} toggle={toggle} actions={actions}
       localCompletions={localCompletions} busy={!!busy} noteStatus={notes.status} history={history.show}
       reference={workspaceFile ? () => reference.choose(true) : undefined} {...reader.actions} />
@@ -163,6 +180,7 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
         if (narrow()) setPanel(null)
       }}>
         {inspecting ? <ContextPanel expandTradeoffs={context.expandTradeoffs}
+          views={views} diagram={diagram} toggleDiagram={() => setPanel(diagram ? 'context' : 'diagram')}
           workspaceFile={workspaceFile} original={original} path={path} text={text} block={context.block}
           navigationId={reader.travels + (searchHit?.requestId ?? 0) + (jumpTo?.requestId ?? 0)} close={() => toggle('context')}
           jump={context.evidence} follow={context.follow} back={context.back} /> : <aside id="context" hidden />}

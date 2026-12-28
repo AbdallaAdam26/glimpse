@@ -344,7 +344,9 @@ For JavaScript, TypeScript, Python and Rust, **Callers in this file** lists dire
 - Press **F8** again from the editor to focus the panel. **Back** returns from a definition to the call site, or from an import outside the block to the original block. Editing or closing the panel clears these return points.
 - Use Tab to move between buttons and Enter or Space to activate them. With focus in the panel, press Escape to close it and return to the editor.
 
-Choose **Diagram** to see direct calls and imports grouped by relationship. Select a node with the mouse or arrow keys and press Enter or Space to inspect its locations. **Source** jumps to the occurrence. **Definition** is available for resolved local targets. Escape dismisses details. Choose **Evidence** to return to the list. The diagram describes references, without assuming execution order.
+From the primary editor, press **Cmd/Ctrl+K** and choose **Open block diagram** to go straight to the current block’s diagram. The command appears when the block has a diagram to show, including in read-only mode and with summaries off. Escape closes the panel and restores editor focus. If node details are open, Escape dismisses those first.
+
+In **F8**, choose **Diagram** to see direct calls and imports grouped by relationship. Select a node with the mouse or arrow keys and press Enter or Space to inspect its locations. **Source** jumps to the occurrence. **Definition** is available for resolved local targets. Choose **Evidence** to return to the list. The diagram describes references, without assuming execution order.
 
 Context and Outline share the available space. Opening either closes the other. On narrow windows Context sits below the editor. The panel starts closed, uses the editor’s local parser and makes no model requests.
 
