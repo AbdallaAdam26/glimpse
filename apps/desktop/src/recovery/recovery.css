@@ -1,4 +1,5 @@
 .recovery { font-size: 13px; border-top: 1px solid var(--line) }
+.recovery-actions { flex-wrap: wrap; justify-content: flex-end }
 .recovery > div:first-child { min-width: 0 }
 .recovery span { display: block }
 .recovery [role=status], .compare-dialog [role=status] { color: var(--dim) }

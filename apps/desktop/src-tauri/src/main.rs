@@ -23,6 +23,7 @@ fn main() {
             commands::save_file,
             commands::get_source_read_only,
             commands::set_source_read_only,
+            files::disk::status::check_active_disk,
             files::disk::read_active_disk,
             files::disk::save_copy,
             commands::list_history,

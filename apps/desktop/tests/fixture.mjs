@@ -20,11 +20,22 @@ export async function start(t, text, width, preferences, appearance, sourceMode 
     window.next = file
     window.calls = []
     window.isTauri = true
+    const callbacks = []
+    window.events = {}
+    window.__TAURI_EVENT_PLUGIN_INTERNALS__ = {
+      unregisterListener(event) { delete window.events[event] },
+    }
     window.__TAURI_INTERNALS__ = {
       metadata: { currentWindow: { label: 'main' } },
-      transformCallback(fn) { window.closeRequest = fn; return 1 },
+      transformCallback(fn) { return callbacks.push(fn) },
       async invoke(cmd, args) {
-        if (cmd === 'plugin:event|listen') return 1
+        if (cmd === 'plugin:event|listen') {
+          const callback = callbacks[args.handler - 1]
+          window.events[args.event] = callback
+          if (args.event === 'tauri://close-requested') window.closeRequest = callback
+          return args.handler
+        }
+        if (cmd === 'plugin:event|unlisten') return
         if (cmd === 'plugin:window|destroy') { window.destroyed = true; return }
         if (cmd.endsWith('_source_read_only')) {
           window.modeCalls.push([cmd, args])

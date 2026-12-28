@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { changeNavigationChecks } from './changeNavigationChecks.mjs'
 
 export async function diskChecks(t, page) {
   const compare = (disk, buffer, baseline) =>
@@ -108,4 +109,5 @@ export async function diskChecks(t, page) {
       assert.doesNotMatch(await status.innerText(), /on disk/i)
     }
   })
+  await changeNavigationChecks(t, page, compare)
 }

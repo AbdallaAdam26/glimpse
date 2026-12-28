@@ -28,6 +28,7 @@ type Commands = {
   create: () => void
   open: () => void
   browse: () => void
+  check: () => void
   compare: () => void
   copy: () => void
   save?: () => void
@@ -55,6 +56,7 @@ export function commands(actions: Commands) {
     if (!actions.inReference && !source.readOnly && save) add('Save file', 'Files', save, modifier + 'S')
     if (workspace && !actions.inReference) {
       if (actions.pin) add(actions.pin.pinned ? 'Unpin current file' : 'Pin current file', 'Files', actions.pin.toggle, undefined, 'workspace pins')
+      add('Check for external changes', 'Files', actions.check, undefined, 'disk status')
       add('Compare with Disk', 'Files', actions.compare, undefined, 'diff external changes')
       if (!source.readOnly) add('Save a Copy', 'Files', actions.copy, undefined, 'save as new file')
     }

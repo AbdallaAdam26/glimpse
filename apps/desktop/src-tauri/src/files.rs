@@ -8,7 +8,7 @@ use std::{
     fs::{self, OpenOptions},
     io::{self, Error, Read, Write},
     path::{Path, PathBuf},
-    sync::{Mutex, MutexGuard},
+    sync::{Arc, Mutex, MutexGuard},
 };
 use tempfile::NamedTempFile;
 
@@ -21,7 +21,7 @@ pub struct Document {
 }
 
 struct Active {
-    document: Document,
+    document: Arc<Document>,
     identity: Handle,
 }
 
@@ -110,7 +110,7 @@ impl Session {
             self.history.clear();
         }
         self.active = Some(Active {
-            document: document.clone(),
+            document: Arc::new(document.clone()),
             identity,
         });
         self.generation += 1;
@@ -202,7 +202,7 @@ impl Session {
         staged.persist(path).map_err(|err| err.error)?;
         active.identity = next;
         if active.document.text != text {
-            let previous = std::mem::replace(&mut active.document.text, text);
+            let previous = std::mem::replace(&mut Arc::make_mut(&mut active.document).text, text);
             self.history.record(previous);
         }
         self.generation += 1;

@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [External change checks](apps/desktop/tests/disk-status.test.mjs) on window focus or command distinguish changed, replaced, missing and unavailable files. Compare on demand and step through changes in disk and checkpoint views without rewriting the editor. Verified with 155 native tests, a production build, 181 focused editor and browser checks plus a [save-race regression](apps/desktop/tests/disk-status-races.test.mjs). Browser tests simulate Tauri events. Checks are snapshots, with no background watcher or automatic reload.
+
 - [x] [Manual local checkpoint](apps/desktop/README.md#manual-local-checkpoint) keeps one explicit plaintext draft up to 2 MiB per path across restarts. Compare and restore into the editor without writing the source. All 153 native tests and 178 focused desktop checks passed. Native restart checks used disposable data. Automatic crash recovery remains pending.
 
 - [x] [Context copy limits](apps/desktop/tests/context-budget.test.mjs) count exact UTF-8 bytes across ranges and attachments. Choose 8, 32 or 128 KiB or leave copying unlimited. Over-limit previews remain complete. The production build, 24 focused checks and 142 native tests passed. The subsequent [caret regression checks](apps/desktop/tests/reference-caret.test.mjs) cover immediate typing and undo after a reference refresh. The production build and all 189 concurrent editor, context and reference checks passed after the fix in Chromium. WebKit remains unverified.

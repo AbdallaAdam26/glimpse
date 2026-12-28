@@ -1,3 +1,5 @@
+pub(crate) mod status;
+
 use super::Session;
 use crate::{commands::with_session, new_file, storage};
 use glimpse_core::{SOURCE_LIMIT, check_text, read_text};
@@ -19,26 +21,41 @@ fn grant(session: &Session, path: &str) -> io::Result<u64> {
     Ok(session.generation)
 }
 
+fn missing() -> Error {
+    Error::other("The active file is missing.")
+}
+
 pub(crate) fn current(path: &Path) -> io::Result<Handle> {
+    lookup(path)?.ok_or_else(missing)
+}
+
+fn lookup(path: &Path) -> io::Result<Option<Handle>> {
     let parent = path.parent().ok_or_else(|| Error::other(UNSAFE))?;
     let name = path
         .file_name()
         .and_then(|n| n.to_str())
         .filter(|n| !n.contains([':', '\\']))
         .ok_or_else(|| Error::other(UNSAFE))?;
-    let file = storage::existing(parent, name)
-        .map_err(|_| Error::other(UNSAFE))?
-        .ok_or_else(|| Error::other("The active file is missing."))?;
+    let Some(file) = storage::existing(parent, name).map_err(|_| Error::other(UNSAFE))? else {
+        return Ok(None);
+    };
     if path.canonicalize()? != path {
         return Err(Error::other(UNSAFE));
     }
-    Handle::from_file(file)
+    Handle::from_file(file).map(Some)
 }
 
 fn read(session: &Session, path: &str) -> io::Result<String> {
     grant(session, path)?;
-    let path = Path::new(path);
-    let disk = current(path)?;
+    snapshot(Path::new(path))?
+        .map(|(_, text)| text)
+        .ok_or_else(missing)
+}
+
+fn snapshot(path: &Path) -> io::Result<Option<(Handle, String)>> {
+    let Some(disk) = lookup(path)? else {
+        return Ok(None);
+    };
     let file = disk.as_file();
     let before = file.metadata()?;
     let text = read_text(file, SOURCE_LIMIT)?;
@@ -48,7 +65,7 @@ fn read(session: &Session, path: &str) -> io::Result<String> {
     {
         return Err(Error::other("File changed during comparison. Try again."));
     }
-    Ok(text)
+    Ok(Some((disk, text)))
 }
 
 fn copy(

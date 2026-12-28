@@ -1,3 +1,4 @@
+use super::status::{DiskStatus::*, check};
 use super::*;
 use std::fs;
 use tempfile::{TempDir, tempdir};
@@ -26,6 +27,7 @@ fn external_edits_and_replacements_do_not_grant_saves_or_change_history() {
     let buffer = "\u{feff}local 🦀\r\n";
     assert!(copy(&state, &path, buffer, || Some(target.clone())).unwrap());
     assert_eq!(fs::read(&target).unwrap(), buffer.as_bytes());
+    assert_eq!(check(&state, &path, snapshot), Ok(Replaced));
     let mut session = state.lock().unwrap();
     assert_eq!(session.generation, baseline);
     assert_eq!(session.active.as_ref().unwrap().document.text, "base");
@@ -54,6 +56,7 @@ fn cancellation_invalid_inputs_and_inactive_paths_leave_session_usable() {
     );
     let alias = format!("{}/./file.ts", Path::new(&path).parent().unwrap().display());
     for other in ["", "file.ts", &alias] {
+        assert!(check(&state, other, |_| panic!()).is_err());
         assert!(read(&state.lock().unwrap(), other).is_err());
         assert!(copy(&state, other, "draft", || panic!()).is_err());
     }
@@ -127,19 +130,21 @@ fn refuses_collisions_and_cannot_recreate_missing_source() {
 #[test]
 fn rejects_invalid_oversized_and_nonregular_disk_sources() {
     let (dir, state, path) = fixture();
-    let session = state.lock().unwrap();
     for bytes in [&[0xff][..], b"a\0b"] {
         fs::write(&path, bytes).unwrap();
-        assert!(read(&session, &path).is_err());
+        assert!(read(&state.lock().unwrap(), &path).is_err());
+        assert_eq!(check(&state, &path, snapshot), Ok(Unavailable));
     }
     fs::File::create(&path)
         .unwrap()
         .set_len(SOURCE_LIMIT + 1)
         .unwrap();
-    assert!(read(&session, &path).is_err());
+    assert!(read(&state.lock().unwrap(), &path).is_err());
+    assert_eq!(check(&state, &path, snapshot), Ok(Unavailable));
     fs::rename(&path, dir.path().join("large")).unwrap();
     fs::create_dir(&path).unwrap();
-    assert!(read(&session, &path).is_err());
+    assert!(read(&state.lock().unwrap(), &path).is_err());
+    assert_eq!(check(&state, &path, snapshot), Ok(Unavailable));
 }
 
 #[cfg(unix)]
@@ -152,9 +157,11 @@ fn linked_sources_and_redirected_destinations_fail_closed() {
     fs::rename(&path, &moved).unwrap();
     fs::hard_link(&moved, &path).unwrap();
     assert!(read(&state.lock().unwrap(), &path).is_err());
+    assert_eq!(check(&state, &path, snapshot), Ok(Unavailable));
     fs::rename(&path, dir.path().join("hard")).unwrap();
     symlink(&moved, &path).unwrap();
     assert!(read(&state.lock().unwrap(), &path).is_err());
+    assert_eq!(check(&state, &path, snapshot), Ok(Unavailable));
     symlink(other.path(), dir.path().join("alias")).unwrap();
     symlink(other.path().join("missing"), dir.path().join("link")).unwrap();
     for dest in ["alias/new", "link"] {
@@ -165,3 +172,56 @@ fn linked_sources_and_redirected_destinations_fail_closed() {
 }
 
 mod read_only;
+
+#[test]
+fn status_uses_identity_and_bytes_even_with_identical_size_and_timestamp() {
+    let (dir, state, path) = fixture();
+    state.lock().unwrap().set_source_read_only(true);
+    let stamp = fs::metadata(&path).unwrap().modified().unwrap();
+    assert_eq!(check(&state, &path, snapshot), Ok(Unchanged));
+    fs::write(&path, "BASE").unwrap();
+    fs::File::options()
+        .write(true)
+        .open(&path)
+        .unwrap()
+        .set_modified(stamp)
+        .unwrap();
+    assert_eq!(fs::metadata(&path).unwrap().modified().unwrap(), stamp);
+    assert_eq!(check(&state, &path, snapshot), Ok(Modified));
+    assert_eq!(fs::read(&path).unwrap(), b"BASE");
+    fs::write(&path, "base").unwrap();
+    assert_eq!(check(&state, &path, snapshot), Ok(Unchanged));
+    fs::rename(&path, dir.path().join("old")).unwrap();
+    assert_eq!(check(&state, &path, snapshot), Ok(Missing));
+    assert!(!Path::new(&path).exists());
+    fs::write(&path, "base").unwrap();
+    assert_eq!(check(&state, &path, snapshot), Ok(Replaced));
+    let mut session = state.lock().unwrap();
+    assert_eq!(session.list_history(&path).unwrap().len(), 1);
+    session.set_source_read_only(false);
+    assert!(session.save(&path, "base", "bad".into()).is_err());
+}
+
+#[test]
+fn status_releases_session_and_discards_results_after_save_or_reopen() {
+    let (_dir, state, path) = fixture();
+    let pending = check(&state, &path, |source| {
+        let disk = snapshot(source)?;
+        state
+            .try_lock()
+            .unwrap()
+            .save(&path, "base", "next".into())?;
+        Ok(disk)
+    });
+    assert_eq!(pending, Err(STALE));
+    assert_eq!(check(&state, &path, snapshot), Ok(Unchanged));
+    assert_eq!(state.lock().unwrap().list_history(&path).unwrap().len(), 2);
+    fs::write(&path, "edit").unwrap();
+    let pending = check(&state, &path, |source| {
+        let disk = snapshot(source)?;
+        state.try_lock().unwrap().open(Some(source.into()))?;
+        Ok(disk)
+    });
+    assert_eq!(pending, Err(STALE));
+    assert_eq!(check(&state, &path, snapshot), Ok(Unchanged));
+}

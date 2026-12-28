@@ -21,7 +21,7 @@ const Workspace = lazy(() => import('./Workspace'))
 
 function App() {
   const source = useSourceMode()
-  const { file, recovery, busy, dirty, pendingNotes, setNoteStatus, open, create, openWorkspaceFile, openMatch, save, change, error, dismiss, prompt } = useFile(source.readOnly)
+  const { file, recovery, disk, busy, dirty, pendingNotes, setNoteStatus, open, create, openWorkspaceFile, openMatch, save, change, error, dismiss, prompt } = useFile(source.readOnly)
   const [location, setLocation] = useState<Location>()
   const workspaceFile = location && file?.workspaceId === location.id && file.relativePath
     ? { id: location.id, relativePath: file.relativePath, openMatch } : undefined
@@ -48,7 +48,7 @@ function App() {
 
   function actions(workspace?: WorkspaceActions) {
     const appearance = () => setAppearance(true)
-    const navigation = <Navigation pin={pins.command} source={source} workspace={workspace} compare={recovery.compare} copy={recovery.copy} disabled={!!busy || pendingNotes}
+    const navigation = <Navigation pin={pins.command} source={source} workspace={workspace} check={disk.check} compare={recovery.compare} copy={recovery.copy} disabled={!!busy || pendingNotes}
       location={location} navigate={setLocation} openFile={openWorkspaceFile} openMatch={openMatch}
       open={open} create={create} save={save} dirty={dirty} browse={browse}
       focus={reader.focus} reading={() => trigger.current?.click()} appearance={appearance} />
@@ -97,7 +97,7 @@ function App() {
       <span>{error}</span>
       <button className="action" onClick={dismiss}>Dismiss</button>
     </div>}
-    {file && <RecoveryNotice recovery={recovery} busy={!!busy} />}
+    {file && <RecoveryNotice disk={disk} recovery={recovery} busy={!!busy} />}
     {file && recovery.comparing && <CompareDialog key={'compare-' + file.id} path={file.path} buffer={file.text} recovery={recovery} />}
     {browsing && <FolderBrowser location={location} navigate={setLocation}
       openFile={openWorkspaceFile} close={() => setBrowsing(false)} />}

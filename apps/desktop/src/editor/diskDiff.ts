@@ -3,6 +3,7 @@ import { EditorState } from '@codemirror/state'
 import { EditorView, lineNumbers } from '@codemirror/view'
 import { readingLanguage, supportsReading } from './languages'
 import { syntaxColors } from './syntaxColors'
+import { changeNavigation } from './changeNavigation'
 
 type Comparison = { original: string; current: string; marked: boolean }
 
@@ -51,7 +52,7 @@ export function prepareComparison(path: string, disk: string, buffer: string, ba
         tabindex: '0', 'aria-readonly': 'true',
         'aria-label': `Read-only comparison. Minus lines are ${location}. Plus lines are in the editor.`,
       }),
-      EditorView.lineWrapping, lineNumbers(),
+      EditorView.lineWrapping, lineNumbers(), changeNavigation,
       syntax ? [readingLanguage(path), syntaxColors] : [],
       unifiedMergeView({
         original: data.original, mergeControls: false, gutter: false,
@@ -70,6 +71,5 @@ export function prepareComparison(path: string, disk: string, buffer: string, ba
     return `Too large for inline comparison. A single change spans more than 2,000 lines ${location}.`
   }
   const coarse = chunks.some(chunk => !chunk.precise)
-  const summary = `${chunks.length} changed ${chunks.length === 1 ? 'region' : 'regions'}${coarse ? ' · Approximate diff' : ''}`
-  return { state, summary, marked: data.marked }
+  return { state, chunks, coarse, marked: data.marked }
 }

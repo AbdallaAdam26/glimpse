@@ -3,6 +3,7 @@ import { invoke, isTauri } from '@tauri-apps/api/core'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import type { OpenMatch, SearchHit } from './search/search'
 import type { NoteStatus } from './notes/model'
+import { useDiskStatus } from './recovery/useDiskStatus'
 import { useDiskRecovery } from './recovery/useDiskRecovery'
 import { loadDocument, type BufferState, type Source } from './document'
 import { useDiscardDialog } from './dialogs'
@@ -16,6 +17,7 @@ export function useFile(readOnly: boolean) {
   const [operation, setOperation] = useState<'Opening' | 'Creating' | 'Saving' | null>(null)
   const busy = recovery.copying ? 'Copying' as const : operation
   const [error, setError] = useState('')
+  const disk = useDiskStatus(file?.path, !!busy, setError)
   const [noteStatus, setNoteStatus] = useState<NoteStatus>('clean')
   const pendingNotes = noteStatus === 'saving'
   const dirty = file !== null && file.text !== file.original
@@ -41,10 +43,12 @@ export function useFile(readOnly: boolean) {
     try {
       if (!await confirmDiscard(creating ? 'Discard and create…' : 'Discard and open…')) return false
       restore.current = creating && document.activeElement instanceof HTMLElement ? document.activeElement : null
+      disk.invalidate()
       setOperation(creating ? 'Creating' : 'Opening')
       const next = await loadDocument(source, (fileId ?? 0) + 1)
       if (!next) return false
       restore.current = null
+      disk.dismiss()
       recovery.dismiss()
       recovery.close()
       setNoteStatus('clean')
@@ -89,9 +93,11 @@ export function useFile(readOnly: boolean) {
     operating.current = true
     restore.current = null
     const { path, original, text } = file
+    disk.invalidate()
     setOperation('Saving')
     try {
       await invoke('save_file', { path, original, text })
+      disk.saved()
       recovery.dismiss()
       setFile(current => current && { ...current, original: text })
       setError('')
@@ -127,7 +133,7 @@ export function useFile(readOnly: boolean) {
   }, [unsaved])
 
   return {
-    file, recovery, busy, dirty, pendingNotes, setNoteStatus, openWorkspaceFile, openMatch, save, change,
+    file, recovery, disk, busy, dirty, pendingNotes, setNoteStatus, openWorkspaceFile, openMatch, save, change,
     open: () => pick('open'), create: () => pick('new'), error, dismiss: () => setError(''), prompt,
   }
 }

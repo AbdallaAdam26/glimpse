@@ -1,30 +1,53 @@
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { EditorView } from '@codemirror/view'
 import { enableExpansion, prepareComparison } from './diskDiff'
+import { revealChange } from './changeNavigation'
 import './diskComparison.css'
 
 type Props = { path: string; disk: string; buffer: string; baseline?: 'disk' | 'checkpoint' }
 
 export function DiskComparison({ path, disk, buffer, baseline = 'disk' }: Props) {
   const host = useRef<HTMLDivElement>(null)
+  const editor = useRef<EditorView | null>(null)
+  const [index, setIndex] = useState(0)
   const checkpoint = baseline === 'checkpoint'
   const data = useMemo(() => prepareComparison(path, disk, buffer, baseline), [path, disk, buffer, baseline])
 
   useLayoutEffect(() => {
     if (!host.current || typeof data === 'string') return
     const view = new EditorView({ parent: host.current, state: data.state })
+    editor.current = view
+    setIndex(0)
+    if (data.chunks.length) revealChange(view, data.chunks[0])
     enableExpansion(view)
-    return () => view.destroy()
+    return () => {
+      editor.current = null
+      view.destroy()
+    }
   }, [data])
 
   if (typeof data === 'string') return <p role="status">{data}</p>
+
+  const { chunks } = data
+  function move(next: number) {
+    if (!editor.current || !chunks[next]) return
+    revealChange(editor.current, chunks[next])
+    setIndex(next)
+  }
 
   return <section className="disk-comparison" data-baseline={baseline}
     aria-label={checkpoint ? 'Read-only checkpoint differences' : 'Read-only differences'}>
     <div className="disk-legend">
       <strong className="disk-old">− {checkpoint ? 'Checkpoint' : 'On disk'}</strong>
       <strong className="disk-new">+ In editor</strong>
-      <span role="status">{data.summary}</span>
+      <div className="disk-navigation" role="group" aria-label="Change navigation">
+        <button type="button" aria-label="Previous change" title="Previous change"
+          aria-disabled={index === 0} onClick={() => move(index - 1)}>↑</button>
+        <span role="status" aria-atomic="true">{chunks.length ? `Change ${index + 1} of ${chunks.length}` : 'No changes'}</span>
+        <button type="button" aria-label="Next change" title="Next change"
+          aria-disabled={index >= chunks.length - 1} onClick={() => move(index + 1)}>↓</button>
+      </div>
+      {data.coarse && <span>Approximate diff</span>}
       {data.marked && <span>Line endings shown as ⟨CRLF⟩, ⟨LF⟩ or ⟨CR⟩</span>}
     </div>
     <div className="disk-diff" ref={host} onKeyDown={event => {
