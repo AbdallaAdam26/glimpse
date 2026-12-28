@@ -89,3 +89,41 @@ impl Policy {
         )
     }
 }
+
+pub struct BoundCatalog {
+    id: SessionId,
+    observed_at_ms: u64,
+}
+
+impl SessionId {
+    pub fn parse_catalog(
+        &self,
+        http_status: u16,
+        body: &[u8],
+        observed_at_ms: u64,
+    ) -> Option<BoundCatalog> {
+        if observed_at_ms == 0 || self.0.strong_count() == 0 {
+            return None;
+        }
+        super::catalog::available(http_status, body)?;
+        Some(BoundCatalog {
+            id: self.clone(),
+            observed_at_ms,
+        })
+    }
+}
+
+impl Session {
+    pub fn catalog_current(
+        &self,
+        expected: &SessionId,
+        catalog: &BoundCatalog,
+        now_ms: u64,
+    ) -> bool {
+        self.current(expected)
+            && expected.0.ptr_eq(&catalog.id.0)
+            && now_ms
+                .checked_sub(catalog.observed_at_ms)
+                .is_some_and(|age| age < 60_000)
+    }
+}

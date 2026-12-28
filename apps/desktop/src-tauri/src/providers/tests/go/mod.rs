@@ -1,6 +1,7 @@
 use super::super::{Provider, go::*};
 use serde_json::{Value, json};
 
+mod catalog;
 mod message;
 mod meters;
 mod request;

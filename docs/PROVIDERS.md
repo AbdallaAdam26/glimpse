@@ -44,6 +44,18 @@ Glimpse limits the body to 4 KiB, rejects unexpected fields and accepts UTC time
 
 **Billing remains unverified.** [Use balance](https://opencode.ai/docs/console/go/#usage-beyond-limits) can consume paid funds and starts enabled on Go Teams. Fresh meters cannot establish `BalanceFallback::Prevented` or reserve capacity. A successful offline check returns only `Ok(())`. No Go request, credential access, tool call or fallback is enabled.
 
+### Go model availability
+
+OpenCode documents [inference model lists](https://opencode.ai/docs/console/api/models/#inference-model-lists) for `GET /inference/go/v1/models`. The public list and workspace-filtered list share the same shape. The [offline parser](../apps/desktop/src-tauri/src/providers/go/catalog.rs) can confirm catalog membership only. A future caller must establish that the response came from the Go route under the same authorization as the usage evidence. A public listing cannot establish workspace availability. Models → Read and Models → Request are separate permissions.
+
+Glimpse requires HTTP 200, a JSON list envelope with unique keys, at most 256 KiB and at most 128 entries. Exactly one entry must match [Qwen3.8 Flash](https://opencode.ai/docs/console/models/) by name and exact ID `qwen3.8-flash`, with chat type, zero retention and the [Go Messages route](https://opencode.ai/docs/console/harnesses/) and SDK. Duplicate IDs, conflicting target names and missing routing metadata block the check.
+
+These are conservative local acceptance rules. OpenCode shows a trimmed example, not a complete Go Qwen entry. Glimpse requires the example owner `opencode`, boolean Go flags and a non-null `monthly_usage` field. It does not interpret that field or validate unrelated metadata. A reduced catalog during a metadata outage or a different field representation can fail validation. Listing a model proves neither plan coverage nor privacy approval nor protection against paid overflow.
+
+**Core integration is pending.** Capture the original authorization handle before collecting the catalog. Use `SessionId::parse_catalog(&self, http_status: u16, body: &[u8], observed_at_ms: u64) -> Option<BoundCatalog>`. Discard previous evidence on failure. At preparation and acceptance require `Session::catalog_current(&self, expected: &SessionId, catalog: &BoundCatalog, now_ms: u64) -> bool` with the original request handle alongside the existing policy checks. Missing evidence must block use. Both times are Unix milliseconds. Evidence expires after 60 seconds, on clock rollback before observation, or on authorization rotation or revocation.
+
+Run `cargo test --locked --offline --lib providers::tests::go::catalog` from `apps/desktop/src-tauri` for synthetic coverage.
+
 ### Account and authorization binding
 
 [Console keys](https://opencode.ai/docs/console/api/) act for a member or service account in one workspace. The [Go usage endpoint](https://opencode.ai/docs/console/go/#usage) uses the same key as inference. Its documented meters contain no account or authorization generation. Identical meter values cannot establish a common origin.
