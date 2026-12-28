@@ -21,7 +21,10 @@ export function diagramViews(path: string, block: BlockContext) {
   const flowFirst = !calls && (rust || isPython(path))
   if (flowFirst && !branches) return
   const choices = rust && !calls ? [] : ['Relationships']
-  if (supportsAnalysis(path) && calls && !/\.pyi$/i.test(path)) choices.push('Call path')
+  const hasPath = rust
+    ? block.kind === 'function' && block.facts.some(item => item.kind === 'call' && item.targetLine !== undefined)
+    : supportsAnalysis(path) && calls && !/\.pyi$/i.test(path)
+  if (hasPath) choices.push('Call path')
   if (branches) choices.push('Flow')
   return { branches, choices, initial: flowFirst ? 'Flow' : 'Relationships' }
 }

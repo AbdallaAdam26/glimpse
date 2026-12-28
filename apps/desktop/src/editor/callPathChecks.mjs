@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { rustPathChecks } from './rustPathChecks.mjs'
 
 export async function callPathChecks(t, page, mount) {
   let id = 3900
@@ -16,6 +17,8 @@ export async function callPathChecks(t, page, mount) {
   }
   const node = (name, line) => ({ name, line })
   const edge = (from, to, line) => ({ from, to, line })
+
+  await rustPathChecks(t, page, { open, node, edge })
 
   await t.test('folded call paths keep exact sites, shared callees and cycles within two hops', async () => {
     const graph = await open([

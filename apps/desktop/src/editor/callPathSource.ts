@@ -2,8 +2,10 @@ import { blockContext, type BlockContext } from './blockContext'
 import { directCallee } from './callers'
 import { contextBindings } from './contextBindings'
 import { sourceFacts } from './contextFacts'
-import { matchesSnapshot } from './contextUpdates'
+import { matchesSnapshot } from './contextSnapshot'
 import { describe, type Node } from './enclosing'
+import { isRust } from './languages'
+import { rustPathSource } from './rustPathSource'
 import { parseModule, parseSource } from './parseModule'
 import { pythonContext, pythonNavigation } from './pythonContext'
 import { pythonReader } from './pythonStructure'
@@ -26,6 +28,7 @@ export function callPathSource(path: string, text: string, block: BlockContext) 
   if (typeof path !== 'string' || !block || !Number.isSafeInteger(block.revision) || block.revision < 0 ||
       !Array.isArray(block.facts) || block.facts.length > 32 || !Array.isArray(block.sourceRanges) ||
       block.sourceRanges.length > 17) return
+  if (isRust(path)) return rustPathSource(path, text, block, current)
   const python = /\.py$/i.test(path)
   const parsed = python ? parseSource(text, pythonReader.parser) : parseModule(text, path)
   if (!parsed || !matchesSnapshot(block, path, parsed.doc)) return

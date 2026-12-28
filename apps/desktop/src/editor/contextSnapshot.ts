@@ -17,9 +17,10 @@ export function rememberContext(block: BlockContext, path: string, doc: Text) {
   snapshots.set(block, { path, doc, revision, name, kind, line, signature, range: range && { ...range } })
 }
 
-export function matchesSnapshot(block: BlockContext, path: string, doc: Text) {
+export function matchesSnapshot(block: BlockContext, path: string, doc: Text, required = false) {
   const saved = snapshots.get(block)
-  return !saved || (saved.path === path && saved.revision === block.revision && saved.doc.eq(doc))
+  if (!saved) return !required
+  return saved.path === path && saved.revision === block.revision && saved.doc.eq(doc)
 }
 
 export function isolatedSource(path: string, text: string, block: BlockContext) {

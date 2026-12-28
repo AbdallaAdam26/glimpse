@@ -61,7 +61,7 @@ test('call-free Rust Flow traces exact exits and jumps into folded source by key
   assert.deepEqual(errors, [])
 })
 
-test('Rust calls offer Relationships and Flow without Call path and keep long conditions readable', async t => {
+test('Unresolved Rust calls offer Relationships and Flow without Call path and keep long conditions readable', async t => {
   const predicate = 'account.' + 'membership_'.repeat(4) + 'expired'
   const code = 'fn price(account: Account) -> i32 {\n    if ' + predicate + ' { return 0; }\n    return standard(account);\n}'
   const { page, panel, click, flow, current, active, errors } = await open(t, code)
