@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glimpse · Diagram studies</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101010;color:#fefefe;font:14px/1.5 Inter,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;color-scheme:dark}
+header,nav,footer,.row,.controls,.choices{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,footer,.row{justify-content:space-between}
+header{padding:16px max(18px,4vw);border-bottom:1px solid #272727}
+b{font-size:16px;letter-spacing:-.5px}small,.quiet{color:#aaa}
+button{cursor:pointer;background:none;border:none;color:#b9b9b9;font:inherit;padding:7px 12px;border-radius:8px}
+button:hover{background:#242424;color:white}button[aria-pressed=true]{background:#303030;color:#fff}
+button:focus-visible,summary:focus-visible{outline:2px solid #6aa3ff}
+nav{gap:3px}main{width:min(100%,950px);margin:0 auto;padding:clamp(28px,7vh,84px) 0 42px}
+.controls,footer,.caption,.section{margin-inline:6%}.controls{justify-content:space-between;margin-bottom:24px;font-size:13px}
+#original{width:100%;display:block}.caption{font-size:12px;color:#a7a7a7;margin-bottom:8px}.reference{margin-bottom:20px}
+.stage{width:100%;overflow:auto}.stage svg{display:block;width:100%;height:auto}
+svg text{font-family:Inter,-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+.edge{fill:none;stroke:#8a8a8a;stroke-width:1;stroke-linejoin:round;stroke-linecap:round}
+.node{cursor:pointer;outline:none}.node text,.branch text{fill:#ffa0a0;font-weight:600;font-size:14px;text-anchor:middle}
+.node rect{fill:#3f1919;stroke:#ffffff1a}.node.choice rect{fill:#101010;stroke:#6aa3ff;stroke-dasharray:2 2}
+.node:hover rect,.node:focus-visible rect,.node.picked rect{stroke:#ffe1da;stroke-width:1.6}
+.branch rect{fill:#101010;stroke:#6aa3ff}.branch text{font-size:13px}
+.dim{opacity:.24}.hot{stroke:#99bcfa;stroke-width:1.6}
+footer{border-top:1px solid #2b2b2b;padding-top:16px;font-size:13px;row-gap:12px}
+.section{margin-top:24px;padding:18px 0;border-top:1px solid #2b2b2b}
+.section p{margin:8px 0;color:#d1d1d1}.section pre{color:#ffd4ce;overflow:auto;line-height:1.7;padding:14px 16px;background:#191919;border-radius:9px}
+details{margin:24px 6%;color:#aaa}summary{cursor:pointer;font-size:13px}details pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
+[hidden]{display:none!important}.mobile{display:none}
+@media(max-width:710px){header{padding:11px 14px}nav{width:100%;justify-content:space-between;font-size:13px}nav button{padding:7px 8px}.desktop{display:none}.mobile{display:block}.controls{margin-bottom:16px}main{padding-top:18px}.choices{gap:0}button{padding:7px 9px}.stage svg{max-width:470px;margin:auto}.row b{font-size:14px}}
+</style>
+<header><div class="row"><b>Glimpse</b><span class="quiet"> / Diagram studies</span></div>
+<nav aria-label="Examples"><button>Authentication</button><button>Dependencies</button><button>Git review</button></nav></header>
+<main>
+<div class="controls"><div id="compare" class="choices" hidden><button>Glimpse</button><button>Original</button><button>Compare</button></div>
+<button id="replay">▷　Replay stream</button><span id="state" class="quiet" aria-live="polite">Simulated response</span></div>
+<div class="reference" hidden><div class="caption">Original screenshot</div><img id="original" alt="Reference authentication flow with a session check leading to the handler or a 401 response."></div>
+<div id="live"><div class="caption" id="tag" hidden>Glimpse · Interactive</div>
+<div class="stage"></div>
+<footer><div class="choices" id="routes"></div><span class="quiet">Select a step to inspect it</span></footer>
+<div id="info" class="section" aria-live="polite" hidden></div>
+<details><summary>View response data</summary><pre id="json"></pre></details></div>
+</main>
+<script>
+const reference=''
+const examples=[
+{title:'Authentication flow',description:'The request passes through session validation before accessing protected resources.',
+nodes:[
+['Request','GET /profile','The client requests a protected profile.','app.get("/profile", requireAuth, profile)'],
+['Middleware','middleware.ts · requireAuth','Read the session cookie before calling the handler.','const id = req.cookies.sid'],
+['Session valid?','session.ts · validateSession','A missing or expired session returns null. A cache failure is a separate error path outside this simplified diagram.','const userId = id && await validateSession(id)'],
+['Handler','middleware.ts · requireAuth','Pass the user ID to the profile handler.','req.userId = userId\nreturn next()'],
+['401','middleware.ts · requireAuth','Stop here when no user ID is available.','if (!userId) return res.sendStatus(401)']],
+edges:[[0,1],[1,2],[2,3,'Yes'],[2,4,'No']],routes:['Valid','Invalid'],
+boxes:[[41,118.5,127.5],[208.5,118.5,150],[399,118.5,167.5],[692.5,108.5,125.5],[692.5,208.5,97]],
+mobile:[[118,94,144],[103,176,174],[99,258,182],[14,394,163],[203,394,163]]},
+{title:'Session dependencies',description:'Two callers share the same cache lookup. Only expired sessions trigger deletion.',
+nodes:[
+['requireAuth','middleware.ts','Protect an incoming route.','const userId = await validateSession(id)'],
+['getProfile','profile.ts','Resolve a user ID for a direct profile lookup.','const userId = await validateSession(token)'],
+['validateSession','session.ts','Read the record, then remove it if the expiry has passed.','const session = await readCache(id)\nif (!session) return null\nif (session.expires <= Date.now()) {\n  await revokeSession(id)\n  return null\n}\nreturn session.userId'],
+['readCache','cache.ts','Decode the stored session.','const raw = await redis.get("session:" + id)\nreturn raw ? JSON.parse(raw) : null'],
+['revokeSession','session.ts','Delete the expired session.','await deleteCache(id)'],
+['Redis','Session storage','Both operations use the same session key.','"session:" + id']],
+edges:[[0,2],[1,2],[2,3],[2,4],[3,5],[4,5]],routes:['Read','Cleanup'],
+boxes:[[30,98,148],[30,202,148],[231,150,163],[451,98,157],[451,202,157],[690,150,119]],
+mobile:[[12,104,164],[204,104,164],[99,203,182],[12,302,164],[204,302,164],[119,401,142]]},
+{title:'Review before publishing',description:'A local commit stays on your machine until you approve the push.',
+nodes:[
+['Changes','Working tree','Review the selected lines before staging.','git diff'],
+['Stage','Index','Stage just the selected changes.','git add -p'],
+['Commit','Local history','Create the commit locally.','git commit'],
+['Push now?','Remote preview','Confirm the destination and inspect outgoing commits.','git log origin/main..HEAD --oneline'],
+['Publish','Remote branch','Send the selected branch to the remote only after confirmation.','git push origin HEAD:feature/session'],
+['Keep local','Local history','The commit is saved. The remote remains unchanged.','git log -1']],
+edges:[[0,1],[1,2],[2,3],[3,4,'Yes'],[3,5,'No']],routes:['Publish','Local only'],
+boxes:[[24,120,119],[177,120,98],[309,120,108],[451,120,127],[713,110,110],[713,210,110]],
+mobile:[[118,90,144],[118,166,144],[118,242,144],[106,318,168],[16,452,160],[204,452,160]]}
+]
+const $=s=>document.querySelector(s), narrow=matchMedia('(max-width:710px)')
+const escapeText=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+let example=0,route=0,selected=-1,comparison=0,timer=null
+const press=(e,b)=>e.setAttribute('aria-pressed',String(b))
+const path=(x1,y1,x2,y2,vertical)=>{
+if(x1===x2||y1===y2)return 'M'+x1+' '+y1+'L'+x2+' '+y2
+const mid=vertical?(y1+y2)/2:(x1+x2)/2
+const a=vertical?x1:y1,b=vertical?x2:y2,r=Math.min(7,Math.abs(b-a)/2),s=Math.sign(b-a)
+const pt=(v,w)=>vertical?w+' '+v:v+' '+w
+return 'M'+pt(vertical?y1:x1,a)+' L'+pt(mid-r,a)+' Q'+pt(mid,a)+' '+pt(mid,a+s*r)+' L'+pt(mid,b-s*r)+' Q'+pt(mid,b)+' '+pt(mid+r,b)+' L'+pt(vertical?y2:x2,b)}
+function render(limit=Infinity){
+const model=examples[example],phone=narrow.matches,boxes=phone?model.mobile:model.boxes,w=phone?380:848,h=phone?52:60,height=phone?boxes.at(-1)[1]+h+28:313
+const lines=phone?model.description.replace(/(.{1,46})(?:\s+|$)/g,'$1\n').trim().split('\n'):[model.description]
+const left=phone?22:61.5
+let out='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+height+'" role="group" aria-label="'+model.title+'"><defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="5" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M2 1L5 4L2 7" fill="none" stroke="#909090" stroke-width="1"/></marker></defs><text x="'+left+'" y="18.5" font-size="15.5" font-weight="600" fill="#fefefe">'+model.title+'</text>'
+if(limit>=0)lines.forEach((l,i)=>out+='<text x="'+left+'" y="'+(45+i*19)+'" font-size="14" fill="#fefefe">'+escapeText(l)+'</text>')
+const inactive=i=>route!==0&&i===(example===2?4:3)+(route===1?1:0)
+model.edges.forEach(([a,b,label])=>{
+if(b>=limit)return
+const [x,y,u]=boxes[a],[X,Y,U]=boxes[b],lower=Y>y
+let x1=x+u,y1=y+h/2,x2=X-8,y2=Y+h/2
+if(example===1){if(a===2)y1+=lower?10:-10;if(b===2||b===5)y2+=lower?-10:10}
+if(label)y1+=label==='Yes'?-10:10
+if(phone){x1=x+u/2;y1=y+h;x2=X+U/2;y2=Y-7
+if(label||example===1&&a===2)x1+=X<x?-34:34
+if(example===1&&(b===2||b===5))x2+=x<X?-34:34}
+const dim=inactive(a)||inactive(b)
+out+='<g class="'+(dim?'dim':'')+'"><path class="edge '+(route&&!dim?'hot':'')+'" marker-end="url(#arrow)" d="'+path(x1,y1,x2,y2,phone)+'"/>'
+if(label){
+const cx=phone?x2:(example===0?629:645),cy=phone?y2-21:y2,bw=label==='Yes'?46:41
+out+='<g class="branch"><rect x="'+(cx-bw/2)+'" y="'+(cy-13)+'" width="'+bw+'" height="26" rx="13"/><text x="'+cx+'" y="'+(cy+4.6)+'">'+label+'</text></g>'}
+out+='</g>'})
+boxes.forEach(([x,y,u],i)=>{
+if(i>=limit)return
+const name=model.nodes[i][0]
+out+='<g tabindex="0" role="button" aria-pressed="'+(selected===i)+'" aria-label="'+name+'" data-id="'+i+'" class="node '+(name.endsWith('?')?'choice ':'')+(inactive(i)?'dim ':'')+(selected===i?'picked':'')+'"><rect x="'+x+'" y="'+y+'" width="'+u+'" height="'+h+'" rx="16"/><text x="'+(x+u/2)+'" y="'+(y+h/2+5.5)+'">'+name+'</text></g>'})
+$('.stage').innerHTML=out+'</svg>'
+}
+function setComparison(c){
+comparison=c
+$('#compare').hidden=!reference||example!==0
+$('.reference').hidden=c===0
+$('#live').hidden=c===1
+$('#tag').hidden=c!==2
+$('#replay').hidden=c===1
+$('#state').hidden=c===1
+Array.from($('#compare').children).forEach((b,i)=>press(b,i===c))
+}
+function stop(){clearInterval(timer);timer=null;$('#state').textContent='Simulated response';$('#replay').textContent='▷　Replay stream'}
+function pick(n){
+stop();selected=n
+const info=$('#info')
+info.hidden=n===-1
+if(n!==-1){
+const [name,file,detail,source]=examples[example].nodes[n]
+info.innerHTML='<div class="row"><b>'+name+'</b><span class="quiet">'+file+'</span><button id="close" aria-label="Close details">✕</button></div><p>'+detail+'</p><pre>'+escapeText(source)+'</pre><small>Illustrative example · Read only</small>'
+$('#close').onclick=()=>{pick(-1);$('[data-id="'+n+'"]').focus()}
+}
+render()
+}
+function showRoute(i){
+route=i
+Array.from($('#routes').children).forEach((b,j)=>press(b,i===j))
+pick(-1)}
+function load(i){
+example=i
+Array.from($('nav').children).forEach((b,k)=>press(b,k===i))
+const model=examples[i]
+$('#routes').replaceChildren(...['All paths',...model.routes].map((name,k)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>showRoute(k);return b}))
+$('#json').textContent=JSON.stringify({type:'flow',title:model.title,description:model.description,nodes:model.nodes.map(([label,location],id)=>({id,label,location})),edges:model.edges.map(([from,to,label])=>({from,to,label}))},null,2)
+$('details').open=false
+setComparison(0);showRoute(0)}
+function choose(g){
+let i=+g.dataset.id
+if(route&&i===(example===2?4:3)+(route===1?1:0))showRoute(0)
+pick(selected===i?-1:i);$('[data-id="'+i+'"]').focus({preventScroll:true})}
+$('.stage').onclick=e=>{let g=e.target.closest('.node');if(g)choose(g)}
+document.onkeydown=e=>{
+if(e.key==='Escape'&&selected!==-1)$('#close').click()
+if(['Enter',' '].includes(e.key)&&e.target.matches('.node')){e.preventDefault();choose(e.target)}}
+$('#replay').onclick=()=>{
+if(timer){stop();render();return}
+showRoute(0)
+let n=-1
+render(n)
+$('#replay').textContent='Skip replay';$('#state').textContent='Simulating incoming data…'
+timer=setInterval(()=>{render(++n);if(n>=examples[example].nodes.length)stop()},280)}
+Array.from($('nav').children).forEach((b,i)=>b.onclick=()=>load(i))
+Array.from($('#compare').children).forEach((b,i)=>b.onclick=()=>setComparison(i))
+if(reference)$('#original').src=reference
+narrow.onchange=()=>{stop();render()}
+load(0)
+</script></html>

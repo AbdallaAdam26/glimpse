@@ -1,0 +1,169 @@
+# Glimpse feature tracker
+
+Glimpse is a free, open-source development environment for reading, writing and supervising changes to code. The desktop app and terminal viewer share a code-first design. External services may charge for their own usage.
+
+[Product specification](docs/PRODUCT.md) · [Identity exploration](brand/index.html)
+
+## How to update this file
+
+Update this tracker with each implementation. Split partially delivered rows. Mark a product item complete only after testing the actual user flow on the indicated platform. Record the test, evidence and remaining limitations. Keep prototype evidence separate. No production features have shipped.
+
+## HTML prototype 01
+
+These checks refer only to [index.html](index.html). The sample TypeScript snippets and commentary are authored fixtures. The current styling is superseded by the design decisions below.
+
+- [x] Workbench, Reader and Trace layouts
+- [x] Sample file navigation, overview, search, command palette and history
+- [x] Four density levels, folding and four block styles
+- [x] Sample call tree, linked source, explanations, concerns and simulated analysis
+- [x] Live palette, fonts, contrast, theme sharing and browser preferences
+
+Evidence from the first browser pass includes keyboard navigation, exact symbol search, theme persistence and responsive layout checks from 360 to 1440 pixels. No real repository loading, editing, model inference or Git actions exist in this prototype.
+
+## Rich response study
+
+- [x] [Three SVG flow diagrams](prototypes/diagrams/index.html) with branch filtering, keyboard-accessible node details, small-screen layouts and a simulated progressive response
+
+The flow design is [approved for Glimpse](docs/INTELLIGENCE.md#interactive-diagrams--approved-response-design). This offline study uses authored flow data and layout coordinates. Live model streaming, automatic layout and Tauri integration remain unverified.
+
+## Editor prototype 02
+
+[Open the editor](prototypes/editor/index.html) · [Rebuild and verify](prototypes/editor/README.md)
+
+- [x] CodeMirror 6 in a browser with five editable sample files, TypeScript highlighting, four density levels, real folding, undo and redo
+- [x] Summary to source, contextual preview, two simulated edits and changes retained across sample file switches
+- [x] Approved diagrams with selected node jumps and return navigation, three themes and configurable placement
+- [x] Tested the reveal-before-delete case, exact source restoration and sample export with Playwright Chromium and WebKit
+
+The prototype has no live model, native shell or workspace access. Edits are in memory. Large files, IME, accessibility and additional hidden-edit paths remain to be tested.
+
+## Product backlog
+
+Unchecked items have no verified production implementation. Timing is separate from priority.
+
+### Reading and design
+
+- [ ] Desktop and terminal clients, shared reading state and terminal fallbacks
+Selected symbol — [Silver Folio](brand/silver-folio.svg), unchanged from study 01.
+
+- [ ] Midnight theme, established themes and theme studio with editable semantic colors and typography
+- [ ] Adaptive, borderless workspace with hidden explorer and AI sidebar, quiet breadcrumbs, line numbers, minimal status and tabs when needed
+- [ ] File and repository loading, syntax highlighting, search, command palette and local structural index
+- [ ] Semantic zoom through outline, signatures, summaries, intelligent truncation and source, preserving position
+- [ ] Structural and AI-assisted sections, four block presentations and adjustable granularity
+- [ ] Configurable reading profiles, independent toggles, dimming, contextual folding and isolation
+- [ ] Definition jumps, inline previews, split views, dependency map, reference highlighting and back navigation
+- [ ] Persistent notes, bookmarks, stale anchor detection and export
+
+### Customization and personalization — interview 09 complete
+
+Start with polished defaults. Offer a searchable visual settings page with live previews, keyboard navigation and advanced configuration underneath. Choose the underlying file format during architecture planning.
+
+- [ ] Light, dark and system appearance with independent themes, surface transparency where supported, contrast, selection, borders, density and motion controls
+- [ ] Independent syntax colors and styles for functions, variables, classes, parameters, properties, keywords, operators, strings, numbers, comments, types, constants, punctuation, imports and diagnostics
+- [ ] Separate color controls for explanations, suggestions, generated edits, strengths, concerns, agent activity, diagrams, highlights, diff states, conflicts, branches, blame and reviews
+- [ ] Build themes from scratch, duplicate existing themes, derive palettes from colors or images and import compatible terminal and editor themes
+- [ ] Preview changes on actual code, undo, redo, reset individual properties, flag contrast issues, copy, paste, import, export and share community themes
+- [ ] Independent editor, interface, response, terminal and Markdown fonts and sizes within host capabilities. Adjust weight, line height, spacing, ligatures, syntax italics, fallbacks, reading width and per-language tab width.
+- [ ] Hide, resize and move panels across sides and desktop windows. Name, save and restore layouts by activity.
+- [ ] Portable, shareable profiles with global, profile, workspace and language settings. Inspect the source of each effective preference and override locally.
+- [ ] Remappable contextual shortcuts, multi-key sequences, conflict detection, searchable commands, conventional defaults, VS Code and optional Vim presets, custom commands, chaining, recordable macros and keymap import and export
+- [ ] Reusable intelligence presets for depth, technical level, commentary, delay, automatic explanations, analysis scope, response length, visualizations, context and instructions
+- [ ] Agent permissions, daily, monthly and per-task API budgets, retention and explicit provider choices per capability
+- [ ] Configuration import and export plus optional private Git synchronization under user control. No Glimpse account required. Keep secrets in OS secure storage and outside portable settings.
+- [ ] Reduced motion, high contrast, color-vision support, adjustable focus dimming, keyboard-only navigation, screen readers and text scaling
+- [ ] Cursor appearance, line highlighting, distraction-free mode, whitespace visibility, wrapping, reading width and relative line numbers
+
+### Editing essentials
+
+- [ ] Integrate CodeMirror 6 into Tauri 2 and test supported desktop WebViews
+- [ ] Import compatible VS Code themes, keybindings and snippets. Evaluate compatible language tools separately.
+- [ ] Conventional editing by default, read-only exploration and optional modal controls
+- [ ] Reveal affected source before editing across folds, preserve unrelated folds and make hidden deletions visible
+- [ ] Undo and redo, find and replace, multiple cursors and selections
+- [ ] Indentation, bracket matching, smart pairs, toggle comments, move and duplicate lines
+- [ ] Language servers, completion, definitions, references, diagnostics, rename and code actions
+- [ ] Configurable format on save, manual and automatic saving, crash recovery and local revision history independent of Git
+- [ ] External change detection and conflict resolution without silent overwrites
+
+### Workspace
+
+- [ ] Open, pinned and preview tabs, resizable vertical and horizontal splits
+- [ ] Multiple repositories, workspace preferences and session restoration
+- [ ] Create and rename files, desktop windows and drag-and-drop organization
+- [ ] Optional integrated terminal
+
+### Intelligence and agent supervision
+
+- [ ] Background preparation with budgets, cache invalidation, complete block context and visible limits on partial analysis
+- [ ] Immediate local parsing without model inference and configurable delayed AI refresh, distinguishing current behavior, edits and potential consequences
+- [ ] Quiet summaries, expandable strengths, trade-offs, evidence, concepts and severity-based concerns
+- [ ] Shared conversations across sidebar, inline threads, floating commands and an optional full-screen workspace. Validate the full-screen experience in a prototype.
+- [ ] Concise default responses, automatic format selection and manual text, table, diagram or interactive views
+- [ ] Linked sources, images, explorable architecture maps, visual walkthroughs, isolated executable previews, specialized tools and accessible terminal alternatives
+- [ ] Per-workspace and per-conversation permissions for read-only work, edit proposals, scoped changes and autonomous tasks
+- [ ] Single agent by default. Support any requested team size without a fixed product cap. Queue excess work within provider limits, available resources and user budgets. Test 3, 6 and 10 agents.
+- [ ] Independent and coordinated agents with configurable roles, tools, prompts, permissions and task assignments
+- [ ] Automatic context selection, manual attachments, inspectable outgoing context, project knowledge, exclusions and privacy controls
+- [ ] Searchable repository history, branches, checkpoints, session restoration and temporary private sessions
+- [ ] Independently configurable autocomplete, selection edits, suggestion review and multi-file agents
+- [ ] Unified, side-by-side, inline and purpose-grouped semantic review with scoped accept and reject actions
+- [ ] Initial providers use eligible connected subscriptions and explicitly budgeted API access. Show provider capabilities and usage limits. Track shared spend across agents.
+
+Provider candidates are research directions. No accounts or inference calls have been tested.
+
+| Candidate | Integration to investigate | Live verification |
+| --- | --- | --- |
+| ChatGPT / Codex | [Optional ChatGPT plan permission for eligible requests](https://developers.openai.com/siwc/token-sharing-open-source) | Pending |
+| OpenCode | [Local ACP process](https://opencode.ai/docs/acp/) with the user's [configured providers](https://opencode.ai/docs/providers/) | Pending |
+| Claude | [Anthropic API key or supported cloud provider](https://code.claude.com/docs/en/legal-and-compliance). No embedded Claude.ai plan login | Pending |
+
+### Git and hosting — interview 08 complete
+
+Git lives exclusively in Glimpse. Core Git workflows must work with any host or an entirely local repository. Build GitHub integration first so routine GitHub work can happen inside Glimpse. Leave room for GitLab, Bitbucket, Codeberg, Gitea, Forgejo and self-hosted services.
+
+Draw on LazyGit for keyboard control, GitHub Desktop for simplicity, GitKraken for history, tuicr for focused review and GitButler for parallel changes. Keep the default editor quiet.
+
+#### Essential Git workflows
+
+- [ ] Sidebar, dedicated workspace, bottom panel and contextual editor controls
+- [ ] Changed files, staged and unstaged views, unified and split diffs
+- [ ] Stage by line or logical block and safely discard selected changes
+- [ ] Manual commit composer, optional staged-change message suggestions and editable grouping into separate commits
+- [ ] Fetch, pull, separate push, optional commit-and-push and guided preview of destination, commits and changes
+- [ ] Stronger confirmations for protected branches, force pushes and unexpected remote changes. Agent pushes off by default.
+- [ ] Create, switch and delete branches, browse the interactive commit graph, associate branches with tasks and conversations, isolate agents in worktrees
+- [ ] Manage stashes, inspect blame and navigate line, file and function history
+- [ ] Three-way conflict editor, conflict explanations, optional proposed resolutions and semantic grouping where supported. User accepts generated resolutions explicitly.
+- [ ] Explain commits and repository history with links to supporting diffs, issues and review discussions
+
+#### Safety and recovery
+
+- [ ] Preview resets and rebases, explain commands, distinguish local and remote effects and retain an inspectable operation history
+- [ ] Create local checkpoints before destructive operations and support visual undo, discarded edit recovery and deleted branch restoration where recoverable
+- [ ] Warn about potential sensitive files before committing
+
+#### GitHub essentials
+
+- [ ] Authenticate, browse, clone and create repositories
+- [ ] Create, review, comment inline, approve, request changes and merge pull requests
+- [ ] View CI checks, inspect failed workflow logs and manage issues
+
+#### Subsequent milestones
+
+- [ ] Secondary — tags, releases, cherry-picking, interactive rebase, reflog recovery, GitHub Actions management and notifications
+- [ ] Later — submodules, Git LFS, discussions, project boards and repository administration
+
+### Secondary and later
+
+- [ ] Deferred — local model inference and automatic model routing
+- [ ] Secondary — snippets, macros and project-wide refactoring
+- [ ] Later — debugger and collaborative editing
+- [ ] Extensibility — MCP servers, ACP, custom tools, skills, project instructions, prompts, user-defined agents, provider features and community extensions
+- [ ] Open-source release preparation — select license, document setup, tests and contribution workflow
+
+## Decisions still open
+
+- [ ] Compare editing across folds with expand-function, expand-section and edit-visible-only preferences. Keep automatic affected-source reveal as the default.
+- [ ] Determine how much Vim compatibility users need before committing to full emulation
+- [ ] Choose the wordmark and prepare native app icon assets using Silver Folio

@@ -1,0 +1,308 @@
+<!doctype html><html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>Glimpse · Code reader</title>
+<style>
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
+:root{--bg:#111416;--fg:#e2e6e8;--a:#b8ed86;--p:4%;--ui:system-ui;--mono:Menlo,monospace;--size:14px;--cs:13px;--surface:color-mix(in srgb,var(--fg) var(--p),var(--bg));--edge:color-mix(in srgb,var(--fg) calc(var(--p)*3 + 5%),var(--bg));--dim:color-mix(in srgb,var(--fg) 68%,var(--bg));--wash:color-mix(in srgb,var(--a) 10%,var(--bg));--blue:#86c8fc;--pink:#c8a3fc;--gold:#efbc77;--green:#83d6b2}
+body{margin:0;background:var(--bg);color:var(--fg);font:var(--size)/1.55 var(--ui)}
+#app{height:100dvh;display:flex;flex-direction:column}
+header,footer,.row,button,.bar,.tabs,.between,nav{display:flex;align-items:center;gap:9px}
+header,footer,.between{justify-content:space-between}
+header{padding:12px 18px;border-bottom:1px solid var(--edge);gap:6px}
+footer{font:12px var(--mono);color:var(--dim);border-top:1px solid var(--edge);padding:6px 15px;white-space:nowrap;overflow:auto}
+footer button{padding:4px;gap:6px}
+.logo{font-size:19px;font-weight:650;letter-spacing:-.8px}
+svg{width:17px;height:17px;flex:none;stroke:currentColor;stroke-width:1.65;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.logo svg{color:var(--a);width:29px;height:29px;stroke-width:2}
+button,input,select,textarea{font:inherit;color:inherit;background:none;border:0;border-radius:5px;padding:6px 9px;cursor:pointer;text-align:left}
+button{white-space:nowrap;justify-content:center;color:var(--dim);font-weight:500}
+button:hover,button.on,.file:hover{background:var(--surface);color:var(--fg)}
+button.active,.active{color:var(--a);background:var(--wash)}
+:focus-visible{outline:2px solid var(--a);outline-offset:-2px}
+small,.muted{color:var(--dim)}small{font-size:.88em}
+dialog .seg{flex-wrap:wrap}nav,.seg{display:flex;border:1px solid var(--edge);border-radius:7px;padding:3px;gap:2px;font-size:.93em}
+nav button{padding:5px 14px}
+kbd,code,.mono,pre,.tree,.cap{font-family:var(--mono)}
+kbd{color:var(--fg);font-size:12px}
+.key{border:1px solid var(--edge);padding:1px 5px;border-radius:4px;color:var(--dim)}
+main{flex:1;display:grid;grid-template-columns:clamp(190px,17vw,290px) minmax(0,1fr) clamp(295px,25vw,450px);min-height:0;padding:18px 12px 12px;gap:12px}
+section{border:1px solid var(--edge);border-radius:8px;position:relative;min-width:0;min-height:0;display:flex;flex-direction:column}
+.legend{position:absolute;top:-11px;left:11px;padding:0 7px;background:var(--bg);font:12px/20px var(--mono);color:var(--dim)}
+.center .legend,.accent{color:var(--a)}
+.center{border-color:color-mix(in srgb,var(--a) 43%,var(--bg))}
+.scroll{overflow:auto;min-height:0;flex:1;overscroll-behavior:contain}
+.bar,.tabs{padding:14px 12px 9px;justify-content:space-between;border-bottom:1px solid var(--edge);flex-wrap:wrap}
+.tabs{justify-content:start;padding-bottom:0;gap:2px;flex-wrap:nowrap;overflow:auto}
+.tabs button{font:12px var(--mono);border-radius:0;padding:7px 11px 11px;border-bottom:2px solid transparent}
+.tabs .current{border-color:var(--a);color:var(--fg)}
+.bar{padding:9px 14px;font-size:.91em}
+.bar button{padding:4px 7px}
+.seg button{padding:3px 7px;gap:5px}
+.seg kbd{color:inherit;opacity:.78}
+.tree{font-size:.91em;padding:16px 8px}
+.file{width:100%;justify-content:start;padding:7px 5px;overflow:hidden}
+.file b,.tabs b{font:bold 11px var(--mono);color:var(--blue)}
+.cap{font-size:11px;letter-spacing:1.35px;text-transform:uppercase;color:var(--dim);margin:22px 0 9px}
+.tree .cap{padding-left:9px}
+.tree hr,hr{border:0;border-top:1px solid var(--edge);margin:17px 0}
+.pad{padding:18px}
+.block{margin:14px;padding:12px 14px;cursor:pointer;position:relative;min-width:0}
+.block.sel{background:color-mix(in srgb,var(--a) 5%,var(--bg))}
+.guides{border-left:2px solid var(--edge)}
+.guides.sel{border-color:var(--a)}
+.boxed{border:1px solid var(--edge);border-radius:6px}
+.boxed.sel{border-color:var(--a)}
+.minimal{margin:0;padding:15px;border-bottom:1px solid var(--edge)}
+.document{padding:16px 18px;margin:6px 0}
+.document strong{font:600 1.2em var(--ui)}
+.block strong{font-size:1.07em}
+.sel strong{color:var(--a)}
+.block .between{gap:5px;flex-wrap:wrap}
+.block .between button{padding:1px}
+.block p{margin:6px 0 12px;color:var(--dim)}
+pre{font-size:var(--cs);line-height:1.78;overflow:auto;margin:9px 0 3px;tab-size:2}
+.num{display:inline-block;text-align:right;width:3.2em;margin-right:1.2em;padding-right:.9em;border-right:1px solid var(--edge);color:var(--dim);user-select:none}
+.kw{color:var(--pink)}.fn{color:var(--blue)}.str{color:var(--green)}.warn{color:var(--gold)}
+.more{font:12px var(--mono);padding:5px 0 3px;margin-left:4.4em}
+.insight{line-height:1.6;overflow-wrap:anywhere}
+.insight h2,h3{margin:5px 0;letter-spacing:-.03em}
+.insight h2{font:600 1.18em var(--mono);margin-top:12px}
+.insight p{margin:7px 0}
+.point{display:flex;gap:10px;margin:7px 0}
+.point b{font: bold 17px var(--mono)}
+.link{font: .92em var(--mono);width:100%;justify-content:start;white-space:normal;overflow-wrap:anywhere;padding:7px 2px}
+.link small{margin-left:auto}
+details{margin:10px 0;color:var(--dim)}summary{cursor:pointer;color:var(--fg)}
+.reader{grid-template-columns:220px minmax(0,850px);justify-content:center;gap:4vw;padding:24px 4vw}
+.reader section{border:0}.reader .legend{display:none}.reader .left{border-right:1px solid var(--edge);border-radius:0}
+.reader .block{margin:8px 0;padding:20px}.reader .insight{border-top:1px solid var(--edge);margin-top:16px}
+.reader .insight .cap{margin-top:14px}.reader .insight>p:first-of-type,.reader .insight h2,.reader .insight .origin{display:none}
+.trace{grid-template-columns:220px minmax(0,1.25fr) minmax(0,1fr)}
+.trace .right{background:var(--surface)}.trace .legend{color:var(--blue)}
+.path{margin-left:12px;border-left:1px solid var(--edge);padding-left:14px}
+.node{align-items:start;flex-direction:column;gap:3px;font: .95em/1.45 var(--mono);padding:11px 7px;width:100%;white-space:normal;overflow-wrap:anywhere}
+dialog{background:var(--bg);color:var(--fg);width:min(550px,96vw);max-height:88dvh;border:1px solid var(--edge);border-radius:10px;padding:18px}
+dialog::backdrop{background:#05070988}
+dialog.drawer{margin:0 0 0 auto;height:100dvh;max-height:none;width:min(420px,95vw);border-radius:0}
+.drawer::backdrop{background:#05070918}
+label.between{margin:12px 0}
+input,select,textarea{background:var(--surface);border:1px solid var(--edge);min-width:0;max-width:60%;accent-color:var(--a)}
+option{background:var(--bg)}
+input[type=color]{width:32px;height:30px;padding:1px}
+textarea,#query{width:100%;max-width:none;cursor:text}
+#results button{width:100%;justify-content:space-between;padding:10px}
+.shimmer{display:inline-block;height:10px;width:65%;background:var(--edge);animation:pulse .55s infinite alternate}
+@keyframes pulse{to{opacity:.25}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+@media(max-width:1120px){.hide{display:none}main:not(.reader){grid-template-columns:minmax(0,1fr) 310px}.left{display:none}.reader{grid-template-columns:minmax(0,820px)}nav button{padding:5px 9px}}
+@media(max-width:790px){main:not(.reader),.reader{grid-template-columns:minmax(0,1fr);padding:16px 6px 6px}.right,.wide{display:none}header{flex-wrap:wrap;padding:6px 10px}nav{order:3;width:100%}nav button{flex:1;padding:4px 2px}footer{gap:20px}.seg button{font-size:11px;padding:4px}.block,.reader .block{margin:7px;padding:10px}.bar{padding:6px;gap:4px}.tabs button{padding:5px 7px}.tabs{padding:10px 4px 0}.more{margin-left:2em}}
+</style>
+<div id="app"></div><dialog id="modal"></dialog>
+<script>
+const $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal')
+const icons={logo:'M2 12Q12 -2 22 12Q12 26 2 12Z M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0',Workbench:'M3 4h18v16H3zM8 4v16M16 4v16',Reader:'M4 4h16v16H4zM8 9h8M8 13h6',Trace:'M5 3v14q0 3 3 3h11M5 7h11M14 4l3 3-3 3M16 17l3 3-3 3',palette:'M4 6h16M4 12h16M4 18h16M9 4v4M15 10v4M8 16v4',folder:'M2 6h8l2 2h10v12H2z',search:'M17 10a7 7 0 1 0-14 0a7 7 0 1 0 14 0M15 15l6 6',cmd:'M9 9V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3Z'}
+const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[k]+'"/></svg>'
+function esc(t){return String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')}
+const btn=(label,action,cls='',title='')=>'<button data-do="'+action+'" class="'+cls+'" '+(title?'title="'+title+'" aria-label="'+title+'"':'')+'>'+label+'</button>'
+const cap=t=>'<div class="cap">'+t+'</div>'
+const blocks=[]
+function add(file,name,title,summary,code,good,bad,concept,definition,links=[],risk=''){
+const start=blocks.filter(b=>b.file===file).reduce((s,b)=>s+b.lines.length+1,1)
+blocks.push({file,name,title,summary,lines:code.split('\n'),good,bad,concept,definition,links,risk,start})}
+add('session.ts','createSession','Create session','Generate a session ID and cache the user identity for one hour.',`export async function createSession(userId: string) {
+  const id = crypto.randomUUID()
+  const session = { userId, expires: Date.now() + 3600000 }
+  await writeCache(id, session, 3600)
+  return id
+}`,'The cache entry expires even if nobody signs out.','The lifetime is expressed twice in different units.','Time to live','A TTL tells the cache how long to keep a value.',[4])
+add('session.ts','validateSession','Validate session','Look up a session by ID and reject expired entries before returning the user.',`export async function validateSession(id: string) {
+  const session = await readCache(id)
+  if (!session) return null
+
+  if (session.expires <= Date.now()) {
+    await revokeSession(id)
+    return null
+  }
+  return session.userId
+}`,'Early returns keep the valid path short. Expiry is checked even if a stale record remains in the cache.','Each check waits for a cache read. Removing expired records adds a second round trip.','Guard clause','An early return handles a special case before the main path continues.',[3,2],'Cache errors propagate to the caller.')
+add('session.ts','revokeSession','Revoke session','Remove the cached identity to end a session immediately.',`export async function revokeSession(id: string) {
+  const removed = await deleteCache(id)
+  return removed > 0
+}`,'The result tells callers whether a record existed.','A second request returns false, even though the desired state is reached.','Idempotence','Repeating the delete leaves the cache in the same state.',[5])
+add('cache.ts','readCache','Read cached session','Fetch the stored JSON and decode it into a session object.',`export async function readCache(id: string) {
+  const raw = await redis.get("session:" + id)
+  if (!raw) return null
+  return JSON.parse(raw) as Session
+}`,'Missing keys return before decoding.','The type assertion does not validate the stored data.','Type assertion','The compiler accepts a claimed type without adding a runtime check.',[],'Malformed JSON can throw.')
+add('cache.ts','writeCache','Write cache entry','Serialize the session and set its lifetime in seconds.',`export async function writeCache(
+  id: string, data: Session, ttl: number
+) {
+  const key = "session:" + id
+  await redis.set(key, JSON.stringify(data), { EX: ttl })
+}`,'One command sets both the value and the expiration.','Serialization adds work on every write.','Serialization','Converts a structured object into a string for storage.')
+add('cache.ts','deleteCache','Delete cache entry','Delete one session key and return the number of entries removed.',`export function deleteCache(id: string) {
+  const key = "session:" + id
+  return redis.del(key)
+}`,'The prefix keeps session keys separate.','The key format is repeated in several functions.','Promise','A value representing the eventual result of an asynchronous operation.')
+add('middleware.ts','requireAuth','Require authentication','Check the request cookie and pass authenticated requests to the next handler.',`export async function requireAuth(req, res, next) {
+  const id = req.cookies.sid
+  const userId = id && await validateSession(id)
+  if (!userId) return res.sendStatus(401)
+  req.userId = userId
+  return next()
+}`,'Requests without a cookie skip the cache lookup.','Later handlers depend on the request being modified.','Middleware','A step in the chain that processes an incoming request.',[1])
+add('routes.ts','login','Sign in','Create a session for a verified user and send the ID in a cookie.',`export async function login(user, res) {
+  const id = await createSession(user.id)
+  res.cookie("sid", id, { httpOnly: true, secure: true })
+  return res.sendStatus(204)
+}`,'The cookie is marked HTTP-only and secure.','The caller must verify the user before invoking this handler.','HTTP-only cookie','Browser scripts cannot read this cookie directly.',[0])
+add('routes.ts','logout','Sign out','Revoke the session before clearing the browser cookie.',`export async function logout(req, res) {
+  const id = req.cookies.sid
+  if (id) await revokeSession(id)
+  res.clearCookie("sid")
+  return res.sendStatus(204)
+}`,'A missing cookie skips the remote call.','A failed cache request can prevent the cookie from being cleared.','Status 204','A successful response with no message body.',[2])
+add('server.ts','registerRoutes','Register routes','Attach authentication to the profile route and register sign-out.',`export function registerRoutes(app) {
+  app.get("/profile", requireAuth, profile)
+  app.post("/logout", logout)
+}`,'The protected route lists its guard explicitly.','Every new private route must remember to add the guard.','Route','A mapping between an HTTP method, a URL and its handlers.',[6,8])
+const files=[...new Set(blocks.map(b=>b.file))], ids=blocks.map((_,i)=>i), callers=i=>ids.filter(n=>blocks[n].links.includes(i)), related=i=>[...blocks[i].links,...callers(i)]
+const modes=['Workbench','Reader','Trace'],styles=['guides','document','boxed','minimal'],dens=['Outline','Summary','Preview','Source']
+const presets={Graphite:['#121517','#e2e7ea','#bef18c','#99cbff','#d1a7ff','#efbc77','#87d8ba'],Ink:['#141522','#e6e7ff','#b8afff','#89d3ff','#fa9ebe','#f5cb88','#8bdecc'],Paper:['#faf9f5','#242624','#246341','#1458a0','#7e4298','#9b4c0a','#087360'],Mist:['#edf2f8','#20293b','#254fba','#124aa3','#76369f','#964500','#146342']}
+const keys=['bg','fg','a','blue','pink','gold','green'],labels=['Background','Foreground','Accent','Functions','Keywords','Concerns','Strings & strengths']
+function defaults(){return {mode:'Dark',Dark:[...presets.Graphite],Light:[...presets.Paper],contrast:50,size:14,cs:13,ui:'system-ui',mono:'Menlo',length:3,style:'guides',depth:'Standard',auto:true}}
+let prefs=defaults()
+try{Object.assign(prefs,JSON.parse(localStorage.glimpse1||'{}'))}catch{}
+const media=matchMedia('(prefers-color-scheme:dark)'),scheme=()=>prefs.mode==='System'?(media.matches?'Dark':'Light'):prefs.mode
+function apply(){
+let s=document.documentElement.style
+keys.forEach((k,i)=>s.setProperty('--'+k,prefs[scheme()][i]))
+s.setProperty('--p',prefs.contrast/12+'%')
+s.setProperty('--size',prefs.size+'px');s.setProperty('--cs',prefs.cs+'px')
+s.setProperty('--ui',prefs.ui+',sans-serif');s.setProperty('--mono',prefs.mono+',monospace')
+s.colorScheme=scheme().toLowerCase()
+try{localStorage.glimpse1=JSON.stringify(prefs)}catch{}
+}
+media.onchange=apply
+let mode=Math.max(0,modes.indexOf(location.hash.slice(1))),id=1,d=3,open=new Set(),historyStack=[],target=3,fold=false,loading=new Set(),seen=new Set(),override=false
+const cur=()=>blocks[id],siblings=()=>ids.filter(n=>blocks[n].file===cur().file)
+function code(b,full=true){
+return '<pre>'+b.lines.slice(0,full?undefined:prefs.length).map((l,i)=>'<span class="num">'+(b.start+i)+'</span>'+esc(l).replace(/&quot;.*?&quot;|\b(?:const|await|async|function|export|return|if|as)\b|\b\w+(?=\()|\b(?:null|true|false|string|number|\d+)\b/g,t=>'<span class="'+(t.startsWith('&')?'str':/^(const|await|async|function|export|return|if|as)$/.test(t)?'kw':/^(null|true|false|string|number|\d+)$/.test(t)?'gold warn':'fn')+'">'+t+'</span>')).join('\n')+'</pre>'
+}
+function tree(){return '<div class="tree">'+btn(icon('logo')+' Overview','overview','file')+btn(icon('search')+' Find symbol','search','file')+'<hr>'+btn((fold?'▸':'▾')+icon('folder')+' src','fold','file')+(fold?'':files.map(f=>btn('<b>TS</b>'+f,'go:'+blocks.findIndex(b=>b.file===f),'file '+(cur().file===f?'active':''))).join(''))+'<hr>'+cap('In this file')+siblings().map(i=>btn('ƒ '+blocks[i].name,'go:'+i,'file '+(i===id?'active':''))).join('')+'</div>'}
+function link(i,prefix='',action='go'){return btn(prefix+blocks[i].name+'<small>'+blocks[i].file+'</small>',action+':'+i,'link '+(action==='peek'&&i===target?'active':''))}
+function path(){return '<div class="pad">'+cap('Called by')+ (callers(id).map(i=>link(i,'↖ ','peek')).join('')||'<small>No local callers</small>')+'<div class="node active">◆ '+cur().name+'</div><div class="path">'+cur().links.map(i=>btn('↳ '+blocks[i].name+'<small>'+blocks[i].file+'</small>','peek:'+i,'node '+(target===i?'active':''))+blocks[i].links.map(n=>btn('　↳ '+blocks[n].name,'peek:'+n,'node '+(target===n?'active':''))).join('')).join('')+'</div><hr>'+btn('← Back','back')+btn(icon('folder')+' Files','files')+'</div>'}
+function insight(i){
+let b=blocks[i]
+return '<div class="insight"><small class="mono origin">'+b.file+' · L'+b.start+'–'+(b.start+b.lines.length-1)+'</small><h2>'+b.name+'</h2>'+ (loading.has(i)?'<p class="shimmer"></p>':('<p>'+b.summary+'</p>'+ (prefs.depth==='Detailed'?'<p>'+b.definition+'</p>':'')+cap('Strength')+'<div class="point"><b class="str">+</b>'+b.good+'</div>'+cap('Trade-off')+'<div class="point"><b class="warn">−</b>'+b.bad+'</div>'+(b.risk?'<div class="point"><b class="warn">!</b>'+b.risk+'</div>':'')+cap('Connections')+callers(i).map(n=>link(n,'← ')).join('')+b.links.map(n=>link(n,'→ ')).join('')+(prefs.depth==='Brief'?'':'<hr><details><summary>'+b.concept+'</summary>'+b.definition+'</details>')))+btn(icon('Trace')+' Trace connections','mode:2','accent')+'</div>'}
+function block(i){
+let b=blocks[i],sel=i===id,full=open.has(i)?d!==4:d===4,left=b.lines.length-prefs.length
+return '<article id="b'+i+'" class="block '+prefs.style+(sel?' sel':'')+'" data-do="select:'+i+'"><div class="between">'+btn((full?'▾':'▸')+' <strong>'+b.title+'</strong>','toggle:'+i,'','Toggle '+b.title)+'<small class="mono">'+(loading.has(i)?'<span class="accent" style="display:inline-block;animation:pulse .45s infinite alternate">◌ </span>':'')+(b.risk?'<span class="warn">△ 1　</span>':'')+'L'+b.start+'–'+(b.start+b.lines.length-1)+'</small></div>'+
+(d>=2||full?'<p>'+(loading.has(i)?'<span class="shimmer"></span>':b.summary)+'</p>':'')+
+(full||d===3?code(b,full)+(left>0&&!full?btn('··· '+left+' more lines','toggle:'+i,'more'):''):'')+
+(b.risk&&d>=3?btn('△ '+b.risk,'explain:'+i,'warn','View concern').replace('class="warn"','class="warn" style="white-space:normal;font-size:.9em;padding-left:0"'):'')+
+(sel&&mode===1&&d>1?insight(i):'')+'</article>'
+}
+function panel(name,cls,body){return '<section class="'+cls+'"><div class="legend">'+name+'</div>'+body+'</section>'}
+function render(reveal=false){
+let top=$('#source')?.scrollTop||0
+let left=mode===0?tree():mode===1?'<div class="pad">'+btn(icon('folder')+' '+cur().file,'files')+cap('Contents')+siblings().map((n,k)=>btn('0'+(k+1)+' '+blocks[n].title,'go:'+n,'file '+(n===id?'active':''))).join('')+'<hr>'+btn('← Back','back')+'</div>':path()
+let tabs='<div class="tabs">'+btn(icon('folder'),'files','','Browse files')+[cur().file,...files.filter(f=>f!==cur().file)].slice(0,3).map((f,k)=>btn('<b>TS</b>'+f,'go:'+blocks.findIndex(b=>b.file===f),k?'':'current')).join('')+'</div>'
+let bar='<div class="bar">'+(mode===2?btn('Call tree','connections','accent'):mode===1?btn('Contents','files','accent'):'')+'<div class="seg">'+dens.map((v,i)=>btn('<kbd>'+(i+1)+'</kbd>'+v,'density:'+(i+1),i+1===d?'active':'')).join('')+'</div>'+btn(prefs.style[0].toUpperCase()+prefs.style.slice(1)+' ⌄','styles')+btn('Insights','explain:'+id,'accent')+'</div>'
+let t=blocks[target]
+let right=mode===0?insight(id):'<div class="between"><small class="mono">'+t.file+'</small>'+btn('Open ↗','go:'+target,'accent')+'</div><h3>'+t.name+'</h3>'+code(t)+'<p>'+t.summary+'</p><hr>'+cap('Selected block')+insight(id)
+app.innerHTML='<header><div class="row"><div class="row logo">'+icon('logo')+'Glimpse</div><span class="hide muted">/</span>'+btn('atlas-api ⌄','overview','hide')+'</div><nav>'+modes.map((v,i)=>btn(icon(v)+v,'mode:'+i,i===mode?'active':'')).join('')+'</nav><div class="row">'+btn(icon('cmd')+'<span class="wide">Commands</span><kbd class="key wide">K</kbd>','commands','','Commands')+btn(icon('palette')+'<span class="hide">Appearance</span>','settings','','Appearance')+'</div></header><main class="'+modes[mode].toLowerCase()+'">'+panel(mode===2?'Call tree':'Explorer','left','<div class="scroll">'+left+'</div>')+panel('Source','center',tabs+bar+'<div class="scroll" id="source">'+siblings().map(block).join('')+'</div>')+(mode===1?'':panel(mode===2?'Linked source':'Insights','right','<div class="scroll pad">'+right+'</div>'))+'</main><footer><div class="row"><span class="accent">◆ '+dens[d-1].toUpperCase()+'</span>'+[['j/k','Block','next'],['Space','Fold','toggle:'+id],['e','Explain','explain:'+id],['/','Search','search'],['?','Help','commands']].map(([k,v,a])=>btn('<kbd>'+k+'</kbd>'+v,a)).join('')+'</div><div class="row">'+btn('← Back','back')+'<span>Sample data · '+(siblings().indexOf(id)+1)+'/'+siblings().length+' blocks</span></div></footer>'
+$('#source').scrollTop=top
+if(reveal){let a=$('#b'+id),s=$('#source'),r=a.getBoundingClientRect(),v=s.getBoundingClientRect();if(r.top<v.top||r.bottom>v.bottom)s.scrollTop+=r.top-v.top-12}
+}
+function show(title,body,drawer=false){
+modal.className=drawer?'drawer':''
+modal.innerHTML='<div class="between"><h3>'+title+'</h3>'+btn('✕','close','','Close')+'</div>'+body
+if(!modal.open)modal.showModal()
+modal.scrollTop=0
+}
+const options=(key,label,arr)=>'<label class="between">'+label+'<select data-pref="'+key+'">'+arr.map(t=>'<option '+(prefs[key]===t?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'
+const slider=(key,label,min,max)=>'<label class="between">'+label+'<input type="range" min="'+min+'" max="'+max+'" data-pref="'+key+'" value="'+prefs[key]+'"><output>'+prefs[key]+'</output></label>'
+function settings(){
+show('Appearance',options('mode','Theme',['Dark','Light','System'])+'<div class="seg">'+Object.keys(presets).map(n=>btn('<span style="color:'+presets[n][2]+';background:'+presets[n][0]+';padding:0 3px">Aa</span>'+n,'preset:'+n)).join('')+'</div>'+cap(scheme()+' theme')+'<div style="background:var(--surface);padding:12px" class="mono"><span class="accent">▾</span> <span class="kw">const</span> user = <span class="fn">read</span>(<span class="str">"id"</span>)</div>'+keys.map((k,i)=>'<label class="between">'+labels[i]+'<span class="row"><input aria-label="'+labels[i]+' hex" size="7" maxlength="7" data-hex="'+i+'" value="'+prefs[scheme()][i]+'"><input type=color data-color="'+i+'" value="'+prefs[scheme()][i]+'"></span></label>').join('')+slider('contrast','Contrast',10,95)+options('ui','Interface font',['system-ui','Arial','Menlo','Georgia'])+slider('size','Interface size',12,18)+options('mono','Code font',['Menlo','Monaco','Courier New','monospace'])+slider('cs','Code size',11,20)+'<div class="row">'+btn('Copy theme','copy','active')+btn('Import','import')+btn('Reset','reset')+'</div>'+cap('Reading')+options('style','Block style',styles)+slider('length','Preview lines',1,6)+options('depth','Explanation depth',['Brief','Standard','Detailed'])+'<label class="between">Simulate analysis<input type=checkbox data-pref="auto" '+(prefs.auto?'checked':'')+'></label><small>Saved in this browser. Sample analysis runs locally.</small>',true)
+}
+function palette(search=false){
+let commands=[['Repository overview','overview',''],['Browse files','files','b'],['Find symbol or text','search','/'],['Appearance & reading','settings',','],['Explain selected block','explain:'+id,'e'],['Open connections','connections','t'],['Back','back','h'],['Toggle implementation','toggle:'+id,'Space'],['Next block','next','j ↓'],['Previous block','prev','k ↑'],...modes.map((m,i)=>[m,'mode:'+i,'']),...styles.map(s=>['Block style · '+s,'style:'+s,'']),...dens.map((v,i)=>[v,'density:'+(i+1),i+1])]
+show(search?'Find in atlas-api':'Commands','<input id="query" placeholder="'+(search?'Search symbols, files or code':'Type a command')+'"><div id="results"></div>')
+let q=$('#query')
+q.oninput=()=>{$('#results').innerHTML=(search?ids.slice().sort((a,b)=>Number(blocks[b].name.toLowerCase()===q.value.toLowerCase())-Number(blocks[a].name.toLowerCase()===q.value.toLowerCase())).map(i=>[blocks[i].name,'go:'+i,blocks[i].file,blocks[i].lines.join(' ')]):commands).filter(a=>a.join(' ').toLowerCase().includes(q.value.toLowerCase())).map(([l,a,k])=>btn(l+'<kbd>'+k+'</kbd>',a)).join('')||'<p>No matches. Try another term.</p>'}
+q.oninput();q.focus()
+}
+function selectBlock(n,push=true){
+if(n!==id&&push)historyStack.push(id)
+id=n;target=related(n)[0]??n
+if(!seen.has(n)&&prefs.auto){
+loading.add(n)
+setTimeout(()=>{loading.delete(n);if(siblings().includes(n))render()},580)
+}
+seen.add(n)
+}
+async function act(a){
+let [cmd,arg]=a.split(':'),n=Number(arg),list=siblings()
+if(cmd==='preset'){let m=['Mist','Paper'].includes(arg)?'Light':'Dark';prefs.mode=m;prefs[m]=[...presets[arg]];apply();return settings()}
+if(cmd==='reset'){prefs=defaults();apply();render();return settings()}
+if(cmd==='copy'||cmd==='import'){
+let data=JSON.stringify({colors:prefs[scheme()],contrast:prefs.contrast,ui:prefs.ui,mono:prefs.mono,size:prefs.size,cs:prefs.cs})
+show('Glimpse theme','<textarea rows=7 id="data"></textarea><p id="msg"></p>'+btn('Apply to '+scheme()+' theme','load','active')+btn('← Appearance','settings'),true)
+if(cmd==='copy'){let field=$('#data');field.value=data;field.select();try{await navigator.clipboard.writeText(data);$('#msg').textContent='Copied to clipboard.'}catch{$('#msg').textContent='Copy the selected text.'}}
+return
+}
+if(cmd==='load'){
+try{let o=JSON.parse($('#data').value)
+if(!Array.isArray(o.colors)||o.colors.length!==7||!o.colors.every(c=>typeof c==='string'&&/^#[a-f0-9]{6}$/i.test(c)))throw Error()
+prefs[scheme()]=o.colors
+for(let [k,min,max] of [['size',12,18],['cs',11,20],['contrast',10,95]])if(Number.isInteger(o[k])&&o[k]>=min&&o[k]<=max)prefs[k]=o[k]
+for(let k of ['ui','mono'])if(typeof o[k]==='string'&&/^[a-z -]{1,40}$/i.test(o[k]))prefs[k]=o[k]
+apply();return settings()}catch{$('#msg').textContent='Invalid theme. Paste a Glimpse theme with seven hex colors.';return}
+}
+if(cmd==='settings')return settings()
+if(cmd==='overview')return show('atlas-api','<p>A sample TypeScript service with Redis-backed sessions. Follow a request from its route to the cache.</p>'+cap('Suggested reading path')+[9,6,1,3].map((i,k)=>link(i,(k+1)+'　')).join('')+'<hr>'+btn('Browse all files','files')+btn('Compare layouts','commands'))
+if(cmd==='commands'||cmd==='search')return palette(cmd==='search')
+if(cmd==='files')return show('atlas-api',tree())
+if(cmd==='fold'){fold=!fold;render();if(modal.open)act('files');return}
+if(cmd==='styles')return show('Block style',styles.map(s=>btn(s,'style:'+s,'file '+(prefs.style===s?'active':''))).join(''))
+if(cmd==='connections')return show('Call tree',path())
+if(cmd==='explain'){if(id!==n)selectBlock(n);loading.delete(n);render();return show('Insights',insight(n))}
+if(modal.open)modal.close()
+if(cmd==='close'){render();return}
+if(cmd==='mode'){mode=n;location.hash=modes[n]}
+if(cmd==='style'){prefs.style=arg;apply()}
+if(cmd==='density'){d=n;open.clear()}
+if(cmd==='go'||cmd==='select'||cmd==='toggle'){if(id!==n)selectBlock(n)}
+if(cmd==='toggle')open.has(n)?open.delete(n):open.add(n)
+if(cmd==='back'&&historyStack.length)selectBlock(historyStack.pop(),false)
+if(cmd==='next'||cmd==='prev')selectBlock(list[(list.indexOf(id)+(cmd==='next'?1:-1)+list.length)%list.length])
+if(cmd==='peek'){target=n;if(mode!==2||innerWidth<=790)return show(blocks[n].name,code(blocks[n])+'<p>'+blocks[n].summary+'</p>'+btn('Open source','go:'+n,'accent'))}
+render(cmd!=='select'&&cmd!=='peek')
+}
+document.onclick=e=>{
+if(e.target===modal&&!(e.clientX>=modal.getBoundingClientRect().left&&e.clientX<=modal.getBoundingClientRect().right&&e.clientY>=modal.getBoundingClientRect().top&&e.clientY<=modal.getBoundingClientRect().bottom))return act('close')
+let a=e.target.closest('[data-do]');if(a&&!(a.tagName==='ARTICLE'&&(getSelection().toString()||e.target.closest('details'))))act(a.dataset.do)
+}
+modal.oninput=e=>{
+let t=e.target,{pref,color,hex}=t.dataset
+if(pref){
+prefs[pref]=t.type==='checkbox'?t.checked:t.type==='range'?+t.value:t.value
+if(t.type==='range')t.nextElementSibling.value=t.value
+apply();render(true);if(pref==='mode')settings()
+}
+if((color||hex)&&/^#[a-f0-9]{6}$/i.test(t.value)){
+prefs[scheme()][color||hex]=t.value;t.parentElement.querySelector(color?'[data-hex]':'[data-color]').value=t.value;apply()
+}}
+modal.onclose=()=>render()
+onhashchange=()=>{mode=Math.max(0,modes.indexOf(location.hash.slice(1)));render(true)}
+document.onkeydown=e=>{
+if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();return palette()}
+if(modal.open){
+if($('#query')&&e.key==='Enter'&&e.target===$('#query'))$('#results button')?.click()
+if($('#query')&&['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();let all=[$('#query'),...document.querySelectorAll('#results button')];all[(all.indexOf(document.activeElement)+(e.key==='ArrowDown'?1:-1)+all.length)%all.length].focus()}
+return}
+if(e.metaKey||e.ctrlKey||e.altKey)return
+if(e.target.tagName==='BUTTON'&&['Enter',' '].includes(e.key))return
+let a=({'1':'density:1','2':'density:2','3':'density:3','4':'density:4',j:'next',k:'prev',ArrowDown:'next',ArrowUp:'prev',' ':'toggle:'+id,Enter:'toggle:'+id,e:'explain:'+id,b:'files',t:'connections',h:'back','/':'search','?':'commands',',':'settings'})[e.key]
+if(a){e.preventDefault();act(a)}}
+apply();seen.add(id);render()
+</script></html>

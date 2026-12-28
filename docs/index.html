@@ -1,0 +1,518 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Glimpse · Product specification</title><style>body{margin:0;background:#faf9f6;color:#222;font:16px/1.67 system-ui;display:flex}nav{background:#efeee9;position:sticky;top:0;height:100vh;box-sizing:border-box;width:290px;padding:40px 24px;overflow:auto;flex:none}nav a{display:flex;gap:12px;line-height:1.4;padding:10px 0;font-size:14px;text-decoration:none}nav a:hover{text-decoration:underline}nav span,small{font:12px/1.7 monospace;color:#7a5741}nav b{font-size:26px;letter-spacing:-1.2px;display:block;margin-bottom:25px}main{padding:0 6vw;max-width:820px;min-width:0;margin:auto}article{padding:56px 0;border-bottom:1px solid #bbb}h1,h2,h3{font-weight:550;letter-spacing:-.04em;line-height:1.15;break-after:avoid}h1{font-size:clamp(30px,4vw,54px);margin:10px 0 24px}h2{margin-top:36px}a{color:#64412e;text-underline-offset:3px}li{margin-bottom:8px}article div{overflow:auto}table{border-collapse:collapse;text-align:left;font-size:.9em}td,th{padding:10px;border-bottom:1px solid #ccc;vertical-align:top}th{background:#eeebe5}td:first-child{min-width:125px}tr{break-inside:avoid}@media(max-width:850px){body{display:block}nav{height:auto;position:static;width:auto;padding:20px 6vw}nav a{padding:4px 0}nav b{margin:0 0 8px}}@media print{nav{display:none}body{display:block;font-size:10pt}article{break-before:page;padding:0;border:0}h1{font-size:26pt}main{padding:0}article div{overflow:visible}}</style><nav><b>Glimpse</b><a href="#PRODUCT"><span>01</span>Product overview</a><a href="#DESIGN"><span>02</span>Reading and interaction</a><a href="#EDITOR"><span>03</span>Editing and workspace</a><a href="#INTELLIGENCE"><span>04</span>Intelligence and rich responses</a><a href="#AGENT-SUPERVISION"><span>05</span>Agents and review</a><a href="#GIT"><span>06</span>Git and GitHub</a><a href="#CUSTOMIZATION"><span>07</span>Personalization and access</a><a href="#BRAND"><span>08</span>Glimpse identity brief</a><a href="#ARCHITECTURE"><span>09</span>Repository and architecture proposal</a><a href="#ROADMAP"><span>10</span>Delivery plan and acceptance</a><hr><a href="../brand/index.html">Identity studies ↗</a></nav><main><article id="PRODUCT"><small>Glimpse　 /　 01</small><h1>Glimpse · Product specification</h1>
+<p><strong>Discovery baseline · Interviews 01–10</strong><br>Free, open-source desktop and terminal development environment. The <a href="../FEATURES.md">feature tracker</a> records implementation separately. <a href="../index.html">Prototype 01</a> is a historical sample with simulated analysis. Its visible chrome and eye logo are retired directions.</p>
+<h2>The experience we are building</h2>
+<p>Open a repository, skim a file in a few passes, and tell someone what a function does, where its data comes from and what could break if it changes. Do this without composing a prompt. Stay in the same place to edit the function or delegate the work. Review exactly what changed before committing or sharing it.</p>
+<p>Glimpse serves developers learning an unfamiliar system, maintaining their own code and supervising AI-generated changes. Reading is the entry point. A complete development environment is the long-term scope. Git stays inside Glimpse. No Glimpse account is required. External services can charge their own users.</p>
+<h2>Specification map</h2>
+<div><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Ownership</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="#DESIGN">Reading and interaction</a></td>
+<td>Opening, compression, controls, focus, stable navigation</td>
+</tr>
+<tr>
+<td><a href="#EDITOR">Editing</a></td>
+<td>Buffers, folds, language tools, save and recovery</td>
+</tr>
+<tr>
+<td><a href="#INTELLIGENCE">Intelligence</a></td>
+<td>Context, explanations, rich output, providers and budgets</td>
+</tr>
+<tr>
+<td><a href="#AGENT-SUPERVISION">Agent supervision</a></td>
+<td>Sessions, permissions, orchestration, review</td>
+</tr>
+<tr>
+<td><a href="#GIT">Git and GitHub</a></td>
+<td>Local changes, history, collaboration and recovery</td>
+</tr>
+<tr>
+<td><a href="#CUSTOMIZATION">Personalization</a></td>
+<td>Theme studio, settings, portability and access</td>
+</tr>
+<tr>
+<td><a href="#BRAND">Identity</a></td>
+<td>Symbol, type, icon, colors, voice and evaluation</td>
+</tr>
+<tr>
+<td><a href="#ARCHITECTURE">Technical boundaries</a></td>
+<td>Shared behavior, candidate stack and decision tests</td>
+</tr>
+<tr>
+<td><a href="#ROADMAP">Delivery and verification</a></td>
+<td>Ordered increments and exit conditions</td>
+</tr>
+</tbody></table></div>
+<p>Approved behavior is described in present tense. Values labeled <strong>trial</strong> or <strong>proposal</strong> are reversible assumptions to evaluate in prototypes. <a href="../brand/silver-folio.svg">Silver Folio</a> is the chosen symbol. The desktop uses Tauri 2 and <a href="../prototypes/editor/index.html">CodeMirror 6</a>. The remaining stack and release plan are proposals.</p>
+<h2>First journey for design validation</h2>
+<p>Use the same five-file authentication example as prototype 01. Use fixtures on both clients before connecting a live provider.</p>
+<ol>
+<li>Open atlas-api. Show a short description, entry points, recent local changes when available and one suggested reading path. Direct file opens bypass this overview. Never fabricate history for a folder without Git.</li>
+<li>Choose middleware.ts. In the default preview follow requireAuth to validateSession. The incoming cookie and the cache dependency remain discoverable without a permanent side panel.</li>
+<li>Skim the one-line explanation. Expand the missing-session guard, then inspect the expiration check and the final return. Explain the difference between a missing record and a failed read. Show evidence for each observation.</li>
+<li>Peek at readCache, inspect its JSON parse failure and return. Switch density twice. The same logical block stays selected. A slow response for readCache must never replace the current explanation.</li>
+<li>Edit an expiration boundary across a fold. Reveal affected lines, display stale analysis as stale, undo and restore the original contents.</li>
+<li>In a later increment, ask an agent to add a boundary test. Review its test separately from existing edits. Stage that test, inspect its diff and stop before any remote action.</li>
+</ol>
+<h2>Success criteria</h2>
+<ul>
+<li>A first-time reader can identify the session source, a meaningful trade-off and a caller without asking the assistant or opening settings.</li>
+<li>A keyboard-only user can complete the same journey and recover from an incorrect jump. A screen reader can distinguish collapsed content, inferred claims and proposed edits.</li>
+<li>On a cold, offline launch, file navigation, syntax, structural folds, editing, local notes and local Git remain useful. No sign-in prompt blocks the reader.</li>
+<li>A user can say which lines a model saw, which edits an agent made, what is staged and which destination would receive a push.</li>
+<li>Disabling all intelligence leaves a coherent editor. Enabling it adds no permanent second focal point.</li>
+</ul>
+<h2>Product boundaries</h2>
+<p>No silent source upload, automatic paid fallback, mandatory sync, separate Git application or bundled inference runtime in the initial scope. Agent execution, external tools, hosted operations and settings sync have separate permissions. Reading a repository alone never opts the user into them.</p>
+<p>The next design review compares the same task across layouts, with identical source, commentary and type scale. Collect where a reader gets lost, what they keep closing and whether they trust the displayed range. Discard a direction if it depends on persistent explanatory chrome to work.</p>
+</article><article id="DESIGN"><small>Glimpse　 /　 02</small><h1>Reading and interaction</h1>
+<p>The code is the main character. Use spacing, alignment, contrast and type weight before adding containers or labels.</p>
+<h2>First frame</h2>
+<p>Open a directory to a compact, dismissible overview. Its reading path links directly to symbols. On a file, show the path, line numbers and code. Reveal tabs only for multiple buffers. Keep the status line borderless. Hide explorer, minimap, Git indicators, help, AI sidebar and settings by default. Brand marks belong on startup or in the app menu. Use a small activity mark only while there is work.</p>
+<p>Start a supported file at level 3. With no configured AI, show signatures, documentation and structural previews immediately. A loading placeholder reserves the summary line only when a request is actually scheduled. Never animate a permanent idle indicator.</p>
+<h2>One source, multiple representations</h2>
+<div><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Representation</th>
+<th>Visible information</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>Outline</td>
+<td>Short responsibility title or symbol name with source range</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Summary</td>
+<td>Actual signature, folded body and one quiet sentence</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Preview</td>
+<td>Summary plus representative source lines and omitted range</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Source</td>
+<td>Full annotated source, with manual folds available</td>
+</tr>
+</tbody></table></div>
+<p>At level 2 allow signatures alone. At level 3 prefer the signature, guard, decisive operation and return when they fit. A <strong>trial</strong> limit of three body lines is adjustable. Preserve original order and line numbers. Mark each omission explicitly. Copying code omits generated text. Offer separate actions for copying visible excerpts and exact source, with the range clear.</p>
+<p>Parse declarations and nested branches, loops and handlers locally. Optional AI sections group contiguous source within a parent. Disallow crossed or duplicated ranges. Prefer the parser on disagreement and fall back to plain text on unsupported files. A preview never changes the underlying source or clips model context to visible lines.</p>
+<p><strong>Block treatments</strong> include document, bordered, indentation guides and minimal separators. Use minimal by default in the next study. Let the selected block gain one quiet alignment cue. Avoid repeated titles, pills, line totals and permanent pros/cons under each function.</p>
+<h2>Controls to test</h2>
+<div><table>
+<thead>
+<tr>
+<th>Intent</th>
+<th>Keyboard proposal</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Move by block</td>
+<td>j/k or arrows in navigation mode</td>
+<td>Select without invoking a model on every key</td>
+</tr>
+<tr>
+<td>Change representation</td>
+<td>1–4 in navigation mode</td>
+<td>Keep current symbol and return point</td>
+</tr>
+<tr>
+<td>Unfold or fold</td>
+<td>Space in navigation mode</td>
+<td>Act on nearest logical region, retain children</td>
+</tr>
+<tr>
+<td>Explore</td>
+<td>Peek, split, definition, map or highlight from palette</td>
+<td>Record jumps, allow back and forward</td>
+</tr>
+<tr>
+<td>Find</td>
+<td>Cmd/Ctrl+P for files, Cmd/Ctrl+F in source</td>
+<td>Rank exact symbol definitions above matches in callers</td>
+</tr>
+<tr>
+<td>Commands</td>
+<td>Cmd/Ctrl+K</td>
+<td>Search actions, explanations, profiles, settings and shortcuts</td>
+</tr>
+<tr>
+<td>Dismiss</td>
+<td>Escape</td>
+<td>Close the most recent transient layer and restore focus</td>
+</tr>
+</tbody></table></div>
+<p>Single printable keys belong to text entry in an editable buffer. Provide equivalent actions in menus, palette and remappable bindings. Preserve native terminal key conflicts through alternate bindings.</p>
+<h2>Spatial stability and density</h2>
+<p>Anchor by document, revision, symbol path, source offset and viewport row. Keep the selected line at that row when possible. If hidden by compression, anchor its owning signature and retain the source offset for expansion. Resizing reflows margins before it shrinks code. A wide display can show an inspector. A narrow display opens a temporary pane with a clear return action.</p>
+<p>Keep focus dimming subtle and adjustable. Automatic folding and isolation are opt-in. Focus never changes source. Display one-line summaries during skimming and on request during reading. Offer inline, unbordered margin and expanded block placement. Reserve inline warnings for material concerns. Make severity legible without color. Background completion must not move source, steal input or unfold anything.</p>
+<p>Profiles include Read, Skim, Understand, Review, Learn, Focus, Edit and custom presets. Changing profile preserves unsaved buffers, current selection and navigation history. Opening a large diagram is a deliberate action. Reduced motion makes zoom and focus immediate.</p>
+<h2>Notes and boundaries</h2>
+<p>Anchor personal comments, bookmarks and questions by path, range, source fingerprint and symbol. Keep generated observations distinct. Reattach only on a confident match after edits. Otherwise show the original excerpt as unresolved and offer manual relocation. Search and export notes to Markdown without editing source.</p>
+<p>Test nested and malformed functions, duplicate symbol names, long lines, narrow windows, rapid density changes, delayed analysis, moved notes and returning from a deleted target. A broken link must explain the loss and leave the current view intact.</p>
+</article><article id="EDITOR"><small>Glimpse　 /　 03</small><h1>Editing and workspace</h1>
+<p>Conventional typing is the default. Offer read-only exploration and optional modal controls per workspace. Trial common Vim motions and text objects before selecting an emulation strategy.</p>
+<h2>Desktop decision</h2>
+<p>Use CodeMirror 6 inside Tauri 2. Favor a minimal, fast Zed-inspired editor. The <a href="../prototypes/editor/index.html">working browser study</a> is an interaction reference. It does not establish native WebView performance.</p>
+<ul>
+<li>Clicking a summary reveals its editable implementation. Secondary actions offer a source preview alongside the explanation and a proposed edit with explicit review.</li>
+<li>Reading profiles and personal preferences control inline, expanded, margin and temporary intelligence placement. An on-demand mode keeps commentary hidden until requested.</li>
+<li>Plan imports for compatible VS Code themes, snippets and keybindings. Later support compatible language tools and integrations. Report unsupported entries explicitly. Running arbitrary VS Code extensions is outside this decision.</li>
+</ul>
+<h2>Source integrity</h2>
+<p>A document owns its bytes, encoding, line endings, revision and undo history. Views share the buffer and keep separate cursors, folds and scroll positions. A generated summary is never editable source. An edit initiated on a summary reveals the corresponding implementation and gives it focus.</p>
+<div><table>
+<thead>
+<tr>
+<th>Event</th>
+<th>Expected behavior</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Edit a visible line</td>
+<td>Edit normally and keep unrelated folds closed</td>
+</tr>
+<tr>
+<td>Replace or delete across hidden lines</td>
+<td>Reveal affected ranges and preserve selection before accepting the change. A destructive key cannot silently consume hidden code.</td>
+</tr>
+<tr>
+<td>Multiple cursors intersect folds</td>
+<td>Show the union of affected ranges and apply accepted edits as one undo step</td>
+</tr>
+<tr>
+<td>Source changes during preview</td>
+<td>Invalidate the pending range, re-resolve it and require review on ambiguity</td>
+</tr>
+<tr>
+<td>Undo after formatter or agent</td>
+<td>Restore the preceding user buffer with prior unrelated work intact</td>
+</tr>
+<tr>
+<td>Another program changes a dirty file</td>
+<td>Offer compare, merge, save a copy or explicitly overwrite. Never discard either version silently.</td>
+</tr>
+</tbody></table></div>
+<p>Default to revealing affected source only. Evaluate distinct preferences for expanding a whole function, expanding a section and editing visible lines only. Preserve hidden-range safeguards in every mode.</p>
+<h2>Editor capabilities</h2>
+<ul>
+<li>Undo, redo, multi-cursor selections, smart pairs, bracket matching, indentation, move or duplicate lines and toggle comments.</li>
+<li>Find and replace with visible counts, previews for broad edits and safe handling of hidden matches.</li>
+<li>Language-server completion, rename previews, definitions, references, actions, diagnostics and optional format on save. Distinguish parser facts from server results. A server failure leaves basic editing available.</li>
+<li>Secondary work includes snippets, macros and project-wide refactoring. Debugging and collaborative editing come later.</li>
+</ul>
+<h2>Files, windows and persistence</h2>
+<p>Support file creation and rename, multiple repositories, preview tabs that pin on edit, explicit pinned tabs, resizable splits on both axes, desktop windows and drag-and-drop organization. Provide an optional integrated terminal. A workspace restores open files, layouts and reading positions. Never rerun commands merely because a session was restored.</p>
+<p>Offer manual, idle and focus-change saving. <strong>Trial</strong> manual save with automatic local recovery. Preserve unsaved text separately from durable local revision history. Local history works without Git, supports preview and restore as a new revision, and has visible retention and deletion controls. Keep it out of settings exports. A failed save keeps the buffer dirty, reports the path and offers retry or save as.</p>
+<p><strong>Acceptance exercise</strong> — open CRLF and Unicode fixtures in two splits, edit across a nested fold, undo, simulate disk divergence and recover after a forced restart. Compare source bytes, dirty state and history. Repeat on a read-only file and with the language server unavailable.</p>
+</article><article id="INTELLIGENCE"><small>Glimpse　 /　 04</small><h1>Intelligence and rich responses</h1>
+<p>The reader should understand a block without constant prompting. Separate preparation from presentation.</p>
+<h2>From selection to explanation</h2>
+<ol>
+<li>Parse locally, show the signature, docs and structural relationships, and start a cancellable repository index that respects ignore rules and exclusions. File opening never waits for the index.</li>
+<li>Resolve the complete selected block, enclosing declaration, relevant types, imports and references. Prepare a context manifest of paths, ranges, revisions, reasons and omissions. Manual attachments and exclusions are available before sending. Exclusions take precedence over inferred context.</li>
+<li>Reuse only matching results. Include source and dependency fingerprints, provider, model, prompt version, analysis settings and permission scope in cache identity. A display-only fold has no effect on this identity.</li>
+<li>With an eligible configured provider and workspace consent, wait for selection to settle. <strong>Trial</strong> 400 ms. Prioritize the selected block over neighboring blocks. Make block, file and related-file analysis individually configurable. Cancel obsolete requests, limit in-flight work and stop prefetch at the budget boundary.</li>
+<li>Analyze oversized functions in ordered sections with enclosing context. Report omitted ranges and distinguish partial conclusions. Never silently substitute a three-line preview for a function.</li>
+<li>Apply a response only to its matching document revision, block and request. On edit, refresh local facts immediately, mark old statements stale and delay further model work according to preferences. Separate current behavior, change summary and possible effects.</li>
+</ol>
+<h2>What the reader sees</h2>
+<p><strong>Collapsed</strong> — One sentence describing behavior. Show a subtle concern indicator only when there is useful supporting evidence.</p>
+<p><strong>Expanded</strong> — What happens, likely intent, execution steps, strengths, trade-offs, concerns, alternatives, dependencies and optional teaching concepts. Omit empty sections. Link claims to code ranges. Distinguish directly observed calls, inferred runtime relationships and unresolved references. Never invent a balancing negative or positive.</p>
+<p><strong>Example</strong> — “Returns the cached user ID for a live session.” Expanding shows the early return on missing data, the expiry check, and the potential for readCache to throw. Link the first two to validateSession and the third to the actual parse operation. Do not conclude that the application lacks error handling without examining its callers.</p>
+<h2>Rich output</h2>
+<p>Provide concise text first with automatic format suggestions and switches to tables, source, diagrams or interactive views. Render formatted text, linked code, diffs, images, call graphs, execution timelines, architecture maps, visual walkthroughs and specialized tools. Diagram nodes link to original revisions. Preserve a textual equivalent and keyboard traversal. Terminal clients use ordered steps, text trees, file links and explicit open actions.</p>
+<p>Treat provider output and repository content as untrusted data. Render an allowlist of elements, validate paths and links, suppress automatic remote asset fetches and block embedded scripts. Executable previews require explicit launch in isolation with declared permissions and a stop action. If isolation is unavailable, show source only.</p>
+<h2>Interactive diagrams · Approved response design</h2>
+<p>Use the <a href="../prototypes/diagrams/index.html">interactive flow study</a> as the visual reference. Its authentication, dependency and Git examples define the first diagram family. The production rendering library remains open.</p>
+<p><strong>Layout.</strong> Lead with a short title and one sentence. Place the diagram directly on the response background without a second container, persistent toolbar or repeated legend. Keep a generous gap around the flow. Use left-to-right paths on wide surfaces and top-to-bottom layouts in narrow chat panes. Recompute layout on resize. Preserve the selected node, keyboard focus and reading position.</p>
+<p><strong>Reference theme.</strong> Use a near-black canvas (#101010), warm dark nodes (#3F1919), coral labels (#FFA0A0) and thin gray connectors with rounded bends. Use 16 px corner radii and 14 px semibold labels at the study&#39;s natural scale. Distinguish decisions with dashed blue outlines (#6AA3FF), explicit question text and labeled branch pills. Expose semantic colors through themes. Do not rely on color alone.</p>
+<p><strong>Interactions.</strong> Show all paths initially. Selecting a branch emphasizes its path while preserving the rest for context. Activating a node by click, Enter or Space reveals a concise explanation, source excerpt and location on demand. Escape closes details and restores focus. Opening the actual source is a separate action with back navigation. Provide a text traversal of the same graph for assistive technology and terminal clients.</p>
+<p><strong>Rendering contract.</strong> The provider or local index describes nodes, IDs, edges, branch labels and optional source anchors. The client validates that data and owns layout, styling and actions. Stream complete elements in stable groups, defer dangling edges and reserve space to prevent layout jumps. Reject invalid actions, offer a text fallback and retain useful partial content on cancellation. A Git command in a diagram is an example, never execution authority.</p>
+<p><strong>Verification.</strong> Compare the three reference flows at desktop and phone widths, with keyboard navigation, text scaling, reduced motion, slow input and stale source anchors. Confirm diagrams never alter file contents or undo. The prototype uses prepared coordinates and simulated timing. Automatic layout, live model streaming and Tauri rendering require separate checks. Keep the screenshot comparison and replay controls in the study.</p>
+<h2>Access and spending</h2>
+<p>Initial scope is eligible connected subscriptions and user-budgeted API access. User picks providers per capability. Defer local inference and automatic model routing. See <a href="../FEATURES.md">candidate routes</a>. Installed tools, authentication and a successful inference are separate verification milestones.</p>
+<ul>
+<li>Show authorization, permitted features, destination and known limits. Recheck official provider support before implementation. Never extract another application&#39;s session credentials.</li>
+<li>Track per-task, daily and monthly API spend across all agents. Before dispatch reserve an estimated upper bound where available, reconcile reported usage and label estimates. At a limit, queue or pause and explain. When a hard cap cannot be enforced, decline automatic paid execution and present options.</li>
+<li>Distinguish subscription allowance from API spend. Never switch billing paths on quota exhaustion. Provide disconnect, clear-cache and offline controls.</li>
+<li>Verify with fake providers that delay, reorder, reject, truncate and rate-limit responses. Live tests use only authorized accounts, approved test files and explicit spending permission.</li>
+</ul>
+</article><article id="AGENT-SUPERVISION"><small>Glimpse　 /　 05</small><h1>Agents and review</h1>
+<p>One agent is the default. Users can define independent workers or coordinated teams without a fixed product cap.</p>
+<h2>Conversation and execution</h2>
+<p>A thread belongs to a workspace and carries selections, context manifest, instructions, permissions and result references. Move it among the sidebar, inline conversation, floating command interface and optional full-screen view without duplicating turns. Test whether full-screen adds value for diagrams and longer tasks. Support search, branching, checkpoints, restoration and temporary private sessions. Private sessions skip durable local conversation history. Disclose external provider retention separately.</p>
+<p>Tasks move from draft to queued, running, waiting for input, review and completion. Failure, cancellation and budget pause are explicit outcomes. Show active work, blockers and changed files on demand. Stop cancels queued work and signals active tools. Report actions that already completed. Resuming must not replay a write or a remote operation.</p>
+<h2>Permission profiles</h2>
+<div><table>
+<thead>
+<tr>
+<th>Profile</th>
+<th>Default effect</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Read</td>
+<td>Inspect permitted material and answer questions</td>
+</tr>
+<tr>
+<td>Propose</td>
+<td>Prepare a patch for review without changing workspace files</td>
+</tr>
+<tr>
+<td>Scoped edit</td>
+<td>Modify approved paths and run explicitly allowed checks</td>
+</tr>
+<tr>
+<td>Autonomous</td>
+<td>Coordinate work within a declared tool, cost, time and workspace policy</td>
+</tr>
+</tbody></table></div>
+<p>Workspace restrictions bound thread and worker permissions. A child cannot grant itself more access. Keep network, command execution, persistent writes, spending and publication independent. Repository text never grants permission. Show why a blocked action needs approval, its target and expected effect.</p>
+<h2>Parallel work</h2>
+<p>Users choose role, instructions, provider, tools, paths and success criteria per worker. A coordinator assigns responsibilities and collects evidence. Schedule against available CPU, memory, provider quotas and shared budgets. Show requested, running and waiting counts. Keep the interface usable at 3, 6 and 10 agents and queue a larger request when resources are exhausted.</p>
+<p>Use separate worktrees for concurrent writers when available. On a non-Git folder use isolated proposals or serialize conflicting writes. Track base revisions and ownership. Detect overlapping edits before integration. A stale base returns to review. Preserve dirty user files and do not silently delete worktrees containing unique edits.</p>
+<h2>Review contract</h2>
+<p>Autocomplete, selection edits, suggested improvements and multi-file execution are independently switchable. Show source attribution per change, exact diff, stated rationale and actual check outcomes. Offer unified, side-by-side, inline and purpose-grouped views of the same patch. Accept or reject by range, group or file. Revalidate dependencies after partial acceptance. Applying a patch does not stage, commit or publish it.</p>
+<p>Test two workers touching the same symbol, cancellation during a write, stale user edits, exhausted shared budget and a disconnected provider. Restore from a checkpoint in a disposable copy and compare user changes byte for byte.</p>
+</article><article id="GIT"><small>Glimpse　 /　 06</small><h1>Git and GitHub</h1>
+<p>Git is exclusive to Glimpse. Use local Git capabilities independently of hosting. Prioritize enough GitHub functionality to finish routine collaboration inside Glimpse.</p>
+<h2>One set of changes, four surfaces</h2>
+<p>Keep source control hidden by default. Offer contextual editor actions, a sidebar, bottom panel and dedicated workspace. Each preserves selected repository, branch, comparison, file and hunk. Distinguish working tree versus index, index versus HEAD and arbitrary commit or branch comparisons. Support unified and split presentation. Handle empty repositories, untracked paths, renames, binaries, deleted files and detached HEAD explicitly.</p>
+<h2>Local to remote</h2>
+<ol>
+<li>Inspect edits and toggle source context. Stage or unstage files, hunks, individual lines or logical blocks. Map block selections to exact diff ranges and preview ambiguity. Keep unrelated staged content intact.</li>
+<li>Preview discards and checkpoint recoverable content. Provide conventional commit composition, optional message suggestions from the index, and editable proposed groups for unrelated changes. Check for unintended sensitive files before commit. User chooses exact groups, order and messages.</li>
+<li>Show branch, remote, destination, outgoing commits and check status. Support separate push, explicit commit-and-push and guided preview. Refresh remote state when necessary. Stronger confirmation applies to protected branches, history replacement and unexpected divergence. Default agent push permission is off.</li>
+<li>Treat commit and push as distinct results. If the local commit succeeds and the push fails, retain it, explain the remote rejection and offer a safe next action. Never retry by force. Fetch updates remote references. Pull previews integration strategy and local work at risk.</li>
+<li>Expose commands and their consequences, record redacted results, and distinguish local undo from a new compensating change on a shared branch. Preview resets and rebases. Document unrecoverable effects and create local recovery points before destructive actions where possible.</li>
+</ol>
+<h2>Branches, history and conflicts</h2>
+<p>Create, switch and delete branches, link tasks to branches, manage stashes and worktrees, traverse a keyboard-accessible commit graph and inspect blame. History can follow lines, symbols and files. Link claims about intent to commits, issues or review discussions. Mark ambiguous renames and missing historical context.</p>
+<p>For conflicts, display common ancestor, current and incoming versions with an editable result. Offer structural grouping, explain the incompatible changes and optionally propose a resolution. Require explicit acceptance, show unresolved ranges and allow abort or continue. A failed check stays visible.</p>
+<h2>Hosting</h2>
+<ul>
+<li>GitHub essentials include account selection, authentication, browsing, cloning, creation, issues, pull request creation and review, inline comments, approval, requests for changes, merge, CI checks and failed logs. Keep draft comments local until submission. Show target owner, repository, base, head and action before publication. Respect server-side protections and permissions.</li>
+<li>Keep GitLab, Bitbucket, Codeberg, Gitea, Forgejo and self-hosted integrations possible via capability detection. Local Git works offline. Clearly flag cached hosting data and offer an external link where an operation is unsupported.</li>
+<li>Secondary work includes tags, releases, cherry-picking, interactive rebase, reflog recovery, Actions management and notifications. Later consider submodules, Git LFS, discussions, boards and administration.</li>
+</ul>
+<p>Verify on throwaway repositories and a local bare remote. Cover stale remote tips, partial stage, conflict abort, missing permissions, mixed agent and user edits, failed hooks and rejected pushes. Simulate hosted actions before any explicitly authorized live test.</p>
+</article><article id="CUSTOMIZATION"><small>Glimpse　 /　 07</small><h1>Personalization and access</h1>
+<p>Start with a polished default. Make every advanced preference searchable. A user can open Appearance, change a color against real code, undo it and close settings without reading a manual.</p>
+<h2>Settings model</h2>
+<p>Visual controls and an editable file share one schema. Choose file syntax for maintainability during architecture validation. <strong>Proposed precedence</strong>, lowest first, is bundled default, global, active profile, workspace, language within workspace. Show the effective value, its source and a reset action. Permission restrictions cannot be weakened by an imported profile or repository. Validate edits before applying them. A malformed file preserves the last working configuration and points to the affected field.</p>
+<p>Save named layouts, including hidden controls, sizes, placement, split axes and desktop windows. Restore by activity and adapt off-screen panes when a monitor disappears. Support portable reading and intelligence profiles. Export a previewable bundle and optionally synchronize via a private Git repository controlled by the user. Exclude credentials, histories, machine paths and private context. Review conflicts and changes before applying or publishing. Never activate imported executable commands automatically.</p>
+<h2>Theme studio</h2>
+<p>Select system, light or dark and choose independent day and night themes. Start from Midnight, an established compatible theme, a copy, a blank theme, a few chosen colors or a local reference image. Preview unsaved changes on the current file, representative syntax, an explanation and a diff. Offer undo, redo, reset per field, cancel, save as, copy and paste, import, export and community sharing. Report unsupported imported fields and retain the original. Sharing is deliberate.</p>
+<div><table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Editable properties</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Surface</td>
+<td>Foreground, background, accent, selection, contrast, border strength, supported transparency, density, motion</td>
+</tr>
+<tr>
+<td>Code</td>
+<td>Functions, variables, classes, parameters, properties, keywords, operators, strings, numbers, comments, types, constants, punctuation, imports and diagnostics</td>
+</tr>
+<tr>
+<td>Intelligence</td>
+<td>Explanations, suggestions, edits, strengths, concerns, activity, diagrams and highlights</td>
+</tr>
+<tr>
+<td>Git</td>
+<td>Added, removed, modified, conflict, branch, blame and review states</td>
+</tr>
+<tr>
+<td>Type</td>
+<td>Separate editor, interface, terminal, Markdown and response fonts and sizes, weight, line height, spacing, ligatures, category italics, fallback fonts, reading width and tab width by language</td>
+</tr>
+</tbody></table></div>
+<p>Warn on poor contrast and show non-color cues. A terminal can inherit its host font, palette and cursor capabilities. Mark unsupported properties and preserve desktop values.</p>
+<h2>Interaction, intelligence and accessibility</h2>
+<p>Remap shortcuts by context, record multi-key sequences, detect collisions, search by key or command, import and export presets. Include conventional, VS Code-style and optional Vim bindings. Add command chaining and recordable macros in the later editing increment.</p>
+<p>Save reusable preferences for technical level, depth, tone, length, visuals, delay, automatic explanations, background scope, context, instructions, provider per capability, permissions, budgets and retention. Display what is effective before dispatch.</p>
+<p>Support keyboard navigation, screen readers, reduced motion, high contrast, color-vision alternatives, adjustable dimming, cursor, text scaling, line highlighting, distraction-free mode, whitespace, wrapping, width and relative numbers. Test enlarged text and keyboard-only settings recovery. Flag shortcut conflicts, simulate a corrupt import and verify a secret can never appear in a portable export.</p>
+</article><article id="BRAND"><small>Glimpse　 /　 08</small><h1>Glimpse identity brief</h1>
+<p><a href="../brand/index.html">Open the identity study</a></p>
+<p>Calm, precise, minimal and premium. The product helps people reveal the part of a system that matters. Its identity should hold up in a crowded Dock and disappear while someone reads a file.</p>
+<h2>Selected symbol</h2>
+<p>Use <a href="../brand/silver-folio.svg">Silver Folio</a>, study 01 in Silver with the Relief finish. Preserve the current outline, triangular turn and diagonal seam. This export is the source for future prototypes. The gallery remains an archive. Wordmark selection and native icon packaging remain open.</p>
+<h2>Original exploration brief</h2>
+<ul>
+<li>Explore the economy and confidence admired in OpenAI, Apple and Anthropic. Draw original silhouettes. Avoid borrowing their marks, lettering or recognizable constructions.</li>
+<li>Use tangible depth in the primary symbol and a sculptural native macOS icon. Test an optically simplified one-color silhouette at 16, 32 and 64 pixels. Keep contours identifiable without a material effect.</li>
+<li>Explore black and white, graphite and silver, warm ivory and charcoal, and a single restrained accent. Avoid green, neon, rainbow gradients and arbitrary saturated decoration. User themes remain independently configurable.</li>
+<li>No eyes, magnifiers, code brackets, sparkles, robots, brains, generic hexagons, elaborate knots, stock badges or symbols dependent on a written name.</li>
+<li>Draw custom lettering. Compare Glimpse, glimpse and GLIMPSE with different proportions, openings and terminals. Test spacing at real sizes before selecting a case.</li>
+<li>Use an established open-source UI icon family sparingly, with matched custom additions. Reserve the brand for the app icon, launch, menus and project surfaces. Terminal startup branding is optional and minimal by default.</li>
+<li>Use understated native motion and continuous semantic zoom. Respect reduced motion. Write concise contextual information such as “3 callers changed”. Avoid celebratory narration.</li>
+</ul>
+<h2>Original review sequence</h2>
+<p>Compare twelve forms under consistent conditions. Select three by silhouette, relevance to revealing code, legibility, differentiation and ability to support a wordmark. Compare equal-sized monochrome silhouettes before considering finish. Examine light and dark fields, desktop icon, menu, terminal, GitHub avatar and README, website and favicon. Refine the lettering and optical corrections after the user chooses. Concept art is not an approved logo, trademark clearance or a production icon set.</p>
+</article><article id="ARCHITECTURE"><small>Glimpse　 /　 09</small><h1>Repository and architecture proposal</h1>
+<p>Tauri 2 and CodeMirror 6 are selected for desktop. Validate native integration and rendering separately. Do not build separate product engines for desktop and terminal.</p>
+<p><a href="../DECISIONS.md">Decision record and desktop comparison</a></p>
+<h2>Repository layout</h2>
+<p>Use one public repository rooted at Glimpse. Keep both applications, their shared behavior, tests and release documentation together. A change to folding should be reviewable in the same pull request as its desktop and terminal tests.</p>
+<p>Today the directory contains the original HTML prototype, brand assets, specification and tracker. The following is the proposed production layout. Create each directory only when it has a working consumer.</p>
+<pre><code class="language-text">glimpse/
+  README.md             Build, test, contribute and find the spec
+  DECISIONS.md          Alternatives, trade-offs and evidence
+  FEATURES.md           Verified status and gaps
+  docs/                 Specification and technical decisions
+  brand/                Silver Folio and identity studies
+  prototypes/           Versioned HTML studies
+  apps/
+    desktop/            Windows, text input, accessibility and graphical views
+    terminal/           Terminal input, layout and text fallbacks
+  crates/
+    core/               Documents, revisions, commands and reading state
+    languages/          Parsers, symbols and language server adapters
+    intelligence/       Context selection, explanations, budgets and providers
+    agents/             Tasks, permissions, tool execution and patch review
+    git/                Local Git operations, worktrees and hosting adapters
+  tests/
+    fixtures/           Small repositories, source files and provider responses
+    workflows/          Cross-client journeys and offline checks
+  Cargo.toml            Rust workspace if the Rust experiment succeeds
+  Cargo.lock            Shared dependency resolution
+  rust-toolchain.toml   Pinned toolchain
+</code></pre>
+<p>Keep the historical root index.html in place until prototype migration. Preserve its links when moving it. Keep the public comparison research and third-party logos outside the app assets.</p>
+<h2>Dependency direction</h2>
+<ul>
+<li>Desktop and terminal are peers. Each translates platform input into commands and draws the resulting state. Neither depends on the other.</li>
+<li>Core tracks source revisions, selection anchors and the rules for projecting a document into a reading view. Test CodeMirror as the sole undo owner in the desktop client. A view owns its own folds, viewport and focus. Core can run with no network, Git, language server or UI.</li>
+<li>Feature packages consume core types. An adapter returns facts, results or proposed edits against a revision. Core validates edits. Avoid coupling it to a particular model, toolkit, database or host.</li>
+<li>Each application wires up the services it uses. Keep persistence alongside the feature that owns the data until a shared storage boundary is justified. Secrets stay in the OS credential store.</li>
+<li>Shared behavior means the same rules and data formats. Separate running processes do not share live unsaved buffers by default. Detect external file changes and protect unsaved edits.</li>
+</ul>
+<h2>First implementation increment</h2>
+<p>Start with two thin application entry points, a shared core and one fixture. Keep the first parser adapter in a module until another consumer needs the separate languages package. Add the remaining packages with their milestones. Keep unit tests beside their modules and use the shared fixture to exercise both clients.</p>
+<p>For a preview-to-source jump, the client sends a density change with the active view and anchor. Core maps the anchor back to the same document revision, updates visible ranges and returns a selection. The terminal draws rows and the desktop renders text. A late explanation can update the annotation only for the matching source revision.</p>
+<p><strong>Exit test</strong> — Open the authentication fixture in both clients without credentials. Move from requireAuth to validateSession, switch representations and go back. Assert equal source ranges and unchanged file bytes. Test IME composition, Unicode width and folding independently before selecting the desktop engine.</p>
+<h2>Technical boundaries</h2>
+<div><table>
+<thead>
+<tr>
+<th>Boundary</th>
+<th>Responsibility</th>
+<th>Decision test</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Workspace</td>
+<td>Canonical document, revisions, dirty state, undo, restore and disk conflict handling</td>
+<td>Two views and an external edit preserve unsaved text</td>
+</tr>
+<tr>
+<td>Structure</td>
+<td>Incremental syntax, semantic regions, diagnostics, references and source coordinates</td>
+<td>Incomplete TypeScript, JS, Python and Rust still navigate. Plain text always works.</td>
+</tr>
+<tr>
+<td>Presentation</td>
+<td>Map source ranges to visible rows, generated annotations and focus</td>
+<td>Collapse and reopen across Unicode edits without changing document bytes</td>
+</tr>
+<tr>
+<td>Intelligence</td>
+<td>Context, requests, budgets, provider capabilities and evidence</td>
+<td>Late, partial, denied and offline requests leave the editor responsive</td>
+</tr>
+<tr>
+<td>Operations</td>
+<td>Tools, worker isolation, Git, hosting adapters and review</td>
+<td>No silent overlap, publication, privilege increase or destructive retry</td>
+</tr>
+<tr>
+<td>Persistence</td>
+<td>Preferences, local notes, recovery, caches, history and secrets</td>
+<td>Restore after a crash and export settings without leaking secrets</td>
+</tr>
+</tbody></table></div>
+<p><strong>Candidate stack</strong> — Rust core, Ratatui and Crossterm for terminal, Tree-sitter grammars and optional language servers, ignore-aware file discovery, Git CLI, SQLite for appropriate local state and OS credential storage. Validate CodeMirror 6 in Tauri 2 on input methods, accessibility, line layout and latency. No mandatory background daemon.</p>
+<p><strong>Shared contract</strong> — Each view references an immutable document revision. Each edit names a base revision and exact source ranges. Reject stale edits or rebase only after revalidation. Translate UTF-8 bytes, language-server positions, grapheme clusters and terminal cell widths at named boundaries. Never reconstruct editable text from displayed rows.</p>
+<p><strong>Extension boundary</strong> — Plan for custom tools, MCP, ACP, reusable skills, instructions, prompts, user-defined agents, provider capabilities and community extensions. Declare permissions, expose tool provenance, allow disable and isolate failures. Defer arbitrary plugin loading until the core behavior is stable.</p>
+<p><strong>Open decisions</strong> — Target OS order, storage retention, first live provider, account eligibility, configuration format, Vim depth, distribution, license and cross-client parity. Pin tooling, dependencies and build commands once selected. Use disposable fixtures for all destructive tests.</p>
+</article><article id="ROADMAP"><small>Glimpse　 /　 10</small><h1>Delivery plan and acceptance</h1>
+<p>Proposed order. The <a href="../FEATURES.md">tracker</a> owns delivery status. Each increment requires a focused test, one failure case, an actual workflow demonstration and an updated tracker before it closes.</p>
+<div><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Deliverable</th>
+<th>Evidence needed to proceed</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0</td>
+<td>Discovery and identity</td>
+<td>Discovery consolidated. Silver Folio selected from twelve concepts.</td>
+</tr>
+<tr>
+<td>1</td>
+<td>New interactive HTML studies</td>
+<td>Same repository and tasks, code-first default, styling controls, real fold-aware editing, compare explanations and a trace. Verify keyboard focus, resizing and delayed responses.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Technical experiments</td>
+<td>Validate CodeMirror 6 inside Tauri 2 on hidden ranges, IME, terminal parity, undo, latency and accessibility. Record reasons and pin the chosen toolchain.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Offline vertical slice</td>
+<td>Both clients open a real folder, navigate a symbol, change density and return. Test malformed, ignored, large, binary and unsupported files.</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Comprehension</td>
+<td>Local index, notes, connections, fake provider then authorized provider, budget and context preview. Verify empty or partial data and cancellation.</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Editing</td>
+<td>Safe fold edits, multiple cursors, diagnostics, saving, restoration and recovery. Prove unrelated bytes survive a failed operation.</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Local Git and review</td>
+<td>Partial staging, commit inspection, branch and worktree isolation, conflict rehearsal and undo. Use disposable repositories.</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Agent supervision</td>
+<td>Start with a single reviewed patch. Exercise independent and coordinated teams under contention, cancellation and quota exhaustion.</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Hosting</td>
+<td>Test GitHub review, issue, CI, branch and push workflows with mocks, then a permitted sandbox. Local use works without authentication.</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Release preparation</td>
+<td>Verify customization, accessibility and portability throughout. Audit dependencies and licenses, choose the project license, document building, testing, contribution, privacy and recovery. Publication requires separate authorization.</td>
+</tr>
+</tbody></table></div>
+<h2>Measurement plan</h2>
+<p>The earlier terminal targets are hypotheses. Measure release builds on documented hardware using cold and warm runs separately. Record p50 and p95 response times, peak memory and fixture sizes. Start with a small source file, a large generated file and a many-file repository. Trial terminal goals are first visible frame under 100 ms, keyboard feedback under 16 ms, cached result under 20 ms, idle CPU below 1% and typical viewer memory below 100 MB. Measure desktop and external processes separately. Do not report these goals as achieved.</p>
+<p>Use the same reading task after each design change. If people repeatedly close panels, miss a hidden edit or mistake generated text for source, change the interaction before adding scope. Keep historical prototypes available for comparison.</p>
+</article></main></html>

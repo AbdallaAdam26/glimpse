@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Glimpse — Identity studies</title>
+<style>
+*{box-sizing:border-box}body{background:#f7f6f2;color:#202020;margin:0;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}main{max-width:1450px;margin:auto;padding:0 5vw 80px}header,nav,.row,.switch,.sizes,.lock,.dock,.line{display:flex;align-items:center;gap:14px;flex-wrap:wrap}header,nav,.row{justify-content:space-between}header{padding:24px 0;border-bottom:1px solid #cccac5}header b{font-size:23px;letter-spacing:-1.3px}small,.num,.tag{font:11px/1.5 Menlo,monospace;letter-spacing:.06em;text-transform:uppercase}.tag{color:#766b60}a,button{font:inherit;color:inherit;text-decoration:none;cursor:pointer;background:none;border:none;padding:0}button:focus-visible,a:focus-visible{outline:3px solid #ae6747;outline-offset:3px}a:hover{text-decoration:underline}h1,h2,h3,p{margin:0}h1,h2{font-weight:500;font-size:clamp(42px,5.2vw,78px);letter-spacing:-.065em;line-height:1.04}h2{font-size:clamp(32px,3.6vw,58px)}h3{font-size:20px;letter-spacing:-.6px;font-weight:550}.intro{display:grid;grid-template-columns:1.25fr 1fr;align-items:end;gap:24px;padding:44px 0 38px}.intro p,p{color:#625f5a;max-width:54ch}.switch{gap:3px}.switch button,nav button,.pill{font-size:13px;border-radius:30px;padding:7px 13px}.switch button:hover,.pill:hover{background:#dedbd5}.switch button[aria-pressed=true],.solid{background:#232323;color:white}nav{padding:0 0 14px}.grid,.trip{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#bbb9b550}.tile{background:var(--field);color:var(--ink);text-align:left;position:relative;padding:18px;min-width:0;display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:1.18}.tile:hover .glyph{transform:scale(1.09)}.glyph{width:100%;flex:1;min-height:0;display:grid;place-items:center;transition:transform .22s}.glyph svg{width:44%;max-height:13vw}.tile .row{width:100%;font-weight:500;font-size:14px}.num{opacity:.65}.plus{font-size:18px;font-weight:300}.trip{grid-template-columns:repeat(3,minmax(0,1fr));background:none;gap:24px}section{margin-top:76px}section>p{margin:16px 0 25px}.material{width:100%;display:block}.trip p{margin:8px 0;font-size:14px}.trip h3{margin:14px 0 4px}.plate{background:var(--field);color:var(--ink);display:grid;place-items:center;aspect-ratio:1.7}.plate svg{width:48%}.sets{width:100%;display:flex;gap:6%;align-items:center;justify-content:center}.sets>svg:first-child{width:18%}.sets>svg:last-child{width:54%}.word{max-width:330px}.study{background:#191919;color:#eee;padding:32px;display:grid;grid-template-columns:repeat(3,1fr);gap:32px}.study small{color:#aaa;display:block;margin-bottom:20px}.line{flex-wrap:nowrap}.line svg{width:22px}.dock{justify-content:center;padding:24px}.dock svg{width:32%}.dock svg:first-child,.dock svg:last-child{width:19%;opacity:.7}.sizes{gap:24px}.sizes span{display:grid;place-items:center;gap:8px}.sizes small{text-transform:none;opacity:.68}.trip article{min-width:0}.trip .pill{margin-top:12px;border:1px solid #ccc}.trip .pill[aria-pressed=true]{background:#232323;color:white}
+dialog{width:min(940px,96vw);padding:0;border:none;color:inherit;background:#f7f6f2;max-height:94dvh}dialog::backdrop{background:#09090ab3}.split{display:grid;grid-template-columns:1.08fr 1fr}.detail{padding:28px}.detail p{margin:16px 0}.hero{display:flex;align-items:center;flex-direction:column;justify-content:center;gap:36px;background:var(--field);color:var(--ink);padding:32px;min-height:360px}.hero>svg{width:68%}.detail .switch{margin:12px 0 26px}.detail .row{margin-bottom:18px}.detail .sizes{margin:20px 0}.detail a{font-size:13px;text-decoration:underline}.detail h2{margin:24px 0}.detail .pill{border:1px solid #ccc}.detail .line{margin-top:22px;justify-content:space-between}footer{margin-top:48px;border-top:1px solid #ccc;padding-top:18px}
+@media(max-width:850px){.grid{grid-template-columns:repeat(3,1fr)}.intro{grid-template-columns:1fr}.study{grid-template-columns:1fr}.trip{gap:12px}.split{grid-template-columns:1fr}.hero{min-height:0;padding:20px;gap:18px}.hero>svg{width:125px}.hero .sets{max-width:260px}.detail{padding:18px}.detail h2{margin:12px 0}.tile .glyph svg{max-height:18vw}}
+@media(max-width:620px){.grid{grid-template-columns:repeat(2,1fr)}.tile{aspect-ratio:.9;padding:12px}.tile .glyph svg{width:62%;max-height:25vw}.trip{grid-template-columns:1fr;gap:24px}.switch button{padding:7px 9px;font-size:12px}header{padding:14px 0}header small{display:none}.intro{padding:28px 0;gap:14px}section{margin-top:48px}.tile .row{gap:3px;font-size:13px}.material{height:150px;object-fit:cover}.detail .line{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<main><header><b>Glimpse</b><small>Visual identity &nbsp; / &nbsp; Study 01</small><div class="line"><a href="#short">Shortlist ↓</a><a href="#type">Lettering ↓</a></div></header>
+<div class="intro"><h1>Glimpse in<br>twelve forms.</h1><p>One idea runs through these marks. Hide enough of the structure to reveal what matters. Select a symbol to inspect its silhouette, lettering and Dock icon.</p></div>
+<nav><div id="pal" class="switch"></div><div id="finish" class="switch"></div></nav>
+<div class="grid" id="grid"></div>
+<section id="short"><h2>Three to take further.</h2><p>My first picks. Change the shortlist from any study to compare up to three marks under the same conditions.</p><div class="trip" id="compare"></div></section>
+<section id="type"><h2>Lettering trials.</h2><p>Three hand-built vector alphabets for the name. Select one to pair it with any symbol.</p><div class="trip" id="letters"></div></section>
+<section><h2>Material references.</h2><p>A narrow edge can make a surface legible. These are references for depth, reflection and contrast.</p><img class="material" src="materials.png" alt="Machined graphite layers, warm paper curling over a shadow and a copper inlay in black titanium"><div class="trip"><article><h3>Graphite / silver</h3><p>Brushed faces and a polished cut edge.</p></article><article><h3>Ivory / charcoal</h3><p>Paper under pressure, with a soft shadow at the fold.</p></article><article><h3>Carbon / copper</h3><p>One warm reflection against a nearly black field.</p></article></div></section>
+<section><h2>In use.</h2><p>Choose a mark to test its proportions across small surfaces. These are scale studies, not product screens.</p><div class="switch" id="pick"></div><br><div id="usage" class="study"></div></section>
+<footer class="row"><small>Glimpse · Exploration only</small><button onclick="reset()">Restore study defaults</button></footer></main>
+<dialog id="detail" aria-label="Inspect a logo"></dialog>
+<script>
+const $=s=>document.querySelector(s),el=$('#detail'),num=i=>('0'+(i+1)).slice(-2)
+const marks=[
+['Folio','Two leaves part along an oblique seam. The upper leaf turns back to reveal the second.','The crease must survive at small sizes.','M13 35L72 11Q87 6 87 20V43L13 73Z','M13 73L87 43V65L28 90Q13 95 13 80Z','M13 35V73L43 61Z'],
+['Eclipse','A curved incision takes a slender slice out of a solid disc.','The crescent risks looking like a moon.','M66 9A43 43 0 1 0 66 91Q18 50 66 9Z','M75 14Q33 50 75 86A44 44 0 0 0 75 14Z'],
+['Counterform','An open G cut from a single heavy ring. The crossbar follows the angle of the opening.','Check the G against common circular monograms.','M88 27A44 44 0 1 0 93 55L70 55A21 21 0 1 1 69 39Z','M49 49L93 43V55L69 69H49Z'],
+['Turn','A strip rotates once, exposing a bright inner plane between two heavy strokes.','The folded ribbon is a familiar motif.','M8 72L32 16H60L36 72Z','M32 16H60L76 83H48Z','M48 83L67 38H94L76 83Z'],
+['Steps','A staircase in reverse. A large block resolves into three smaller levels.','The steps may suggest an analytics product.','M9 89V63H32V38H56V12H89V89Z','M9 89L89 12V89Z'],
+['Margin','A vertical spine holds two unequal portions of a round page, split at the reading line.','At a glance it can read as the letter B.','M11 10H30V90H11Z','M38 10H51Q87 10 90 45H38Z','M38 53H90Q88 90 50 90H38Z'],
+['Hinge','Two pages share a low hinge. One stands upright while the other is just beginning to lift.','A literal book association may overpower the developer identity.','M10 14Q35 14 47 35V91Q30 70 10 70Z','M54 35Q71 16 91 13V69Q71 70 54 91Z','M54 35L91 13L54 91Z'],
+['Incision','A rounded slab opens along a single diagonal cut. The tucked lower corner gives the mark direction.','Keep the inside cut clear of lightning and slash motifs.','M12 27Q12 11 28 11H88L12 65Z','M12 89L88 35V73Q88 89 72 89Z','M12 65L12 41L88 11Z'],
+['Passage','An arch frames a narrow path into the source. The inner plane turns toward the reader.','Avoid a generic doorway at small sizes.','M10 89V46A40 40 0 0 1 90 46V89H68V46A18 18 0 0 0 32 46V89Z','M41 89V48L60 37V78Z'],
+['Return','A lowercase g uses its descending stroke to return under the original loop.','The counter needs a little more air in the smallest cut.','M50 8A32 32 0 1 0 50 72A32 32 0 1 0 50 8M50 27A13 13 0 1 0 50 53A13 13 0 1 0 50 27','M64 10H83V64Q83 95 49 95H23V78H48Q64 78 64 64Z'],
+['Leaf index','Three tapered leaves share a baseline. Their rhythm compresses as the stack closes.','Fine gaps can close up at menu size.','M9 84L10 24L29 8L29 70Z','M38 78V24L58 13V68Z','M67 73V25L88 20V65Z'],
+['Offset','A circular mass moves half a step. Two straight edges preserve the line of the original cut.','The displacement must look intentional at every scale.','M8 46A39 39 0 0 1 86 46Z','M14 54H92A39 39 0 0 1 14 54Z','M14 54H92Q54 73 14 54Z']
+]
+const palettes=[['Silver','#161719','#f6f6f6','#8f939a','#46494e'],['Ink','#ffffff','#141414','#505050','#080808'],['Ivory','#f2ebdc','#312e2a','#797369','#151411'],['Copper','#201d1c','#f3dfcd','#d8996c','#82432c']]
+const words=['Glimpse','glimpse','GLIMPSE'],finishes=['Relief','Silhouette','Dock']
+let defaults={p:0,f:0,w:0,best:[0,2,8],i:0},state={...defaults}
+try{state={...defaults,...JSON.parse(localStorage.glimpseBrand1||'{}')}}catch{}
+let uid=0
+function symbol(i,f=state.f,p=state.p){
+let [name,bg,fg,mid,deep]=palettes[p],u='a'+(++uid),url=j=>'url(#'+u+j+')',grad=(j,colors,flip=false)=>'<linearGradient id="'+u+j+'" x1="'+(flip?1:0)+'" y1="0" x2="'+(flip?0:1)+'" y2="1">'+colors.map((c,n)=>'<stop offset="'+n/(colors.length-1)+'" stop-color="'+c+'"/>').join('')+'</linearGradient>'
+let paths=marks[i].slice(3),light=p===1||p===2
+let defs=grad(0,[fg,light?deep:'#ffffff',mid])+grad(1,[mid,deep,mid],true)+grad(2,[deep,mid,fg])+grad(3,light?['#ffffff',bg,'#bdb7ac']:['#575758',bg,'#090909'])+grad(4,['#ffffff',mid,deep,fg])
+if(i===0&&f===1)paths=['M13 35L72 11Q87 6 87 20V39L34 61Z','M13 48L25 65L13 70Z','M13 78L87 48V65L28 90Q13 95 13 80Z']
+let shape=paths.map((v,n)=>'<path d="'+v+'" fill-rule="evenodd" fill="'+(f===1?fg:url(n))+'" stroke="'+(f===1?'none':url(4))+'" stroke-width=".42"/>').join('')
+let base='<rect x="4" y="6" width="92" height="92" rx="22" fill="#000" opacity=".23"/><rect x="4" y="3" width="92" height="92" rx="22" fill="'+url(3)+'" stroke="'+url(4)+'" stroke-width=".65"/><rect x="5" y="4" width="90" height="90" rx="21" fill="none" stroke="#fff" opacity=".13"/>'
+return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="'+marks[i][0]+'"><defs>'+defs+'</defs>'+(f===2?base:'')+'<g transform="'+(f===2?'translate(14 12) scale(.72)':'translate(0 0)')+'">'+(f===1?'':'<g transform="translate(0 2.2)" fill="'+deep+'">'+paths.map(v=>'<path fill-rule="evenodd" d="'+v+'"/>').join('')+'</g>')+shape+'</g></svg>'
+}
+const glyphs={
+G:[44,'M39 12C35 6 30 4 23 4C-2 4 -2 46 23 46Q34 46 40 39V26H25'],
+g:[36,'M31 17V46Q31 60 18 60Q9 60 5 55M31 31C31 11 4 11 4 31S31 51 31 31Z'],
+l:[10,'M5 3V45'],i:[10,'M5 17V45M5 3V8'],
+m:[53,'M4 17V45M4 28C4 12 26 11 26 27V45M26 28C26 12 48 11 48 27V45'],
+p:[36,'M5 17V60M5 31C5 11 32 11 32 31S5 51 5 31Z'],
+s:[31,'M26 20C20 13 5 15 5 23C5 33 27 27 27 38C27 47 11 49 4 41'],
+e:[35,'M5 31H31C31 10 4 11 4 31C4 47 21 49 29 41'],
+L:[32,'M5 5V45H29'],I:[10,'M5 5V45'],M:[48,'M5 45V5L24 34L43 5V45'],P:[35,'M5 45V5H20C36 5 36 29 20 29H5'],S:[36,'M31 9C22 0 5 4 5 15C5 27 31 21 31 35C31 47 13 50 4 40'],E:[34,'M30 5H5V45H30M6 24H25']}
+function word(w=state.w){
+let x=4,tracking=[4,3,10][w],s=''
+for(let c of words[w]){let [width,d]=glyphs[c];s+='<path transform="translate('+x+' 0)" d="'+d+'"/>';x+=width+tracking}
+return '<svg class="word" xmlns="http://www.w3.org/2000/svg" aria-label="'+words[w]+'" role="img" viewBox="0 -2 '+(x-tracking+5)+' '+(w===2?54:68)+'" fill="none" stroke="currentColor" stroke-width="'+[6.2,7,4.8][w]+'" stroke-linejoin="'+(w===1?'round':'miter')+'" stroke-linecap="'+(w===1?'round':'butt')+'">'+s+'</svg>'
+}
+const lock=i=>'<div class="sets">'+symbol(i,1)+word()+'</div>'
+const sizes=i=>'<div class="sizes">'+[16,32,64].map(n=>'<span><div style="width:'+n+'px;height:'+n+'px">'+symbol(i,1)+'</div><small>'+n+' px</small></span>').join('')+'</div>'
+const opts=(arr,key)=>arr.map((n,i)=>'<button aria-pressed="'+(i===state[key])+'" onclick="change(\''+key+'\','+i+')">'+n+'</button>').join('')
+function change(k,v){state[k]=v;paint();if(el.open)inspect(state.i)}
+function reset(){state={...defaults};paint()}
+function save(){try{localStorage.glimpseBrand1=JSON.stringify(state)}catch{}}
+function paint(){
+save()
+let {i,p,best}=state
+document.body.style.setProperty('--field',palettes[p][1])
+document.body.style.setProperty('--ink',palettes[p][2])
+$('#pal').innerHTML=opts(palettes.map(t=>t[0]),'p')
+$('#finish').innerHTML=opts(finishes,'f')
+$('#grid').innerHTML=marks.map(([name],n)=>'<button class="tile" onclick="inspect('+n+')"><span class="row"><span class="num">'+num(n)+'</span><span class="num">'+(best.includes(n)?'Pick':'')+'</span></span><span class="glyph">'+symbol(n)+'</span><span class="row">'+name+'<span class="plus">↗</span></span></button>').join('')
+$('#compare').innerHTML=best.map(n=>'<article><button style="width:100%" class="plate" onclick="inspect('+n+')">'+symbol(n,2)+'</button><h3>'+num(n)+'　'+marks[n][0]+'</h3><p>'+marks[n][1]+'</p><p><b>Watch</b> · '+marks[n][2]+'</p><button class="pill" onclick="inspect('+n+')">Inspect ↗</button></article>').join('')||'Open a study to choose your shortlist.'
+$('#letters').innerHTML=words.map((w,k)=>'<article><button style="width:100%" class="plate" onclick="change(\'w\','+k+')">'+word(k)+'</button><h3>'+['01　Open title case','02　Soft lowercase','03　Wide capitals'][k]+'</h3><button class="pill" aria-pressed="'+(state.w===k)+'" onclick="change(\'w\','+k+')">'+(state.w===k?'Selected':'Use lettering')+'</button></article>').join('')
+$('#pick').innerHTML=opts(marks.map((m,j)=>num(j)),'i')
+$('#usage').innerHTML='<div><small>Dock · '+marks[i][0]+'</small><div class="dock">'+symbol((i+11)%12,2)+symbol(i,2)+symbol((i+1)%12,2)+'</div></div><div><small>Website / README</small><div style="padding:15px;background:var(--field);color:var(--ink)">'+lock(i)+'</div></div><div><small>Menu / favicon / avatar</small>'+sizes(i).replaceAll(palettes[p][2],'#ededed')+'</div><div><small>Application menu</small><div class="line">'+symbol(i,1,0)+'<b>Glimpse</b>　File　Edit</div></div><div><small>Terminal</small><code>~ $ glimpse .<br>　 Glimpse　/　atlas-api</code></div><div><small>Repository</small><div class="line">'+symbol(i,1,0)+'glimpse / <b>glimpse</b></div></div>'
+}
+function toggle(n){let b=state.best;state.best=b.includes(n)?b.filter(i=>i!==n):[...b,n];paint();inspect(n)}
+function inspect(n){
+state.i=n;save()
+let [name,idea,risk]=marks[n],added=state.best.includes(n),full=state.best.length===3&&!added
+el.innerHTML='<div class="split"><div class="hero">'+symbol(n)+lock(n)+sizes(n)+'</div><div class="detail"><div class="row"><small>Study '+num(n)+' / 12</small><button class="pill" onclick="el.close()">Close ×</button></div><h2>'+name+'</h2><p>'+idea+'</p><p><b>Watch</b> · '+risk+'</p><div class="switch">'+opts(finishes,'f')+'</div><div class="switch">'+opts(palettes.map(t=>t[0]),'p')+'</div><div class="switch">'+opts(words,'w')+'</div><div class="row">'+(full?'<small>Replace a pick</small>'+state.best.map(v=>'<button class="pill" onclick="replace('+v+','+n+')">'+num(v)+'</button>').join(''):'<button class="pill" onclick="toggle('+n+')">'+(added?'Remove from shortlist':'Add to shortlist')+'</button>')+'</div><div class="line"><button class="pill" onclick="inspect('+(n+11)%12+')">←</button><a download="glimpse-'+num(n)+'-'+finishes[state.f]+'.svg" href="data:image/svg+xml;charset=utf-8,'+encodeURIComponent(symbol(n))+'">Save SVG</a><button class="pill" onclick="inspect('+(n+1)%12+')">→</button></div></div></div>'
+if(!el.open)el.showModal()
+el.scrollTop=0
+}
+function replace(from,to){state.best=state.best.map(v=>v===from?to:v);paint();inspect(to)}
+el.onclose=()=>{let i=state.i;paint();$('#grid').children[i].focus({preventScroll:true})}
+document.onkeydown=e=>{if(el.open&&['ArrowLeft','ArrowRight'].includes(e.key))inspect((state.i+(e.key==='ArrowRight'?1:11))%12)}
+paint()
+</script></html>

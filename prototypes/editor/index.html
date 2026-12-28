@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glimpse · Session reader</title>
+<link rel="stylesheet" href="editor.css">
+<body>
+<header>
+<div class="group"><img src="../../brand/silver-folio.svg" alt="Glimpse"><span class="project">atlas-api</span><span class="quiet">/</span><span class="quiet">src</span><span class="quiet">/</span><select id="file" aria-label="File"></select><small id="dirty"></small></div>
+<div class="group tools"><button id="back" hidden aria-label="Return to previous location">←</button>
+<button id="undo" aria-label="Undo" title="Undo">↶</button><button id="redo" aria-label="Redo" title="Redo">↷</button>
+<button id="search" title="Find in file" aria-label="Find in file"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
+<button id="settings" title="Appearance and behavior" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M3 7h7m5 0h6M3 17h11m5 0h2"/><circle cx="12" cy="7" r="2.4"/><circle cx="16.5" cy="17" r="2.4"/></svg></button>
+</div>
+</header>
+<nav><div id="levels" class="group"><button>Outline</button><button>Summary</button><button>Preview</button><button>Source</button></div>
+<div class="group"><button id="flow"><svg viewBox="0 0 24 24"><path d="M5 7v10m0-5h8q5 0 5 5"/><circle cx="5" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="18" cy="19" r="2.5"/></svg>Flow</button><button id="explain">Explain</button></div></nav>
+<main><div id="editor"></div><aside hidden></aside></main>
+<footer><span id="notice" role="status">Editable demo · Changes stay in this tab</span><div class="group"><button id="previous" aria-label="Previous function">↑</button><button id="next" aria-label="Next function">↓</button><span id="position"></span><span class="quiet">TypeScript</span><button id="download">Export</button></div></footer>
+<dialog id="prefs">
+<div class="title"><b>Appearance & reading</b><button data-dismiss>Close</button></div>
+<label>Theme<select id="theme"><option>Midnight</option><option>Graphite</option><option>Paper</option></select></label>
+<label>Code size<input type="range" id="size" min="12" max="21"><output></output></label>
+<label>Summary placement<select id="placement"><option>Inline</option><option>Margin</option><option>On demand</option></select></label>
+<label>Preview lines<select id="lines"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+<hr><p>Click a summary to edit its source. Use the gutter arrows to fold individual blocks. Press Alt + 1–4 to change reading depth.</p>
+<p>Sample explanations are tied to the original functions. After an edit, undo to restore the original explanation.</p>
+<button id="reset">Reset appearance</button></dialog>
+<dialog id="graph"><div class="title"><b>Sample flow</b><button data-dismiss>Close</button></div><iframe title="Glimpse interactive diagrams"></iframe></dialog>
+<script src="editor.bundle.js"></script>
+</body></html>
