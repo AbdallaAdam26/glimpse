@@ -324,6 +324,10 @@ Place the caret in a JavaScript, TypeScript, Python or Rust function or method a
 
 **Local parser evidence** appears below the signature when the current buffer supports a summary or observations. It follows unsaved edits and uses no external service. **Partial** flags incomplete block evidence or supporting source ranges. Expand **Strengths** or **Trade-offs** to inspect additional observations. Press Enter or Space on a sentence to reveal its supporting line, even inside a fold. Groups without observations stay hidden.
 
+For a complete block in a file opened from the current workspace, choose **Review AI access** to check this build’s offline policy. The desktop app receives only the workspace ID, active file path and workspace-relative path. It verifies workspace access, file identity and exclusions locally. ChatGPT is disabled. Direct Claude and OpenCode subscription access is unsupported in this build.
+
+This review is separate from **Preview context**. It sends no source, makes no provider requests, checks no credentials or quotas and changes no permissions. Dismissing the review or changing blocks, files or workspaces clears it.
+
 For JavaScript, TypeScript, Python and Rust, **Callers in this file** lists direct call sites the parser can resolve to this declaration. Select a caller to reveal the call, then choose **Back** to return to the declaration. Larger lists start collapsed. Use [Find workspace callers](#find-workspace-callers) to check supported imports in other files.
 
 - Select the signature or an evidence row to reveal its source line. **Definition** appears only for an unambiguous target in the same file.

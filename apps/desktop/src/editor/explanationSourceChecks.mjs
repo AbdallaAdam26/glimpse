@@ -41,6 +41,57 @@ export async function explanationSourceChecks(t, page, { mount, sample }) {
       { source, line: 2, from: 1, to: 1 + source.length, revision: 0 })
   })
 
+  async function exact(path, prefix, declaration, suffix) {
+    await open(prefix + declaration + suffix, path)
+    const actual = await page.evaluate(path =>
+      explanationSource(path, sourceState()[0], contexts.at(-1)), path)
+    const before = prefix.replace(/\r\n?/g, '\n')
+    const source = declaration.replace(/\r\n?/g, '\n')
+    assert.deepEqual(actual, {
+      source, line: before.split('\n').length, from: before.length,
+      to: before.length + source.length, revision: 0,
+    })
+  }
+
+  await t.test('Python isolates stacked decorators and the method docstring from sibling comments and decorators', async () => {
+    await exact('box.py',
+      'class Box:\r\n    @before\r\n    def first(self): return "🌱"\r\n    # outside\r\n    ',
+      '@classmethod\r\n    @logged("🍃")\r\n    def read(cls):\r\n        """Inside."""\r\n        return cls',
+      '\r\n    # next method\r\n    @after\r\n    def last(self): pass')
+  })
+
+  await t.test('Rust includes only the active impl method attributes and excludes separate doc comments', async () => {
+    await exact('box.rs',
+      '#[cfg(test)] impl Box {\r\n    #[cold] fn first() {}\r\n    /// Separate docs 🌱\r\n    ',
+      '#[inline]\r\n    #[must_use]\r\n    pub fn read(&self) -> usize { 42 }',
+      ' /* outside */ #[deprecated] fn last() {}\r\n}')
+    assert.ok(await page.evaluate(() => contexts.at(-1).sourceRanges.some(r => r.kind === 'documentation')))
+    await exact('docs.rs',
+      'impl Box {\n    /// Separate docs\n    ',
+      '#[inline]\n    /// Within the attribute list\n    fn read(&self) {}',
+      '\n    /// Next method\n    fn last() {}\n}')
+  })
+
+  await t.test('JavaScript excludes same-line neighbors, separate JSDoc and a referenced definition', async () => {
+    await exact('box.js',
+      'function first() { return "🌱" } /** Separate docs */ ',
+      'export function read() { return first() }',
+      ' /* outside */ function last() {}')
+    assert.deepEqual(await page.evaluate(() => contexts.at(-1).sourceRanges.map(r => r.kind)),
+      ['block', 'documentation', 'definition'])
+  })
+
+  await t.test('TypeScript isolates same-line decorated methods and individual comma-separated bindings', async () => {
+    await exact('box.ts',
+      'class Box { @before first() {} /** Separate docs */ ',
+      '@logged read(): string { return "🍃" }',
+      ' /* outside */ @after last() {} }')
+    await exact('bindings.ts',
+      'const first = "🌱", /* outside */ ',
+      'read = (n: number) => n + 1',
+      ', last = "outside";')
+  })
+
   await t.test('Explanation refuses incomplete, duplicate, altered and untracked ranges', async () => {
     await open(sample)
     assert.deepEqual(await page.evaluate(() => {

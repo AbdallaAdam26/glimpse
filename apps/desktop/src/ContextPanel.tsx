@@ -63,7 +63,8 @@ export function ContextPanel({ workspaceFile: workspace, original, path, text, n
           <span>{block.kind}</span><span>{range(block.line, block.endLine)}</span>
           <code>{block.signature || block.name}</code>
         </button>
-        <BlockExplanation block={block} path={path} text={text} jump={jump} expandTradeoffs={expandTradeoffs} />
+        <BlockExplanation block={block} path={path} text={text} jump={jump} expandTradeoffs={expandTradeoffs}
+          workspace={workspace && { id: workspace.id, relativePath: workspace.relativePath }} />
         {dirty && supportsContext(path) && <SinceLastSave path={path} original={original} current={text} block={block} jump={jump} />}
         <div className="block-tools">
           <BlockIsolation path={path} text={text} block={block} jump={jump} />

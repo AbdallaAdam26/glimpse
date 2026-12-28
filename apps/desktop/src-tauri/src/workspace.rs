@@ -7,6 +7,7 @@ mod pins;
 #[cfg_attr(windows, path = "workspace/windows.rs")]
 mod platform;
 mod policy;
+mod preflight;
 mod scan;
 mod scope;
 mod search;

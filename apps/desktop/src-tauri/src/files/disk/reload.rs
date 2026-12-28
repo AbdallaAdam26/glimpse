@@ -24,10 +24,7 @@ impl Session {
             _ => return Err(Error::other(STALE)),
         };
         let active = self.active.as_ref().ok_or_else(|| Error::other(STALE))?;
-        let opened = active
-            .workspace
-            .as_ref()
-            .map(|(id, relative)| (id.as_str(), relative.as_str()));
+        let opened = self.active_workspace();
         if active.document.path != path || active.document.text != original || opened != scope {
             return Err(Error::other(STALE));
         }

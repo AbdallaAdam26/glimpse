@@ -53,6 +53,11 @@ fn regular_file(path: &Path, writable: bool) -> io::Result<Handle> {
 }
 
 impl Session {
+    pub(crate) fn active_workspace(&self) -> Option<(&str, &str)> {
+        let (id, relative) = self.active.as_ref()?.workspace.as_ref()?;
+        Some((id, relative))
+    }
+
     pub fn source_read_only(&self) -> bool {
         self.source_read_only
     }

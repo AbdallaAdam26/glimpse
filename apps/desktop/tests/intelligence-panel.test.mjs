@@ -166,3 +166,102 @@ test('the editor byte limit gates resolver metadata while source stays local', a
   await page.getByRole('button', { name: /Returns 42/ }).waitFor()
   assert.deepEqual(await page.evaluate(() => requests.map(r => r.signal.aborted)), [true])
 })
+
+const policy = { providers: [
+  { id: 'chatgpt', status: 'disabled' },
+  { id: 'claude', status: 'unsupported' },
+  { id: 'opencode', status: 'unsupported' },
+] }
+const workspace = { id: 'project', relativePath: 'src/sample.ts' }
+const file = { path: '/project/src/sample.ts', text: source.replace('!raw', 'raw === "🌿"') }
+
+async function access(t) {
+  const page = await mount(t)
+  await page.evaluate(({ file, workspace }) => {
+    window.checks = []
+    window.__TAURI_INTERNALS__ = {
+      invoke: (command, args) => new Promise((finish, reject) => checks.push({ command, args, finish, reject })),
+    }
+    select(file)
+    render({ workspace: { ...workspace, extra: 'ignored' } })
+  }, { file, workspace })
+  return {
+    page,
+    button: page.getByRole('button', { name: 'Review AI access' }),
+    review: page.getByRole('region', { name: 'AI access' }),
+    finish: (index, reply = policy) => page.evaluate(([i, value]) => checks[i].finish(value), [index, reply]),
+  }
+}
+
+test('access review is keyboard-only capable and sends exactly workspace identity after activation', async t => {
+  const { page, button, review, finish } = await access(t)
+  await button.focus()
+  assert.equal(await page.evaluate(() => checks.length), 0)
+  await button.press('Enter')
+  await review.getByText('Checking local policy…').waitFor()
+  assert.deepEqual(await page.evaluate(() => checks.map(({ command, args }) => [command, args])),
+    [['explanation_preflight', { ...workspace, path: file.path }]])
+  await finish(0)
+  await review.getByText('ChatGPT').waitFor()
+  const bytes = Buffer.byteLength(file.text.split('\r\n').slice(1).join('\n'))
+  assert.ok((await review.innerText()).includes('L2–5 · ' + bytes + ' UTF-8 bytes (LF)'))
+  assert.deepEqual(await review.locator('dd').allTextContents(), ['Disabled', 'Unsupported', 'Unsupported'])
+  assert.match(await review.innerText(), /Local only · No source shared/)
+  assert.match(await review.innerText(), /grants no permissions/)
+  assert.doesNotMatch(await review.innerText(), /sample.ts|decode|🌿|JSON.parse/)
+  assert.equal(await page.evaluate(() => requests.length), 0)
+  await button.press('Escape')
+  assert.equal(await review.count(), 0)
+  assert.ok(await button.evaluate(el => document.activeElement === el))
+})
+
+test('preflight refusals and unexpected provider replies show no policy or error details', async t => {
+  const { page, button, review, finish } = await access(t)
+  await button.press('Space')
+  await page.evaluate(() => checks[0].reject('sensitive error'))
+  await review.getByText('Unable to verify AI access.').waitFor()
+  assert.doesNotMatch(await review.innerText(), /sensitive error|ChatGPT/)
+  await button.click()
+  await button.click()
+  await finish(1, { ...policy, permission: 'granted' })
+  await review.getByText('Unable to verify AI access.').waitFor()
+  assert.doesNotMatch(await review.innerText(), /granted|ChatGPT|Claude|OpenCode/)
+})
+
+test('dismissal and workspace, block and file changes discard pending preflight replies', async t => {
+  const { page, button, review, finish } = await access(t)
+  await button.click()
+  await button.press('Escape')
+  await button.click()
+  await finish(0)
+  await review.getByText('Checking local policy…').waitFor()
+  await page.evaluate(workspace => render({ workspace: { ...workspace, id: 'other' } }), workspace)
+  await finish(1)
+  assert.equal(await button.getAttribute('aria-expanded'), 'false')
+  await button.click()
+  await page.evaluate(file => select({ ...file, revision: 1 }), file)
+  await finish(2)
+  assert.equal(await button.getAttribute('aria-expanded'), 'false')
+  await button.click()
+  await page.evaluate(file => select({ ...file, path: '/other/src/sample.ts' }), file)
+  await finish(3)
+  assert.equal(await button.getAttribute('aria-expanded'), 'false')
+  assert.doesNotMatch(await page.locator('#context').textContent(), /ChatGPT|Claude|OpenCode/)
+})
+
+test('review requires a current complete block and matching workspace path even without insights', async t => {
+  const { page, button } = await access(t)
+  for (const invalid of [null, { ...workspace, id: '' }, { ...workspace, relativePath: '../sample.ts' },
+    { ...workspace, relativePath: 'other.ts' }]) {
+    await page.evaluate(workspace => render({ workspace }), invalid)
+    assert.equal(await button.count(), 0)
+  }
+  await page.evaluate(({ workspace, file }) => render({ workspace, text: file.text.replace('raw', 'foo') }), { workspace, file })
+  assert.equal(await button.count(), 0)
+  await page.evaluate(file => select({ ...file, text: '/** ' + 'x'.repeat(810) + ' */\nfunction read() { return 42 }' }), file)
+  await page.getByText(/Local parser evidence · Partial/).waitFor()
+  assert.equal(await button.count(), 0)
+  await page.evaluate(file => select({ ...file, text: '\nfunction read() {}' }), file)
+  await button.waitFor()
+  assert.equal(await page.evaluate(() => checks.length), 0)
+})

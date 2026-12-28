@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Review AI access](docs/PROVIDERS.md) checks the active workspace and reports local provider policy and the selected block size. No source leaves the app, and live authorization and inference remain unavailable. Desktop build, strict Clippy, 331 Rust tests and 25 JS checks with mocked IPC passed.
+
 - [x] [Block explanations](apps/desktop/tests/block-explanation.test.mjs) label local parser evidence. An offline-tested validator rejects stale or invalid provider results. No provider is connected. Production build and 18 focused JS tests passed using mocked shell IPC and test-only responses.
 
 - [x] [Workspace caller map](apps/desktop/tests/workspace-caller-map.test.mjs) displays up to 12 verified caller files, with the full results in List. Native filtering narrows eligible files before content budgets. Desktop build, 154 native workspace tests and 24 focused JS checks with mocked IPC passed.
