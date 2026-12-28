@@ -173,7 +173,9 @@ Run `cargo test --locked settings` for isolated temporary-directory and input va
 | Code | `keyword`, `function`, `variable`, `property`, `type`, `string`, `number`, `comment`, `operator`, `constant` |
 | Diagram | `diagramBg`, `nodeBg`, `nodeLabel`, `connector`, `activePath` |
 
-Unknown keys, nulls and invalid colors are rejected. Loading rejects duplicate JSON keys, malformed data and files over 4 KiB without rewriting them. A valid save can replace malformed data. Invalid saves leave the previous file intact.
+Optional top-level `darkStyles` and `lightStyles` objects store independent overrides for the ten Code keys above. Each entry requires exactly two booleans, `bold` and `italic`. For example, `"darkStyles": {"comment": {"bold": true, "italic": false}}` changes dark comments only. Empty maps are valid. Older files remain valid and absent style fields stay omitted on save. To remove an override, omit it from the replacement settings.
+
+Unknown keys, nulls, invalid styles and invalid colors are rejected. Loading rejects duplicate JSON keys, malformed data and files over 4 KiB without rewriting them. A valid save can replace malformed data. Invalid saves leave the previous file intact.
 
 Both preference files use the same 4 KiB storage limit and atomic replacement procedure. The store rejects redirected config directories, linked files and nonregular files. Neither appearance command accepts a path or requires a filesystem permission. Run `cargo test --locked --offline settings` for both sets of isolated tests.
 

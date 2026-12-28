@@ -1,3 +1,5 @@
+import { codeKeys, validStyles, type StyleSettings } from './tokenStyles'
+
 const midnight = {
   bg: '#111316', panel: '#181b1f', ink: '#d9dce2', dim: '#a3acb7', line: '#292e35',
   accent: '#9cc5fe', selection: '#304663',
@@ -10,7 +12,7 @@ const midnight = {
 export type Field = keyof typeof midnight
 export type Colors = Record<Field, string>
 export type Theme = 'light' | 'dark'
-export type Settings = { mode: Theme | 'system'; dark: Partial<Colors>; light: Partial<Colors> }
+export type Settings = StyleSettings & { mode: Theme | 'system'; dark: Partial<Colors>; light: Partial<Colors> }
 export const defaults: Settings = { mode: 'dark', dark: {}, light: {} }
 
 export const palettes: Record<Theme, Colors> = {
@@ -27,7 +29,7 @@ export const palettes: Record<Theme, Colors> = {
 
 export const groups = [
   ['Surface', ['bg', 'panel', 'ink', 'dim', 'line', 'accent', 'selection']],
-  ['Code', ['keyword', 'function', 'variable', 'property', 'type', 'string', 'number', 'comment', 'operator', 'constant']],
+  ['Code', codeKeys],
   ['Diagram', ['diagramBg', 'nodeBg', 'nodeLabel', 'connector', 'activePath']],
 ] as const
 
@@ -47,7 +49,9 @@ function record(value: unknown): value is Record<string, unknown> {
 }
 
 export function valid(value: unknown): value is Settings {
-  return record(value) && Object.keys(value).length === 3 &&
+  return record(value) && Object.keys(value).every(key => ['mode', 'dark', 'light', 'darkStyles', 'lightStyles'].includes(key)) &&
+    (!('darkStyles' in value) || validStyles(value.darkStyles)) &&
+    (!('lightStyles' in value) || validStyles(value.lightStyles)) &&
     (value.mode === 'light' || value.mode === 'dark' || value.mode === 'system') &&
     [value.light, value.dark].every(map => record(map) &&
       Object.entries(map).every(([key, color]) => Object.hasOwn(midnight, key) && hex(color)))

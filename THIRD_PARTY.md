@@ -117,3 +117,5 @@ The [reference pane](apps/desktop/src/editor/ReferenceEditor.tsx) uses React and
 [Block comparisons](apps/desktop/src/editor/blockChanges.ts) use the existing [Lezer](https://lezer.codemirror.net/) syntax trees and Glimpse’s source evidence. [Comparison navigation](apps/desktop/src/editor/changeNavigation.ts) uses browser selection APIs alongside CodeMirror. No new dependencies or copied source.
 
 [Terminal symbol filtering](apps/terminal/src/viewer/picker.rs) reuses Glimpse’s Tree-sitter index, [unicode-segmentation](https://crates.io/crates/unicode-segmentation) for grapheme editing and [unicode-width](https://crates.io/crates/unicode-width) for terminal layout. No new dependencies or vendored code.
+
+[Token styling](apps/desktop/src/editor/syntaxColors.ts) uses the installed [CodeMirror](https://codemirror.net/docs/ref/) and [Lezer](https://lezer.codemirror.net/docs/ref/) highlighting APIs. [Native style validation](apps/desktop/src-tauri/src/settings/appearance/styles.rs) uses [Serde](https://serde.rs/). No additional dependencies or copied code.

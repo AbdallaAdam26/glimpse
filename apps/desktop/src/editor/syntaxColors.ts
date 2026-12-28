@@ -1,15 +1,25 @@
-import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
+import { HighlightStyle, syntaxHighlighting, type TagStyle } from '@codemirror/language'
 import { tags } from '@lezer/highlight'
+import { tokenMetrics } from './tokenMetrics'
 
-export const syntaxColors = syntaxHighlighting(HighlightStyle.define([
-  { tag: [tags.keyword, tags.modifier], color: 'var(--keyword, #c5a5eb)' },
-  { tag: [tags.variableName, tags.self], color: 'var(--variable, #d9dce2)' },
-  { tag: [tags.propertyName, tags.attributeName], color: 'var(--property, #d9dce2)' },
-  { tag: [tags.function(tags.variableName), tags.function(tags.propertyName)], color: 'var(--function, #9cc5fe)' },
-  { tag: [tags.typeName, tags.className, tags.tagName], color: 'var(--type, #87cbcc)' },
-  { tag: [tags.string, tags.regexp, tags.escape, tags.attributeValue], color: 'var(--string, #e8bb8c)' },
-  { tag: tags.number, color: 'var(--number, #e3a9a2)' },
-  { tag: [tags.bool, tags.null, tags.atom, tags.constant(tags.name)], color: 'var(--constant, #e3a9a2)' },
-  { tag: [tags.operator, tags.operatorKeyword, tags.function(tags.punctuation)], color: 'var(--operator, #d9dce2)' },
-  { tag: tags.comment, color: 'var(--comment, #a3acb7)', fontStyle: 'italic' },
-]))
+const tokens: [string, string, TagStyle['tag']][] = [
+  ['keyword', '#c5a5eb', [tags.keyword, tags.modifier]],
+  ['variable', '#d9dce2', [tags.variableName, tags.self]],
+  ['property', '#d9dce2', [tags.propertyName, tags.attributeName]],
+  ['function', '#9cc5fe', [tags.function(tags.variableName), tags.function(tags.propertyName)]],
+  ['type', '#87cbcc', [tags.typeName, tags.className, tags.tagName]],
+  ['string', '#e8bb8c', [tags.string, tags.regexp, tags.escape, tags.attributeValue]],
+  ['number', '#e3a9a2', tags.number],
+  ['constant', '#e3a9a2', [tags.bool, tags.null, tags.atom, tags.constant(tags.name)]],
+  ['operator', '#d9dce2', [tags.operator, tags.operatorKeyword, tags.function(tags.punctuation)]],
+  ['comment', '#a3acb7', tags.comment],
+]
+
+const colors = HighlightStyle.define(tokens.map(([key, fallback, tag]) => ({
+  tag,
+  color: `var(--${key}, ${fallback})`,
+  fontWeight: `var(--${key}-weight, normal)`,
+  fontStyle: `var(--${key}-style, ${key === 'comment' ? 'italic' : 'normal'})`,
+})))
+
+export const syntaxColors = [syntaxHighlighting(colors), tokenMetrics(tokens.map(([key]) => key))]

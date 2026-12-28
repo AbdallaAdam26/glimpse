@@ -35,16 +35,45 @@ fn defaults_do_not_create_files_and_reader_preferences_stay_independent() {
 }
 
 #[test]
-fn full_palettes_fit_and_round_trip() {
+fn full_palettes_and_styles_fit_and_round_trip() {
     let dir = tempdir().unwrap();
     let mut value = defaults();
     value["mode"] = json!("light");
-    for key in KEYS {
+    for key in COLOR_ONLY_KEYS.iter().chain(styles::CODE_KEYS) {
         value["dark"][key] = json!("#012AbC");
         value["light"][key] = json!("#def345");
     }
+    for key in [
+        "keyword", "function", "variable", "property", "type", "string", "number", "comment",
+        "operator", "constant",
+    ] {
+        value["darkStyles"][key] = json!({"bold":true,"italic":false});
+        value["lightStyles"][key] = json!({"bold":false,"italic":true});
+    }
     save(dir.path(), value.clone()).unwrap();
     assert_eq!(to_value(load(dir.path()).unwrap()).unwrap(), value);
+}
+
+#[test]
+fn sparse_styles_round_trip_and_absent_fields_stay_absent() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join(FILE);
+    let mut legacy = defaults();
+    legacy["dark"]["comment"] = json!("#aAbBcC");
+    fs::write(&path, serde_json::to_vec(&legacy).unwrap()).unwrap();
+    assert_eq!(to_value(load(dir.path()).unwrap()).unwrap(), legacy);
+    let mut dark = legacy.clone();
+    dark["darkStyles"] = json!({"comment":{"bold":false,"italic":false}});
+    let mut light = legacy.clone();
+    light["lightStyles"] = json!({"function":{"bold":true,"italic":true}});
+    let mut empty = legacy.clone();
+    empty["lightStyles"] = json!({});
+    for value in [dark, light, empty, legacy] {
+        save(dir.path(), value.clone()).unwrap();
+        let stored: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        assert_eq!(stored, value);
+        assert_eq!(to_value(load(dir.path()).unwrap()).unwrap(), value);
+    }
 }
 
 #[test]
@@ -63,6 +92,29 @@ fn invalid_ipc_and_disk_values_leave_existing_bytes_intact() {
         json!({"mode":{"dark":null},"dark":{},"light":{}}),
         json!({"mode":"light","dark":{"node_bg":"#abcd12"},"light":{}}),
     ];
+    for field in ["darkStyles", "lightStyles"] {
+        for styles in [
+            Value::Null,
+            json!([]),
+            json!(false),
+            json!({"bg":{"bold":true,"italic":true}}),
+            json!({"nodeLabel":{"bold":true,"italic":true}}),
+            json!({"Keyword":{"bold":true,"italic":true}}),
+            json!({"type":null}),
+            json!({"type":[true,false]}),
+            json!({"type":{}}),
+            json!({"type":{"bold":true}}),
+            json!({"type":{"italic":false}}),
+            json!({"type":{"bold":"true","italic":false}}),
+            json!({"type":{"bold":true,"italic":1}}),
+            json!({"type":{"bold":false,"italic":null}}),
+            json!({"type":{"bold":true,"italic":false,"color":"#abcdef"}}),
+        ] {
+            let mut value = defaults();
+            value[field] = styles;
+            cases.push(value);
+        }
+    }
     for color in [
         Value::Null,
         json!(12),
@@ -107,6 +159,9 @@ fn rejects_duplicate_fields_invalid_bytes_and_oversized_files() {
         &bytes[..],
         b"{",
         b"{\xff}",
+        br#"{"mode":"dark","dark":{},"light":{},"darkStyles":{},"darkStyles":{}}"#,
+        br#"{"mode":"dark","dark":{},"light":{},"lightStyles":{"type":{"bold":true,"italic":true},"\u0074ype":{"bold":false,"italic":false}}}"#,
+        br#"{"mode":"dark","dark":{},"light":{},"darkStyles":{"comment":{"bold":false,"italic":true,"bold":true}}}"#,
         br#"{"mode":"light","mode":"dark","dark":{},"light":{}}"#,
         br#"{"mode":"dark","dark":{},"dark":{},"light":{}}"#,
         br##"{"mode":"dark","dark":{},"light":{"bg":"#000000","\u0062g":"#FFFFFF"}}"##,

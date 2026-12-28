@@ -1,3 +1,5 @@
+mod styles;
+
 use super::storage;
 use serde::{
     Deserialize, Deserializer, Serialize,
@@ -7,7 +9,7 @@ use std::{collections::BTreeMap, fmt, path::Path};
 
 const FILE: &str = "appearance.json";
 const INVALID: &str = "Invalid appearance settings.";
-const KEYS: &[&str] = &[
+const COLOR_ONLY_KEYS: &[&str] = &[
     "bg",
     "panel",
     "ink",
@@ -15,16 +17,6 @@ const KEYS: &[&str] = &[
     "line",
     "accent",
     "selection",
-    "keyword",
-    "function",
-    "variable",
-    "property",
-    "type",
-    "string",
-    "number",
-    "comment",
-    "operator",
-    "constant",
     "diagramBg",
     "nodeBg",
     "nodeLabel",
@@ -33,11 +25,23 @@ const KEYS: &[&str] = &[
 ];
 
 #[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
-#[serde(deny_unknown_fields)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Appearance {
     mode: String,
     dark: Palette,
     light: Palette,
+    #[serde(
+        default,
+        deserialize_with = "styles::deserialize",
+        skip_serializing_if = "Option::is_none"
+    )]
+    dark_styles: Option<styles::Styles>,
+    #[serde(
+        default,
+        deserialize_with = "styles::deserialize",
+        skip_serializing_if = "Option::is_none"
+    )]
+    light_styles: Option<styles::Styles>,
 }
 
 impl Default for Appearance {
@@ -46,6 +50,8 @@ impl Default for Appearance {
             mode: "dark".into(),
             dark: Palette::default(),
             light: Palette::default(),
+            dark_styles: None,
+            light_styles: None,
         }
     }
 }
@@ -80,7 +86,8 @@ impl<'de> Visitor<'de> for PaletteVisitor {
     fn visit_map<M: MapAccess<'de>>(self, mut map: M) -> Result<Palette, M::Error> {
         let mut colors = BTreeMap::new();
         while let Some((key, color)) = map.next_entry::<String, String>()? {
-            if !KEYS.contains(&key.as_str())
+            if !(COLOR_ONLY_KEYS.contains(&key.as_str())
+                || styles::CODE_KEYS.contains(&key.as_str()))
                 || color.len() != 7
                 || !color.starts_with('#')
                 || !color[1..].bytes().all(|b| b.is_ascii_hexdigit())
