@@ -44,6 +44,7 @@ fn main() {
             commands::save_appearance,
             workspace::commands::open_workspace,
             workspace::commands::list_workspace,
+            workspace::commands::workspace_overview,
             workspace::commands::workspace_files,
             workspace::commands::search_workspace,
             workspace::commands::workspace_symbol_candidates,

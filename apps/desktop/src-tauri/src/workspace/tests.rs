@@ -238,4 +238,5 @@ fn macos_temporary_aliases_preserve_scope_and_reject_additional_links() {
 mod attachment;
 mod glimpseignore;
 mod imports;
+mod overview;
 mod peek;

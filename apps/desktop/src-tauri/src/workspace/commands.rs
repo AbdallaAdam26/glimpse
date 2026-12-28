@@ -2,6 +2,7 @@ pub mod active;
 
 use super::{
     Listing, Peek, Root, Selection, Workspace,
+    overview::{self, Overview},
     scan::{self, Files},
     search::{self, Results},
     symbols::{self, Candidates},
@@ -45,6 +46,10 @@ impl WorkspaceState {
         };
         let root = grant()?;
         action(&root, &|| grant().map(|_| ()))
+    }
+
+    fn overview(&self, id: &str) -> io::Result<Overview> {
+        self.enumerate(id, |root, current| overview::run(root, current))
     }
 
     fn files(&self, id: &str) -> io::Result<Files> {
@@ -105,6 +110,11 @@ pub async fn list_workspace(
         workspace.read()?.list(&id, &relative_path)
     })
     .await
+}
+
+#[tauri::command]
+pub async fn workspace_overview(app: AppHandle, id: String) -> Result<Overview, String> {
+    run(app, move |workspace, _| workspace.overview(&id)).await
 }
 
 #[tauri::command]
