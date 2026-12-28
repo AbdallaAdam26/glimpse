@@ -89,11 +89,13 @@
 .color-field input::-webkit-color-swatch { border: 0; border-radius: 4px }
 .color-field button { font-size: 12px; padding-inline: 4px; color: var(--accent) }
 .color-field span { font-size: 12px; text-align: center; color: var(--dim) }
-.studio-notices { color: var(--warning); max-height: min(12dvh, 6em); flex: none; overflow-y: auto; font-size: 12px }
+.studio-notices { overflow-wrap: anywhere; color: var(--warning); max-height: min(12dvh, 6em); flex: none; overflow-y: auto; font-size: 12px }
 .studio-notices p, .studio-notices details { margin: 6px 0 }
 .studio-notices summary { cursor: pointer; outline-offset: -2px }
-.studio footer span { margin-right: auto; color: var(--dim) }
-.studio footer { border-top: 1px solid var(--line); padding-top: 10px; justify-content: end; gap: 10px }
+.studio-notices p[role=status] { color: var(--dim) }
+.theme-files { display: flex; gap: 2px; margin-right: auto }
+.theme-files button { padding-inline: 5px; color: var(--accent); font-size: 12px }
+.studio footer { flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 10px; justify-content: end; gap: 10px }
 .studio .apply { background: var(--accent); color: var(--bg); padding-inline: 18px }
 .studio .apply:enabled:hover { background: var(--accent); filter: brightness(1.1) }
 @media (max-width: 760px) {
@@ -103,7 +105,7 @@
   .studio .studio-base { margin: 4px 0 }
   .palette-fields { margin-top: 2px; flex-basis: 64px }
   .studio-notices { max-height: 3.8em }
-  .studio footer { padding-top: 6px }
+  .studio footer { padding-top: 6px; gap: 4px }
 }
 .studio ::selection { background: var(--selection); color: var(--ink) }
 .shell:has(#appearance[open]) .filebar > button { display: none }
@@ -137,6 +139,8 @@
   background: color-mix(in srgb, var(--accent) 12%, var(--panel));
 }
 @media (max-width: 360px) {
+  .studio footer button { font-size: 12px; padding-inline: 4px }
+  .studio footer .apply { padding-inline: 9px }
   .color-field:has(.token-buttons) { grid-template-columns: 28px minmax(0, 1fr) 54px 76px 42px; gap: 4px }
   .color-field input[type=text] { padding-inline: 5px }
 }

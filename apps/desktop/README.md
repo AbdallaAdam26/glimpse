@@ -209,6 +209,14 @@ The optional `darkStyles` and `lightStyles` maps in `appearance.json` use the Co
 
 **Undo** and **Redo** affect the draft only. Use ⌘Z and ⇧⌘Z on macOS or Ctrl+Z and Ctrl+Shift+Z elsewhere. **Cancel** or Escape restores the saved appearance. **Apply** saves both palettes and the mode independently of reading level and text size. Correct invalid values in either palette before applying. If a save fails, the draft stays available for retry or cancellation. A missing or unreadable file falls back to Midnight. See [appearance storage](src-tauri/README.md#appearance).
 
+### Portable themes
+
+In the desktop Appearance Studio, choose **Import theme** to preview a Glimpse `.json` file. The import replaces the draft in one undoable step. **Undo** brings back your previous draft, **Cancel** restores the saved appearance, and only **Apply** saves the preview as your appearance.
+
+**Export theme** opens the native Save dialog for the current draft, including unapplied edits. Choose a new `.json` filename. Existing files are never overwritten. Correct invalid colors in both palettes before exporting. Canceling either file dialog leaves the draft intact.
+
+[Theme files](src-tauri/README.md#portable-glimpse-themes) contain strict UTF-8 JSON up to 16 KiB, including whitespace. The format is `{"version":1,"appearance":{"mode":"dark","dark":{},"light":{}}}` with optional `darkStyles` and `lightStyles` inside `appearance`. Unknown or duplicate fields are rejected. Source text, file paths and Reading settings stay out of the theme.
+
 ## Local notes
 
 Place the caret on a nonblank line and choose **Notes** in the file bar or press **F9**. Press F9 again to focus the panel. **New** captures that line. Choose Note, Question or Bookmark and enter text. Bookmarks can have an empty label. Use **Save note**, ⌘/Ctrl+Enter or ⌘/Ctrl+S in the form. Outside the form, ⌘/Ctrl+S saves the source file. A file can have 200 entries and each body can contain 4,000 Unicode code points.

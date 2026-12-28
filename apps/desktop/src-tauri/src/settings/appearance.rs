@@ -1,3 +1,4 @@
+pub mod portable;
 mod styles;
 
 use super::storage;
@@ -57,6 +58,15 @@ impl Default for Appearance {
 }
 
 impl Appearance {
+    fn from_input(value: serde_json::Value) -> Result<Self, &'static str> {
+        if !value.is_object() {
+            return Err(INVALID);
+        }
+        serde_json::from_value::<Self>(value)
+            .map_err(|_| INVALID)?
+            .checked()
+    }
+
     fn checked(self) -> Result<Self, &'static str> {
         match self.mode.as_str() {
             "dark" | "light" | "system" => Ok(self),
@@ -105,11 +115,7 @@ pub fn load(dir: &Path) -> Result<Appearance, &'static str> {
 }
 
 pub fn save(dir: &Path, settings: serde_json::Value) -> Result<(), &'static str> {
-    if !settings.is_object() {
-        return Err(INVALID);
-    }
-    let value = serde_json::from_value::<Appearance>(settings).map_err(|_| INVALID)?;
-    storage::save(dir, FILE, &value.checked()?)
+    storage::save(dir, FILE, &Appearance::from_input(settings)?)
 }
 
 #[cfg(test)]

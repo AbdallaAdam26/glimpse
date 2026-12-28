@@ -51,6 +51,8 @@ fn main() {
             settings::profiles::portable::export_reader_profile,
             commands::load_appearance,
             commands::save_appearance,
+            settings::appearance::portable::import_appearance,
+            settings::appearance::portable::export_appearance,
             workspace::commands::open_workspace,
             workspace::commands::list_workspace,
             workspace::commands::workspace_overview,
