@@ -453,3 +453,5 @@ Issue listing reuses existing CodeMirror and Lezer parsing, excerpt helpers and 
 Sensitive-assignment checks extend the existing Rust and JavaScript matchers. The fixtures are synthetic and contain no credentials or new external code.
 
 The block summary picker uses existing CodeMirror and Lezer parser evidence, local summary helpers and Glimpse picker controls. No external code or dependencies were added.
+
+The observation filters use existing local parser insights and React picker controls. No new dependencies or external implementation code.

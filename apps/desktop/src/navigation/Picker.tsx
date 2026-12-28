@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { ranked, type Choice } from './rank'
 import './picker.css'
 
@@ -6,6 +6,7 @@ type Props = {
   title: string
   placeholder: string
   hint?: string
+  filter?: ReactNode
   stacked?: boolean
   choices: Choice[]
   empty?: string
@@ -17,7 +18,7 @@ type Props = {
   close: () => void
 }
 
-export function Picker({ title, placeholder, hint, stacked, choices, empty, busy, closeOnSelect, locked, error, truncated, close }: Props) {
+export function Picker({ title, placeholder, hint, filter, stacked, choices, empty, busy, closeOnSelect, locked, error, truncated, close }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLUListElement>(null)
@@ -55,7 +56,13 @@ export function Picker({ title, placeholder, hint, stacked, choices, empty, busy
     choice.run()
   }
 
-  function move(event: KeyboardEvent<HTMLInputElement>) {
+  function resetSelection() {
+    setIndex(0)
+    setLimit(60)
+    if (list.current) list.current.scrollTop = 0
+  }
+
+  function move(event: KeyboardEvent<HTMLElement>) {
     if (event.nativeEvent.isComposing || event.ctrlKey || event.metaKey || event.altKey) return
     if (event.key === 'Escape') {
       event.preventDefault()
@@ -87,10 +94,11 @@ export function Picker({ title, placeholder, hint, stacked, choices, empty, busy
       placeholder={placeholder} readOnly={locked} value={query} onKeyDown={move}
       onChange={event => {
         setQuery(event.target.value)
-        setIndex(0)
-        setLimit(60)
-        if (list.current) list.current.scrollTop = 0
+        resetSelection()
       }} />
+    {filter && <div onChange={resetSelection} onKeyDown={event => {
+      if (event.key === 'Enter') move(event)
+    }}>{filter}</div>}
     {hint && <p id="picker-hint">{hint}</p>}
     {truncated && <p className="partial" role="status">Partial results · Some workspace files were omitted.</p>}
     {error && <p role="alert">{error}</p>}
