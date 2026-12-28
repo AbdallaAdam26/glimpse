@@ -86,7 +86,7 @@ test('read-only reference isolates shortcuts and preserves unsaved source, undo,
   for (const shortcut of ['Meta+n', 'Control+n', 'Meta+s', 'Control+s', 'Meta+z', 'Control+z', 'Control+Shift+p', 'F8']) await key(shortcut)
   assert.equal(await page.getByRole('dialog').count(), 0)
   await key('Control+k')
-  assert.equal(await page.getByRole('option', { name: /New File|Save file|Undo|Redo|Go to Symbol/ }).count(), 0)
+  assert.equal(await page.getByRole('option', { name: /New File|Save file|Undo|Redo|Go to Symbol|Move line|Copy line|Indent|Toggle comment|Select next occurrence/ }).count(), 0)
   await key('Escape')
   assert.equal(await reference.innerText(), python)
   assert.equal(await primary.innerText(), 'export ' + text)

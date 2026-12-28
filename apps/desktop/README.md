@@ -26,6 +26,10 @@ Glimpse creates an empty standalone file and focuses it at **4 · Source** so yo
 
 Press **⌘K** on macOS or **Ctrl+K** elsewhere, or choose **Commands** at startup or the **›_** button in the file bar. Type part of an action, category or shortcut. The palette offers file and folder actions, Reading settings and Appearance. With a file open, it also offers Find, Undo, Redo, Notes and session history. Save appears for unsaved source. JavaScript, TypeScript, Python and Rust files add reading levels, block navigation, folds, Outline and block Context.
 
+In the primary editor, choose **Move line up**, **Move line down**, **Copy line up**, **Copy line down**, **Indent more** or **Indent less** to edit the current line or selected lines. **Toggle comment** is available for JavaScript, TypeScript, Python and Rust. If an edit would touch folded code, review the revealed lines and run the command again to edit. These commands require editing mode. Changes stay in the buffer until you save.
+
+**Select next occurrence** selects the word at the caret. Run it again to add the next match of the selection. This also works in read-only mode. When editing, typing replaces all selected matches together.
+
 Press **⌘P** or **Ctrl+P** for **Quick Open**. If no folder is selected, choose one in the native picker. Each opening requests one bounded list of relative paths. Typing searches that list locally. Exact filenames and paths rank first, followed by prefixes, substrings, words and letters in order. **Partial results** means the scan hit a limit. Use **Folder** to browse a specific directory. There is no background index. See [native Quick Open limits](src-tauri/README.md#quick-open).
 
 In either picker, use ↑ and ↓ to move, Home and End to reach the first and last result, and Enter to select. Escape returns focus to the previous control. Opening a result checks for unsaved source and note drafts. Canceling the discard prompt or encountering an unreadable file preserves your work and search. Close and reopen Quick Open for a fresh listing.
