@@ -6,7 +6,7 @@ import type { Match, Results } from '../../search/search'
 export { namedExport } from '../../editor/workspaceCallers'
 
 export type Target = { id: string; path: string; relativePath: string }
-export type Site = Match & { local: string; offset: number }
+export type Site = Match & { local: string; offset: number; specifier: string; exported: string }
 export type Group = { relativePath: string; sites: Site[] }
 export type Report = { groups: Group[]; omissions: string[] }
 
@@ -47,7 +47,7 @@ async function verify(target: Target, relativePath: string, text: string, export
     }
     if (verified.get(specifier) !== true) continue
     const snippet = excerpt(rows[line - 1] ?? '', column, local)
-    if (snippet) sites.push({ relativePath, local, line, column, ...snippet })
+    if (snippet) sites.push({ relativePath, local, line, column, specifier, exported, ...snippet })
     else omissions.add('Source position unavailable')
   }
   return sites

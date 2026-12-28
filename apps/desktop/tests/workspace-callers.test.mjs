@@ -85,7 +85,7 @@ test('explicit lookup deduplicates files, verifies imports and opens the exact a
   assert.match(await results.innerText(), /src\/app.ts/)
   assert.doesNotMatch(await results.innerText(), /hidden|other.ts|shadow|comment|search-only/)
   assert.ok(await results.evaluate(el => el.scrollWidth <= el.clientWidth))
-  const sites = results.getByRole('button')
+  const sites = results.getByRole('button', { name: /L3:/ })
   assert.equal(await sites.count(), 2)
   assert.equal(await sites.first().locator('code').textContent(), '"🌙";\texec(); exec()')
   assert.equal(await sites.last().locator('small').textContent(), 'L3:15')

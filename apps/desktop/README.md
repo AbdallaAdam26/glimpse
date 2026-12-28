@@ -38,6 +38,8 @@ With a workspace file open, press **⌘K** or **Ctrl+K**, choose **Open referenc
 
 The reference is a disk snapshot. **Refresh** reads it again and rechecks workspace access. A failed refresh clears the old snapshot and lets you retry. **Close** returns focus to the primary source. Switching primary files or workspaces also closes the reference. No reference is watched or persisted. See [native reference scope](src-tauri/README.md#read-only-reference-split).
 
+In JavaScript and TypeScript, **F8 → Context → Open in reference** opens a verified import or workspace caller without moving the primary caret or discarding unsaved edits. On narrow windows Context closes to make room for the stacked editors. **Refresh** repeats the target checks. If the target can no longer be verified, reopen Peek or run the caller search again. A primary edit cancels a pending Context lookup. An already loaded reference remains independent.
+
 Drag the divider or tab to it and use ← and →. In a narrow editor area the reference stacks below the primary source, and ↑ and ↓ resize the panes. Hold Shift for smaller steps. Home and End move to the size limits.
 
 The primary editor keeps its unsaved text, undo history, saved revisions and note drafts. With focus in the reference, Find works locally and shortcuts for Save, Undo and Go to Symbol leave the primary source alone. Return focus to the primary editor to use those commands.
@@ -171,6 +173,8 @@ Open a JavaScript or TypeScript file from the current workspace and save any sou
 
 Glimpse searches for the exported name, checks candidate files for calls bound to named imports (including aliases), then verifies each relative import against the active file. Results are grouped by path. Each excerpt highlights the callee and gives its one-based line and UTF-16 column. An ellipsis marks a shortened line. Select an excerpt to open the caller through the usual discard guard. The editor checks the text at that position again.
 
+Choose **Open in reference** below a call to keep the active file open. Glimpse rereads the caller from disk, checks the call at the same line and column against the original import and local name, then verifies that the module still resolves to the active file. The reference selects the callee.
+
 **Partial results** reports search limits, skipped entries, incomplete parsing or failed checks. The lookup examines up to 24 distinct JS/TS candidates within 2 MiB of UTF-8 source, stopping early if the next 512 KiB peek could exceed the budget. [Find in Files limits](src-tauri/README.md#find-in-files) also apply. Only unambiguous, [verified relative imports](src-tauri/README.md#verify-workspace-callers) are shown. Default exports, re-exports, package imports, indirect calls and dynamic dispatch are outside this lookup.
 
 Results reflect disk snapshots and can become stale. **Cancel caller search** stops further checks. Hiding the results, changing blocks, editing, changing folders or closing Context discards them. No caller index is saved.
@@ -194,6 +198,8 @@ Escape inside the preview closes it and returns focus to the disclosure. Edits, 
 Open a JavaScript or TypeScript file through **Folder**, place the caret in a function or method and press **F8**. In the evidence view, **Peek** lists local names for supported static relative imports used by that block. Click a name or focus it with Tab and press Enter or Space. Select it again to dismiss the preview. Escape closes Context and returns focus to the editor.
 
 Each activation requests one module from disk. A match shows the workspace-relative path and a read-only excerpt with original line numbers. The preview flags omitted lines after the first 24 and marks lines shortened at 240 UTF-16 code units. Edits, folds, undo and session history stay in the original file. Changing blocks, editing or closing Context dismisses the preview and ignores late replies.
+
+Choose **Open in reference** below a matching definition to resolve the import again. The module must still resolve to the same relative path. Glimpse locates the export in the fresh source, so the selection follows a declaration that moved within the file.
 
 Opening a file directly or choosing another folder disables Peek for the current file. Open a file through the selected folder to use it again. Packages, dynamic imports and re-export chains are outside this lookup. Missing, ambiguous, excluded or oversized targets and unsupported declarations can leave a definition unavailable. See [native import lookup](src-tauri/README.md#read-only-import-lookup) for resolution rules.
 

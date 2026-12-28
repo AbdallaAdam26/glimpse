@@ -10,6 +10,7 @@ import { readingLanguage, supportsReading } from './languages'
 import { displayExtensions, updateDisplay, type ReaderDisplay } from './readerDisplay'
 import { sourceAccess } from './sourceAccess'
 import { syntaxColors } from './syntaxColors'
+import { matchTarget, selectTarget, type TargetRequest } from './textTarget'
 import './editor.css'
 
 type Props = {
@@ -17,11 +18,14 @@ type Props = {
   text: string
   display?: ReaderDisplay
   focusDimming?: FocusDimming
+  target?: TargetRequest
+  onTargetResult?: (requestId: number, error?: string) => void
 }
 
-export function ReferenceEditor({ path, text, display, focusDimming }: Props) {
+export function ReferenceEditor({ path, text, display, focusDimming, target, onTargetResult }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView | null>(null)
+  const lastTarget = useRef<number | undefined>(undefined)
   const supported = supportsReading(path)
 
   useLayoutEffect(() => {
@@ -39,6 +43,7 @@ export function ReferenceEditor({ path, text, display, focusDimming }: Props) {
     })
     const view = new EditorView({ parent: host.current!, state, dispatchTransactions: dispatchSafely })
     editor.current = view
+    lastTarget.current = undefined
     return () => {
       editor.current = null
       view.destroy()
@@ -52,6 +57,16 @@ export function ReferenceEditor({ path, text, display, focusDimming }: Props) {
   useLayoutEffect(() => {
     if (supported && editor.current) updateFocus(editor.current, focusDimming)
   }, [supported, focusDimming])
+
+  useLayoutEffect(() => {
+    const view = editor.current
+    if (!view || !target || target.requestId === lastTarget.current) return
+    lastTarget.current = target.requestId
+    const selection = matchTarget(view.state.doc, target, 'The target no longer matches this reference.')
+    if (typeof selection === 'string') return void onTargetResult?.(target.requestId, selection)
+    selectTarget(view, selection)
+    onTargetResult?.(target.requestId)
+  }, [path, text, target?.requestId])
 
   return <div className="glimpse-buffer glimpse-reference" ref={host} />
 }

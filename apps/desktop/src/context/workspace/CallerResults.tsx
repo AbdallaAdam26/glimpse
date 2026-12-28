@@ -1,3 +1,4 @@
+import { ReferenceLink } from '../../reference/ReferenceLink'
 import { useState } from 'react'
 import type { OpenMatch } from '../../search/search'
 import type { Report, Site } from './scan'
@@ -35,11 +36,14 @@ export function CallerResults({ id, report, openMatch }: Props) {
     {error && <p role="alert">{error}</p>}
     {groups.map(({ relativePath, sites }) => <div key={relativePath} role="group" aria-label={relativePath}>
       <bdi>{relativePath}</bdi>
-      {sites.map(site => <button key={site.line + ':' + site.column} className="action source-link"
-        aria-disabled={opening} onClick={() => open(site)}
-        title={'Open ' + relativePath + ', line ' + site.line + ', column ' + site.column}>
-        <Excerpt {...site} /><small>L{site.line}:{site.column}</small>
-      </button>)}
+      {sites.map(site => <div key={site.line + ':' + site.column}>
+        <button className="action source-link" aria-disabled={opening} onClick={() => open(site)}
+          title={'Open ' + relativePath + ', line ' + site.line + ', column ' + site.column}>
+          <Excerpt {...site} /><small>L{site.line}:{site.column}</small>
+        </button>
+        <ReferenceLink destination={{ kind: 'caller', relativePath, local: site.local, line: site.line,
+          column: site.column, specifier: site.specifier, exported: site.exported }} />
+      </div>)}
     </div>)}
   </>
 }
