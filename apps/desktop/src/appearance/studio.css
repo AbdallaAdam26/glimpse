@@ -38,6 +38,8 @@
 .studio button { padding: 6px 9px; cursor: pointer; font-weight: 500 }
 .studio button:disabled { opacity: .46; cursor: default }
 .studio button:enabled:hover { background: var(--line) }
+.studio .studio-compare { min-width: 80px; color: var(--accent); padding-inline: 5px }
+.studio .palette-fields[inert] { opacity: .65 }
 .studio :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
 .studio-mode {
   display: grid;
@@ -154,6 +156,8 @@
   .color-field:has(.token-buttons) > :is(input, button, span) { grid-row: 1 / 3 }
 }
 @media (max-width: 360px) {
+  .studio header button { font-size: 12px; padding-inline: 5px }
+  .studio .studio-compare { min-width: 72px }
   .studio footer button { font-size: 12px; padding-inline: 4px }
   .studio footer .apply { padding-inline: 9px }
   .color-field:has(.token-buttons) { grid-template-columns: 28px minmax(0, 1fr) 76px 42px; column-gap: 4px }

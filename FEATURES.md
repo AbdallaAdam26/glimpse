@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Appearance comparison](apps/desktop/tests/appearance-compare.test.mjs) preserves editor and draft history. Verified dark, light, system and narrow layouts.
+
 - [x] [Promise.all insights](apps/desktop/src/editor/promiseAllChecks.mjs) describe result order and rejection for supported JS and TS calls. 468 editor checks passed.
 
 - [x] [Selection privacy](apps/desktop/src-tauri/tests/selection_privacy.rs) blocks common literal credentials and private key headers before request creation. Detection is incomplete. Both native gates passed synthetic regressions.

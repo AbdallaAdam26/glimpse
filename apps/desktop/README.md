@@ -269,6 +269,8 @@ In a `.py` file, **Definition** follows a direct call to a unique, undecorated t
 
 Choose **Reading → Appearance** at startup or in the file bar. The studio previews changes on sample code at startup and on your current file while editing. Choose **Dark** for Midnight, **Light** for Porcelain or **System** to follow your device. Each palette keeps its own overrides. In System mode you edit the currently active palette. To customize both, switch between Dark and Light, then choose System again before applying.
 
+After making a change, choose **Compare** to see the currently applied appearance on the same code. Press Space or Enter on the button again to **Show draft**. While comparing, the palette is read-only and Apply is disabled. Switching views leaves draft undo and redo intact. Closing the studio ends comparison.
+
 Search by color name or group (**Surface**, **Code**, **Diagram**). Select a swatch for the native picker or enter a six-digit hex color such as `#9CC5FE`. **Default** identifies a row with no overrides. **Reset** restores that row’s default color and font style in one undoable step. Expand **Low contrast** to inspect affected pairs and ratios. These checks cover common text and diagram combinations. They cannot guarantee readability in every state. The controls keep their built-in colors during preview.
 
 Under **Code**, toggle **B** for bold or **I** for italic on any of the thirteen token categories. Combine both or turn both off. All categories start at normal weight, and only comments start italic. Search for a category or enter a phrase such as `bold keyword`. Tab to a toggle and press Space or Enter to change it. The preview updates immediately without replacing your open editor.

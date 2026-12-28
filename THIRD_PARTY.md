@@ -379,3 +379,5 @@ Go access copy follows the [documented provider decision](docs/OPENCODE-GO.md) a
 Native selection filtering follows the existing [editor warning heuristics](apps/desktop/src/editor/sourceWarnings.ts) with Rust regex. Test values are synthetic.
 
 Promise observations use the existing Lezer parser and local binding resolution.
+
+The comparison toggle uses the existing Glimpse theme preview and draft history.
