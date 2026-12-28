@@ -387,3 +387,5 @@ Context colors reuse the existing palette, contrast checks and version 1 theme f
 The native and editor checks share original synthetic placeholder examples. No external code added.
 
 Workspace history reuses existing file loading, discard prompts and position tracking.
+
+Catalog parsing follows [OpenCode inference model lists](https://opencode.ai/docs/console/api/models/#inference-model-lists) with original synthetic fixtures.
