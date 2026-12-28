@@ -76,6 +76,34 @@ def folding(master):
     os.write(master, b"q")
 
 
+def callers(master):
+    def frame(key, marker, expected):
+        if key:
+            os.write(master, key)
+        screen = until(master, marker)
+        assert expected.encode() in screen, (key, screen)
+        assert b"\x1b]52" not in screen and b"\x07" not in screen
+
+    frame(b"", b"c callers", "3 Preview")
+    frame(b"4", b"1/9 ", "4 Source")
+    frame(b"f", b"1/9 ", "▸ L1–3")
+    frame(b"]", b"4/9 ", "beta")
+    frame(b"f", b"4/9 ", "▸ L4–6")
+    frame(b"]", b"7/9 ", "function target")
+    frame(b"c", b"1/2   Enter", "L2:10  alpha")
+    resize(master, 3, 42)
+    frame(b"", b"1/2   Enter", "Callers of target")
+    frame(b"\x1b[B", b"2/2   Enter", "L5:10  beta")
+    frame(b"\x1b", b"7/9 ", "function target")
+    resize(master, 10, 100)
+    frame(b"", b"7/9 ", "▸ L4–6")
+    frame(b"c", b"1/2   Enter", "\\x1b]52;safe\\x07")
+    frame(b"j", b"2/2   Enter", "L5:10  beta")
+    frame(b"\r", b"5/9 ", 'return target("second")')
+    frame(b"u", b"7/9 ", "▸ L1–3")
+    os.write(master, b"q")
+
+
 def python_reader(master, stub):
     def frame(key, line, expected, hidden=None):
         if key:
@@ -87,6 +115,14 @@ def python_reader(master, stub):
     frame(b"", 1, "3 Preview", "message = prefix")
     frame(b"1", 1, "fetch  L1–9", "method")
     frame(b"]", 11, "format_label  L11–12")
+    if stub:
+        os.write(master, b"c")
+        until(master, b"No resolved local callers")
+    else:
+        os.write(master, b"c")
+        assert b"L9:12  fetch" in until(master, b"1/1   Enter")
+        frame(b"\r", 9, "return format_label(message)")
+        frame(b"\x7f", 11, "format_label  L11–12")
     frame(b"]", 18, "outer  L18–21", "inner")
     frame(b"[", 11, "format_label")
     frame(b"[", 1, "fetch")
@@ -151,7 +187,9 @@ def exercise(source, action):
             env={**os.environ, "TERM": "xterm-256color"},
         ) as child:
             try:
-                if action == "python":
+                if action == "callers":
+                    callers(master)
+                elif action == "python":
                     python_reader(master, source.suffix == ".pyi")
                 elif action == "folder":
                     browse(master)
@@ -221,6 +259,15 @@ with tempfile.TemporaryDirectory() as directory:
     exercise(source, "folding")
     assert source.read_bytes() == fixture.read_bytes()
     print("manual folding passed, terminal restored and fixture copy unchanged")
+
+    local = Path(directory) / "calls.ts"
+    content = (b'function alpha() {\n  return target("\x1b]52;safe\x07")\n}\n'
+               b'function beta() {\n  return target("second")\n}\n'
+               b'function target(value) {\n  return value\n}\n')
+    local.write_bytes(content)
+    exercise(local, "callers")
+    assert local.read_bytes() == content
+    print("callers passed, terminal restored and source unchanged")
 
     sample = (Path(__file__).parent / "fixtures/reader.py").read_bytes()
     for suffix in (".py", ".pyi"):

@@ -36,8 +36,9 @@ The `ignore` crate matches local `.gitignore` then `.ignore` patterns in each di
 | 1 / 2 / 3 / 4 | Outline / Signatures / Preview / Source |
 | f | Fold or unfold the selected function |
 | [ / ] | Previous / next symbol, without wrapping |
+| c | List incoming local calls to the selected function |
 | d | Follow a unique direct local call |
-| u or Backspace | Return to the call site |
+| u or Backspace | Go back after a caller or definition jump |
 | ↑ ↓ or k j | Move one visible row |
 | ← → or h l | Pan eight display cells |
 | 0 | Return to the left edge |
@@ -70,9 +71,13 @@ Manual closures survive level changes. Expanded functions return to the chosen d
 
 ### Local calls
 
-Open the `session.ts` example above. Press `1` then `d` twice to follow `requireAuth` → `validateSession` → `readCache`. Press `u` twice to reveal the original calls on lines 7 and 3. Back remembers up to 64 call sites and pans to the callee. Search also reveals hidden source lines.
+Open the `session.ts` example above. Press `1` then `d` twice to follow `requireAuth` → `validateSession` → `readCache`. Press `u` twice to reveal the original calls on lines 7 and 3. Back remembers up to 64 jumps shared by definitions and incoming callers. Search also reveals hidden source lines.
 
-The viewer checks the current line for a single call. On a declaration with no call on that line, it checks for a single call owned by the function. Resolution requires a unique same-file declaration. Member calls, imports and ambiguous sites are unsupported. Shadowing, other uses of a name and dynamic constructs can suppress valid jumps. There is no type checker or cross-file resolution.
+Press `c` on a function heading, folded row or body line to see its incoming calls. For example, select `validateSession` and press `c` to see `requireAuth` on line 3. Each row shows the one-based line and character column, caller name and a source preview. Two calls on one line have separate entries. The list uses only calls already resolved to the selected function and attributed to a top-level caller in this file. Unresolved sites and calls without an indexed owner are omitted.
+
+Use ↑/↓ or `k`/`j` to select a site. Page Up, Page Down, Home and End also work. Enter reveals the call, opening only its destination fold. Press `u` or Backspace to return to the original selection. Escape, `q` or `c` cancels the list without moving the reader or changing folds.
+
+For `d`, the viewer checks the current line for a single call. On a declaration with no call on that line, it checks for a single call owned by the function. Resolution requires a unique same-file declaration. Member calls, imports and ambiguous sites are unsupported. Shadowing, other uses of a name and dynamic constructs can suppress valid jumps. There is no type checker or cross-file resolution.
 
 Python definition jumps consider direct calls in top-level function bodies with a unique undecorated target in the same `.py` file. Stubs provide structural navigation only. Wildcard imports, dynamic namespace access and non-ASCII identifiers disable Python call resolution conservatively. Python can normalize different identifier spellings to the same name. These restrictions leave symbol jumps and folding available. A jump indicates a syntax match, with no guarantee of the runtime binding.
 
@@ -88,7 +93,7 @@ The Unix client saves the terminal settings, enters the alternate screen and res
 
 ## Verification
 
-Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies folder traversal, selection restoration, failed opens, manual folds, file switching, Python and stub views, density changes, local jumps, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
+Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies folder traversal, selection restoration, failed opens, manual folds, file switching, Python and stub views, density changes, caller selection and cancellation, local jumps, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
 
 ```sh
 cargo fmt --check
