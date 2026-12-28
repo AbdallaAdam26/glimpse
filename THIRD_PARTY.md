@@ -317,3 +317,5 @@ The [offline request builder](apps/desktop/src-tauri/src/providers/request.rs) f
 [Evidence extraction](apps/desktop/src/editor/explanationEvidence.ts) reuses the local block snapshot and Unicode clipping helpers. No external source or dependencies added.
 
 Budget reservations use Rust standard library synchronization and integer accounting. No external code added.
+
+The [stream parser](apps/desktop/src-tauri/src/providers/stream/mod.rs) follows the [Responses event reference](https://developers.openai.com/api/reference/resources/responses/streaming-events) and [HTML event stream specification](https://html.spec.whatwg.org/multipage/server-sent-events.html). No external code copied.

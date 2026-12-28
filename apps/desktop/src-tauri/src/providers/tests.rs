@@ -1,6 +1,7 @@
 use super::*;
 
 mod preparation;
+mod streaming;
 
 fn included() -> Access {
     Access {

@@ -1,0 +1,104 @@
+use super::*;
+
+fn reject(change: impl FnOnce(&mut Vec<Value>)) {
+    let mut input = events(ANSWER);
+    change(&mut input);
+    let mut stream = ResponseStream::default();
+    assert_eq!(
+        stream.push(wire(&input).as_bytes()),
+        Err(StreamError::InvalidEvent)
+    );
+    assert_eq!(
+        stream.push(wire(&events(ANSWER)).as_bytes()),
+        Err(StreamError::InvalidEvent)
+    );
+    assert_eq!(stream.finish(), Err(StreamError::InvalidEvent));
+}
+
+#[test]
+fn rejects_cross_response_message_and_part_mixing() {
+    for index in [1, 9] {
+        reject(|e| e[index]["response"]["id"] = json!("resp_other"));
+    }
+    reject(|e| e[0]["response"]["id"] = json!(""));
+    reject(|e| e[4]["response_id"] = json!("resp_other"));
+    reject(|e| e[4]["item_id"] = json!("msg_other"));
+    reject(|e| e[8]["item"]["id"] = json!("msg_other"));
+    reject(|e| e[9]["response"]["output"][0]["id"] = json!("msg_other"));
+    reject(|e| e[6]["content_index"] = json!(1));
+    reject(|e| e[2]["output_index"] = json!(1));
+}
+
+#[test]
+fn errors_refusals_and_unknown_events_never_release_text() {
+    for kind in [
+        "response.failed",
+        "response.incomplete",
+        "error",
+        "response.refusal.delta",
+        "response.refusal.done",
+        "response.function_call_arguments.delta",
+        "response.unknown",
+    ] {
+        reject(|e| e[9]["type"] = json!(kind));
+        reject(|e| e.push(json!({"sequence_number":10,"type":kind})));
+    }
+    reject(|e| e[9]["response"]["status"] = json!("incomplete"));
+    reject(|e| e[9]["response"]["incomplete_details"] = json!({"reason":"limit"}));
+    reject(|e| {
+        e[9]["response"]["error"] = json!({"code":"subscription_sharing_usage_limit_exceeded"})
+    });
+    reject(|e| e[5]["error"] = json!({}));
+    reject(|e| e[7]["part"]["type"] = json!("refusal"));
+    reject(|e| e[9]["response"]["output"][0]["content"][0]["type"] = json!("refusal"));
+}
+
+#[test]
+fn rejects_actions_and_extra_content() {
+    reject(|e| e[2]["item"]["type"] = json!("function_call"));
+    reject(|e| e[8]["item"]["role"] = json!("user"));
+    reject(|e| e[9]["response"]["output"][0]["type"] = json!("computer_call"));
+    reject(|e| {
+        e[9]["response"]["output"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!({"type":"function_call"}))
+    });
+    reject(|e| {
+        e[9]["response"]["output"][0]["content"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!({"type":"output_text","text":"extra"}))
+    });
+}
+
+#[test]
+fn requires_ordered_events_and_identical_final_text() {
+    reject(|e| e.swap(4, 5));
+    reject(|e| e[6]["sequence_number"] = json!(5));
+    reject(|e| {
+        e.remove(4);
+    });
+    reject(|e| e.push(e[9].clone()));
+    reject(|e| e[5]["delta"] = json!("changed"));
+    reject(|e| e[6]["text"] = json!("changed"));
+    reject(|e| e[7]["part"]["text"] = json!("changed"));
+    reject(|e| e[8]["item"]["content"][0]["text"] = json!("changed"));
+    reject(|e| e[9]["response"]["output"][0]["content"][0]["text"] = json!("changed"));
+}
+
+#[test]
+fn rejects_conflicting_payloads() {
+    reject(|e| e[4]["response"] = e[9]["response"].clone());
+    reject(|e| e[9]["part"] = json!({"type":"refusal","text":"no"}));
+    reject(|e| e[4]["item"] = e[2]["item"].clone());
+}
+
+#[test]
+fn commentary_cannot_become_a_final_answer() {
+    reject(|e| e[2]["item"]["phase"] = json!("commentary"));
+    reject(|e| e[9]["response"]["output"][0]["phase"] = json!("commentary"));
+    let mut input = events(ANSWER);
+    input[9]["response"]["output"][0]["phase"] = json!("final_answer");
+    assert_eq!(parse(wire(&input).as_bytes()).unwrap(), ANSWER);
+}

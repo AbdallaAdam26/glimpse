@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Offline stream parsing](docs/PROVIDERS.md#offline-response-parsing) rejects truncated, conflicting and canceled streams. All 42 native library tests passed. The output still requires validation against the source. No live requests were made.
+
 - [x] [Budget reservations](apps/desktop/src-tauri/src/budget.rs) enforce shared task, day and month limits in memory. Six synthetic budget tests passed. No persistent accounting or paid execution is connected.
 
 - [x] [Evidence previews](apps/desktop/tests/intelligence-evidence.test.mjs) show a bounded excerpt on focus or hover without changing the editor. Build and 27 focused browser checks passed with mocked IPC.
