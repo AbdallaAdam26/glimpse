@@ -90,3 +90,5 @@ fn malformed_overlapping_deep_and_excessive_rust_fall_back() {
     assert!(parse("deep.rs", &deep).is_none());
     assert!(parse("many.rs", &"fn a() {}\n".repeat(1025)).is_none());
 }
+
+mod calls;

@@ -207,3 +207,5 @@ The [desktop Rust reader](apps/desktop/src/editor/rustLanguage.ts) uses [@codemi
 [VS Code theme import](apps/desktop/src-tauri/src/settings/appearance/vscode.rs) implements a subset of the [VS Code color theme format](https://code.visualstudio.com/api/extension-guides/color-theme) with existing Serde, serde_json and rfd dependencies. Glimpse supplies the mapping and examples. No external theme assets or extension code are bundled.
 
 [Rust call links](apps/desktop/src/editor/rustCalls.ts) use the installed CodeMirror and Lezer Rust grammar. Glimpse implements conservative same-file binding checks and reference navigation.
+
+[Terminal Rust call resolution](apps/terminal/src/language/index/rust/links.rs) uses the existing [tree-sitter-rust 0.24.2](https://crates.io/crates/tree-sitter-rust/0.24.2) MIT grammar. Resolution and navigation rules are Glimpse code.

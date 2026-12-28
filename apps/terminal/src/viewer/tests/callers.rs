@@ -110,3 +110,42 @@ fn callers_escape_control_sequences_and_c_is_searchable() {
     assert_eq!(view.row, 1);
     assert!(view.callers.is_none());
 }
+
+#[test]
+fn rust_context_callers_and_definition_share_hidden_site_history() {
+    let text = "fn run() {\n    return step();\n}\nfn step() {}";
+    let mut view = monochrome("demo.rs", text);
+    press(&mut view, "1i");
+    let frame = view.frame("demo.rs", 80, 7);
+    assert!(frame.contains("out L2:12  step") && frame.contains("L2:5  return"));
+    view.handle(Key::Enter, 4);
+    assert_eq!((view.row, view.hit), (1, Some((11, 4))));
+    press(&mut view, "d");
+    assert_eq!(view.row, 3);
+    press(&mut view, "c");
+    assert!(view.frame("demo.rs", 80, 7).contains("L2:12  run"));
+    view.handle(Key::Enter, 4);
+    assert_eq!((view.row, view.hit), (1, Some((11, 4))));
+    press(&mut view, "u");
+    assert_eq!(view.row, 3);
+    press(&mut view, "u");
+    assert_eq!((view.row, view.hit), (1, Some((11, 4))));
+    press(&mut view, "u");
+    assert_eq!(view.row, 0);
+    assert!(view.back.is_empty());
+}
+
+#[test]
+fn rust_definition_rejects_multiple_sites_even_when_only_one_resolves() {
+    for calls in ["step(); step()", "obj.other(); step()", "external(step())"] {
+        let text = format!("fn run() {{ {calls}; }}\nfn step() {{}}");
+        let mut view = monochrome("demo.rs", &text);
+        press(&mut view, "d");
+        assert!(
+            view.frame("demo.rs", 80, 7)
+                .contains("No unique local call"),
+            "{calls}"
+        );
+        assert!(view.back.is_empty());
+    }
+}
