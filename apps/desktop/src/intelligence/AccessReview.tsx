@@ -3,12 +3,12 @@ import { invoke } from '@tauri-apps/api/core'
 import { ContextDisclosure } from '../context/ContextDisclosure'
 import type { BlockContext } from '../editor/blockContext'
 import type { ReviewedSelection } from './useExplanation'
-import type { WorkspaceFile } from '../search/search'
+import type { AccessWorkspace } from './accessWorkspace'
 import { accessPolicy } from './accessPolicy'
 import { OpenCodeGoDetails } from './OpenCodeGoDetails'
 import { SourceReview } from './SourceReview'
 
-export type AccessWorkspace = Pick<WorkspaceFile, 'id' | 'relativePath'>
+export type { AccessWorkspace } from './accessWorkspace'
 type Request = AccessWorkspace & { path: string }
 type ReviewProps = {
   selection: ReviewedSelection
@@ -48,10 +48,6 @@ function ProviderStatus({ id, path, relativePath }: Request) {
   </div>
 }
 
-function valid(value: string) {
-  return typeof value === 'string' && !!value.trim() && !/[\p{Cc}\p{Cs}]/u.test(value)
-}
-
 function SelectionReview({ selection, block, text, dirty, jump }: ReviewProps) {
   const warnings = selection.warnings()
   const bytes = useMemo(() => new TextEncoder().encode(selection.source).length, [selection.source])
@@ -67,11 +63,6 @@ function SelectionReview({ selection, block, text, dirty, jump }: ReviewProps) {
 }
 
 export function AccessReview({ id, path, relativePath, ...review }: Request & ReviewProps) {
-  if (!valid(id) || !valid(path) || !valid(relativePath) || /[\\:]/.test(relativePath) ||
-      relativePath.split('/').some(part => !part || part === '.' || part === '..')) return null
-  const file = path.replaceAll('\\', '/')
-  if (file !== relativePath && !file.endsWith('/' + relativePath)) return null
-
   return <ContextDisclosure key={JSON.stringify([id, path, relativePath])} block={review.block} text={review.text}
     className="access-review" label="Review AI access" region="AI access">
     <SelectionReview {...review} />

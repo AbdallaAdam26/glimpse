@@ -405,3 +405,5 @@ Evidence disclosure uses existing React and Glimpse navigation primitives.
 Budget regressions use Rust standard library synchronization and the existing local ledger.
 
 Python conditional analysis reuses the existing Lezer Python parser and shared branch-flow view.
+
+Retry handling reuses existing workspace checks and browser cancellation APIs.

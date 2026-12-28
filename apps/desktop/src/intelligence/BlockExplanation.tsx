@@ -19,7 +19,7 @@ export type BlockExplanationProps = {
 
 export function BlockExplanation(props: BlockExplanationProps) {
   const { block, jump, expandTradeoffs, workspace } = props
-  const { snapshot, explanation, status } = useExplanation(props)
+  const { snapshot, explanation, status, retry } = useExplanation(props)
   const { evidence, handlers } = useEvidence(props)
   if (!block) return null
 
@@ -48,9 +48,10 @@ export function BlockExplanation(props: BlockExplanationProps) {
         onEvidence={range && !block.partial && !block.rangesPartial ? handlers.local : undefined} />
       <div aria-live="polite" aria-atomic="true">{evidence?.owner === 'local' && preview}</div>
     </div>}
-    {status && <div role="status"><small>
-      {status === 'pending' ? 'Requesting explanation…' : 'Explanation unavailable.'}
-    </small></div>}
+    {status && <div className="explanation-status">
+      <small role="status">{status === 'pending' ? 'Requesting explanation…' : 'Explanation unavailable.'}</small>
+      {retry && <button type="button" className="action" onClick={retry}>Retry</button>}
+    </div>}
     {explanation && <details className="insights" onToggle={event => {
       if (!event.currentTarget.open) handlers.provider(undefined)
     }}>
