@@ -3,11 +3,12 @@ import { EditorView } from '@codemirror/view'
 import { enableExpansion, prepareComparison } from './diskDiff'
 import './diskComparison.css'
 
-type Props = { path: string; disk: string; buffer: string }
+type Props = { path: string; disk: string; buffer: string; baseline?: 'disk' | 'checkpoint' }
 
-export function DiskComparison({ path, disk, buffer }: Props) {
+export function DiskComparison({ path, disk, buffer, baseline = 'disk' }: Props) {
   const host = useRef<HTMLDivElement>(null)
-  const data = useMemo(() => prepareComparison(path, disk, buffer), [path, disk, buffer])
+  const checkpoint = baseline === 'checkpoint'
+  const data = useMemo(() => prepareComparison(path, disk, buffer, baseline), [path, disk, buffer, baseline])
 
   useLayoutEffect(() => {
     if (!host.current || typeof data === 'string') return
@@ -18,9 +19,10 @@ export function DiskComparison({ path, disk, buffer }: Props) {
 
   if (typeof data === 'string') return <p role="status">{data}</p>
 
-  return <section className="disk-comparison" aria-label="Read-only differences">
+  return <section className="disk-comparison" data-baseline={baseline}
+    aria-label={checkpoint ? 'Read-only checkpoint differences' : 'Read-only differences'}>
     <div className="disk-legend">
-      <strong className="disk-old">− On disk</strong>
+      <strong className="disk-old">− {checkpoint ? 'Checkpoint' : 'On disk'}</strong>
       <strong className="disk-new">+ In editor</strong>
       <span role="status">{data.summary}</span>
       {data.marked && <span>Line endings shown as ⟨CRLF⟩, ⟨LF⟩ or ⟨CR⟩</span>}
