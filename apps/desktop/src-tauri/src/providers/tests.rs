@@ -1,5 +1,6 @@
 use super::*;
 
+mod go;
 mod preparation;
 mod streaming;
 
