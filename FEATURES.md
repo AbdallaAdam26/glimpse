@@ -10,7 +10,9 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
-- [x] [Python source and stubs](apps/desktop/README.md#python-source-and-stubs) support syntax highlighting, nested outlines, qualified symbol search, folding and four reading levels. The production build and 214 desktop checks passed in Chromium with mocked native commands. Python Context remains pending.
+- [x] [Python Context](apps/desktop/tests/python-context.test.mjs) shows signatures, docstrings, source evidence, direct call diagrams and summaries of supported expressions. Source previews include decorators. All 224 desktop checks passed with the real parser and mocked native commands. Python source is never executed.
+
+- [x] [Python source and stubs](apps/desktop/README.md#python-source-and-stubs) support syntax highlighting, nested outlines, qualified symbol search, folding and four reading levels. The production build and 214 desktop checks passed in Chromium with mocked native commands.
 
 - [x] [Block summaries](apps/desktop/tests/block-summaries.test.mjs) follow the caret for supported JS and TS functions. Select the sentence to open Context and jump to the supporting line. Local syntax rules run without inference. All 206 desktop checks and 113 native tests passed separately. Packaged WebView interaction remains unverified.
 

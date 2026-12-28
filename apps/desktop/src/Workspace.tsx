@@ -4,7 +4,6 @@ import type { NoteStatus } from './notes/model'
 import { useNotes } from './notes/useNotes'
 import type { ReaderDisplay } from './editor/readerDisplay'
 import Editor from './editor/Editor'
-import { sourceExtension } from './editor/modulePaths'
 import type { Level } from './editor/reading'
 import { SymbolPicker } from './navigation/SymbolPicker'
 import { useReaderNavigation } from './navigation/useReaderNavigation'
@@ -74,9 +73,8 @@ export default function Workspace({ readOnly, workspaceFile, searchHit, path, in
     if ((expanded || annotating) && narrow()) setPanel(null)
   }
 
-  const supportsContext = sourceExtension.test(path)
-  const summarize = blockSummaries && supportsContext
-  const context = useBlockContext(supportsContext && (inspecting || blockSummaries), jump)
+  const summarize = reader.supported && blockSummaries
+  const context = useBlockContext(reader.supported && (inspecting || blockSummaries), jump)
 
   function change(value: string) {
     reader.invalidate()

@@ -81,3 +81,5 @@ The [terminal folder browser](apps/terminal/src/browser/rules.rs) uses [ignore 0
 ## Python reading
 
 The desktop [language adapter](apps/desktop/src/editor/languages.ts) uses [@codemirror/lang-python 6.2.1](https://github.com/codemirror/lang-python) and [@lezer/python 1.1.22](https://www.npmjs.com/package/@lezer/python/v/1.1.22). The [terminal parser](apps/terminal/src/language.rs) uses [tree-sitter-python 0.25.0](https://github.com/tree-sitter/tree-sitter-python/tree/v0.25.0). All three packages use the MIT license. Glimpse’s reading rules and fixtures are original.
+
+[Python Context](apps/desktop/src/editor/pythonContext.ts) uses the existing CodeMirror and Lezer Python packages to identify declarations, docstrings and expressions. The summary rules and source links are original Glimpse code.

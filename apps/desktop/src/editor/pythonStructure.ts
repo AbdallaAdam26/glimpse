@@ -27,7 +27,7 @@ function invalidStarts(tree: Tree) {
   return invalid
 }
 
-function bodyRange(doc: Text, body: Node) {
+export function bodyRange(doc: Text, body: Node) {
   const colon = body.firstChild
   if (colon?.name !== ':' || !colon.nextSibling) return null
   const to = body.to - Number(doc.lineAt(body.to).from === body.to)

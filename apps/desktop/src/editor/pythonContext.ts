@@ -1,0 +1,83 @@
+import type { Text } from '@codemirror/state'
+import type { BlockContext } from './blockContext'
+import type { Node, Tree } from './enclosing'
+import { pythonFacts } from './pythonFacts'
+import { bodyRange, docstring } from './pythonStructure'
+import { pythonSummary } from './pythonSummary'
+
+const maxLength = 128_000
+
+export function pythonAt(tree: Tree, doc: Text, head: number) {
+  const line = doc.lineAt(head)
+  const indent = doc.sliceString(line.from, Math.min(line.to, line.from + 512)).search(/\S/)
+  const pos = Math.max(head, line.from + indent)
+  let node: Node | null = tree.resolveInner(pos, pos === line.to ? -1 : 1)
+  for (let depth = 0; node && depth < 128; node = node.parent, depth++) {
+    if (node.name === 'ClassDefinition' || node.name === 'LambdaExpression') return
+    if (node.name === 'DecoratedStatement') {
+      if (node.to - node.from > maxLength) return
+      return node.getChild('FunctionDefinition') ?? undefined
+    }
+    if (node.name === 'FunctionDefinition') {
+      if (pos < node.to || pos === line.to && line.from !== pos) return node
+      return
+    }
+  }
+}
+
+function complete(root: Node) {
+  if (root.to - root.from > maxLength) return false
+  const cursor = root.cursor()
+  let depth = 0
+  for (let count = 0; count < 25_000; count++) {
+    if (cursor.type.isError) return false
+    if (cursor.firstChild()) {
+      if (++depth > 128) return false
+      continue
+    }
+    while (depth && !cursor.nextSibling()) {
+      cursor.parent()
+      depth--
+    }
+    if (!depth) return true
+  }
+  return false
+}
+
+export function pythonContext(doc: Text, fn: Node, revision: number): BlockContext | null {
+  const root = fn.parent?.name === 'DecoratedStatement' ? fn.parent : fn
+  if (!complete(root)) return null
+  const identifier = fn.getChild('VariableName')
+  const body = fn.getChild('Body')
+  if (!identifier || !body) return null
+  const range = bodyRange(doc, body)
+  if (!range) return null
+  let partial = false
+  function excerpt(from: number, to: number, limit: number) {
+    if (to - from > limit) partial = true
+    return doc.sliceString(from, Math.min(to, from + limit)).replace(/[\uD800-\uDBFF]$/, '').trim()
+  }
+
+  const name = excerpt(identifier.from, identifier.to, 100)
+  const signature = excerpt(fn.from, range.from, 320)
+  const literal = docstring(body)
+  const marker = literal && /^(?:r|u)?("""|'{3}|"|')/i.exec(doc.sliceString(literal.from, literal.from + 4))
+  const documentation = literal && marker && excerpt(literal.from + marker[0].length, literal.to - marker[1].length, 800)
+  const evidence = pythonFacts(doc, body, excerpt)
+  if (evidence.awaited && !fn.getChild('async')) return null
+  partial ||= evidence.partial
+  const summary = !partial && pythonSummary(doc, fn, body, literal)
+  const endLine = doc.lineAt(range.to - 1).number
+  return {
+    name, signature, revision, partial, facts: evidence.facts,
+    kind: root.parent?.parent?.name === 'ClassDefinition' ? 'method' : 'function',
+    line: doc.lineAt(fn.from).number, endLine,
+    ...(documentation ? { documentation } : {}),
+    ...(summary ? { summary } : {}),
+    sourceRanges: [{
+      kind: 'block', label: name, from: root.from, to: range.to,
+      line: doc.lineAt(root.from).number, endLine,
+    }],
+    rangesPartial: false,
+  }
+}

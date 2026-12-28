@@ -45,7 +45,7 @@ export async function pythonChecks(t, page, { mount, click, key, latest, selecti
     await key('Escape')
     await page.evaluate(() => jump({ line: 9, requestId: 1 }))
     assert.match(await content(), /return value.strip/)
-    assert.deepEqual(await page.evaluate(() => contexts), [null])
+    assert.equal(await page.evaluate(() => contexts.at(-1)?.name), 'clean')
     assert.equal(await latest(), undefined)
   })
 

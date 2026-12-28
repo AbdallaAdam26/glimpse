@@ -16,10 +16,24 @@ function splitsPair(text: string, at: number) {
   return /[\uD800-\uDBFF]/.test(text.charAt(at - 1)) && /[\uDC00-\uDFFF]/.test(text.charAt(at))
 }
 
-export function manifest(text: string, block: BlockContext) {
+function matchesDeclaration(source: string, range: SourceRange, block: BlockContext, python: boolean) {
+  if (range.line === block.line) return !block.signature || source.startsWith(block.signature)
+  if (!python || !source.startsWith('@') || !block.signature || !Number.isInteger(block.line) ||
+      block.line < range.line || block.line > range.endLine) return false
+  let start = 0
+  for (let line = range.line; line < block.line; line++) {
+    const newline = source.indexOf('\n', start)
+    if (newline < 0) return false
+    start = newline + 1
+  }
+  while (source[start] === ' ' || source[start] === '\t') start++
+  return source.startsWith(block.signature, start)
+}
+
+export function manifest(text: string, block: BlockContext, python = false) {
   const ranges = block.sourceRanges ?? []
   const primary = ranges.filter(range => range.kind === 'block')
-  if (primary.length !== 1 || primary[0].line !== block.line || primary[0].endLine !== block.endLine) return null
+  if (primary.length !== 1 || primary[0].endLine !== block.endLine) return null
 
   const normalized = text.replace(/\r\n?/g, '\n')
   let line = 1
@@ -39,7 +53,7 @@ export function manifest(text: string, block: BlockContext) {
         from < (entries.at(-1)?.to ?? 0) || from >= to || to > normalized.length ||
         splitsPair(normalized, from) || splitsPair(normalized, to) ||
         lineAt(from) !== range.line || lineAt(to - 1) !== range.endLine) return null
-    if (range.kind === 'block' && block.signature && !normalized.slice(from, to).startsWith(block.signature)) return null
+    if (range.kind === 'block' && !matchesDeclaration(normalized.slice(from, to), range, block, python)) return null
     const source = sliceSource(text, range)
     if (!source || source.replace(/\r\n?/g, '\n') !== normalized.slice(from, to)) return null
     entries.push({ ...range, source, bytes: encoder.encode(source).length })

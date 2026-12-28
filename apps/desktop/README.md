@@ -18,7 +18,7 @@ Open a local file with **⌘O** on macOS or **Ctrl+O** elsewhere. Edit and save 
 
 ## Commands and Quick Open
 
-Press **⌘K** on macOS or **Ctrl+K** elsewhere, or choose **Commands** at startup or the **›_** button in the file bar. Type part of an action, category or shortcut. The palette offers file and folder actions, Reading settings and Appearance. With a file open, it also offers Find, Undo, Redo, Notes and session history. Save appears for unsaved source. JavaScript, TypeScript and Python files add reading levels, block navigation, folds and Outline. JavaScript and TypeScript also support block Context.
+Press **⌘K** on macOS or **Ctrl+K** elsewhere, or choose **Commands** at startup or the **›_** button in the file bar. Type part of an action, category or shortcut. The palette offers file and folder actions, Reading settings and Appearance. With a file open, it also offers Find, Undo, Redo, Notes and session history. Save appears for unsaved source. JavaScript, TypeScript and Python files add reading levels, block navigation, folds, Outline and block Context.
 
 Press **⌘P** or **Ctrl+P** for **Quick Open**. If no folder is selected, choose one in the native picker. Each opening requests one bounded list of relative paths. Typing searches that list locally. Exact filenames and paths rank first, followed by prefixes, substrings, words and letters in order. **Partial results** means the scan hit a limit. Use **Folder** to browse a specific directory. There is no background index. See [native Quick Open limits](src-tauri/README.md#quick-open).
 
@@ -66,7 +66,7 @@ Display preferences update the open editor immediately and keep your current rea
 - **Whitespace** marks trailing spaces and tabs, all spaces and tabs, or neither.
 - **Wrap long lines** fits code to the available width without adding line breaks.
 - **Highlight active line** shades the line containing the caret.
-- **Block summaries** shows a single sentence below the code for supported JavaScript and TypeScript blocks. It follows the caret and uses the current syntax, including folded code and unsaved edits. When a block has no summary, the line stays blank so the code stays in place. Narrow windows hide this line while Notes is open to leave more room for code.
+- **Block summaries** shows a single sentence below the code for supported JavaScript, TypeScript and Python blocks. It follows the caret and uses the current syntax, including folded code and unsaved edits. When a block has no summary, the line stays blank so the code stays in place. Narrow windows hide this line while Notes is open to leave more room for code.
 
 Select a sentence or press **F8** to open Context. Choose the full sentence there to jump to its supporting line. Turning off block summaries hides the reading line and keeps Context available on demand. Summary text stays local. The preference defaults to on, and only the off setting adds `blockSummaries: false` to the saved preferences.
 
@@ -89,7 +89,11 @@ The **Outline** button in the file bar toggles a separate sidebar. It starts clo
 
 Open a Python source file (`.py`) or type stub (`.pyi`) to use syntax highlighting, all four reading levels and folding. **Outline** and **Go to Symbol** list classes, functions and methods. Search by a qualified name such as `Reader.load` to find a method in its class. Use **F6** then **J** or **K** to move between declarations. Navigation and folding also work in read-only mode.
 
-Python reading uses [CodeMirror’s Python language package](https://github.com/codemirror/lang-python) and the [Lezer Python parser](https://www.npmjs.com/package/@lezer/python) locally. It does not run the file or require a Python interpreter. Level 2 folds bodies to show signatures. The separate block summary line, F8 analysis, import previews and caller lookup are available only for JavaScript and TypeScript.
+Python reading uses [CodeMirror’s Python language package](https://github.com/codemirror/lang-python) and the [Lezer Python parser](https://www.npmjs.com/package/@lezer/python) locally. It does not run the file or require a Python interpreter. Level 2 folds bodies to show signatures.
+
+Press **F8** inside a Python function or method to inspect its signature, docstring and source evidence such as calls, guards, returns, raises and awaits. Simple returns and calls can also show a one-line summary below the editor. Select it to open Context, then select the full sentence to jump to its evidence. A stub declaration with an ellipsis shows its signature and source without inferring an implementation.
+
+**Preview context** includes the function’s decorators and docstring in the selected source. Selecting the signature jumps to the declaration itself. **Diagram** links direct calls to their locations in the current buffer. Python Context does not resolve imports, guess definitions or search for callers.
 
 ## Appearance
 
@@ -118,11 +122,11 @@ Canceling leaves notes and drafts intact. Existing files are never replaced. If 
 
 ## Block context
 
-Place the caret in a JavaScript or TypeScript function or method and choose **Context** in the file bar or press **F8**. The panel follows the caret. It shows the signature, source lines, attached documentation when available, and local syntax such as calls, guards, returns, throws, awaits and imports. These are source observations. They do not establish what runs at runtime. **Partial context** means some details may be missing.
+Place the caret in a JavaScript, TypeScript or Python function or method and choose **Context** in the file bar or press **F8**. The panel follows the caret. It shows the signature, source lines, attached documentation when available, and local syntax such as calls, guards, returns, throws, awaits and imports. These are source observations. They do not establish what runs at runtime. **Partial context** means some details may be missing.
 
 When local analysis identifies behavior, it appears below the signature. Expand **Strengths** or **Trade-offs** to inspect additional observations. Each observation links to the source line that supports it. Groups without observations stay hidden.
 
-**Callers in this file** lists direct call sites the parser can resolve to this declaration. Select a caller to reveal the call, then choose **Back** to return to the declaration. Larger lists start collapsed. Use the separate workspace lookup to check other files.
+For JavaScript and TypeScript, **Callers in this file** lists direct call sites the parser can resolve to this declaration. Select a caller to reveal the call, then choose **Back** to return to the declaration. Larger lists start collapsed. Use the separate workspace lookup to check other files.
 
 - Select the signature or an evidence row to reveal its source line. **Definition** appears only for an unambiguous target in the same file.
 - Press **F8** again from the editor to focus the panel. **Back** returns from a definition to the call site, or from an import outside the block to the original block. Editing or closing the panel clears these return points.
@@ -152,7 +156,7 @@ Results reflect disk snapshots and can become stale. **Cancel caller search** st
 
 In **F8 → Context**, choose **Preview context** under the signature. The preview includes the complete selected block from the current buffer, including unsaved changes and folded lines. It shows the file name, editor revision, one-based line numbers, UTF-8 byte counts and zero-based UTF-16 offsets. Offsets count each line ending as one character and exclude the end position.
 
-Use Tab and Space to include attached documentation, referenced imports or local definitions. All optional ranges start unchecked. An import adds its declaration only. No other file is opened. The preview reports unchecked ranges and flags incomplete range lists. If the editor cannot verify a complete block, copying is unavailable.
+In JavaScript and TypeScript, use Tab and Space to include attached documentation, referenced imports or local definitions. All optional ranges start unchecked. An import adds its declaration only. No other file is opened. The preview reports unchecked ranges and flags incomplete range lists. If the editor cannot verify a complete block, copying is unavailable.
 
 **Copy selected context** writes only the displayed source to the clipboard, in file order. The app preserves each range’s original line endings and separates ranges with two LF characters. The byte total includes these separators. File paths, labels, revision metadata and unchecked ranges are not added. Review the source itself before copying. The preview makes no network requests.
 
