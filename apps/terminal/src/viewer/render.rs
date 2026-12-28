@@ -88,6 +88,11 @@ impl Viewer<'_> {
                     block.range.end,
                     block.name
                 )
+            } else if let Some(r) = reading.filter(|r| r.level == 3) {
+                format!(
+                    " Glimpse   {level} ({}, -/+)   {path}   [read only]",
+                    r.preview_lines
+                )
             } else {
                 format!(" Glimpse   {level}   {path}   [read only]")
             };

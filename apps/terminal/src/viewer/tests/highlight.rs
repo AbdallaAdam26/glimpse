@@ -3,7 +3,7 @@ use super::*;
 #[test]
 fn cached_colors_yield_to_focus_search_and_folds() {
     let text = "function demo() {\n  return 42;\n}\n// return";
-    let mut view = Viewer::new("demo.js", text, true);
+    let mut view = Viewer::new("demo.js", text, true, 3);
     let spans = view.spans.as_ptr();
     press(&mut view, "4");
     let frame = view.frame("demo.js", 60, 8);
@@ -23,7 +23,7 @@ fn cached_colors_yield_to_focus_search_and_folds() {
 #[test]
 fn multiline_colors_clip_graphemes_and_escape_controls() {
     let text = "x = '''start\r\n中e\u{301}👩‍💻\t\x1b]52;abc\x07\u{202e}'''";
-    let mut view = Viewer::new("demo.py", text, true);
+    let mut view = Viewer::new("demo.py", text, true, 3);
     let frame = view.frame("demo.py", 80, 6);
     assert!(frame.contains("\x1b[32m中e\u{301}👩‍💻    \\x1b]52;abc\\x07\\u{202e}'''\x1b[39m"));
     assert!(!frame.contains("\x1b]52"));

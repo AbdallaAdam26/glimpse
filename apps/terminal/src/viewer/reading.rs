@@ -11,15 +11,17 @@ pub(super) struct Reading<'a> {
     pub index: Structure<'a>,
     pub rows: Vec<Row>,
     pub level: u8,
+    pub preview_lines: usize,
     pub folds: BTreeMap<usize, Fold>,
 }
 
 impl<'a> Reading<'a> {
-    pub fn new(index: Structure<'a>, count: usize) -> Self {
+    pub fn new(index: Structure<'a>, count: usize, preview_lines: usize) -> Self {
         let mut reading = Self {
             index,
             rows: Vec::new(),
             level: 3,
+            preview_lines,
             folds: BTreeMap::new(),
         };
         reading.project(count, None);
@@ -72,7 +74,7 @@ impl<'a> Reading<'a> {
                 });
                 if mode.is_none() && self.level == 3 {
                     self.rows
-                        .extend(symbol.preview.iter().map(|line| raw(line - 1)));
+                        .extend(symbol.preview(self.preview_lines).map(|line| raw(line - 1)));
                 }
             }
             next = symbol.end_line;

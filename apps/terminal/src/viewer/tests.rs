@@ -1,7 +1,7 @@
 use super::*;
 
 fn monochrome<'a>(path: &str, text: &'a str) -> Viewer<'a> {
-    Viewer::new(path, text, false)
+    Viewer::new(path, text, false, 3)
 }
 
 fn search(view: &mut Viewer, term: &str) {
@@ -180,4 +180,5 @@ mod isolation;
 mod line_prompt;
 mod paths;
 mod picker;
+mod preview;
 mod reload;

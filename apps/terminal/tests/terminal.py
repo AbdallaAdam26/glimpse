@@ -435,6 +435,42 @@ def browse(master):
     send(master, b"q")
 
 
+def preview_density(master, root):
+    def frame(key, marker, expected):
+        if key:
+            send(master, key)
+        screen = until(master, marker).rsplit(b"\x1b[2J", 1)[-1]
+        assert expected in screen, (key, screen)
+        return screen
+
+    folder = b"p pin/unpin"
+    reader = b"q folder"
+    frame(b"", folder, b"a.js")
+    first = frame(b"\r", reader, b"3 Preview (3")
+    assert b"second();" in first and b"last();" in first and b"third();" not in first
+    frame(b"+", reader, b"third();")
+    frame(b"=", reader, b"fourth();")
+    frame(b"f", reader, "▸ L1–7".encode())
+    frame(b"-", reader, "▸ L1–7".encode())
+    frame(b"f", reader, b"fourth();")
+    frame(b"q", folder, b"a.js")
+    frame(b"j", folder, b"b.js")
+    frame(b"\r", reader, b"3 Preview (4")
+    frame(b"/fourth\r", b"n next", b"5/7 ")
+    for limit in (3, 2, 1):
+        screen = frame(b"-", b"n next", f"3 Preview ({limit}".encode())
+        assert b"fourth();" in screen and b"5/7 " in screen
+    frame(b"q", folder, b"b.js")
+    resumed = frame(b"\r", reader, b"3 Preview (1")
+    assert b"5/7 " in resumed and b"fourth();" in resumed and b"last();" not in resumed
+    path = root / "b.js"
+    path.write_bytes(path.read_bytes().replace(b"fourth", b"updated"))
+    changed = frame(b"r", b"Reloaded", b"3 Preview (1")
+    assert b"updated();" in changed and b"5/7 " in changed
+    frame(b"q", folder, b"b.js")
+    send(master, b"q")
+
+
 def resume_folder(master, root):
     def frame(key, marker, expected):
         if key:
@@ -785,6 +821,8 @@ def exercise(source, action):
             rust_reader(master)
         elif action == "python":
             python_reader(master, source.suffix == ".pyi")
+        elif action == "preview_density":
+            preview_density(master, source)
         elif action == "resume":
             resume_folder(master, source)
         elif action == "reload":
@@ -969,6 +1007,16 @@ with tempfile.TemporaryDirectory() as directory:
     exercise(source, "navigation")
     assert source.read_bytes() == fixture.read_bytes()
     print("reader navigation passed, terminal restored and fixture copy unchanged")
+
+    density = Path(directory) / "density"
+    density.mkdir()
+    body = b"function read() {\n first();\n second();\n third();\n fourth();\n last();\n}\n"
+    for name in ("a.js", "b.js"):
+        (density / name).write_bytes(body)
+    exercise(density, "preview_density")
+    assert (density / "a.js").read_bytes() == body
+    assert (density / "b.js").read_bytes() == body.replace(b"fourth", b"updated")
+    print("Preview density, folds, search, file switching, resume and reload passed")
 
     resume = Path(directory) / "resume"
     (resume / "src").mkdir(parents=True)

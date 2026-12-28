@@ -39,7 +39,7 @@ pub struct Viewer<'a> {
 }
 
 impl<'a> Viewer<'a> {
-    pub fn new(path: &str, text: &'a str, color: bool) -> Self {
+    pub fn new(path: &str, text: &'a str, color: bool, preview_lines: usize) -> Self {
         let mut starts = vec![0];
         for (i, _) in text.match_indices('\n') {
             if i + 1 < text.len() {
@@ -52,7 +52,7 @@ impl<'a> Viewer<'a> {
             spans: analysis.spans,
             reading: analysis
                 .structure
-                .map(|index| Reading::new(index, starts.len())),
+                .map(|index| Reading::new(index, starts.len(), preview_lines)),
             isolation: None,
             callers: None,
             picker: None,
@@ -187,6 +187,10 @@ impl<'a> Viewer<'a> {
             return true;
         }
         self.notice = None;
+        if let Key::Char(key @ ('-' | '+' | '=')) = key {
+            self.adjust_preview(key);
+            return true;
+        }
         if key == Key::Char('@') {
             self.show_picker();
             return true;

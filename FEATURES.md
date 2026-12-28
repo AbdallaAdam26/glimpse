@@ -166,6 +166,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Terminal preview
 
+- [x] [Preview density](apps/terminal/src/viewer/tests/preview.rs) adjusts the body line limit from one to five during the session. Passed 133 unit tests, five CLI tests, PTY checks, formatting and strict Clippy.
+
 - [x] [Reading guide](apps/terminal/README.md#reading-guide) suggests up to three eligible paths on demand with an optional README excerpt. Passed 129 unit tests, five CLI tests, PTY checks, formatting and strict Clippy.
 
 - [x] [Local source insights](apps/terminal/README.md#local-source-insights) link guard exits, skipped calls and consecutive awaits to source. Passed 124 unit tests, five CLI tests, PTY checks, formatting and strict Clippy.
