@@ -9,6 +9,7 @@ import { ContextPanel } from './ContextPanel'
 import { useBlockContext } from './useBlockContext'
 import { FileBar } from './navigation/FileBar'
 import type { Panel, WorkspaceActions } from './navigation/commands'
+import { useSessionHistory } from './history/useSessionHistory'
 import { History } from './History'
 import { Outline } from './Outline'
 import './workspace.css'
@@ -28,6 +29,7 @@ type Props = {
   path: string
   initialText: string
   text: string
+  dirty: boolean
   onNoteStatus: (status: NoteStatus) => void
   defaultLevel: Level
   onChange: (text: string) => void
@@ -35,7 +37,7 @@ type Props = {
   actions: (workspace: WorkspaceActions) => ReactNode
 }
 
-export function Workspace({ workspaceId, path, initialText, text, onNoteStatus, defaultLevel, onChange, busy, actions }: Props) {
+export function Workspace({ workspaceId, path, initialText, text, dirty, onNoteStatus, defaultLevel, onChange, busy, actions }: Props) {
   const [initialLevel] = useState(defaultLevel)
   const [panel, setPanel] = useState<Panel | null>(null)
   const expanded = panel === 'outline'
@@ -49,7 +51,7 @@ export function Workspace({ workspaceId, path, initialText, text, onNoteStatus, 
     focusEditor(node)
   }, [])
   const [jumpTo, setJump] = useState<{ line: number; requestId: number }>()
-  const [history, setHistory] = useState(false)
+  const history = useSessionHistory(() => focusEditor(workspace.current))
   const reader = useReaderNavigation(path, expanded)
 
   function jump(line: number) {
@@ -85,13 +87,13 @@ export function Workspace({ workspaceId, path, initialText, text, onNoteStatus, 
 
   return <>
     <FileBar path={path} panel={panel} panelKey={panelKey} toggle={toggle} actions={actions}
-      busy={!!busy} noteStatus={notes.status} history={() => setHistory(true)}
+      busy={!!busy} noteStatus={notes.status} history={history.show}
       {...reader.actions} />
     <Suspense fallback={<span role="status">Loading editor…</span>}>
       <main ref={mount} className="workspace" inert={busy === 'Opening'}
         onKeyDown={panelKey}>
         <Outline items={reader.items ?? []} expanded={expanded} jump={jump} />
-        <Editor {...reader.props} initialText={initialText} path={path} onChange={change}
+        <Editor {...reader.props} {...history.editor} initialText={initialText} path={path} onChange={change}
           onAnchorChange={anchor.onAnchorChange}
           onContextChange={inspecting ? context.setBlock : undefined}
           initialLevel={initialLevel} jumpTo={jumpTo} />
@@ -104,6 +106,6 @@ export function Workspace({ workspaceId, path, initialText, text, onNoteStatus, 
       </main>
     </Suspense>
     {reader.picking && <SymbolPicker items={reader.items} jump={jump} close={reader.close} />}
-    {history && <History path={path} close={() => setHistory(false)} />}
+    {history.open && <History path={path} buffer={text} dirty={dirty} controls={history.dialog} />}
   </>
 }

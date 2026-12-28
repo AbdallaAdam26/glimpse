@@ -1,0 +1,31 @@
+.shell dialog.history { width: 700px; max-width: calc(100vw - 70px); padding: 16px; max-height: 85dvh }
+.history header { display: flex; gap: 12px; align-items: center; margin-bottom: 12px }
+.shell .history header h2 { margin: 0 }
+.history header span { margin-right: auto; font-size: 12px; color: var(--dim) }
+.history p { overflow-wrap: anywhere }
+.history select { font: inherit; width: 100%; padding: 6px; background: var(--line); color: var(--ink) }
+.history pre {
+  margin: 12px 0 0;
+  background: var(--bg);
+  font: 13px/1.65 ui-monospace, Menlo, monospace;
+  padding: 14px;
+  height: min(44dvh, 460px); min-height: 48px;
+  overflow: auto;
+  tab-size: 4;
+}
+.history[open] { display: flex; flex-direction: column }
+.history .lifetime, .history-hint { margin: 0 0 12px; font-size: 13px; color: var(--dim) }
+.history .history-hint { margin-top: 10px }
+.history [role=alert] { color: var(--warning); overflow-wrap: anywhere }
+.history > .choices { justify-content: space-between }
+.history .choices { flex-wrap: wrap }
+.history .restore { background: var(--line); color: var(--accent) }
+.history select:focus-visible, .history pre:focus-visible { outline: 2px solid var(--accent) }
+@media (max-width: 540px) {
+  .shell dialog.history { max-width: calc(100vw - 50px); padding: 12px; font-size: 13px }
+  .history header { flex-wrap: wrap; gap: 4px }
+  .history header span { order: 1; width: 100% }
+  .history header button { margin-left: auto }
+  .history pre { height: 32dvh }
+  .history .action { padding-inline: 7px }
+}

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { build } from 'esbuild'
 import { chromium, webkit } from 'playwright'
 import { diskChecks } from './diskChecks.mjs'
+import { restoreChecks } from './restoreChecks.mjs'
 import { rangeChecks } from './rangeChecks.mjs'
 import { actionChecks } from './actionChecks.mjs'
 import { anchorChecks } from './anchorChecks.mjs'
@@ -53,10 +54,12 @@ test('desktop editor', async t => {
         window.locations = []
         window.contexts = []
         window.anchors = []
+        window.restoreResults = []
         window.changes = []
         window.outlines = []
-        window.jump = (jumpTo, enabled=withAnchor, command) => flushSync(() => root.render(
+        window.jump = (jumpTo, enabled=withAnchor, command, restore) => flushSync(() => root.render(
           <Editor key={key} path={path} initialText={initialText} jumpTo={jumpTo} command={command} initialLevel={initialLevel}
+            restore={restore} onRestoreResult={(id, error) => restoreResults.push([id, error ?? null, changes.length])}
             onLocationChange={value => locations.push(value)}
             onAnchorChange={enabled ? value => anchors.push(value) : undefined}
             onContextChange={withContext ? value => contexts.push(value) : undefined}
@@ -213,6 +216,7 @@ test('desktop editor', async t => {
   await actionChecks(t, page, { mount, key, latest, sample })
   await anchorChecks(t, page, { mount, click, sample, latest })
   await appearanceChecks(t, page, { mount, click, sample, selection, latest })
+  await restoreChecks(t, page, { mount, sample, selection, key })
   await diskChecks(t, page)
   assert.deepEqual(errors, [])
 })
