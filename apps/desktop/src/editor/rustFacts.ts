@@ -1,3 +1,4 @@
+import { locatedFact } from './callSite'
 import type { Text } from '@codemirror/state'
 import type { BlockContext } from './blockContext'
 import type { Node } from './enclosing'
@@ -72,7 +73,7 @@ export function rustFacts(doc: Text, body: Node, asyncFn: boolean, targets?: Rea
     if (to - from > 100) partial = true
     const label = doc.sliceString(from, Math.min(to, from + 100)).replace(/[\uD800-\uDBFF]$/, '').trim()
     const targetLine = kind === 'call' ? targets?.get(from) : undefined
-    return { kind, label, line: doc.lineAt(from).number, ...(targetLine && { targetLine }) }
+    return locatedFact({ kind, label, line: doc.lineAt(from).number, ...(targetLine && { targetLine }) }, from, to)
   })
   return { facts, partial, walkthrough }
 }

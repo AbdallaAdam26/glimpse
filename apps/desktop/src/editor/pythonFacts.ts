@@ -1,3 +1,4 @@
+import { locatedFact } from './callSite'
 import type { Text } from '@codemirror/state'
 import type { BlockContext } from './blockContext'
 import type { Node } from './enclosing'
@@ -57,8 +58,8 @@ export function pythonFacts(doc: Text, body: Node, excerpt: (from: number, to: n
       }
     }
   })
-  const facts = ranges.slice(0, 32).map(({ from, to, ...fact }) => ({
+  const facts = ranges.slice(0, 32).map(({ from, to, ...fact }) => locatedFact({
     ...fact, label: excerpt(from, to, 100), line: doc.lineAt(from).number,
-  }))
+  }, from, to))
   return { facts, awaited, tries, partial: partial || ranges.length > 32 }
 }

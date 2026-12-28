@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { openReader } from './readerFixture.mjs'
+import { openBlockPicker } from './blockPickerFixture.mjs'
 
 const source = [
   'function decode(raw: string) {',
@@ -13,23 +13,8 @@ const source = [
   '}',
 ].join('\r\n')
 
-async function setup(t, text = source, locked = false) {
-  const app = await openReader(t, '/tmp/read.ts', text, locked)
-  const { page, command } = app
-  const dialog = page.getByRole('dialog', { name: 'Block summaries' })
-  const mode = name => dialog.getByRole('radio', { name, exact: true })
-  const input = dialog.getByRole('combobox')
-  const rows = dialog.getByRole('option')
-  async function browse() {
-    await command('Browse block summaries')
-    await rows.first().waitFor()
-    assert.ok(await input.evaluate(node => node === document.activeElement))
-  }
-  return { ...app, browse, dialog, mode, input, rows }
-}
-
 test('keyboard modes filter the same folded read-only file and jump only on Enter', async t => {
-  const { page, editor, key, command, browse, dialog, mode, input, rows, active, calls, errors } = await setup(t, source, true)
+  const { page, editor, key, command, browse, dialog, mode, input, rows, active, calls, errors } = await openBlockPicker(t, source, true)
   await page.setViewportSize({ width: 320, height: 420 })
   await command('Summary')
   await key('Escape')
@@ -63,7 +48,7 @@ test('keyboard modes filter the same folded read-only file and jump only on Ente
 })
 
 test('the query persists across views, Escape preserves the caret and reopening defaults to Summaries', async t => {
-  const { page, editor, key, browse, dialog, mode, input, active, calls, errors } = await setup(t)
+  const { page, editor, key, browse, dialog, mode, input, active, calls, errors } = await openBlockPicker(t, source)
   await key('ArrowRight')
   await browse()
   await input.fill('malformed')
@@ -87,7 +72,7 @@ test('the query persists across views, Escape preserves the caret and reopening 
 })
 
 test('only evidenced blocks enable switching and a missing category has its own empty state', async t => {
-  const { page, editor, key, browse, dialog, mode, rows, status, errors } = await setup(t, 'function value() { return 42 }')
+  const { page, editor, key, browse, dialog, mode, rows, status, errors } = await openBlockPicker(t, 'function value() { return 42 }')
   await browse()
   assert.equal(await dialog.getByRole('radiogroup').count(), 0)
   await key('Escape')
@@ -119,7 +104,7 @@ test('partial results keep separate trade-offs from one function with their own 
     '}',
     'function ' + 'x'.repeat(129) + '() {}',
   ].join('\n')
-  const { key, browse, dialog, mode, rows, input, active, errors } = await setup(t, text)
+  const { key, browse, dialog, mode, rows, input, active, errors } = await openBlockPicker(t, text)
   await browse()
   await mode('Trade-offs').click()
   await dialog.getByText(/Partial results/).waitFor()

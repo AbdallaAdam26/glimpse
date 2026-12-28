@@ -4,7 +4,7 @@ import { isFunction, type Enclosing, type Node } from './enclosing'
 import { directCallee } from './callers'
 import { earlyExit } from './preview'
 
-type SourceFact = Pick<BlockContext['facts'][number], 'kind' | 'targetLine' | 'targetOffset'> & { from: number, to: number }
+type SourceFact = Pick<BlockContext['facts'][number], 'kind' | 'targetLine' | 'targetOffset'> & { from: number, to: number, nameEnd?: number }
 const limit = 32
 
 export function sourceFacts({ fn, body }: Enclosing, bindings: Bindings) {
@@ -25,6 +25,7 @@ export function sourceFacts({ fn, body }: Enclosing, bindings: Bindings) {
       fact.targetOffset = target.targetOffset
     }
     facts.push(fact)
+    return fact
   }
 
   while (scan.next(descend) && scan.from < fn.to) {
@@ -77,7 +78,8 @@ export function sourceFacts({ fn, body }: Enclosing, bindings: Bindings) {
         calls.push(node)
         const base = directCallee(node)
         const target = base ? bindings.resolve(base) : undefined
-        add('call', node, callee.to, target)
+        const fact = add('call', node, callee.to, target)
+        if (base && target?.targetLine) fact.nameEnd = base.to
       }
     }
   }
