@@ -1,0 +1,18 @@
+{
+  "object": "list",
+  "data": [{
+    "id": "qwen3.8-flash",
+    "object": "model",
+    "created": 1,
+    "owned_by": "opencode",
+    "name": "Qwen3.8 Flash",
+    "type": "chat",
+    "api": {
+      "messages": {
+        "base_url": "https://opencode.ai/inference/go/anthropic/v1",
+        "sdk": { "aisdk": "@ai-sdk/anthropic" }
+      }
+    },
+    "go": { "monthly_usage": 1, "training": false, "zdr": true, "limited_regions": false }
+  }]
+}

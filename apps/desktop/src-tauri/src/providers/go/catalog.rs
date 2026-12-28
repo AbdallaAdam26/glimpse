@@ -39,6 +39,8 @@ pub(super) fn available(status: u16, body: &[u8]) -> Option<()> {
             let api = entry["api"].as_object()?;
             if id != MODEL
                 || name != "Qwen3.8 Flash"
+                || entry["go"]["training"] != false
+                || entry["go"]["limited_regions"] != false
                 || entry["go"]["zdr"] != true
                 || entry["type"] != "chat"
                 || api.len() != 1

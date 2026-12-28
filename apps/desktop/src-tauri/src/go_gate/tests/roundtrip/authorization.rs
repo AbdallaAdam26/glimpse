@@ -58,6 +58,7 @@ fn replacing_both_access_and_usage_cannot_reauthorize_a_pending_request() {
     original.id = original.session.begin();
     original.access = original.id.bind_access(facts());
     original.usage = meters(&original.id);
+    original.catalog = catalog(&original.id, NOW);
     assert_eq!(
         finish(pending, current(&consent, &original), &fixture),
         Err(Error::Blocked(Block::CoverageUnverified))
@@ -71,6 +72,7 @@ fn late_usage_is_rejected_at_preparation_and_acceptance() {
     let mut active = account();
     active.id = active.session.begin();
     active.access = active.id.bind_access(facts());
+    active.catalog = catalog(&active.id, NOW);
     let lease = consent.lease(&scope(WORKSPACE).unwrap()).unwrap();
     assert_eq!(
         prepare(

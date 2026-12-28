@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Go availability checks](apps/desktop/src-tauri/src/go_gate/tests/roundtrip/availability.rs) reject stale and mismatched model evidence at both boundaries. Verified 110 library and three integration tests offline.
+
 - [x] [Warning jumps](apps/desktop/tests/intelligence-warning-jump.test.mjs) reveal flagged source through folds without exposing values in labels. Browser checks and seven native preflight tests passed.
 
 - [x] [Conditional summaries](apps/desktop/src/editor/conditionalSummaryChecks.mjs) describe simple JS and TS ternaries locally. 473 Chromium editor checks passed.

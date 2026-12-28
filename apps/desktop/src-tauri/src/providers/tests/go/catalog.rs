@@ -24,6 +24,9 @@ fn only_one_exact_native_go_entry_can_match() {
     let mut other = multiple["data"][0].clone();
     other["id"] = json!("fixture");
     other["name"] = json!("Fixture");
+    other["go"]["training"] = json!(true);
+    other["go"]["limited_regions"] = json!(true);
+    other["go"]["zdr"] = json!(false);
     multiple["data"].as_array_mut().unwrap().insert(0, other);
     assert!(parse(&id, &multiple).is_some());
     multiple["data"][0]["name"] = json!("Qwen3.8 Flash");
@@ -46,7 +49,6 @@ fn only_one_exact_native_go_entry_can_match() {
         ),
         ("/data/0/api/messages/sdk/aisdk", json!("fixture")),
         ("/data/0/go", json!({})),
-        ("/data/0/go/zdr", json!(false)),
     ] {
         let mut value = list();
         *value.pointer_mut(path).unwrap() = replacement;
@@ -58,6 +60,40 @@ fn only_one_exact_native_go_entry_can_match() {
     let mut missing = list();
     missing["data"][0].as_object_mut().unwrap().remove("id");
     assert!(parse(&id, &missing).is_none());
+}
+
+#[test]
+fn same_session_refresh_rejects_changes_to_target_privacy_flags() {
+    let mut session = Session::default();
+    let id = session.begin();
+    let original = parse(&id, &list()).unwrap();
+    assert!(session.catalog_current(&id, &original, NOW + 1));
+    for (flag, rejected) in [
+        ("training", true),
+        ("limited_regions", true),
+        ("zdr", false),
+    ] {
+        let mut changed = list();
+        changed["data"][0]["go"][flag] = json!(rejected);
+        let bytes = serde_json::to_vec(&changed).unwrap();
+        assert!(id.parse_catalog(200, &bytes, NOW + 1).is_none(), "{flag}");
+    }
+}
+
+#[test]
+fn target_privacy_flags_must_be_present_and_boolean() {
+    let mut session = Session::default();
+    let id = session.begin();
+    for flag in ["training", "limited_regions", "zdr"] {
+        let mut value = list();
+        let flags = value["data"][0]["go"].as_object_mut().unwrap();
+        let expected = flags.remove(flag).unwrap();
+        assert!(parse(&id, &value).is_none(), "{flag}");
+        for malformed in [Value::Null, json!(expected.to_string()), json!(0), json!(1)] {
+            value["data"][0]["go"][flag] = malformed;
+            assert!(parse(&id, &value).is_none(), "{flag}");
+        }
+    }
 }
 
 #[test]

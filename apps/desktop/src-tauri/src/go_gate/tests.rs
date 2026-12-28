@@ -15,6 +15,7 @@ struct Account {
     id: SessionId,
     access: BoundAccess,
     usage: BoundUsage,
+    catalog: BoundCatalog,
 }
 
 fn facts() -> Access {
@@ -34,8 +35,18 @@ fn account() -> Account {
         session,
         access: id.bind_access(facts()),
         usage: meters(&id),
+        catalog: catalog(&id, NOW),
         id,
     }
+}
+
+fn catalog(id: &SessionId, observed: u64) -> BoundCatalog {
+    id.parse_catalog(
+        200,
+        include_bytes!("../../tests/fixtures/go_catalog.json"),
+        observed,
+    )
+    .unwrap()
 }
 
 fn meters(id: &SessionId) -> BoundUsage {
@@ -59,6 +70,7 @@ fn current<'a>(consent: &'a Consent, account: &'a Account) -> Current<'a> {
         session: &account.session,
         access: &account.access,
         usage: Some(&account.usage),
+        catalog: Some(&account.catalog),
     }
 }
 
@@ -88,7 +100,7 @@ fn only_the_current_generation_can_supply_consent() {
     stale.access = &forged;
     assert_eq!(
         stale.check_selection(&account.id, &lease, NOW),
-        Err(Block::ConsentRequired)
+        Err(Error::Blocked(Block::ConsentRequired))
     );
     assert_eq!(
         current(&consent, &account).check_selection(&account.id, &fresh, NOW),
@@ -97,7 +109,7 @@ fn only_the_current_generation_can_supply_consent() {
     fresh.cancel();
     assert_eq!(
         current(&consent, &account).check_selection(&account.id, &fresh, NOW),
-        Err(Block::ConsentRequired)
+        Err(Error::Blocked(Block::ConsentRequired))
     );
 }
 
@@ -124,7 +136,7 @@ fn caller_flag_cannot_substitute_for_workspace_provider_or_destination() {
         check.access = &forged;
         assert_eq!(
             check.check_selection(&account.id, &lease, NOW),
-            Err(Block::ConsentRequired)
+            Err(Error::Blocked(Block::ConsentRequired))
         );
     }
 }
@@ -138,14 +150,14 @@ fn consent_cannot_override_disabled_policy_missing_access_or_balance_risk() {
     disabled.policy = Policy::default();
     assert_eq!(
         disabled.check_selection(&account.id, &lease, NOW),
-        Err(Block::Disabled)
+        Err(Error::Blocked(Block::Disabled))
     );
     let mut missing = current(&consent, &account);
     let absent = account.id.bind_access(Access::default());
     missing.access = &absent;
     assert_eq!(
         missing.check_selection(&account.id, &lease, NOW),
-        Err(Block::PermissionRequired)
+        Err(Error::Blocked(Block::PermissionRequired))
     );
     for risk in [BalanceFallback::Unknown, BalanceFallback::Possible] {
         let mut check = current(&consent, &account);
@@ -156,7 +168,7 @@ fn consent_cannot_override_disabled_policy_missing_access_or_balance_risk() {
         check.access = &risky;
         assert_eq!(
             check.check_selection(&account.id, &lease, NOW),
-            Err(Block::BalanceRisk)
+            Err(Error::Blocked(Block::BalanceRisk))
         );
     }
 }
@@ -170,7 +182,7 @@ fn usage_must_still_be_fresh_when_rechecked() {
     missing.usage = None;
     assert_eq!(
         missing.check_selection(&account.id, &lease, NOW),
-        Err(Block::UsageUnknown)
+        Err(Error::Blocked(Block::UsageUnknown))
     );
     assert_eq!(
         current(&consent, &account).check_selection(&account.id, &lease, NOW + 59_999),
@@ -178,6 +190,6 @@ fn usage_must_still_be_fresh_when_rechecked() {
     );
     assert_eq!(
         current(&consent, &account).check_selection(&account.id, &lease, NOW + 60_000),
-        Err(Block::UsageStale)
+        Err(Error::Blocked(Block::UsageStale))
     );
 }
