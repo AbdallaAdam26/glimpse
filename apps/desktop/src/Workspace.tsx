@@ -19,6 +19,7 @@ import { ReferenceSplit } from './reference/ReferenceSplit'
 import { PinRow } from './pins/PinRow'
 import type { WorkspacePins } from './pins/useWorkspacePins'
 import { FileBar } from './navigation/FileBar'
+import type { ReadingVisit } from './navigation/readingVisit'
 import type { Panel, WorkspaceActions } from './navigation/commands'
 import { useSessionHistory } from './history/useSessionHistory'
 import { useRecoveryDraft } from './history/useRecoveryDraft'
@@ -37,6 +38,7 @@ function focusEditor(workspace: HTMLElement | null) {
 
 type Props = {
   pins: WorkspacePins
+  visit?: ReadingVisit
   workspaceFile?: WorkspaceFile
   searchHit?: SearchHit
   path: string
@@ -51,10 +53,10 @@ type Props = {
   actions: (workspace: WorkspaceActions) => ReactNode
 }
 
-export default function Workspace({ pins, readOnly, workspaceFile, searchHit, path, initialText, startEditing, text, original, onNoteStatus, onChange, busy, actions }: Props) {
+export default function Workspace({ pins, visit, readOnly, workspaceFile, searchHit, path, initialText, startEditing, text, original, onNoteStatus, onChange, busy, actions }: Props) {
   const { settings } = useReaderPreferences()
   const { defaultLevel, display, blockSummaries, summaryPlacement, focusDimming } = settings
-  const [initialPosition] = useState(() => searchHit ? undefined : pins.active?.read())
+  const [initialPosition] = useState(() => searchHit ? undefined : visit?.read() ?? pins.active?.read())
   const [initialLevel] = useState(startEditing ? 4 : defaultLevel)
   const reference = useReference(workspaceFile, path)
   const peekImport = useImportPeek(workspaceFile, path)
@@ -79,7 +81,7 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
   const recovery = useRecoveryDraft(path, text, text !== original, readOnly || !!busy || history.open)
   const reader = useReaderNavigation(path, expanded)
   const completionsEnabled = settings.localCompletions && !!reader.actions.symbols && !readOnly
-  const trail = useSymbolTrail(settings.symbolBreadcrumbs && !!reader.actions.symbols, pins.active?.remember, completionsEnabled)
+  const trail = useSymbolTrail(settings.symbolBreadcrumbs && !!reader.actions.symbols, completionsEnabled, visit, pins.active)
   const localCompletions = completionsEnabled && !trail.outline
   const [miss, setMiss] = useState<{ requestId: number; error: string }>()
 

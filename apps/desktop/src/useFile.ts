@@ -6,6 +6,8 @@ import type { NoteStatus } from './notes/model'
 import { useDiskStatus } from './recovery/useDiskStatus'
 import { useDiskRecovery } from './recovery/useDiskRecovery'
 import { loadDocument, reloadDocument, type BufferState, type Source } from './document'
+import type { ReadingVisit } from './navigation/readingVisit'
+import { useFileHistory } from './navigation/useFileHistory'
 import { useDiscardDialog } from './dialogs'
 
 export function useFile(readOnly: boolean, workspaceId?: string) {
@@ -66,7 +68,16 @@ export function useFile(readOnly: boolean, workspaceId?: string) {
     }
   }
 
-  async function openDocument(source: Source) {
+  const history = useFileHistory(workspaceId, file?.workspaceId === workspaceId ? file?.relativePath : undefined, async visit => {
+    if (!workspaceId) return
+    try {
+      await openDocument({ workspaceId, relativePath: visit.path }, visit)
+    } catch (reason) {
+      setError(`Couldn’t open ${visit.path}. ${reason}`)
+    }
+  })
+
+  async function openDocument(source: Source, destination?: ReadingVisit) {
     if (operating.current || busy || pendingNotes) return false
     operating.current = true
     const creating = source === 'new'
@@ -77,6 +88,7 @@ export function useFile(readOnly: boolean, workspaceId?: string) {
       setOperation(creating ? 'Creating' : 'Opening')
       const next = await loadDocument(source, (fileId ?? 0) + 1)
       if (!next) return false
+      if (next.workspaceId && next.relativePath) history.record(next.workspaceId, next.relativePath, destination)
       activate(next)
       return true
     } finally {
@@ -165,6 +177,7 @@ export function useFile(readOnly: boolean, workspaceId?: string) {
   }, [unsaved])
 
   return {
+    visit: history.active, steps: history.steps,
     file, recovery, reload, reloadBlocked, disk, busy, dirty, pendingNotes, setNoteStatus, openWorkspaceFile, openMatch, openCaller, save, change,
     open: () => pick('open'), create: () => pick('new'), error, dismiss: () => setError(''), prompt,
   }

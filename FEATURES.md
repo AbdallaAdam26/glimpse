@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Workspace file history](apps/desktop/tests/workspace-history.test.mjs) restores reading positions across up to 32 files in the current session. Four history and 11 pin checks passed.
+
 - [x] [Source warnings](apps/desktop/src/editor/sourceWarnings.test.mjs) distinguish simple variable references from mixed literal assignments. Six editor checks and 100 native library tests passed.
 
 - [x] [Context colors](apps/desktop/tests/appearance-context.test.mjs) support independent explanation, strength and trade-off overrides in both palettes. 21 native appearance tests passed alongside browser checks.

@@ -49,6 +49,12 @@ Press **⌘P** or **Ctrl+P** for **Quick Open**. If no folder is selected, choos
 
 In either picker, use ↑ and ↓ to move, Home and End to reach the first and last result, and Enter to select. Escape returns focus to the previous control. Opening a result checks for unsaved source and note drafts. Canceling the discard prompt or encountering an unreadable file preserves your work and search. Close and reopen Quick Open for a fresh listing.
 
+### Workspace file history
+
+From a workspace file, open **Commands** (⌘K or Ctrl+K) and choose **Previous workspace file** or **Next workspace file**. These reopen files from disk and restore the caret and reading level where possible. **Go Back** and **Go Forward** still move within the current file.
+
+The session keeps up to 32 distinct workspace-relative paths and reading positions in memory. Opening another file after going back replaces the forward history. Canceling a discard prompt or failing to open a file keeps your edits, note draft and history position. Direct opens stay outside this history. Changing workspaces, reloading or quitting clears it. No source text or history is saved by these commands.
+
 ### Workspace pins
 
 Open a file from the selected workspace, then choose **Pin current file** in **⌘K** or **Ctrl+K**. A row appears below the file bar. Names include parent folders when needed. Tab to a pin, use ← and → or Home and End to move, and press Enter or Space to open it. Selecting the active pin returns focus to the editor. Choose **Unpin current file** in Commands or use the × beside any pin to remove it without closing the file.
