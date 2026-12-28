@@ -1,6 +1,7 @@
 mod callers;
 mod folds;
 mod history;
+mod isolation;
 mod line_prompt;
 mod navigation;
 mod picker;
@@ -19,6 +20,7 @@ pub struct Viewer<'a> {
     spans: Vec<crate::language::Span>,
     pub from_folder: bool,
     reading: Option<Reading<'a>>,
+    isolation: Option<Box<isolation::Isolation<'a>>>,
     callers: Option<callers::Callers<'a>>,
     picker: Option<picker::Picker<'a>>,
     starts: Vec<u32>,
@@ -50,6 +52,7 @@ impl<'a> Viewer<'a> {
             reading: analysis
                 .structure
                 .map(|index| Reading::new(index, starts.len())),
+            isolation: None,
             callers: None,
             picker: None,
             text,
@@ -69,12 +72,32 @@ impl<'a> Viewer<'a> {
         }
     }
 
-    fn line(&self, row: usize) -> &'a str {
+    fn line_start(&self, row: usize) -> usize {
         let start = self.starts[row] as usize;
+        self.isolation.as_ref().map_or(start, |block| {
+            start.max(block.bytes.start - block.indentation)
+        })
+    }
+
+    fn match_column(&self, row: usize, line: &str) -> Option<usize> {
+        let skip = self
+            .isolation
+            .as_ref()
+            .filter(|block| row == block.range.start)
+            .map_or(0, |block| block.indentation);
+        line[skip..].find(&self.query).map(|column| column + skip)
+    }
+
+    fn line(&self, row: usize) -> &'a str {
+        let start = self.line_start(row);
         let end = self
             .starts
             .get(row + 1)
             .map_or(self.text.len(), |n| *n as usize);
+        let end = self
+            .isolation
+            .as_ref()
+            .map_or(end, |block| end.min(block.bytes.end));
         let line = &self.text[start..end];
         line.strip_suffix("\r\n")
             .or_else(|| line.strip_suffix('\n'))
@@ -92,12 +115,15 @@ impl<'a> Viewer<'a> {
             self.missing = false;
             return;
         }
-        let count = self.starts.len();
+        let range = self.source_range();
+        let count = range.len();
         for step in 0..count {
             let offset = step + usize::from(!include_current);
-            let row = (self.row + if backwards { count - offset } else { offset }) % count;
+            let row = range.start
+                + (self.row - range.start + if backwards { count - offset } else { offset })
+                    % count;
             let line = self.line(row);
-            if let Some(pos) = line.find(&self.query) {
+            if let Some(pos) = self.match_column(row, line) {
                 self.reveal(row, pos, self.query.len());
                 self.missing = false;
                 return;
@@ -141,6 +167,13 @@ impl<'a> Viewer<'a> {
         if self.callers.is_some() {
             return self.handle_callers(key, page);
         }
+        if key == Key::Char('z') || (self.isolation.is_some() && key == Key::Escape) {
+            self.toggle_isolation();
+            return true;
+        }
+        if self.isolation.is_some() {
+            return self.handle_source(key, page);
+        }
         if matches!(key, Key::Char('c' | 'i')) {
             self.show_callers(key == Key::Char('i'));
             return true;
@@ -158,6 +191,10 @@ impl<'a> Viewer<'a> {
             self.go_back();
             return true;
         }
+        self.handle_source(key, page)
+    }
+
+    fn handle_source(&mut self, key: Key, page: usize) -> bool {
         if !matches!(
             key,
             Key::Ignore | Key::QuickOpen | Key::FindFiles | Key::Char('1'..='4')

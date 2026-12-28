@@ -84,6 +84,7 @@ fn add_symbol<'a>(
         name,
         line,
         end_line,
+        bytes: statement.byte_range(),
         signature: header
             .trim()
             .lines()

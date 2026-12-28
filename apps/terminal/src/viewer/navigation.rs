@@ -3,16 +3,17 @@ use unicode_width::UnicodeWidthStr;
 
 impl Viewer<'_> {
     pub(super) fn position(&self) -> usize {
-        self.reading
-            .as_ref()
-            .map_or(self.row, |reading| reading.position(self.row))
+        self.reading.as_ref().map_or_else(
+            || self.row - self.source_range().start,
+            |reading| reading.position(self.row),
+        )
     }
 
     pub(super) fn visible_count(&self) -> usize {
         self.reading
             .as_ref()
             .filter(|r| !r.rows.is_empty())
-            .map_or(self.starts.len(), |r| r.rows.len())
+            .map_or_else(|| self.source_range().len(), |r| r.rows.len())
     }
 
     pub(super) fn move_to(&mut self, index: usize) {
@@ -21,7 +22,7 @@ impl Viewer<'_> {
             .reading
             .as_ref()
             .and_then(|r| r.rows.get(index))
-            .map_or(index, |row| row.source);
+            .map_or_else(|| self.source_range().start + index, |row| row.source);
     }
 
     pub(super) fn reveal(&mut self, row: usize, column: usize, bytes: usize) {

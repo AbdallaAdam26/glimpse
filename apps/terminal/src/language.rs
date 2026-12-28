@@ -19,6 +19,7 @@ pub struct Symbol<'a> {
     pub name: &'a str,
     pub line: usize,
     pub end_line: usize,
+    pub bytes: std::ops::Range<usize>,
     pub signature: String,
     pub preview: Vec<usize>,
 }
