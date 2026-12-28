@@ -42,6 +42,10 @@ export function Reading({ settings, status, save, appearance, trigger }: Props) 
           </select>
         </label>
         <DisplayControls display={settings.display} change={display => save({ ...settings, display })} />
+        <label>Block summaries
+          <input type="checkbox" checked={settings.blockSummaries}
+            onChange={event => save({ ...settings, blockSummaries: event.target.checked })} />
+        </label>
         {status === 'fallback' && <p role="status">Couldn’t load preferences. Using defaults.</p>}
         {status === 'failed' && <p id="settings-error" role="alert">Couldn’t save settings. Changes apply only to this session.
           <button className="action" onClick={() => save(settings)}>Retry save</button>

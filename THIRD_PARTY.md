@@ -75,3 +75,5 @@ The [terminal folder browser](apps/terminal/src/browser/rules.rs) uses [ignore 0
 [Branch flow](apps/desktop/src/editor/branchFlow.ts) reads CodeMirror and Lezer syntax nodes. The [interactive routes](apps/desktop/src/context/flow/BranchFlow.tsx) use React and SVG, informed by the local diagram study and the supplied authentication flow reference. No external renderer or source code was imported.
 
 [Terminal folds](apps/terminal/src/viewer/folds.rs) use the existing Tree-sitter symbol ranges and Rust standard library collections. No dependencies were added.
+
+[Block summaries](apps/desktop/src/editor/blockSummary.ts) use the existing CodeMirror and Lezer syntax tree and Glimpse’s expression helpers. The reading preference uses Serde. No new dependencies or external model calls were added.

@@ -6,6 +6,7 @@ import type { Bindings } from './contextBindings'
 import type { Enclosing, Node } from './enclosing'
 import { sourceInsights } from './insights'
 import { branchFlow, type BranchFlow } from './branchFlow'
+import { blockSummary } from './blockSummary'
 import { sourceFacts } from './contextFacts'
 
 export type BlockContext = {
@@ -16,6 +17,7 @@ export type BlockContext = {
   signature: string
   documentation?: string
   revision: number
+  summary?: { text: string; line: number }
   branchFlow?: BranchFlow
   sourceRanges?: SourceRange[]
   rangesPartial?: boolean
@@ -74,9 +76,12 @@ export function blockContext(doc: Text, block: Enclosing, bindings: Bindings, re
   const incoming = bindings.callers(block)
   const insights = evidence.partial ? [] : sourceInsights(doc, block, bindings, evidence.calls)
   partial ||= incoming.partial || references.partial
-  const flow = partial || bindings.invalid ? undefined : branchFlow(doc, block)
+  const complete = !partial && !bindings.invalid
+  const flow = complete && branchFlow(doc, block)
+  const summary = complete && blockSummary(doc, block)
   return {
     ...(flow ? { branchFlow: flow } : {}),
+    ...(summary ? { summary } : {}),
     ...contextRanges(doc, block, label, comment, bindings, references),
     ...(references.imports.length ? { imports: references.imports } : {}),
     ...(insights.length ? { insights } : {}),

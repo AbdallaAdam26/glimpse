@@ -7,7 +7,15 @@ use serde::{Deserialize, Serialize};
 use std::path::Path;
 
 const FILE: &str = "reader-settings.json";
-const INVALID: &str = "Expected integer reading level 1–4, integer font size 12–24 and valid display preferences if supplied.";
+const INVALID: &str = "Expected integer reading level 1–4, integer font size 12–24, optional valid display preferences and optional boolean blockSummaries.";
+
+fn summaries_enabled_by_default() -> bool {
+    true
+}
+
+fn is_true(value: &bool) -> bool {
+    *value
+}
 
 #[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -20,6 +28,11 @@ pub struct ReaderSettings {
         skip_serializing_if = "ReaderDisplay::is_default"
     )]
     display: ReaderDisplay,
+    #[serde(
+        default = "summaries_enabled_by_default",
+        skip_serializing_if = "is_true"
+    )]
+    block_summaries: bool,
 }
 
 impl Default for ReaderSettings {
@@ -28,6 +41,7 @@ impl Default for ReaderSettings {
             default_level: 3,
             font_size: 14,
             display: ReaderDisplay::default(),
+            block_summaries: summaries_enabled_by_default(),
         }
     }
 }

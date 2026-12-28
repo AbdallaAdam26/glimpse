@@ -52,9 +52,9 @@ export function ContextPanel({ workspaceFile, dirty, path, text, navigationId, b
           <span>{block.kind}</span><span>{range(block.line, block.endLine)}</span>
           <code>{block.signature || block.name}</code>
         </button>
+        <SourceInsights summary={block.summary} insights={block.insights} jump={jump} />
         <ContextPreview key={block.revision + '-' + navigationId} block={block} text={text}
           filename={path.split(/[\\/]/).at(-1) ?? ''} />
-        <SourceInsights insights={block.insights} jump={jump} />
         {block.documentation && <p className="documentation">{block.documentation}</p>}
         {block.partial && <p className="partial" role="status">Partial context · Some details may be missing.</p>}
         <Callers block={block} follow={follow} />

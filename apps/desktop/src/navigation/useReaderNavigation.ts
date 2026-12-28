@@ -23,7 +23,7 @@ export function useReaderNavigation(path: string, expanded: boolean) {
   return {
     actions: { editor, ...locations, symbols: supported ? symbols : undefined },
     props: { command, onLocationChange: setLocations, onOutlineChange: expanded || picking ? setItems : undefined },
-    travels, picking, items, close: () => setPicking(false),
+    supported, travels, picking, items, close: () => setPicking(false),
     invalidate: () => setItems(undefined),
   }
 }
