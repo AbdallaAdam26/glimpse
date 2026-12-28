@@ -20,6 +20,42 @@ fn reject_wire(input: &str) {
 }
 
 #[test]
+fn rejects_duplicate_keys_including_unrecognized_event_metadata() {
+    let input = wire(&events(ANSWER));
+    for fields in [
+        r#""extra":1,"extra":1,"#,
+        r#""extra":[{"key":1,"k\u0065y":2}],"#,
+    ] {
+        reject_wire(&input.replacen('{', &format!("{{{fields}"), 1));
+    }
+}
+
+#[test]
+fn rejects_duplicate_keys_in_assembled_claims_and_targets() {
+    for text in [
+        r#"{"revision":1,"revision":1}"#,
+        r#"{"behavior":{"from":0,"from":1}}"#,
+        r#"{"strengths":[{"text":"one","t\u0065xt":"two"}]}"#,
+        r#"{"tradeoffs":[{"茶":1,"\u8336":1}]}"#,
+        "{}",
+    ] {
+        let mut stream = ResponseStream::default();
+        stream.push(wire(&events(text)).as_bytes()).unwrap();
+        assert_eq!(stream.finish(), Err(StreamError::InvalidCandidate));
+    }
+}
+
+#[test]
+fn preserves_escaped_keys_and_repeated_names_in_distinct_objects() {
+    let text = ANSWER.replace(
+        r#""strengths":[]"#,
+        r#""strengths":[{"t\u0065xt":"Tea","from":0,"to":1}]"#,
+    );
+    let input = wire(&events(&text)).replacen('{', r#"{"extra":[{"key":1},{"key":2}],"#, 1);
+    assert_eq!(parse(input.as_bytes()).unwrap(), text);
+}
+
+#[test]
 fn requires_exact_model_on_every_response_snapshot() {
     for index in [0, 1, 9] {
         reject(|e| {

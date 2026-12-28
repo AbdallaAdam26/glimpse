@@ -12,7 +12,7 @@ pub(super) fn object<'a, T: Deserialize<'a>>(json: &'a str) -> Option<T> {
 }
 
 pub(super) fn unique_object(json: &str) -> bool {
-    object::<Unique>(json).is_some_and(|v| v.nonempty_object)
+    object::<Unique>(json).is_some_and(|value| value.nonempty_object)
 }
 
 struct Unique {
