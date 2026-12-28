@@ -283,3 +283,5 @@ Workspace preview revalidation uses existing same-file identities, workspace sco
 The platform guard follows existing workspace tests and addresses [review #126](https://github.com/AbdallaAdam26/glimpse/pull/126#discussion_r5078424125). No third-party code added.
 
 [File symbol suggestions](apps/desktop/src/editor/localCompletions.ts) use existing [@codemirror/autocomplete](https://www.npmjs.com/package/@codemirror/autocomplete) 6.20.4 (MIT) and local Lezer outline visitors. No new dependencies.
+
+The distraction-free scroll test uses browser requestAnimationFrame and existing Playwright fixtures. No external code added.

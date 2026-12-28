@@ -52,8 +52,9 @@ export async function distractionFreeChecks(t, page, { mount, key, latest, sampl
     })
     await key('Control+Alt+[')
     await page.keyboard.type(' ')
-    await page.evaluate(() => {
+    await page.evaluate(async () => {
       select([[8, 2]])
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
       view.scrollDOM.scrollTop = 640
     })
     const state = () => page.evaluate(() => ({
