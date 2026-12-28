@@ -19,6 +19,7 @@ use same_file::Handle;
 use scope::Root;
 use serde::Serialize;
 use std::{
+    fs::File,
     io::{self, Error},
     path::PathBuf,
     sync::Arc,
@@ -48,15 +49,6 @@ struct Entry {
 pub struct Peek {
     relative_path: String,
     text: String,
-}
-
-impl Peek {
-    fn read(relative: &str, identity: Handle, limit: u64) -> io::Result<Self> {
-        Ok(Self {
-            relative_path: relative.to_owned(),
-            text: read_text(identity.as_file(), limit)?,
-        })
-    }
 }
 
 #[derive(Default, Serialize)]
@@ -135,8 +127,25 @@ impl Workspace {
     }
 
     fn peek(&self, id: &str, relative: &str) -> io::Result<Peek> {
+        self.peek_with(id, relative, read_text)
+    }
+
+    fn peek_with(
+        &self,
+        id: &str,
+        relative: &str,
+        read: impl FnOnce(&File, u64) -> io::Result<String>,
+    ) -> io::Result<Peek> {
         let (_, identity) = self.verified_file(id, relative)?;
-        Peek::read(relative, identity, PEEK_LIMIT)
+        let text = read(identity.as_file(), PEEK_LIMIT)?;
+        let (_, current) = self.verified_file(id, relative)?;
+        if current != identity {
+            return Err(denied());
+        }
+        Ok(Peek {
+            relative_path: relative.to_owned(),
+            text,
+        })
     }
 }
 
