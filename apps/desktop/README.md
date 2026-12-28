@@ -297,7 +297,7 @@ If a block cannot be matched reliably or the parser cannot verify both versions,
 
 ### Follow a call path
 
-Choose **F8 → Diagram → Call path** on a block with calls in JavaScript, TypeScript or Python source. Glimpse checks the current buffer on demand, including unsaved edits and folded code. The tree follows verified calls to definitions in this file up to two calls deep. It never opens other files or runs the code.
+Choose **F8 → Diagram → Call path** on a block with calls in JavaScript, TypeScript or Python source. In [Rust](#rust-source), the option appears only when a top-level free function has a direct call linked to a local definition. Both hops use the same conservative Rust lookup. Glimpse checks the current buffer on demand, including unsaved edits and folded code. The tree follows verified calls to definitions in this file up to two calls deep. It never opens other files or runs the code.
 
 Select a name to jump to its definition, or **Call · L…** below it for a specific call site. Use Tab or the arrow keys to move, Home or End for the first or last link, and Enter or Space to jump. **Back** returns to the starting declaration. Switching blocks or editing dismisses the path. Choose **Call path** again to inspect the new source.
 
@@ -309,7 +309,7 @@ In **F8 → Diagram**, choose **Flow** for a supported JavaScript, TypeScript, P
 
 Python Flow shows `if` and `elif` predicates with their original `return` or `raise` statements, including a final exit after the guards or in an `else` branch. When a supported Python block has no calls, Diagram opens directly in Flow. Type stubs (`.pyi`), complex blocks and incomplete code omit Flow. JavaScript and TypeScript keep their parenthesized conditions and `return` or `throw` labels.
 
-Rust Flow shows up to four top-level `if` guards that each return immediately, followed by an explicit return or a simple final expression. The diagram keeps the original predicates and exit text, including semicolons. A final expression appears as written. Without direct calls, **Diagram** opens Flow alone. With direct calls, switch between **Relationships** and **Flow**. Rust has no Call path view. More complex branches, intervening statements and partial blocks omit Flow.
+Rust Flow shows up to four top-level `if` guards that each return immediately, followed by an explicit return or a simple final expression. The diagram keeps the original predicates and exit text, including semicolons. A final expression appears as written. Without direct calls, **Diagram** opens Flow alone. With direct calls, switch between **Relationships** and **Flow**. A resolved local call also makes [Call path](#follow-a-call-path) available. More complex branches, intervening statements and partial blocks omit Flow.
 
 Choose **Yes** to trace a condition’s exit or **No** to continue to the next condition or fallback. Choosing a later branch includes the preceding No routes. The diagram reflects the current source, including unsaved edits. It never runs the code. Select a condition or exit and choose **Show source** to jump to its line. Use Tab or the arrow keys to move between controls, Enter or Space to activate, and Escape to clear the trace before closing Context. Changing blocks or editing resets the diagram selection.
 

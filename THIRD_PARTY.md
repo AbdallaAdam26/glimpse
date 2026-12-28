@@ -209,3 +209,5 @@ The [desktop Rust reader](apps/desktop/src/editor/rustLanguage.ts) uses [@codemi
 [Rust call links](apps/desktop/src/editor/rustCalls.ts) use the installed CodeMirror and Lezer Rust grammar. Glimpse implements conservative same-file binding checks and reference navigation.
 
 [Terminal Rust call resolution](apps/terminal/src/language/index/rust/links.rs) uses the existing [tree-sitter-rust 0.24.2](https://crates.io/crates/tree-sitter-rust/0.24.2) MIT grammar. Resolution and navigation rules are Glimpse code.
+
+[Rust path analysis](apps/desktop/src/editor/rustPathSource.ts) uses Glimpse’s existing local resolver and the installed Lezer Rust parser. No new dependencies.
