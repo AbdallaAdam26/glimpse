@@ -17,6 +17,7 @@ import { newFileChecks } from './newFileChecks.mjs'
 import { restoreChecks } from './restoreChecks.mjs'
 import { rangeChecks } from './rangeChecks.mjs'
 import { blockChangeChecks } from './blockChangeChecks.mjs'
+import { callPathChecks } from './callPathChecks.mjs'
 import { actionChecks } from './actionChecks.mjs'
 import { anchorChecks } from './anchorChecks.mjs'
 import { pythonAnchorChecks } from './pythonAnchorChecks.mjs'
@@ -95,6 +96,8 @@ test('desktop editor', async t => {
       window.findExportTarget = findExportTarget
       import { blockChanges } from './blockChanges'
       window.blockChanges = blockChanges
+      import { callPath } from './callPath'
+      window.callPath = callPath
       const root = createRoot(document.body.appendChild(document.createElement('div')))
       window.mount = ([initialText, path='sample.ts', key=1, withOutline=false, initialLevel, withContext=false, withAnchor=false, display, initialHit, readOnly, focusDimming, initialPosition, pinned=false, startEditing]) => {
         window.lock = value => { readOnly = value; window.jump() }
@@ -278,6 +281,7 @@ test('desktop editor', async t => {
   await workspaceCallerChecks(t, page, mount)
   await rangeChecks(t, page, { mount, click, latest })
   await blockChangeChecks(t, page, mount)
+  await callPathChecks(t, page, mount)
   await actionChecks(t, page, { mount, key, latest, sample })
   await anchorChecks(t, page, { mount, click, sample, latest })
   await pythonAnchorChecks(t, page, { mount, click, latest })

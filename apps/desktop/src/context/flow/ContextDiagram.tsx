@@ -3,12 +3,15 @@ import type { BlockContext } from '../../editor/blockContext'
 import { sliceSource } from '../../editor/sourceRanges'
 import { BlockDiagram } from '../../editor/diagram/BlockDiagram'
 import { Callers } from '../Callers'
+import { CallPath } from './CallPath'
+import { isPython } from '../../editor/languages'
 import { BranchFlow } from './BranchFlow'
 import './flow.css'
 
 type Props = {
   block: BlockContext
-  pythonSource?: string
+  path: string
+  text: string
   jump: (line: number) => void
   follow: (target: number, origin: number) => void
 }
@@ -37,23 +40,32 @@ function conditionLabels(block: BlockContext, guards: NonNullable<BlockContext['
   })
 }
 
-export function ContextDiagram({ pythonSource, ...props }: Props) {
+export function ContextDiagram({ path, text, ...props }: Props) {
+  const python = isPython(path)
+  const calls = props.block.facts.some(item => item.kind === 'call')
   const branches = supported(props.block)
-  const relationships = <BlockDiagram {...props} />
-  const [flow, setFlow] = useState(() => pythonSource !== undefined && !props.block.facts.some(item => item.kind === 'call'))
+  const choices = ['Relationships']
+  if (calls && !/\.pyi$/i.test(path)) choices.push('Call path')
+  if (branches) choices.push('Flow')
+  const [view, show] = useState(python && !calls && branches ? 'Flow' : 'Relationships')
+
+  function content() {
+    if (view === 'Call path') return <CallPath {...props} path={path} text={text} />
+    if (view === 'Flow' && branches) return <BranchFlow flow={branches} name={props.block.name} jump={props.jump}
+      conditions={conditionLabels(props.block, branches.guards, python ? text : undefined)} />
+    const relationships = <BlockDiagram {...props} />
+    if (!python || !props.block.callers?.length) return relationships
+    return <div className="relationships-with-callers">
+      {relationships}
+      <Callers block={props.block} follow={props.follow} />
+    </div>
+  }
+
   return <>
-    {branches && <div className="diagram-choice" role="group" aria-label="Diagram type">
-      <button className="action" aria-pressed={!flow} onClick={() => setFlow(false)}>Relationships</button>
-      <button className="action" aria-pressed={flow} onClick={() => setFlow(true)}>Flow</button>
+    {choices.length > 1 && <div className="diagram-choice" role="group" aria-label="Diagram type">
+      {choices.map(choice => <button key={choice} className="action" aria-pressed={view === choice}
+        onClick={() => show(choice)}>{choice}</button>)}
     </div>}
-    {branches && flow
-      ? <BranchFlow flow={branches} name={props.block.name} jump={props.jump}
-          conditions={conditionLabels(props.block, branches.guards, pythonSource)} />
-      : pythonSource !== undefined && props.block.callers?.length
-        ? <div className="relationships-with-callers">
-            {relationships}
-            <Callers block={props.block} follow={props.follow} />
-          </div>
-        : relationships}
+    {content()}
   </>
 }
