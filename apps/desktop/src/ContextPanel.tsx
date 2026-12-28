@@ -75,7 +75,7 @@ export function ContextPanel({ workspaceFile: workspace, original, path, text, s
     <header>
       <h2 id="context-title">Context</h2>
       {back && <button className="action context-back" onClick={back}>Back</button>}
-      {!enlarged && <BlockSteps {...steps} move={move} name={block?.name} />}
+      {!enlarged && <BlockSteps {...steps} move={move} />}
       {views && <button className="action" onClick={toggleDiagram}>
         {diagram ? 'Evidence' : 'Diagram'}
       </button>}
