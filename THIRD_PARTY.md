@@ -139,3 +139,5 @@ The [reference pane](apps/desktop/src/editor/ReferenceEditor.tsx) uses React and
 [Replacement review](apps/desktop/src/editor/replacementReview.ts) previews transactions produced by the installed [CodeMirror search, state and view packages](https://codemirror.net/docs/ref/#search). No additional dependencies or copied code.
 
 [Reading profiles](apps/desktop/src-tauri/src/settings/profiles.rs) use Glimpse’s existing settings validation, [Serde](https://serde.rs/) and [sha2](https://crates.io/crates/sha2) for local revision checks. No additional dependencies or copied code.
+
+[Local revisions](apps/desktop/src-tauri/src/history/local.rs) use Glimpse’s storage helpers, [Serde](https://serde.rs/), [sha2](https://crates.io/crates/sha2) and [Rustix](https://crates.io/crates/rustix). The comparison reuses [CodeMirror Merge](https://codemirror.net/docs/ref/#merge). No new dependencies or vendored code.

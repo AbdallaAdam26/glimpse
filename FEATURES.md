@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Local revisions](apps/desktop/tests/local-revisions.test.mjs) persist manual snapshots across restarts. History shows up to ten plaintext revisions per path with a combined 2 MiB UTF-8 limit. Compare, restore with undo, or delete a selected snapshot. There is no automatic eviction. Verified 204 native tests including independent process restarts, 227 focused Chromium checks with simulated IPC, Rust formatting, Clippy and offline native and production frontend builds.
+
 - [x] [Reading profiles](apps/desktop/tests/reading-profiles.test.mjs) save up to 12 named sets of local reader preferences. Apply preserves active edits and undo. Replacing or deleting requires confirmation. Profiles exclude themes and source. Verified four Chromium workflows with simulated IPC, seven native storage tests and a production frontend build.
 
 - [x] [Replace All review](apps/desktop/tests/replace-review.test.mjs) previews multiple replacements or folded targets before changing the buffer. Cancel is initially focused. Apply creates one undo step and saves remain explicit. Verified the frontend build and 210 focused Chromium checks across editor, replacement and reading workflows, including short windows. Native WebKit remains unverified.

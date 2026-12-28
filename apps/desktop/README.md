@@ -273,6 +273,14 @@ Opening a file directly or choosing another folder disables Peek for the current
 
 **Clear history** asks before removing every revision for the active file. Clearing cannot be undone. It leaves the file, editor undo stack and notes intact. [Session history](src-tauri/README.md#session-history) holds up to 20 revisions and 32 MiB in memory, dropping the oldest first. Opening another file, reopening a replacement at the same path or quitting clears it.
 
+### Local revisions
+
+Choose **History → Local revisions → Save local revision**, then **Save locally** to keep the entire current editor text, including unsaved edits. Each confirmed save creates a separate **plaintext** snapshot in local app data. Local revisions survive file switches and restarts until you delete them. They are independent of session history, recovery drafts and the manual checkpoint. Opening, editing and saving source never add or remove local revisions.
+
+Review the newest revision first or choose another timestamp. **Compare with editor** shows the selected revision on minus lines and current text on plus lines. Preview and comparison are read-only. **Restore to editor** asks before replacing unsaved edits and can be undone in one step. Use **Save** separately to write source. Source read-only mode allows managing local revisions and blocks restore.
+
+Each path holds up to 10 revisions and 2 MiB of combined UTF-8 text. Empty and repeated snapshots count. Nothing expires to make space. **Delete revision** requires confirmation and removes only the selected entry. Deletion cannot be undone and does not securely erase earlier bytes. A reused path can show earlier revisions. If the list changes elsewhere, choose **Reload local revisions** and review before retrying. See [native local revision storage](src-tauri/README.md#durable-local-revisions).
+
 ### Recovery drafts
 
 Choose **History → Recovery draft → Enable recovery** for the current open file. Every open starts with recovery off, including reopening the same path. After about 1.2 seconds without edits, Glimpse stores the entire unsaved buffer as **plaintext in local app data**, up to 2 MiB of UTF-8. Review sensitive content before enabling. Recovery writes pause while History is open and in read-only mode. Closing or switching before a write finishes can leave the latest edits out of the draft.
