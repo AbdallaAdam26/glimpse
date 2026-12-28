@@ -2,6 +2,8 @@ import { useState } from 'react'
 import type { Location } from '../folders/pickFolder'
 import { modifier, useFileShortcuts } from '../shortcuts'
 import { commands, type WorkspaceActions } from './commands'
+import { FindInFiles } from '../search/FindInFiles'
+import type { OpenMatch } from '../search/search'
 import { Picker } from './Picker'
 import { QuickOpen } from './QuickOpen'
 
@@ -10,6 +12,7 @@ type Props = {
   disabled: boolean
   location?: Location
   navigate: (location: Location) => void
+  openMatch: OpenMatch
   openFile: (id: string, relativePath: string) => Promise<boolean>
   open: () => void
   save: () => void
@@ -22,12 +25,13 @@ type Props = {
 }
 
 export function Navigation(props: Props) {
-  const [mode, setMode] = useState<'commands' | 'files'>()
+  const [mode, setMode] = useState<'commands' | 'files' | 'search'>()
   const { open, browse, save, disabled, location, navigate, openFile } = props
   const close = () => setMode(undefined)
   const palette = () => { if (!disabled) setMode('commands') }
   const quick = () => { if (!disabled) setMode('files') }
-  useFileShortcuts(open, save, browse, palette, quick, disabled ? undefined : props.workspace)
+  const search = () => { if (!disabled) setMode('search') }
+  useFileShortcuts({ open, save, browse, palette, quick, search, workspace: disabled ? undefined : props.workspace })
 
   return <>
     <button type="button" className="command-entry" aria-label="Commands" aria-haspopup="dialog"
@@ -39,7 +43,9 @@ export function Navigation(props: Props) {
       <span>Commands</span><kbd>{modifier}K</kbd>
     </button>
     {mode === 'commands' && <Picker title="Command palette" placeholder="Search commands"
-      close={close} closeOnSelect choices={commands({ ...props, quick, save: props.dirty ? save : undefined })} />}
+      close={close} closeOnSelect choices={commands({ ...props, quick, search, save: props.dirty ? save : undefined })} />}
+    {mode === 'search' && <FindInFiles key={location?.id} location={location} navigate={navigate}
+      openMatch={props.openMatch} close={close} />}
     {mode === 'files' && <QuickOpen location={location} navigate={navigate} openFile={openFile} close={close} />}
   </>
 }

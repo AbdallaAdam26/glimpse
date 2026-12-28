@@ -7,6 +7,7 @@ mod platform;
 mod policy;
 mod scan;
 mod scope;
+mod search;
 
 use crate::files::{Document, Session};
 use glimpse_core::read_text;
@@ -116,19 +117,7 @@ impl Workspace {
         relative: &str,
         read: impl FnOnce(PathBuf, Handle) -> io::Result<T>,
     ) -> io::Result<T> {
-        let root = self.current(id)?;
-        policy::validate(relative)?;
-        let (parent, name) = relative.rsplit_once('/').unwrap_or(("", relative));
-        let dir = root.resolve(parent)?;
-        if dir.rules.ignored(relative, false) {
-            return Err(denied());
-        }
-        let file = platform::child(dir.file(), &dir.path, name, false)?;
-        let path = dir.path.join(name);
-        let identity = Handle::from_file(file)?;
-        if path.canonicalize()? != path {
-            return Err(denied());
-        }
+        let (path, identity) = self.current(id)?.verified_file(relative)?;
         read(path, identity)
     }
 

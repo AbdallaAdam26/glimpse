@@ -22,6 +22,7 @@ type Commands = {
   copy: () => void
   save?: () => void
   quick: () => void
+  search: () => void
   reading: () => void
   appearance: () => void
 }
@@ -35,6 +36,7 @@ export function commands(actions: Commands) {
   const { workspace, save } = actions
   if (isTauri()) {
     add('Quick Open', 'Files', actions.quick, modifier + 'P', 'search workspace files')
+    add('Find in Files', 'Files', actions.search, modifier === '⌘' ? '⇧⌘F' : 'Ctrl+Shift+F', 'search workspace folder text')
     add('Open file…', 'Files', actions.open, modifier + 'O')
     add('Browse folder…', 'Files', actions.browse, modifier === '⌘' ? '⇧⌘O' : 'Ctrl+Shift+O', 'open folder workspace')
     if (save) add('Save file', 'Files', save, modifier + 'S')

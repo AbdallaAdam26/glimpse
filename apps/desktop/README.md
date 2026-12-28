@@ -24,6 +24,16 @@ Press **⌘P** or **Ctrl+P** for **Quick Open**. If no folder is selected, choos
 
 In either picker, use ↑ and ↓ to move, Home and End to reach the first and last result, and Enter to select. Escape returns focus to the previous control. Opening a result checks for unsaved source and note drafts. Canceling the discard prompt or encountering an unreadable file preserves your work and search. Close and reopen Quick Open for a fresh listing.
 
+### Find in Files
+
+Press **⇧⌘F** on macOS or **Ctrl+Shift+F** elsewhere, or choose **Find in Files** in Commands. Choose a workspace folder if needed. Search covers eligible files on disk throughout that folder, including when the folder browser was last inside a subdirectory. Unsaved edits are outside the search. Use **⌘F** or **Ctrl+F** to search the active editor.
+
+Type one literal, case-sensitive query of 1–128 UTF-8 bytes. Spaces count. Press Enter or choose **Search** to run it. Typing never starts a scan. Results show the first hit per matching line with a plain-text excerpt. Line and column numbers start at 1. Columns count UTF-16 units, so a tab counts as one and 🌙 counts as two.
+
+Use ↑ and ↓ to select a result or Page Up and Page Down to move ten at a time. Enter opens the selected hit. Choose **Search** again to refresh the same query. Escape dismisses the dialog. **Partial results** indicates a search limit was reached. The skipped count includes inaccessible entries and files that could not be read as eligible text. See [native search limits](src-tauri/README.md#find-in-files).
+
+A result for the current workspace ID and relative path uses the open buffer and preserves undo and note drafts. Other results use the normal file-opening checks, including when the current file was opened directly. Canceling a switch or encountering a read error keeps your work and the results. The editor verifies the exact match at the reported position before selecting it. If the text has changed, review the buffer or search again.
+
 ### Go to Symbol and return to a location
 
 In a JavaScript or TypeScript file, press **⇧⌘P** or **Ctrl+Shift+P**, or choose **Go to Symbol** from Commands. The picker reads the current buffer, including unsaved changes. Search by declaration name, kind or enclosing scope. Exact names come first. Nested entries show their enclosing names where line ranges distinguish them. Use ↑ and ↓, then Enter to focus the declaration line. Escape returns to the previous control. Declarations on the same line share a jump target.

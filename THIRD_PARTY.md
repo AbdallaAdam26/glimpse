@@ -65,3 +65,5 @@ Desktop symbol search reuses the Glimpse picker and outline. [Location history](
 The [terminal folder browser](apps/terminal/src/browser/rules.rs) uses [ignore 0.4.35](https://github.com/BurntSushi/ripgrep/tree/master/crates/ignore) (MIT or Unlicense) to evaluate local ignore patterns and rustix for directory-relative filesystem operations.
 
 [Live reader preferences](apps/desktop/src/editor/readerDisplay.ts) use CodeMirror state compartments and view extensions. Glimpse implements the [relative gutter](apps/desktop/src/editor/relativeNumbers.ts) with CodeMirror gutter markers and validates stored display settings with the existing Serde dependencies.
+
+[Find in Files](apps/desktop/src-tauri/src/workspace/search.rs) uses Rust standard library string matching and the existing Glimpse workspace filters, same-file, rustix and shared text reader. [Result navigation](apps/desktop/src/editor/useSearchHit.ts) uses CodeMirror state and view APIs. No new dependencies were added.

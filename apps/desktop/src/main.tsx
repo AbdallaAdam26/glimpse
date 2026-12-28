@@ -17,7 +17,7 @@ import './shell.css'
 import './folders/folders.css'
 
 function App() {
-  const { file, recovery, busy, dirty, pendingNotes, setNoteStatus, open, openWorkspaceFile, save, change, error, dismiss, prompt } = useFile()
+  const { file, recovery, busy, dirty, pendingNotes, setNoteStatus, open, openWorkspaceFile, openMatch, save, change, error, dismiss, prompt } = useFile()
   const [location, setLocation] = useState<Location>()
   const [browsing, setBrowsing] = useState(false)
   function browse() {
@@ -42,7 +42,7 @@ function App() {
   function actions(workspace?: WorkspaceActions) {
     const appearance = () => setAppearance(true)
     const navigation = <Navigation workspace={workspace} compare={recovery.compare} copy={recovery.copy} disabled={!!busy || pendingNotes}
-      location={location} navigate={setLocation} openFile={openWorkspaceFile}
+      location={location} navigate={setLocation} openFile={openWorkspaceFile} openMatch={openMatch}
       open={open} save={save} dirty={dirty} browse={browse}
       reading={() => trigger.current?.click()} appearance={appearance} />
     const settings = <Reading {...reader} trigger={trigger} appearance={appearance} />
@@ -59,7 +59,7 @@ function App() {
 
   return <div className="shell" style={style}>
     {file ? <Workspace key={file.id} path={file.path} initialText={file.initialText}
-      text={file.text} dirty={dirty} onNoteStatus={setNoteStatus}
+      text={file.text} searchHit={file.searchHit} dirty={dirty} onNoteStatus={setNoteStatus}
       workspaceId={file.workspaceId === location?.id ? file.workspaceId : undefined}
       onChange={change} busy={busy} defaultLevel={reader.settings.defaultLevel} display={reader.settings.display}
       actions={actions}

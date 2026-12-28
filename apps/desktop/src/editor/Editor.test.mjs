@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { build } from 'esbuild'
 import { chromium, webkit } from 'playwright'
 import { displayChecks } from './displayChecks.mjs'
+import { searchHitChecks } from './searchHitChecks.mjs'
 import { diskChecks } from './diskChecks.mjs'
 import { restoreChecks } from './restoreChecks.mjs'
 import { rangeChecks } from './rangeChecks.mjs'
@@ -51,16 +52,18 @@ test('desktop editor', async t => {
       import { findExport } from './exports'
       window.findExport = findExport
       const root = createRoot(document.body.appendChild(document.createElement('div')))
-      window.mount = ([initialText, path='sample.ts', key=1, withOutline=false, initialLevel, withContext=false, withAnchor=false, display]) => {
+      window.mount = ([initialText, path='sample.ts', key=1, withOutline=false, initialLevel, withContext=false, withAnchor=false, display, initialHit]) => {
         window.setDisplay = next => { display = next; window.jump() }
         window.locations = []
         window.contexts = []
         window.anchors = []
+        window.searchResults = []
         window.restoreResults = []
         window.changes = []
         window.outlines = []
-        window.jump = (jumpTo, enabled=withAnchor, command, restore) => flushSync(() => root.render(
+        window.jump = (jumpTo, enabled=withAnchor, command, restore, searchHit) => flushSync(() => root.render(
           <Editor display={display} key={key} path={path} initialText={initialText} jumpTo={jumpTo} command={command} initialLevel={initialLevel}
+            searchHit={searchHit} onSearchHitResult={(id, error) => searchResults.push([id, error ?? null])}
             restore={restore} onRestoreResult={(id, error) => restoreResults.push([id, error ?? null, changes.length])}
             onLocationChange={value => locations.push(value)}
             onAnchorChange={enabled ? value => anchors.push(value) : undefined}
@@ -68,7 +71,7 @@ test('desktop editor', async t => {
             onOutlineChange={withOutline ? items => outlines.push(items) : undefined}
             onChange={text => changes.push(text)} />
         ))
-        jump()
+        jump(undefined, withAnchor, undefined, undefined, initialHit)
         window.view = EditorView.findFromDOM(document.querySelector('.cm-content'))
       }
       window.foldCount = () => foldedRanges(view.state).size
@@ -208,6 +211,7 @@ test('desktop editor', async t => {
     assert.equal(await latest(), undefined)
     assert.equal(await page.evaluate(() => view.state.doc.toString()), 'fresh')
   })
+  await searchHitChecks(t, page, { mount, click, selection, key, sample })
   await locationChecks(t, page, { mount, key, click, selection, latest })
   await navigationChecks(t, page, { mount, click, latest, sample })
   await readingChecks(t, page, { mount, click, latest, sample, selection, key })

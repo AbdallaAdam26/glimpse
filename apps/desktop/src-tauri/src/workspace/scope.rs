@@ -114,6 +114,22 @@ impl Root {
         Ok(file)
     }
 
+    pub fn verified_file(&self, relative: &str) -> io::Result<(PathBuf, Handle)> {
+        policy::validate(relative)?;
+        let (parent, name) = relative.rsplit_once('/').unwrap_or(("", relative));
+        let dir = self.resolve(parent)?;
+        if dir.rules.ignored(relative, false) {
+            return Err(denied());
+        }
+        let file = platform::child(dir.file(), &dir.path, name, false)?;
+        let path = dir.path.join(name);
+        let identity = Handle::from_file(file)?;
+        if path.canonicalize()? != path {
+            return Err(denied());
+        }
+        Ok((path, identity))
+    }
+
     pub fn resolve(&self, relative: &str) -> io::Result<Directory> {
         if !relative.is_empty() {
             policy::validate(relative)?;

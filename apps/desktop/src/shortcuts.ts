@@ -3,8 +3,11 @@ import type { WorkspaceActions } from './navigation/commands'
 
 export const modifier = /Mac/.test(navigator.platform) ? '⌘' : 'Ctrl+'
 
-export function useFileShortcuts(open: () => void, save: () => void, browse: () => void,
-  commands: () => void, quick: () => void, workspace?: WorkspaceActions) {
+type Actions = Record<'open' | 'save' | 'browse' | 'palette' | 'quick' | 'search', () => void> & {
+  workspace?: WorkspaceActions
+}
+
+export function useFileShortcuts({ open, save, browse, palette, quick, search, workspace }: Actions) {
   const shortcut = useEffectEvent((event: KeyboardEvent) => {
     if (event.isComposing) return
     if (event.altKey) {
@@ -23,11 +26,13 @@ export function useFileShortcuts(open: () => void, save: () => void, browse: () 
     const key = event.key.toLowerCase()
     if (key === 's' && event.target instanceof Element && event.target.closest('#notes form')) return
     if (key === 'p' && event.shiftKey && !workspace?.symbols) return
-    if (key !== 'o' && key !== 'p' && (event.shiftKey || !['s', 'k'].includes(key))) return
+    const keys = event.shiftKey ? ['o', 'p', 'f'] : ['o', 'p', 's', 'k']
+    if (!keys.includes(key)) return
     event.preventDefault()
-    if (key === 'k' || key === 'p') event.stopPropagation()
+    if (key === 'k' || key === 'p' || key === 'f') event.stopPropagation()
     if (event.repeat || document.querySelector('dialog[open]')) return
-    if (key === 'k') commands()
+    if (key === 'k') palette()
+    else if (key === 'f') search()
     else if (key === 'p' && event.shiftKey) workspace?.symbols?.()
     else if (key === 'p') quick()
     else if (key === 's') save()

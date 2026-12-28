@@ -88,3 +88,29 @@ fn workspace_files_discards_results_when_grant_changes_before_return() {
     assert!(result.is_err());
     assert!(state.files(&id).is_err());
 }
+
+#[test]
+fn search_workspace_requires_current_grant_and_does_not_take_a_session() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().canonicalize().unwrap().join("project");
+    fs::create_dir(&path).unwrap();
+    fs::write(path.join("demo.ts"), "disk").unwrap();
+    let state = WorkspaceState::default();
+    assert!(state.search("1", "disk").is_err());
+    let id = state.choose(|| Some(path.clone())).unwrap().unwrap().id;
+    let scan_guard = state.enumeration.try_lock().unwrap();
+    assert!(state.search(&id, "disk").is_err());
+    drop(scan_guard);
+    let root = state.read().unwrap().current(&id).unwrap().clone();
+    let candidates = state.search(&id, "disk").unwrap();
+    assert_eq!(
+        serde_json::to_value(candidates).unwrap()["matches"][0]["preview"],
+        "disk"
+    );
+    let result = search::run(&root, "disk", || {
+        state.choose(|| Some(path.clone()))?;
+        state.read()?.current(&id).map(|_| ())
+    });
+    assert!(result.is_err());
+    assert!(state.search(&id, "disk").is_err());
+}
