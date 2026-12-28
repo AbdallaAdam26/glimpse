@@ -233,6 +233,9 @@ test('desktop editor', async t => {
         window.targetResults = []
         window.restoreResults = []
         window.changes = []
+        window.issueLists = []
+        let listIssues = false
+        window.listIssues = enabled => { listIssues = enabled; window.jump() }
         window.outlines = []
         window.jump = (jumpTo, enabled=withAnchor, command, restore, searchHit, reference) => flushSync(() => root.render(<>
           <Editor localCompletions={localCompletions} distractionFree={distractionFree} onSymbolTrailChange={onSymbolTrailChange} openImport={openImport} peekImport={peekImport} inlineSummary={inlineSummary} blockTreatment={blockTreatment} previewLines={previewLines} smartPairs={smartPairs} focusDimming={focusDimming} readOnly={readOnly} display={display} key={key} path={path} initialText={initialText} jumpTo={jumpTo} command={command} initialLevel={initialLevel}
@@ -242,6 +245,7 @@ test('desktop editor', async t => {
             onLocationChange={value => locations.push(value)}
             onAnchorChange={enabled ? value => anchors.push(value) : undefined}
             onContextChange={withContext ? value => contexts.push(value) : undefined}
+            onSyntaxIssues={listIssues ? items => issueLists.push(items) : undefined}
             onOutlineChange={withOutline ? items => outlines.push(items) : undefined}
             onChange={text => changes.push(text)} />
           {reference && <ReferenceEditor {...reference} onTargetResult={(id, error) => targetResults.push([id, error ?? null])} />}

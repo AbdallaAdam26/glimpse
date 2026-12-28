@@ -5,6 +5,7 @@ import './picker.css'
 type Props = {
   title: string
   placeholder: string
+  hint?: string
   choices: Choice[]
   empty?: string
   busy?: string
@@ -15,7 +16,7 @@ type Props = {
   close: () => void
 }
 
-export function Picker({ title, placeholder, choices, empty, busy, closeOnSelect, locked, error, truncated, close }: Props) {
+export function Picker({ title, placeholder, hint, choices, empty, busy, closeOnSelect, locked, error, truncated, close }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLUListElement>(null)
@@ -80,7 +81,7 @@ export function Picker({ title, placeholder, choices, empty, busy, closeOnSelect
       <button type="button" disabled={locked} onClick={dismiss} aria-label="Close picker">Esc</button>
     </div>
     <input ref={input} autoFocus role="combobox" autoComplete="off" spellCheck={false}
-      aria-label={placeholder} aria-controls="picker-list" aria-expanded="true" aria-autocomplete="list"
+      aria-describedby={hint ? 'picker-hint' : undefined} aria-label={placeholder} aria-controls="picker-list" aria-expanded="true" aria-autocomplete="list"
       aria-activedescendant={selected ? 'choice-' + active : undefined}
       placeholder={placeholder} readOnly={locked} value={query} onKeyDown={move}
       onChange={event => {
@@ -89,6 +90,7 @@ export function Picker({ title, placeholder, choices, empty, busy, closeOnSelect
         setLimit(60)
         if (list.current) list.current.scrollTop = 0
       }} />
+    {hint && <p id="picker-hint">{hint}</p>}
     {truncated && <p className="partial" role="status">Partial results · Some workspace files were omitted.</p>}
     {error && <p role="alert">{error}</p>}
     <ul id="picker-list" ref={list} role="listbox" aria-label={title} aria-busy={!!busy}

@@ -16,6 +16,7 @@ export type WorkspaceActions = {
   relatedTo?: string
   reference?: () => void
   symbols?: () => void
+  listIssues: () => void
   canInspect: boolean
   checkDiagram: (open: boolean) => void
   openDiagram?: () => void
@@ -123,6 +124,7 @@ export function commands(actions: Commands) {
     add('Toggle outline sidebar', 'Panels', () => toggle('outline'), undefined, 'symbols')
     add('Next block', 'Editor', () => editor('nextBlock'), 'F6 J')
     add('Previous block', 'Editor', () => editor('previousBlock'), 'F6 K')
+    add('List syntax issues', 'Editor', workspace.listIssues, undefined, 'parser errors recovery points')
     add('Next syntax issue', 'Editor', () => editor('nextSyntaxIssue'), undefined, 'parse error')
     add('Previous syntax issue', 'Editor', () => editor('previousSyntaxIssue'), undefined, 'parse error')
     add('Toggle fold', 'Editor', () => editor('toggleFold'), 'F6 Space', 'unfold')

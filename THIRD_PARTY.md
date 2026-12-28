@@ -447,3 +447,5 @@ Workspace level storage reuses the existing pin identity, locking and record hel
 The history picker reuses Glimpse’s session visits and Quick Open components. No external code or dependencies were added.
 
 Rust fallback summaries use the existing Lezer parser. The layout regression uses the existing Chromium test harness. No new dependencies.
+
+Issue listing reuses existing CodeMirror and Lezer parsing, excerpt helpers and the Glimpse picker. No new dependencies or external code.

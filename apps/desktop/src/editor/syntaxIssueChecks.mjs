@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { syntaxListChecks } from './syntaxListChecks.mjs'
 
 export async function syntaxIssueChecks(t, page, { mount, selection }) {
   let id = 9900
@@ -13,6 +14,8 @@ export async function syntaxIssueChecks(t, page, { mount, selection }) {
     assert.equal(await page.locator('.glimpse-editor .cm-announced[aria-live=polite]').textContent(), message)
     assert.ok(await page.evaluate(() => view.hasFocus))
   }
+
+  await syntaxListChecks(t, page, { mount, run, previous })
 
   await t.test('parser issue requests cycle by exact UTF-16 position and restore the original selection', async () => {
     const text = 'const x = "🌿"; const y = ; let z = ;'

@@ -1,9 +1,12 @@
 import { ensureSyntaxTree, syntaxTreeAvailable } from '@codemirror/language'
 import { Transaction, type EditorState } from '@codemirror/state'
+import { callerExcerpt } from './callerSites'
 import { feedback } from './commandFeedback'
 import type { EditorView } from '@codemirror/view'
 import type { Tree } from './enclosing'
 import { revealPosition } from './navigation'
+
+export type SyntaxIssue = { line: number, column: number, offset: number, excerpt: string }
 
 const positions = new WeakMap<Tree, number[]>()
 
@@ -26,6 +29,23 @@ function issues(state: EditorState) {
   } while (cursor.next())
   positions.set(tree, found)
   return found
+}
+
+export function syntaxIssues(state: EditorState, supported: boolean): SyntaxIssue[] | null {
+  const found = supported ? issues(state) : undefined
+  if (!found) return null
+  let line = 0
+  let text = ''
+  return found.map(offset => {
+    const row = state.doc.lineAt(offset)
+    if (row.number !== line) {
+      line = row.number
+      text = row.text
+    }
+    const column = offset - row.from + 1
+    const excerpt = callerExcerpt(text, column - 1).replace(/[\p{Cc}\p{Cf}\p{Cs}]/gu, ' ').trim()
+    return { line, column, offset, excerpt }
+  })
 }
 
 function neighbor(found: number[], head: number, forward: boolean) {
