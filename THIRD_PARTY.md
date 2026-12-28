@@ -413,3 +413,5 @@ Model checks use the [Responses event reference](https://developers.openai.com/a
 Context stepping uses existing React components and CodeMirror block navigation. The controls and synthetic navigation fixtures are original work with no additional dependencies.
 
 The ChatGPT parser reuses the existing Go JSON visitor built on Serde. Event framing references are in docs/PROVIDERS.md. No new dependencies or external implementation code.
+
+Exception walkthroughs reuse the existing Lezer JavaScript syntax tree and CodeMirror document positions. No additional dependencies or external code.

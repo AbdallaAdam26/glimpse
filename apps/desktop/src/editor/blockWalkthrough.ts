@@ -1,6 +1,7 @@
 import type { BlockContext } from './blockContext'
 import { callerExcerpt } from './callerSites'
 import { explanationSource } from './explanationSource'
+import { jsExceptionSteps } from './jsExceptionSteps'
 import { pythonExceptionSteps, type PythonClause } from './pythonExceptionSteps'
 import { rustWalkthrough, type RustStep } from './rustWalkthrough'
 import { walkthroughDefaults } from './walkthroughDefaults'
@@ -38,9 +39,10 @@ export function blockWalkthrough(path: string, text: string, block: BlockContext
   if (!snapshot) return []
 
   const clauses = pythonExceptionSteps(block)
-  if (clauses === null) return []
+  const jsClauses = jsExceptionSteps(block)
+  if (clauses === null || jsClauses === null) return []
   const groups = new Map<number, Fact[]>()
-  for (const fact of [...clauses, ...rustWalkthrough(block), ...block.facts, ...walkthroughDefaults(block)]) {
+  for (const fact of [...clauses, ...jsClauses, ...rustWalkthrough(block), ...block.facts, ...walkthroughDefaults(block)]) {
     if (!fact || fact.kind === 'import' || !Number.isSafeInteger(fact.line) ||
         fact.line < snapshot.line || fact.line > block.endLine ||
         typeof fact.label !== 'string' || fact.label.length > 100 || !fact.label.trim()) continue

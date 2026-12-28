@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] JS and TS walkthroughs link try, catch and finally steps to their source lines, excluding nested callbacks and classes. Verified with the desktop build and 489 editor checks.
+
 - [x] Offline ChatGPT and Go parsers reject duplicate keys in nested response objects before matching source targets.
 
 - [x] F8 Context supports repeated previous and next block navigation, including folded and read-only source. An open Walkthrough restarts at step one on explicit steps within the same snapshot. Ordinary switches collapse it.
