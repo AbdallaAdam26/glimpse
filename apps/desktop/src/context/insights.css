@@ -1,0 +1,20 @@
+#context .insights, #context .callers { margin-block: 8px }
+#context .source-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  width: 100%;
+  align-items: baseline;
+  line-height: 1.55;
+  font-weight: 400;
+}
+#context .source-link small { color: var(--accent) }
+#context .insights summary, #context .callers summary {
+  padding: 5px 6px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--dim);
+  cursor: pointer;
+}
+#context summary:hover, #context details[open] > summary { color: var(--ink) }
+#context summary:focus-visible { outline: 2px solid var(--accent); border-radius: 4px }
+#context details .source-link { padding-left: 20px }

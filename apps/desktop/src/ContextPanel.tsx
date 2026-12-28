@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import type { BlockContext } from './editor/blockContext'
 import { BlockDiagram } from './editor/diagram/BlockDiagram'
+import { Callers } from './context/Callers'
+import { SourceInsights } from './context/SourceInsights'
 import './context.css'
+import './context/insights.css'
 
 type Props = {
   block: BlockContext | null
@@ -40,8 +43,10 @@ export function ContextPanel({ block, close, jump, follow, back }: Props) {
           <span>{block.kind}</span><span>{range(block.line, block.endLine)}</span>
           <code>{block.signature || block.name}</code>
         </button>
+        <SourceInsights insights={block.insights} jump={jump} />
         {block.documentation && <p className="documentation">{block.documentation}</p>}
         {block.partial && <p className="partial" role="status">Partial context · Some details may be missing.</p>}
+        <Callers block={block} follow={follow} />
         {block.facts.length > 0 && <ol aria-label="Source evidence">
           {block.facts.map(({ kind, label, line, targetLine }, index) =>
             <li key={index}>

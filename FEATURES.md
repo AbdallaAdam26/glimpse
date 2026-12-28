@@ -22,7 +22,9 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 - [x] Verified F8 Context, same-file definition jumps and Back in an isolated macOS instance. Cross-file resolution and model explanations are pending.
 - [x] [Native folder commands](apps/desktop/src-tauri/README.md#on-demand-workspace-navigation) list a selected directory on demand and open eligible files. Listings expose truncation after 200 visible entries or a scan limit. The 14 Rust workspace tests use temporary directories. Name exclusions and local ignore patterns cannot identify every sensitive file.
 - [x] Browse one folder at a time, filter entries and return via breadcrumbs. [Browser checks](apps/desktop/tests/folders.test.mjs) cover unsaved edits and failed switches. A disposable macOS workspace verified selection, cancellation, nested listings, Back, ignored entries, opening and saving.
-- [x] **Context → Diagram** maps direct calls and imports from local syntax, groups repeated occurrences and links back to source. [Chromium checks](apps/desktop/tests/diagram.test.mjs) cover interactions and resizing. Native and screen-reader verification remain open.
+- [x] **Context → Diagram** maps direct calls and imports from local syntax, groups repeated occurrences and links back to source. [Chromium checks](apps/desktop/tests/diagram.test.mjs) cover interactions and resizing. Grouped calls, definitions, Back and Evidence passed in a disposable macOS instance. Screen-reader verification remains open.
+- [x] [Local insights](apps/desktop/tests/insights.test.mjs) link supported guard, return, throw, JSON parsing and sequential await patterns to source. Same-file callers use conservative binding checks. Chromium tests cover edits and navigation. This is syntax analysis, with no model or remote request.
+- [ ] Verify insight text and caller navigation in the native webview and review coverage beyond the supported patterns.
 
 ## HTML prototype 01
 

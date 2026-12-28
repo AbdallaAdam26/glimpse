@@ -43,7 +43,7 @@ function owner(fn: Node) {
   return outer.parent
 }
 
-function describe(fn: Node) {
+export function describe(fn: Node) {
   const body = fn.getChild('Block') ?? fn.getChild('Expression', 'Arrow')
   if (!body || body.from === body.to) return null
   if (body.name === 'Block' && (body.firstChild?.name !== '{' || body.lastChild?.name !== '}')) return null

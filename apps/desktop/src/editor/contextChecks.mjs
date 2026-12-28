@@ -26,6 +26,10 @@ export async function contextChecks(t, page, mount) {
     assert.deepEqual(block, {
       name: 'read', kind: 'function', line: 4, endLine: 11, revision: 0,
       signature: 'export async function read(id: string)', documentation: 'Read 🌿 data.', partial: false,
+      insights: [
+        { kind: 'behavior', line: 5, text: 'Returns null when id is falsy.' },
+        { kind: 'strength', line: 5, text: 'The early return skips the call to get.' },
+      ],
       facts: [
         { kind: 'import', label: 'import { load as get } from "./store"', line: 1 },
         { kind: 'guard', label: 'if (!id)', line: 5 },
