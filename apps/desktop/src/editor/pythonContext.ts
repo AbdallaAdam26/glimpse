@@ -3,6 +3,7 @@ import { pythonCallIndex } from './pythonCalls'
 import type { Text } from '@codemirror/state'
 import type { BlockContext } from './blockContext'
 import type { Node, Tree } from './enclosing'
+import { pythonRanges } from './pythonRanges'
 import { pythonFacts } from './pythonFacts'
 import { bodyRange, docstring, pythonErrors } from './pythonStructure'
 import { pythonFlow } from './pythonFlow'
@@ -70,10 +71,9 @@ export function pythonContext(doc: Text, fn: Node, revision: number, tree: Tree,
     ...flow,
     ...(incoming ? { callers: incoming.callers } : {}),
     ...(links ? { imports: links.imports } : {}),
-    sourceRanges: [{
+    ...pythonRanges(doc, {
       kind: 'block', label: name, from: root.from, to: range.to,
       line: doc.lineAt(root.from).number, endLine,
-    }, ...(links?.ranges ?? [])],
-    rangesPartial: links?.partial ?? false,
+    }, links, calls?.definitions.get(fn.from)),
   }
 }

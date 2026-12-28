@@ -21,7 +21,7 @@ function implementation(fn: Node) {
 export function pythonCallSites(doc: Text, tree: Tree) {
   if (doc.length > 256000 || tree.length !== doc.length) return
   const candidates = new Map<string, number>()
-  const definitions = new Map<string, { from: number; line: number; id: Node }>()
+  const definitions = new Map<string, { fn: Node; line: number; id: Node }>()
   let roots = 0
   for (let fn = tree.topNode.firstChild; fn; fn = fn.nextSibling) {
     if (++roots > 4096) return
@@ -31,7 +31,7 @@ export function pythonCallSites(doc: Text, tree: Tree) {
     const name = doc.sliceString(id.from, id.to)
     if (name !== name.normalize('NFKC')) continue
     candidates.set(name, id.from)
-    definitions.set(name, { from: fn.from, line: doc.lineAt(fn.from).number, id })
+    definitions.set(name, { fn, line: doc.lineAt(fn.from).number, id })
   }
   const names = pythonNames(doc, tree, candidates, 'calls')
   if (!names) return
@@ -46,19 +46,25 @@ export function pythonCallIndex(doc: Text, tree: Tree) {
   const sites = pythonCallSites(doc, tree)
   if (!sites) return
   const targets = new Map<number, number>()
+  const definitions = new Map<number, Map<string, Node>>()
   const incoming = new Map<number, Incoming>()
   for (const { name, node, owner } of sites.references) {
     if (!owner) continue
     const target = sites.definitions.get(name)!
     targets.set(node.from, target.line)
+    if (owner.from !== target.fn.from) {
+      const direct = definitions.get(owner.from) ?? new Map<string, Node>()
+      direct.set(name, target.fn)
+      definitions.set(owner.from, direct)
+    }
     const id = owner.getChild('VariableName')
     if (!id || id.to - id.from > 100) continue
-    const entry: Incoming = incoming.get(target.from) ?? { callers: [], partial: false }
+    const entry: Incoming = incoming.get(target.fn.from) ?? { callers: [], partial: false }
     const line = doc.lineAt(node.from).number
     if (entry.callers.at(-1)?.line === line) continue
     if (entry.callers.length === 12) entry.partial = true
     else entry.callers.push({ name: doc.sliceString(id.from, id.to), line })
-    incoming.set(target.from, entry)
+    incoming.set(target.fn.from, entry)
   }
-  return { targets, incoming }
+  return { targets, incoming, definitions }
 }

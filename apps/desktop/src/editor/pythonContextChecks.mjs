@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { pythonRangeChecks } from './pythonRangeChecks.mjs'
 import { pythonCallChecks } from './pythonCallChecks.mjs'
 
 export async function pythonContextChecks(t, page, mount) {
@@ -108,4 +109,5 @@ export async function pythonContextChecks(t, page, mount) {
     assert.equal(block.summary, undefined)
   })
   await pythonCallChecks(t, page, mount, at)
+  await pythonRangeChecks(t, page, mount)
 }

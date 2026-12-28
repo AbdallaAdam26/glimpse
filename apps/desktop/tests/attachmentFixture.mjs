@@ -10,7 +10,7 @@ const focused = locator => locator.evaluate(node => node === document.activeElem
 
 export async function setup(t, {
   width = 960, python = false, direct = false, file = python ? 'app.py' : 'app.ts',
-  preferences = { defaultLevel: 4, fontSize: 14 }, source: initialText,
+  preferences = { defaultLevel: 4, fontSize: 14 }, source: initialText, symbol,
 } = {}) {
   const text = python ? 'def read():\n    return helper()' : block + '\n' + helper
   const app = await start(t, initialText ?? text, width, preferences)
@@ -68,6 +68,7 @@ export async function setup(t, {
     await page.getByRole('option', { name: file }).click()
   }
   await editor.waitFor()
+  if (symbol) await editor.getByText(symbol, { exact: true }).click()
   await key('F8')
   await click('Preview context')
   const preview = page.getByRole('region', { name: 'Context preview' })
