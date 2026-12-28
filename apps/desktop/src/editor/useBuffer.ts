@@ -6,6 +6,7 @@ import { search, searchKeymap } from '@codemirror/search'
 import { EditorState } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
 import { anchorUpdates } from './anchorUpdates'
+import { pairExtension, updatePairs } from './smartPairs'
 import { sourceAccess, updateAccess } from './sourceAccess'
 import { plainTextMetrics, syntaxColors } from './syntaxColors'
 import type { BlockContext } from './blockContext'
@@ -38,12 +39,13 @@ export type BufferProps = {
   display?: ReaderDisplay
   focusDimming?: FocusDimming
   readOnly?: boolean
+  smartPairs?: boolean
   onAnchorChange?: (anchor: NoteAnchor | null) => void
   onContextChange?: (context: BlockContext | null) => void
 }
 
 export function useBuffer({
-  initialText, path, display, focusDimming, readOnly = false, onChange, onLocationChange, onOutlineChange,
+  initialText, path, display, focusDimming, readOnly = false, smartPairs = false, onChange, onLocationChange, onOutlineChange,
   onContextChange, onAnchorChange, initialLevel = 3, initialPosition, startEditing,
 }: BufferProps) {
   const host = useRef<HTMLDivElement>(null)
@@ -81,7 +83,7 @@ export function useBuffer({
           !analysis || /\.(?:pyi|d\.[cm]?ts)$/i.test(path) ? [] : [referenceHighlights, definitionPeek, referenceNavigation],
           syntaxColors, bracketMatching(), folding, foldGutter(),
         ] : plainTextMetrics,
-        search({ top: true }), replacementReview,
+        pairExtension(path, smartPairs), search({ top: true }), replacementReview,
         keymap.of([...searchKeymap, ...historyKeymap, ...foldKeymap, ...defaultKeymap, indentWithTab]),
         EditorView.contentAttributes.of({ 'aria-label': path, spellcheck: 'false' }),
         EditorView.domEventObservers({
@@ -131,6 +133,10 @@ export function useBuffer({
     if (editor.current) updateAccess(editor.current, readOnly)
     if (readOnly) setReview(false)
   }, [readOnly])
+
+  useLayoutEffect(() => {
+    if (editor.current) updatePairs(editor.current, path, smartPairs)
+  }, [path, smartPairs])
 
   useLayoutEffect(() => {
     if (editor.current) updateDisplay(editor.current, path, display)

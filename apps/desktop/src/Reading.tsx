@@ -57,6 +57,10 @@ export function Reading({ settings, status, save, appearance, trigger }: Props) 
             <option value="medium">Medium</option>
           </select>
         </label>
+        <label>Auto-close pairs
+          <input type="checkbox" checked={settings.smartPairs}
+            onChange={event => save({ ...settings, smartPairs: event.target.checked })} />
+        </label>
         {status === 'fallback' && <p role="status">Couldn’t load preferences. Using defaults.</p>}
         {status === 'failed' && <p id="settings-error" role="alert">Couldn’t save settings. Changes apply only to this session.
           <button className="action" onClick={() => save(settings)}>Retry save</button>

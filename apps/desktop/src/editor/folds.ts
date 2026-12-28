@@ -34,11 +34,17 @@ export function dispatchSafely(transactions: readonly Transaction[], view: Edito
     }
     if (!folds.size && !replaceAll) continue
     const hits = new Map<string, { from: number, to: number }>()
-    if (folds.size) tr.changes.iterChangedRanges((a, b) => {
-      folds.between(a, b, (from, to) => {
+    if (folds.size) {
+      const check = (a: number, b: number) => folds.between(a, b, (from, to) => {
         if (a < to && b > from) hits.set(from + ':' + to, { from, to })
       })
-    })
+      tr.changes.iterChangedRanges(check)
+      if (tr.isUserEvent('input.type')) {
+        for (const range of tr.startState.selection.ranges) {
+          if (!range.empty) check(range.from, range.to)
+        }
+      }
+    }
     const affected = [...hits.values()]
     const preview = replaceAll ? reviewReplacements(tr, affected.length > 0) : undefined
     if (affected.length || preview) {

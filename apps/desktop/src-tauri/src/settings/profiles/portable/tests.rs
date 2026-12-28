@@ -20,7 +20,7 @@ fn legacy_and_complete_profiles_round_trip_without_other_state() {
         "name":"🦀".repeat(40),
         "settings":{
             "defaultLevel":1,"fontSize":24,"fontFamily":"monaco","lineSpacing":"compact",
-            "ligatures":true,"blockSummaries":false,"focusDimming":"medium","contextLimitKiB":32,
+            "ligatures":true,"smartPairs":true,"blockSummaries":false,"focusDimming":"medium","contextLimitKiB":32,
             "display":{"wrap":true,"lineNumbers":"relative","activeLine":false,"whitespace":"all",
                 "tabWidths":{"default":2,"python":8,"rust":4}}
         }
@@ -33,11 +33,26 @@ fn legacy_and_complete_profiles_round_trip_without_other_state() {
             serde_json::from_slice::<Value>(&bytes).unwrap(),
             json!({"version":1,"profile":expected})
         );
+        assert!(bytes.len() as u64 <= LIMIT);
         let loaded = import(|| Some(path.clone())).unwrap().unwrap();
         assert_eq!(json!(loaded), expected);
         assert_eq!(fs::read(&path).unwrap(), bytes);
         assert_eq!(fs::read_dir(dir.path()).unwrap().count(), index + 1);
     }
+}
+
+#[test]
+fn portable_smart_pairs_off_serializes_like_a_legacy_profile() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("profile.json");
+    let mut disabled = profile();
+    disabled["settings"]["smartPairs"] = json!(false);
+    assert!(export(disabled, || Some(path.clone())).unwrap());
+    assert_eq!(
+        serde_json::from_slice::<Value>(&fs::read(&path).unwrap()).unwrap(),
+        json!({"version":1,"profile":profile()})
+    );
+    assert_eq!(json!(import(|| Some(path)).unwrap()), profile());
 }
 
 #[test]
@@ -67,6 +82,8 @@ fn invalid_profiles_reject_before_save_dialog_and_on_import() {
         ),
         ("contextLimitKiB", json!(12)),
         ("ligatures", json!(1)),
+        ("smartPairs", json!("true")),
+        ("smartPairs", Value::Null),
         ("fontFamily", json!("url")),
         ("lineSpacing", Value::Null),
         ("focusDimming", json!("high")),
