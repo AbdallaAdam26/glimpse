@@ -57,9 +57,10 @@ export function ImportPeek({ items, workspace, path }: Scope & { items: SymbolIm
 
   const imports = items.filter(item => relativeSource(path, item.specifier))
   if (!imports.length) return null
+  const sibling = path.endsWith('.py') || path.endsWith('.rs')
   return <div className="import-peek" role="group" aria-label="Peek at imported definitions">
     <div className="peek-actions">
-      <span>{path.endsWith('.py') ? 'Peek · Sibling .py only' : 'Peek'}</span>
+      <span>{sibling ? 'Peek · Sibling ' + path.slice(-3) + ' only' : 'Peek'}</span>
       {imports.map(item => <button key={item.local} className="action"
         ref={peek === item ? selected : undefined}
         aria-expanded={peek === item} aria-label={'Peek ' + item.local}

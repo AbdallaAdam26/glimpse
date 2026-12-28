@@ -381,7 +381,7 @@ These native commands are independent of the single-file picker. The frontend mu
 | `invoke("peek_workspace_file", { id, relativePath })` | Returns `{ relativePath: string, text: string }` for an eligible workspace file up to 512 KiB (524,288 bytes). The response contains only the requested relative path and the full disk text. |
 | `invoke("read_workspace_reference", { id, path, relativePath })` | Returns `{ relativePath: string, text: string }` for a different eligible workspace file up to 512 KiB (524,288 bytes). |
 | `invoke("read_context_attachment", { id, path, relativePath })` | Returns `{ relativePath: string, text: string }` for another eligible workspace file up to 128 KiB (131,072 bytes). |
-| `invoke("peek_workspace_import", { id, fromPath, specifier })` | Looks up a relative JS/TS import or Python sibling module from the active document. Returns `{ relativePath: string, text: string }` with the matched workspace-relative path and the complete disk text, subject to the same 512 KiB peek limit. |
+| `invoke("peek_workspace_import", { id, fromPath, specifier })` | Looks up a relative JS/TS import or a Python or Rust sibling module from the active document. Returns `{ relativePath: string, text: string }` with the matched workspace-relative path and the complete disk text, subject to the same 512 KiB peek limit. |
 | `invoke("resolve_workspace_imports", { id, fromPath, specifiers })` | Returns an array of strings or `null` values in input order. Each entry is a verified workspace-relative module path or `null`. |
 | `invoke("verify_workspace_import", { id, path, relativePath, specifier })` | Returns a boolean indicating whether the candidate importer’s relative specifier uniquely resolves to the active document in this workspace. |
 
@@ -483,6 +483,14 @@ Call `invoke("resolve_workspace_imports", { id, fromPath, specifiers })` on dema
 The result is a `(string | null)[]` in the same order. For example, from `src/main.ts`, the input `["./helper", "some-package", "./helper.ts"]` can return `["src/helper.ts", null, "src/helper.ts"]`. Different specifiers may resolve to the same file. Missing, ambiguous, unsupported, linked, excluded, oversized or invalid text targets each produce `null` without dropping other results.
 
 Resolution uses the single-import rules below. Native code checks each resolved file in turn as UTF-8 text without NUL bytes up to 512 KiB, discards its contents and rechecks the active file before returning. The response contains no source. Paths are a snapshot and grant no access. An explicit Peek checks the file again. The command follows no transitive imports, executes no packages and leaves the document, history and save grant unchanged.
+
+#### Rust sibling modules
+
+For an active file named exactly `main.rs`, `lib.rs` or `mod.rs`, use `self::helper` to look up `helper.rs` in the same directory. Both import commands accept only `self::` followed by one simple ASCII identifier. The name must match `[A-Za-z_][A-Za-z0-9_]*` and pass workspace name checks. A lone underscore, reserved keywords, raw identifiers, nested paths, aliases, globs, file extensions and external crate paths are unsupported.
+
+The editor checks for an unannotated top-level `mod helper;`, a direct `use self::helper::run;`, a local call to `run()` and a unique public top-level `pub fn run()` in the peeked source. Native resolution checks the path and file identity only. It does not interpret `#[path]`, expand macros, run builds or index Rust callers.
+
+A competing `helper/mod.rs` makes the lookup ambiguous even if that file is ignored. It is never a fallback. A sibling `helper/` directory without `mod.rs` is allowed only when the directory can be checked safely. Excluded directories, links at either location, self-imports, stale grants and replaced active files fail closed. The same 512 KiB text checks apply. The returned path can be passed to `read_workspace_reference`, which independently rechecks file access. Refresh the import lookup to check module ambiguity again.
 
 #### Python sibling modules
 

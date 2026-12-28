@@ -1,6 +1,6 @@
 use super::*;
 
-fn batch(p: &Project, specs: &[&str]) -> io::Result<Vec<Option<String>>> {
+pub(super) fn batch(p: &Project, specs: &[&str]) -> io::Result<Vec<Option<String>>> {
     let specs: Vec<_> = specs.iter().map(|s| s.to_string()).collect();
     p.workspace
         .resolve_imports(&p.id, &p.source, &specs, &p.session)

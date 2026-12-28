@@ -1,3 +1,4 @@
+import { rustExport } from './rustModules'
 import { pythonExport } from './pythonExports'
 import type { Node } from './enclosing'
 import { identifier, sourcePath } from './modulePaths'
@@ -80,6 +81,7 @@ function resolveExport(text: string, relativePath: string, imported: string) {
 
 export function findExport(text: string, relativePath: string, imported: string): { line: number, endLine: number } | null {
   if (typeof relativePath === 'string' && relativePath.endsWith('.py')) return pythonExport(text, relativePath, imported)?.range ?? null
+  if (typeof relativePath === 'string' && relativePath.endsWith('.rs')) return rustExport(text, relativePath, imported)?.range ?? null
   const resolved = resolveExport(text, relativePath, imported)
   if (!resolved) return null
   const { found, doc } = resolved
@@ -88,6 +90,7 @@ export function findExport(text: string, relativePath: string, imported: string)
 
 export function findExportTarget(text: string, relativePath: string, imported: string): TextTarget | null {
   if (typeof relativePath === 'string' && relativePath.endsWith('.py')) return pythonExport(text, relativePath, imported)?.target ?? null
+  if (typeof relativePath === 'string' && relativePath.endsWith('.rs')) return rustExport(text, relativePath, imported)?.target ?? null
   const resolved = resolveExport(text, relativePath, imported)
   if (!resolved) return null
   const { found, doc, source } = resolved

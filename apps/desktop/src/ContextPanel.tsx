@@ -77,7 +77,7 @@ export function ContextPanel({ workspaceFile: workspace, original, path, text, n
         {workspace && !dirty && block.kind === 'function' &&
           (path.endsWith('.py') || (sourceExtension.test(path) && /^export\b/.test(block.signature))) &&
           <WorkspaceCallers key={navigationId} {...workspace} path={path} text={text} block={block} />}
-        {analysis && workspace && block.imports?.length ? <ImportPeek key={workspace.id} items={block.imports}
+        {workspace && block.imports?.length ? <ImportPeek key={workspace.id} items={block.imports}
           workspace={workspace} path={path} /> : null}
         <SourceEvidence facts={block.facts} language={language} jump={jump} follow={follow} />
       </section>}

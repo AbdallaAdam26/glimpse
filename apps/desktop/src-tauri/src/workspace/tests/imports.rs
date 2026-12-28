@@ -252,4 +252,5 @@ fn absent_ignored_directory_does_not_mask_a_permitted_sibling_file() {
 
 mod batch;
 mod python;
+mod rust;
 mod verify;
