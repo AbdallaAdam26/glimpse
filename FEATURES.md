@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Recovery drafts](apps/desktop/tests/recovery-drafts.test.mjs) are opt-in per open file in History. After an editing pause, Glimpse stores one plaintext draft up to 2 MiB outside the workspace. Reopening allows comparison, undoable restore and explicit clearing. Changes still waiting for the timer can be lost. Verified 164 native tests including restart and writer conflicts, a production frontend build, 186 focused Chromium checks and eight recovery workflows with simulated native commands. A forced GUI crash has not been tested.
+
 - [x] [Reader typography](apps/desktop/tests/reading-typography.test.mjs) offers local font choices, three line spacings and optional ligatures. Live changes preserve the buffer and undo history. Font availability varies by device. Verified a production frontend build, 184 focused Chromium checks plus three typography workflows, and 159 Rust tests. Browser tests simulate Tauri commands. Native WebKit rendering remains unverified.
 
 - [x] [Appearance Studio font styles](apps/desktop/tests/appearance-styles.test.mjs) add per-palette bold and italic controls for ten syntax categories. Live updates preserve edits, selection and undo. Existing color-only files remain valid. Verified 185 focused Chromium checks with simulated native commands, 156 native tests, a production frontend build, formatting and Clippy. Native WebKit rendering remains unverified.
