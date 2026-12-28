@@ -336,6 +336,8 @@ Place the caret in a JavaScript, TypeScript, Python or Rust function or method a
 
 Tab to a local sentence or hover over it to preview its numbered source line below the group. The excerpt stays within the verified block and leaves the caret and folds in place. Move away or press Escape to dismiss it. Click the sentence or press Enter or Space to jump to the line, even inside a fold. Partial blocks and imported insights omit this preview.
 
+The source evidence list shows the first five rows in source order. Choose **Show N more** to reveal the remaining rows and focus the first one. Tab through line and definition links to **Show fewer**. Changing blocks, editing the source or switching files collapses the list.
+
 Open **Walkthrough** above the source evidence list to skim one cited line at a time. It groups local observations by line in source order. This order does not predict which lines run. Complete blocks with at least two supported lines show up to 12 steps. Imports are excluded.
 
 Use **Previous step**, **Next step**, the arrow keys, Home or End to browse without moving the editor caret or opening folds. **Show source** jumps to the current line. Escape collapses the walkthrough. Editing the source or selecting another block clears the current step.

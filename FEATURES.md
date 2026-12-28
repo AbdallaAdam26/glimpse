@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Source evidence](apps/desktop/tests/source-evidence.test.mjs) shows five rows before expansion. 15 browser checks passed.
+
 - [x] [Explanation status](apps/desktop/tests/intelligence-lifecycle.test.mjs) covers pending, failure, cancellation and a 15-second timeout for injected resolvers. Local analysis stays immediate.
 
 - [x] [Conditional diagrams](apps/desktop/tests/conditional-flow.test.mjs) trace truthy and falsy results of supported JS and TS ternaries. Verified keyboard and source jumps.

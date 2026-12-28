@@ -83,6 +83,7 @@ test('partial results are labeled and evidence jumps expose folded source withou
   await click('Context')
   const panel = page.getByRole('complementary', { name: 'Context' })
   await panel.getByText(/Partial context/).waitFor()
+  await click('Show 27 more')
   await panel.getByRole('button', { name: /call step8, line 10/i }).click()
   assert.match(await editor.locator('.cm-activeLine').innerText(), /step8/)
   await status('Saved')
