@@ -4,6 +4,7 @@ mod policy;
 mod request;
 mod schema;
 mod selection;
+mod source_guard;
 mod stream;
 
 pub use chatgpt::PlanPermission;

@@ -12,6 +12,14 @@ The [desktop review](../apps/desktop/src/intelligence/AccessReview.tsx) computes
 
 The [desktop library](../apps/desktop/src-tauri/src/lib.rs) exposes [`glimpse::providers`](../apps/desktop/src-tauri/src/providers/mod.rs). The workspace check uses the default policy and empty access evidence. It never reads credentials, tests a connection or runs inference.
 
+## Local safeguard before request preparation
+
+After the existing selection and size checks, both offline request builders run a [local source check](../apps/desktop/src-tauri/src/providers/source_guard.rs) before serializing JSON. It follows the [editor warnings](../apps/desktop/src/editor/sourceWarnings.ts) for embedded private-key headers and nonempty, single-line quoted assignments to `password`, `apiKey` and `accessToken`, including case, underscore and hyphen variants. A match blocks the entire selection. The check neither logs nor redacts the source.
+
+Core needs no additional call. For a flagged selection, `ResponsesRequirements::prepare` returns `Err(PreparationError::InvalidSelection)` after model validation. `go::prepare_body` returns `None`, which `go_gate::prepare` maps to `Error::InvalidSelection` after eligibility checks. These errors contain no source or matched value.
+
+Review the selection before sharing it. Examples in comments can trigger this check. Indirect references, interpolation, multiline values and credentials under other names can pass. Accepted source stays unchanged.
+
 ## Supported paths reviewed 2026-12-28
 
 | Provider | First-party support | Glimpse decision |

@@ -690,3 +690,11 @@ Run `cargo test --locked --offline --test offline_explanation` for the public li
 The caller must verify the workspace and supply current access facts, usage and time. A successful synthetic check reserves no allowance and authorizes no live operation. Usage meters cannot establish that paid overflow is prevented. The default policy remains disabled. See [the Go billing boundary](../../../docs/OPENCODE-GO.md) and run `cargo test --locked --offline --lib go_gate::tests` for synthetic checks.
 
 `go_gate::prepare` checks the lease, policy and usage before building a private non-streaming body for one complete reviewed selection. Keep the body local. `Pending::accept` consumes the pending request and repeats those checks with current facts and time. It requires unchanged source, first line, completeness, request ID, revision and UTF-16 range. The Go message parser checks the envelope and reported billing. The gate checks the answer target before releasing candidate text for editor validation. Cancel on any intervening invalidation, even if the user later returns to identical text. The offline fixture exercises both steps without transport, IPC or account access.
+
+## Selection privacy checks
+
+Both offline explanation gates reject selected text containing a recognized private-key header or a nonempty single-line quoted literal assigned to a recognized name such as `password`, `apiKey` or `accessToken`. Rejection happens before constructing a pending request. ChatGPT returns `Preparation(InvalidSelection)` and OpenCode Go returns `InvalidSelection`. Neither error contains the selected source. Selecting just a neighboring eligible block still prepares that block alone.
+
+This is a text heuristic. It can flag comments and examples and miss other names, indirect assignments, interpolation, multiline values or sensitive content in other forms. It does not inspect the surrounding file, redact accepted text or guarantee that a selection is safe to share. Review the exact selection and keep prepared bodies private.
+
+Run `cargo test --locked --offline --test selection_privacy` for synthetic public-gate regressions.

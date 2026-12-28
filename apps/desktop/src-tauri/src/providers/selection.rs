@@ -26,6 +26,7 @@ impl Selection<'_> {
                 .any(|c| !c.is_whitespace() && c != '\u{feff}')
             && !self.source.contains(['\r', '\0'])
             && self.source.encode_utf16().count() as u64 == self.to - self.from
+            && !super::source_guard::flagged(self.source)
     }
 }
 
