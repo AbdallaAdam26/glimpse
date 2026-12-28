@@ -6,7 +6,7 @@ import type { LineEdit } from './lineEdits'
 import { toggleBlock } from './toggleBlock'
 
 export type EditorAction = LineEdit | 'selectNextOccurrence' | 'find' | 'undo' | 'redo' |
-  'outline' | 'summary' | 'preview' | 'source' |
+  'nextSyntaxIssue' | 'previousSyntaxIssue' | 'outline' | 'summary' | 'preview' | 'source' |
   'foldAll' | 'nextBlock' | 'previousBlock' | 'toggleFold' | 'back' | 'forward'
 
 export const levels = { outline: 1, summary: 2, preview: 3, source: 4 } as const

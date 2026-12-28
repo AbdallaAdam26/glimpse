@@ -99,6 +99,8 @@ export function commands(actions: Commands) {
     add('Toggle outline sidebar', 'Panels', () => toggle('outline'), undefined, 'symbols')
     add('Next block', 'Editor', () => editor('nextBlock'), 'F6 J')
     add('Previous block', 'Editor', () => editor('previousBlock'), 'F6 K')
+    add('Next syntax issue', 'Editor', () => editor('nextSyntaxIssue'), undefined, 'parse error')
+    add('Previous syntax issue', 'Editor', () => editor('previousSyntaxIssue'), undefined, 'parse error')
     add('Toggle fold', 'Editor', () => editor('toggleFold'), 'F6 Space', 'unfold')
     add('Fold all', 'Editor', () => editor('foldAll'))
     add('Symbol outline', 'Reading level 1', () => editor('outline'), 'F6 1')

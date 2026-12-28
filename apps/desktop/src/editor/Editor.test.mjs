@@ -25,6 +25,7 @@ import { rangeChecks } from './rangeChecks.mjs'
 import { blockChangeChecks } from './blockChangeChecks.mjs'
 import { rustBlockChangeChecks } from './rustBlockChangeChecks.mjs'
 import { callPathChecks } from './callPathChecks.mjs'
+import { syntaxIssueChecks } from './syntaxIssueChecks.mjs'
 import { lineEditChecks } from './lineEditChecks.mjs'
 import { actionChecks } from './actionChecks.mjs'
 import { anchorChecks } from './anchorChecks.mjs'
@@ -322,6 +323,7 @@ test('desktop editor', async t => {
   await blockChangeChecks(t, page, mount)
   await rustBlockChangeChecks(t, page, mount)
   await callPathChecks(t, page, mount)
+  await syntaxIssueChecks(t, page, { mount, selection })
   await lineEditChecks(t, page, { mount, selection, sample })
   await actionChecks(t, page, { mount, key, latest, sample })
   await anchorChecks(t, page, { mount, click, sample, latest })
