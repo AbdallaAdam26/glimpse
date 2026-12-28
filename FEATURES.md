@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [F8 access review](apps/desktop/tests/explanation-preflight.test.mjs) distinguishes disabled OpenCode Go from unsupported ACP. Production build, 26 JS checks and four Rust checks passed offline.
+
 - [x] [OpenCode Go feasibility](docs/OPENCODE-GO.md) documents an external CLI smoke test and replay. Live in-app access remains disabled pending enforceable billing and privacy checks.
 
 - [x] [Offline selection round trip](apps/desktop/src-tauri/tests/offline_explanation.rs) verifies the reviewed request and rejects a delayed answer after reselection. Rust integration test passed.

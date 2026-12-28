@@ -103,6 +103,7 @@ const policy = { providers: [
   { id: 'chatgpt', status: 'disabled' },
   { id: 'claude', status: 'unsupported' },
   { id: 'opencode', status: 'unsupported' },
+  { id: 'opencode-go', status: 'disabled' },
 ] }
 const workspace = { id: 'project', relativePath: 'src/sample.ts' }
 const file = { path: '/project/src/sample.ts', text: source.replace('!raw', 'raw === "🌿"') }
@@ -137,7 +138,12 @@ test('access review is keyboard-only capable and sends exactly workspace identit
   await review.getByText('ChatGPT').waitFor()
   const bytes = Buffer.byteLength(file.text.split('\r\n').slice(1).join('\n'))
   assert.ok((await review.innerText()).includes('L2–5 · ' + bytes + ' UTF-8 bytes (LF)'))
-  assert.deepEqual(await review.locator('dd').allTextContents(), ['Disabled', 'Unsupported', 'Unsupported'])
+  assert.deepEqual(await review.locator('dt, dd').allTextContents(), [
+    'ChatGPT', 'Disabled', 'Claude', 'Unsupported', 'OpenCode ACP', 'Unsupported', 'OpenCode Go', 'Disabled',
+  ])
+  assert.match(await review.innerText(), /OpenCode Go stays disabled until Glimpse can rule out paid overflow/)
+  assert.doesNotMatch(await review.innerText(), /account|connected|signed in|quota|balance|remaining|eligible/i)
+  assert.ok(await review.evaluate(el => el.scrollWidth <= el.clientWidth))
   assert.match(await review.innerText(), /Local only · No source shared/)
   assert.match(await review.innerText(), /grants no permissions/)
   assert.doesNotMatch(await review.innerText(), /sample.ts|decode|🌿|JSON.parse/)
@@ -158,6 +164,12 @@ test('preflight refusals and unexpected provider replies show no policy or error
   await finish(1, { ...policy, permission: 'granted' })
   await review.getByText('Unable to verify AI access.').waitFor()
   assert.doesNotMatch(await review.innerText(), /granted|ChatGPT|Claude|OpenCode/)
+  await button.click()
+  await button.click()
+  await finish(2, { providers: policy.providers.slice(0, 3) })
+  await review.getByText('Unable to verify AI access.').waitFor()
+  assert.equal(await review.locator('dt, dd').count(), 0)
+  assert.doesNotMatch(await review.innerText(), /OpenCode|paid overflow/)
 })
 
 test('dismissal and workspace, block and file changes discard pending preflight replies', async t => {

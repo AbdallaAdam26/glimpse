@@ -335,3 +335,5 @@ The structural citation regression uses synthetic code and existing validator lo
 The offline selection test uses a synthetic Unicode fixture and existing Serde JSON support.
 
 [OpenCode Go](https://opencode.ai/docs/go/) and the [OpenCode API](https://opencode.ai/docs/console/api/) inform the subscription decision. See [the decision record](docs/OPENCODE-GO.md) for sources. No code copied.
+
+OpenCode Go status uses the [Go decision record](docs/OPENCODE-GO.md) and existing workspace policy. No external code added.

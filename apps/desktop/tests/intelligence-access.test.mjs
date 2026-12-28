@@ -2,23 +2,36 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { accessPolicy } from '../src/intelligence/accessPolicy.ts'
 
-test('only a complete offline policy with unique known providers can be displayed', () => {
-  const a = { id: 'chatgpt', status: 'disabled' }
-  const b = { id: 'claude', status: 'unsupported' }
-  const c = { id: 'opencode', status: 'unsupported' }
-  assert.deepEqual(accessPolicy({ providers: [b, c, a] }), [
-    { name: 'Claude', status: 'Unsupported' },
-    { name: 'OpenCode', status: 'Unsupported' },
+const chat = { id: 'chatgpt', status: 'disabled' }
+const claude = { id: 'claude', status: 'unsupported' }
+const acp = { id: 'opencode', status: 'unsupported' }
+const go = { id: 'opencode-go', status: 'disabled' }
+const providers = [chat, claude, acp, go]
+
+test('offline policy distinguishes OpenCode ACP from disabled OpenCode Go', () => {
+  assert.deepEqual(accessPolicy({ providers }), [
     { name: 'ChatGPT', status: 'Disabled' },
+    { name: 'Claude', status: 'Unsupported' },
+    { name: 'OpenCode ACP', status: 'Unsupported' },
+    { name: 'OpenCode Go', status: 'Disabled' },
   ])
-  for (const providers of [
-    null, {}, [], [a, b], [a, b, c, c], [a, b, b], [a, b, null],
-    [a, b, { ...c, url: 'https://invalid.example' }], [a, b, { ...c, id: 'other' }],
-    [a, b, { ...c, status: 'enabled' }], [a, { ...b, status: 'disabled' }, c],
-    [a, b, Object.assign(Object.create(c), { action: 'open', status: 'unsupported' })],
-    [{ ...a, status: 'unsupported' }, b, c],
-  ]) assert.equal(accessPolicy({ providers }), null)
-  for (const reply of [null, {}, 'disabled', { providers: [a, b, c], permission: true }]) {
+})
+
+test('incomplete and unexpected policies fail closed without account or permission claims', () => {
+  for (const rows of [
+    null, {}, [], [chat, claude, acp], [...providers, go], [chat, claude, acp, acp],
+    [chat, claude, go, acp], [chat, claude, acp, null],
+    [chat, claude, acp, { ...go, account: 'connected' }],
+    [chat, claude, acp, { ...go, id: 'other' }],
+    [chat, claude, acp, Object.assign(Object.create(go), { action: 'open', status: 'disabled' })],
+  ]) assert.equal(accessPolicy({ providers: rows }), null)
+  for (const [i, provider] of providers.entries()) {
+    for (const status of ['disabled', 'unsupported', 'enabled', 'connected', null]) {
+      if (status === provider.status) continue
+      assert.equal(accessPolicy({ providers: providers.with(i, { ...provider, status }) }), null)
+    }
+  }
+  for (const reply of [null, {}, 'disabled', { providers, permission: true }, { providers, quota: 42 }]) {
     assert.equal(accessPolicy(reply), null)
   }
 })
