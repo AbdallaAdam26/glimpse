@@ -8,8 +8,10 @@ const disk = 'private\n' + excerpt + '\nlast\n'
 const request = { id: 'root', path: '/project/app.ts', relativePath: target }
 const focused = locator => locator.evaluate(node => node === document.activeElement)
 
-export async function setup(t, { width = 960, python = false, direct = false, preferences = { defaultLevel: 4, fontSize: 14 }, source: initialText } = {}) {
-  const file = python ? 'app.py' : 'app.ts'
+export async function setup(t, {
+  width = 960, python = false, direct = false, file = python ? 'app.py' : 'app.ts',
+  preferences = { defaultLevel: 4, fontSize: 14 }, source: initialText,
+} = {}) {
   const text = python ? 'def read():\n    return helper()' : block + '\n' + helper
   const app = await start(t, initialText ?? text, width, preferences)
   const { page, key, editor, click, calls } = app

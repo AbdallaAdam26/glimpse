@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Rust context definitions](apps/desktop/tests/rust-context-definitions.test.mjs) let readers include a verified helper in a local preview. Definitions start unchecked. The desktop build and 311 editor and browser checks passed, including shared-line ambiguity, exact endings and stale selections.
+
 - [x] [Rust Call path](apps/desktop/tests/rust-call-path.test.mjs) follows verified calls two hops deep, marks cycles and invalidates changed paths. Build, 302 editor tests and focused browser checks passed including folded navigation, second-hop edits and undo.
 
 - [x] [Rust local calls](apps/desktop/tests/rust-local-calls.test.mjs) link supported free functions to definitions and incoming callers. Verified 318 editor and browser checks plus five shell workflows including unsaved shadowing, folded code and read-only jumps.

@@ -5,9 +5,8 @@ import type { Node, Tree } from './enclosing'
 import { rustCalls } from './rustCalls'
 import { rustFlow } from './rustFlow'
 import { rustInsights } from './rustInsights'
-import { rustDocumentation } from './rustDocumentation'
 import { nestedRustScope, rustFacts } from './rustFacts'
-import type { SourceRange } from './sourceRanges'
+import { rustRanges } from './rustRanges'
 
 export function rustAt(tree: Tree, doc: Text, head: number) {
   if (tree.length !== doc.length) return
@@ -58,14 +57,7 @@ export function rustContext(doc: Text, fn: Node, revision: number, tree?: Tree):
   const name = clipped(doc.sliceString(identifier.from, identifier.to), 100)
   const signature = clipped(doc.sliceString(fn.from, body.from).trim(), 320)
   const endLine = doc.lineAt(fn.to - 1).number
-  const sourceRanges: SourceRange[] = [{
-    kind: 'block', label: name, from: root.from, to: root.to, line: doc.lineAt(root.from).number, endLine,
-  }]
-  const notes = rustDocumentation(doc, root)
-  if (notes && !notes.partial) sourceRanges.push({
-    kind: 'documentation', label: name, from: notes.from, to: notes.to,
-    line: doc.lineAt(notes.from).number, endLine: doc.lineAt(notes.to - 1).number,
-  })
+  const { sourceRanges, rangesPartial, notes } = rustRanges(doc, root, name, links?.definitions.get(fn.from))
   const documentation = notes?.text && clipped(notes.text, 800)
   partial ||= !!notes?.partial
   const flow = !partial && rustFlow(doc, body)
@@ -75,6 +67,6 @@ export function rustContext(doc: Text, fn: Node, revision: number, tree?: Tree):
     ...(!partial && rustInsights(doc, body)),
     name, kind: method ? 'method' : 'function', line: doc.lineAt(fn.from).number, endLine,
     signature, revision, ...(documentation ? { documentation } : {}),
-    facts: evidence.facts, partial, sourceRanges, rangesPartial: !!notes?.partial,
+    facts: evidence.facts, partial, sourceRanges, rangesPartial,
   }
 }
