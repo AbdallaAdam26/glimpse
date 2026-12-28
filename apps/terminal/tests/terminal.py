@@ -274,6 +274,37 @@ def reload_file(master, path):
     send(master, b"q")
 
 
+def quick_open(master, root):
+    def frame(key, marker):
+        if key:
+            send(master, key)
+        return until(master, marker).rsplit(b"\x1b[2J", 1)[-1]
+
+    folder = b"p pin/unpin"
+    assert b"Ctrl+P" in frame(b"", folder)
+    frame(b"\r", folder)
+    before = frame(b"j", folder)
+    assert b"\x1b[7m second" in before
+    assert b"other/find.py" in frame(b"\x10", b"Quick Open")
+    assert b"No matches" in frame(b"xyz", "/xyz▏".encode())
+    assert frame(b"\x1b", folder) == before
+    frame(b"\x10", b"Quick Open")
+    assert b"other/find.py" in frame(b"OTHER/", "/OTHER/▏ 1/2".encode())
+    assert b"other/next.py" in frame(b"\x1b[B", b"2/2")
+    (root / ".glimpseignore").write_text("other/next.py")
+    frame(b"\r", b"Cannot open")
+    frame(b"\x1b[A", b"1/2")
+    resize(master, 4, 16)
+    assert b"find.py" in frame(b"", b"\x1b[4;1H")
+    resize(master, 7, 100)
+    frame(b"", b"\x1b[7;1H")
+    assert b"visible_text" in frame(b"\r", b"q folder")
+    assert frame(b"q", folder) == before
+    assert b"next.py" not in frame(b"\x10", b"1/3")
+    frame(b"\x1b", folder)
+    send(master, b"q")
+
+
 def help_views(master):
     def frame(key, marker, expected):
         if key:
@@ -405,6 +436,8 @@ def exercise(source, action):
             python_reader(master, source.suffix == ".pyi")
         elif action == "reload":
             reload_file(master, source)
+        elif action == "quick":
+            quick_open(master, source)
         elif action == "help":
             help_views(master)
         elif action == "pins":
@@ -556,6 +589,14 @@ with tempfile.TemporaryDirectory() as directory:
     exercise(source, "folding")
     assert source.read_bytes() == fixture.read_bytes()
     print("manual folding passed, terminal restored and fixture copy unchanged")
+
+    quick = Path(directory) / "quick"
+    for name in ("here/first", "here/second", "other/find.py", "other/next.py"):
+        source_path = quick / name
+        source_path.parent.mkdir(parents=True, exist_ok=True)
+        source_path.write_text("visible_text = 1")
+    exercise(quick, "quick")
+    print("Quick Open, cancellation, exclusions, resize and return passed, terminal restored")
 
     guide = Path(directory) / "help"
     guide.mkdir()

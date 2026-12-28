@@ -57,6 +57,7 @@ impl Topic {
                     ("Enter / → / l", "Open file or folder"),
                     ("← / h / Esc", "Parent folder (Backspace)"),
                     ("/", "Filter current names"),
+                    ("Ctrl+P", "Quick Open across root"),
                     ("r", "Refresh listing"),
                     ("", "Pins"),
                     ("p", "Pin or unpin file"),

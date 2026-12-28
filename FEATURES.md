@@ -118,6 +118,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Terminal preview
 
+- [x] [Quick Open](apps/terminal/src/browser/quick.rs) filters paths across the workspace with Ctrl+P from any folder. It reports partial scans, rechecks file identity and exclusions on open, and returns to the prior folder selection. Formatting, Clippy, offline build, 75 unit tests, five CLI tests and the PTY suite passed.
+
 - [x] [Keyboard help](apps/terminal/src/help.rs) opens with ? outside prompts. Browse grouped shortcuts for the current reader, folder, pins or calls. Escape returns to the previous selection. Verified with 71 unit tests, five CLI tests, the bounded pseudo-terminal suite, offline build, formatting and Clippy.
 
 - [x] [Reload from disk](apps/terminal/src/viewer/reload.rs) with r rechecks a direct file, folder entry or pin. In-place changes rebuild the reader at the nearest physical line. Replaced files require reopening. Failed reloads preserve the prior snapshot. Verified with 67 unit tests, five CLI tests and a pseudo-terminal run covering reload, unread output on exit and stalled child cleanup. Formatting, offline build and Clippy passed.

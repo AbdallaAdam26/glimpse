@@ -153,7 +153,7 @@ impl<'a> Viewer<'a> {
             self.go_back();
             return true;
         }
-        if !matches!(key, Key::Ignore | Key::Char('1'..='4')) {
+        if !matches!(key, Key::Ignore | Key::QuickOpen | Key::Char('1'..='4')) {
             self.hit = None;
         }
         let pos = self.position();

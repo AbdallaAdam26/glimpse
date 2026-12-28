@@ -130,11 +130,16 @@ impl Root {
         Ok(Self { path, pinned })
     }
 
-    fn resolve(&self, trail: &[Entry]) -> io::Result<(File, Rules)> {
-        let mut dir = open_root(&self.path)?;
+    pub fn verify(&self) -> io::Result<File> {
+        let dir = open_root(&self.path)?;
         if identity(&fs::fstat(&dir)?) != identity(&fs::fstat(&self.pinned)?) {
             return Err(changed());
         }
+        Ok(dir)
+    }
+
+    fn resolve(&self, trail: &[Entry]) -> io::Result<(File, Rules)> {
+        let mut dir = self.verify()?;
         let mut rules = Rules::default();
         rules.load(&dir)?;
         for entry in trail {
@@ -148,11 +153,19 @@ impl Root {
     }
 
     pub fn list(&self, trail: &[Entry]) -> io::Result<Listing> {
+        self.list_while(trail, || true)
+    }
+
+    pub fn list_while(
+        &self,
+        trail: &[Entry],
+        mut permit: impl FnMut() -> bool,
+    ) -> io::Result<Listing> {
         let (dir, rules) = self.resolve(trail)?;
         let mut entries = Vec::new();
         let mut truncated = false;
         for (i, item) in Dir::read_from(&dir)?.enumerate() {
-            if i >= 8192 {
+            if i >= 8192 || !permit() {
                 truncated = true;
                 break;
             }

@@ -14,6 +14,7 @@ pub enum Key {
     PageDown,
     Home,
     End,
+    QuickOpen,
     Quit,
     Ignore,
 }
@@ -63,6 +64,7 @@ pub fn read() -> io::Result<Option<Key>> {
     };
     Ok(Some(match first {
         3 | 4 => Key::Quit,
+        16 => Key::QuickOpen,
         27 => escape()?,
         8 | 127 => Key::Backspace,
         10 | 13 => Key::Enter,

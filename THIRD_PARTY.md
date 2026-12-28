@@ -159,3 +159,5 @@ The [reference pane](apps/desktop/src/editor/ReferenceEditor.tsx) uses React and
 [Workspace pin snapshots](apps/desktop/src-tauri/src/workspace/pins.rs) reuse existing Glimpse workspace and local storage checks, [Serde](https://serde.rs/) and [RustCrypto SHA-2](https://github.com/RustCrypto/hashes/tree/master/sha2). No new dependencies or copied code.
 
 [Function navigation](apps/desktop/src/editor/referenceNavigation.ts) uses existing [CodeMirror keymaps](https://codemirror.net/docs/ref/#view.keymap), reference groups and location history. No additional dependencies or copied code.
+
+[Terminal Quick Open](apps/terminal/src/browser/quick.rs) reuses existing [rustix](https://github.com/bytecodealliance/rustix), [ignore](https://github.com/BurntSushi/ripgrep/tree/master/crates/ignore) and Glimpse folder navigation helpers. No new dependencies or copied code.
