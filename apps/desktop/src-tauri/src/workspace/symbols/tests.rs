@@ -16,7 +16,7 @@ fn literal_prefilter_preserves_complete_snapshots_and_validates_before_scanning(
     let (_temp, path, root) = fixture();
     let query = "🦀".repeat(32);
     for invalid in ["", "x\n", "a\rb", "\0", &format!("{query}x")] {
-        assert!(run(&root, invalid, || panic!()).is_err());
+        assert!(run(&root, invalid, "", || panic!()).is_err());
     }
     fs::create_dir(path.join("src")).unwrap();
     let text = format!("// A.* {query}\r\nfunction f() {{}}\r");
@@ -24,7 +24,7 @@ fn literal_prefilter_preserves_complete_snapshots_and_validates_before_scanning(
     fs::write(path.join("other.py"), "a.* Ax").unwrap();
     for pattern in ["A.*", &query] {
         assert_eq!(
-            json!(run(&root, pattern, || Ok(())).unwrap()),
+            json!(run(&root, pattern, "", || Ok(())).unwrap()),
             json!({
                 "files":[{"relativePath":"src/例.TS","text":text}],
                 "truncated": false, "skipped": 0
@@ -62,7 +62,7 @@ fn filters_extensions_rules_and_links_and_counts_only_failed_candidates() {
     fs::hard_link(&outside, path.join("hard.ts")).unwrap();
     #[cfg(unix)]
     std::os::unix::fs::symlink(&outside, path.join("link.ts")).unwrap();
-    let result = run(&root, "needle", || Ok(())).unwrap();
+    let result = run(&root, "needle", "", || Ok(())).unwrap();
     assert_eq!(result.skipped, 3);
     assert!(!result.truncated);
     assert_eq!(
@@ -101,7 +101,7 @@ fn rust_candidates_share_path_and_byte_guards_without_enabling_imports() {
     }
     fs::write(path.join("case.rs"), "fn Needle() {}").unwrap();
     fs::write(path.join("large.rS"), "needle".repeat(41_667)).unwrap();
-    let result = run(&root, "needle", || Ok(())).unwrap();
+    let result = run(&root, "needle", "", || Ok(())).unwrap();
     assert_eq!(result.skipped, 1);
     assert!(!result.truncated);
     assert_eq!(
@@ -121,11 +121,11 @@ fn only_an_extra_matching_file_truncates_at_24() {
         fs::write(path.join(format!("{i:02}.py")), "match").unwrap();
     }
     fs::write(path.join("z.rs"), "absent").unwrap();
-    let exact = run(&root, "match", || Ok(())).unwrap();
+    let exact = run(&root, "match", "", || Ok(())).unwrap();
     assert_eq!(exact.files.len(), 24);
     assert!(!exact.truncated);
     fs::write(path.join("z.rs"), "match").unwrap();
-    let over = run(&root, "match", || Ok(())).unwrap();
+    let over = run(&root, "match", "", || Ok(())).unwrap();
     assert!(over.truncated);
     assert_eq!(over.files.len(), 24);
     assert_eq!(over.files.last().unwrap().relative_path, "23.py");
@@ -138,14 +138,14 @@ fn aggregate_counts_utf8_bytes_without_cutting_a_file() {
         fs::write(path.join(format!("{i}.js")), "é".repeat(125_000)).unwrap();
     }
     fs::write(path.join("8.py"), "é".repeat(48_576)).unwrap();
-    let exact = run(&root, "é", || Ok(())).unwrap();
+    let exact = run(&root, "é", "", || Ok(())).unwrap();
     assert!(!exact.truncated);
     assert_eq!(
         exact.files.iter().map(|f| f.text.len()).sum::<usize>(),
         2_097_152
     );
     fs::write(path.join("8.py"), format!("é{}", "x".repeat(97_151))).unwrap();
-    let over = run(&root, "é", || Ok(())).unwrap();
+    let over = run(&root, "é", "", || Ok(())).unwrap();
     assert!(over.truncated);
     assert_eq!(over.files.len(), 8);
     assert_eq!(over.skipped, 0);
@@ -159,12 +159,14 @@ fn nonmatching_sources_use_the_16_mib_scan_budget() {
         fs::write(path.join(format!("{i:02}.ts")), &block).unwrap();
     }
     fs::write(path.join("end.py"), format!("x{}", "a".repeat(27_215))).unwrap();
-    let exact = run(&root, "x", || Ok(())).unwrap();
+    let exact = run(&root, "x", "", || Ok(())).unwrap();
     assert_eq!(exact.files.len(), 1);
     assert!(!exact.truncated);
     fs::write(path.join("last.js"), "x").unwrap();
-    let over = run(&root, "x", || Ok(())).unwrap();
+    let over = run(&root, "x", "", || Ok(())).unwrap();
     assert!(over.truncated);
     assert_eq!(over.files.len(), 1);
     assert_eq!(over.skipped, 0);
 }
+
+mod path_filter;

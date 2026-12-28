@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { SymbolFilter } from '../editor/symbolFilter'
 import { pathFilterError } from '../editor/searchPath'
 import { findText } from './findText'
 import { findSymbols } from './findSymbols'
@@ -7,6 +8,7 @@ import { queryError, type SearchOptions, type SearchReport } from './search'
 export function useWorkspaceSearch(id: string | undefined, symbols: boolean) {
   const [query, setQuery] = useState('')
   const [path, setPath] = useState('')
+  const [kind, setKind] = useState<SymbolFilter>('all')
   const [options, setOptions] = useState<SearchOptions>({})
   const [results, setResults] = useState<SearchReport>()
   const [error, setError] = useState('')
@@ -24,6 +26,11 @@ export function useWorkspaceSearch(id: string | undefined, symbols: boolean) {
     setResults(undefined)
     setError(pathFilterError(filter) ?? (next ? queryError(next) : ''))
     setPending(false)
+  }
+
+  function changeKind(next: SymbolFilter) {
+    setKind(next)
+    edit(query)
   }
 
   function toggle(key: keyof SearchOptions) {
@@ -45,7 +52,7 @@ export function useWorkspaceSearch(id: string | undefined, symbols: boolean) {
     setError('')
     try {
       const response = symbols
-        ? await findSymbols(id, query, () => request === sequence.current)
+        ? await findSymbols(id, query, path, kind, () => request === sequence.current)
         : await findText(id, query, options, path, () => request === sequence.current)
       if (request === sequence.current) setResults(response)
     } catch (reason) {
@@ -55,5 +62,5 @@ export function useWorkspaceSearch(id: string | undefined, symbols: boolean) {
     }
   }
 
-  return { query, edit, path, options, toggle, submit, results, error, setError, pending, index, setIndex }
+  return { query, edit, path, kind, changeKind, options, toggle, submit, results, error, setError, pending, index, setIndex }
 }

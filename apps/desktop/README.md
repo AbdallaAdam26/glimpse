@@ -118,9 +118,13 @@ A result for the current workspace ID and relative path uses the open buffer and
 
 Press **⌘T** on macOS or **Ctrl+T** elsewhere, or choose **Find Workspace Symbols** in Commands. Choose a folder if needed. Enter part of a declared name and press Enter or choose **Search**. The query is literal, case-sensitive and limited to one line of 1–128 UTF-8 bytes. Typing alone never scans the workspace.
 
+**Path contains** uses the same case-sensitive, literal filter as [Find in Files](#find-in-files). Enter part of a slash-separated workspace-relative path such as `src/` or `.rs`. Spaces count. Leave it empty for all eligible paths. The filter runs before files count toward candidate and content limits.
+
+**Kind** defaults to **All**. Choose **Callable** for functions and methods, **Type** for classes, interfaces, enums, type aliases, structs, traits and unions, or **Other** for remaining declarations. Glimpse applies Kind locally before the 100-result cap. Files containing other kinds still count toward the candidate and byte limits. Changing either filter clears results and discards late replies. Press Enter in the name or path field to search again.
+
 Results show declaration names, kinds, relative paths and one-based lines and UTF-16 columns. Use ↑ and ↓ or Page Up and Page Down, then Enter to select the **full name** in the editor. Escape cancels. As in Find in Files, the current workspace file keeps its open buffer and other files use the normal discard checks. If the exact name no longer matches at that position, the editor reports it. Choose **Search** again to refresh from disk.
 
-Search covers JavaScript and TypeScript (`.js`, `.jsx`, `.mjs`, `.cjs`, `.ts`, `.tsx`, `.mts`, `.cts`), Python (`.py`, `.pyi`) and Rust (`.rs`). It checks on-disk syntax locally, without a persistent index. Comments, strings and references can use candidate slots but only declarations appear in results. **Partial results** indicates skipped entries, incomplete parsing or a search limit. Each search examines up to 24 candidate files totaling at most 2 MiB and displays up to 100 declarations. See [native scan limits](src-tauri/README.md#find-workspace-symbols). Use **Go to Symbol** for unsaved declarations in the open file.
+Search covers JavaScript and TypeScript (`.js`, `.jsx`, `.mjs`, `.cjs`, `.ts`, `.tsx`, `.mts`, `.cts`), Python (`.py`, `.pyi`) and Rust (`.rs`). It checks on-disk syntax locally, without a persistent index. Comments, strings and references can use candidate slots but only declarations appear in results. **Partial results** indicates skipped entries, paths that failed validation, incomplete parsing or a search limit. Each search examines up to 24 candidate files totaling at most 2 MiB and displays up to 100 declarations. See [native scan limits](src-tauri/README.md#find-workspace-symbols). Use **Go to Symbol** for unsaved declarations in the open file.
 
 ### Preview a definition
 

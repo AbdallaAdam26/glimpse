@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { build } from 'esbuild'
+import { symbolFilterChecks } from './symbolFilterChecks.mjs'
 
 export async function workspaceSymbolChecks(t, page, mount) {
   const { outputFiles } = await build({
@@ -7,10 +8,11 @@ export async function workspaceSymbolChecks(t, page, mount) {
     bundle: true, write: false, globalName: 'symbolSearch',
   })
   await page.addScriptTag({ content: outputFiles[0].text })
-  const search = (text, query, path = 'src/read.ts') =>
-    page.evaluate(args => symbolSearch.workspaceSymbols(...args), [path, text, query])
+  const search = (text, query, path = 'src/read.ts', filter) =>
+    page.evaluate(args => symbolSearch.workspaceSymbols(...args), [path, text, query, filter])
   const hit = (name, kind, line, column) => ({ name, kind, line, column })
   const none = { matches: [], truncated: false }
+  await symbolFilterChecks(t, search, hit)
 
   await t.test('workspace symbols open the exact UTF-16 name through folds, tabs, CRLF and nested declarations', async () => {
     const prefix = '\t/* 🌿 read */ '

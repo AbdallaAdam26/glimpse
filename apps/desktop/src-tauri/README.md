@@ -398,7 +398,7 @@ These native commands are independent of the single-file picker. The frontend mu
 | `invoke("save_workspace_pins", { id, revision, pins })` | Replaces the ordered list and returns the new revision and eligible pins. Pass `pins: []` to clear saved paths and positions. |
 | `invoke("workspace_files", { id })` | Explicitly enumerates eligible files below the current root. Returns `{ files: string[], truncated: boolean }` with sorted, slash-separated relative paths. |
 | `invoke("search_workspace", { id, query, ignoreCase?, wholeWord?, pathContains? })` | Searches eligible disk text and returns `{ matches: Array<{ relativePath: string, line: number, column: number, preview: string, matched?: string }>, truncated: boolean, skipped: number }`. |
-| `invoke("workspace_symbol_candidates", { id, query })` | Returns eligible disk snapshots containing the literal query as `{ files: Array<{ relativePath: string, text: string }>, truncated: boolean, skipped: number }`. |
+| `invoke("workspace_symbol_candidates", { id, query, pathContains? })` | Returns eligible disk snapshots containing the literal query as `{ files: Array<{ relativePath: string, text: string }>, truncated: boolean, skipped: number }`. |
 | `invoke("open_workspace_file", { id, relativePath })` | Returns the same `{ path: string, text: string }` as `open_file`, with the same UTF-8, size, save and session history rules. Use the returned document path for save and history. |
 | `invoke("peek_workspace_file", { id, relativePath })` | Returns `{ relativePath: string, text: string }` for an eligible workspace file up to 512 KiB (524,288 bytes). The response contains only the requested relative path and the full disk text. |
 | `invoke("read_workspace_reference", { id, path, relativePath })` | Returns `{ relativePath: string, text: string }` for a different eligible workspace file up to 512 KiB (524,288 bytes). |
@@ -501,6 +501,10 @@ Run `cargo test --locked --offline search` for disposable workspace checks. The 
 ### Find Workspace Symbols
 
 Call `workspace_symbol_candidates` only for an explicit query. It uses the current workspace grant and the default case-sensitive literal query rules, traversal, exclusions, protected reads and shared scan slot of Find in Files. The command reads disk snapshots without opening files, changing the active session or writing an index. A busy scan, stale ID or replaced root rejects the request.
+
+The optional `pathContains` uses the same case-sensitive literal substring check as Find in Files on slash-separated workspace-relative paths. For example, `{ id, query: "run", pathContains: "src/" }` includes `app/src/main.rs` and excludes `app/SRC/main.rs`. Omit an empty filter. Spaces count. A nonempty filter must be valid Unicode of 1–128 UTF-8 bytes without CR, LF or NUL. There is no globbing, regex or path resolution.
+
+Only eligible paths matching the filter consume candidate slots, collected path bytes, content reads or response budgets. Inspected names, directory visits, traversal failures, deadlines and grant checks still apply across the workspace. Results can be partial even with no matching paths. Kind filtering happens in the editor after the bounded native scan. The IPC takes no kind argument.
 
 Only `.js`, `.jsx`, `.ts`, `.tsx`, `.mjs`, `.cjs`, `.mts`, `.cts`, `.py`, `.pyi` and `.rs` qualify, ignoring ASCII case in the extension. Import resolution and caller verification have their own narrower path rules. The query is case-sensitive. Unsupported files consume no candidate slots or source byte budget. The command considers at most 1,024 eligible paths and scans up to 16 MiB, including files without hits. The 750 ms traversal and two-second overall deadlines are cooperative.
 

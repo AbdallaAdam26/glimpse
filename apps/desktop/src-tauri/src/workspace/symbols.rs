@@ -25,10 +25,12 @@ fn supported(name: &str) -> bool {
 pub(super) fn run(
     root: &Root,
     query: &str,
+    path_contains: &str,
     current: impl Fn() -> io::Result<()>,
 ) -> io::Result<Candidates> {
     let deadline = search::deadline_for(query)?;
-    let paths = scan::filtered_candidates(root, &current, supported)?;
+    let include = search::path_filter(path_contains)?;
+    let paths = scan::filtered_candidates(root, &current, |path| supported(path) && include(path))?;
     let mut files = Vec::new();
     let mut remaining = MAX_TEXT;
     let (truncated, skipped) = search::visit(

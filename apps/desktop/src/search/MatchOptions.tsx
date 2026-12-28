@@ -1,7 +1,12 @@
 import { pathFilterError } from '../editor/searchPath'
+import type { SymbolFilter } from '../editor/symbolFilter'
 import type { SearchOptions } from './search'
 
+const kinds = { all: 'All', callable: 'Callable', type: 'Type', other: 'Other' } satisfies Record<SymbolFilter, string>
+
 type Props = {
+  kind?: SymbolFilter
+  changeKind: (kind: SymbolFilter) => void
   options: SearchOptions
   toggle: (key: keyof SearchOptions) => void
   path: string
@@ -11,17 +16,23 @@ type Props = {
   search: () => void
 }
 
-export function MatchOptions({ options, toggle, path, editPath, rejectPath, disabled, search }: Props) {
+export function MatchOptions({ kind, changeKind, options, toggle, path, editPath, rejectPath, disabled, search }: Props) {
   const invalid = !!pathFilterError(path)
   return <div className="match-options" role="group" aria-label="Match options" onKeyDown={event => {
-    if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
+    if (event.target instanceof HTMLSelectElement || event.key !== 'Enter' || event.nativeEvent.isComposing) return
     event.preventDefault()
     if (!disabled && !invalid && !event.repeat) search()
   }}>
-    <label><input type="checkbox" checked={!!options.ignoreCase} disabled={disabled}
-      onChange={() => toggle('ignoreCase')} />Ignore case</label>
-    <label id="whole-word-label"><input type="checkbox" checked={!!options.wholeWord} disabled={disabled}
-      onChange={() => toggle('wholeWord')} />Whole word</label>
+    {kind ? <label>Kind
+      <select value={kind} disabled={disabled} onChange={event => changeKind(event.target.value as SymbolFilter)}>
+        {Object.entries(kinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+      </select>
+    </label> : <>
+      <label><input type="checkbox" checked={!!options.ignoreCase} disabled={disabled}
+        onChange={() => toggle('ignoreCase')} />Ignore case</label>
+      <label id="whole-word-label"><input type="checkbox" checked={!!options.wholeWord} disabled={disabled}
+        onChange={() => toggle('wholeWord')} />Whole word</label>
+    </>}
     <div className="search-path">
       <label htmlFor="path-filter">Path contains</label>
       <input id="path-filter" value={path} readOnly={disabled} placeholder="src/ or .rs" autoComplete="off"

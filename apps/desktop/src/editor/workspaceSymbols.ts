@@ -2,6 +2,7 @@ import type { Node } from './enclosing'
 import { readingLanguage, supportsReading } from './languages'
 import { visitSymbols } from './outline'
 import { parseSource } from './parseModule'
+import { matchesSymbolKind, type SymbolFilter } from './symbolFilter'
 import { validQuery } from './textTarget'
 
 type Match = { name: string, kind: string, line: number, column: number }
@@ -14,7 +15,7 @@ function declaredName(node: Node, kind: string, name: string) {
     node.prevSibling?.name === '[' && node.nextSibling?.name === ']'
 }
 
-export function workspaceSymbols(path: string, text: string, query: string): Result | null {
+export function workspaceSymbols(path: string, text: string, query: string, filter: SymbolFilter = 'all'): Result | null {
   if (typeof path !== 'string' || !supportsReading(path) || !validQuery(query) || query.includes('\0')) return null
   const matches: Match[] = []
   if (text === '') return { matches, truncated: false }
@@ -23,7 +24,7 @@ export function workspaceSymbols(path: string, text: string, query: string): Res
   if (!parsed || /[\uD800-\uDFFF]/u.test(parsed.source)) return null
   let truncated = false
   visitSymbols(parsed.doc, parsed.tree, ({ name, kind }, _from, _to, node) => {
-    if (!name.includes(query) || !declaredName(node, kind, name)) return
+    if (!matchesSymbolKind(kind, filter) || !name.includes(query) || !declaredName(node, kind, name)) return
     if (matches.length === 100 || !validQuery(name)) {
       truncated = true
       return

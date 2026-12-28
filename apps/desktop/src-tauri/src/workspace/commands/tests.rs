@@ -136,21 +136,21 @@ fn workspace_symbol_candidates_share_scan_slot_and_reject_stale_roots() {
     fs::create_dir(&path).unwrap();
     fs::write(path.join("demo.ts"), "function demo() {}").unwrap();
     let state = WorkspaceState::default();
-    assert!(state.symbols("1", "demo").is_err());
+    assert!(state.symbols("1", "demo", "").is_err());
     let id = state.choose(|| Some(path.clone())).unwrap().unwrap().id;
     let guard = state.enumeration.try_lock().unwrap();
-    assert!(state.symbols(&id, "demo").is_err());
+    assert!(state.symbols(&id, "demo", ".ts").is_err());
     drop(guard);
-    let result = state.symbols(&id, "demo").unwrap();
+    let result = state.symbols(&id, "demo", ".ts").unwrap();
     assert_eq!(
         serde_json::json!(result)["files"][0]["relativePath"],
         "demo.ts"
     );
     let next = state.choose(|| Some(path.clone())).unwrap().unwrap().id;
-    assert!(state.symbols(&id, "demo").is_err());
+    assert!(state.symbols(&id, "demo", ".ts").is_err());
     fs::rename(&path, temp.path().join("old")).unwrap();
     fs::create_dir(&path).unwrap();
-    assert!(state.symbols(&next, "demo").is_err());
+    assert!(state.symbols(&next, "demo", "absent").is_err());
 }
 
 #[test]

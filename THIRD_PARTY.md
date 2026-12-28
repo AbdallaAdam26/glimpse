@@ -293,3 +293,5 @@ The distraction-free scroll test uses browser requestAnimationFrame and existing
 The sequential copy fix uses the existing AbortSignal and Clipboard APIs. No third-party code added.
 
 [Search path filtering](apps/desktop/src/editor/searchPath.ts) uses existing workspace traversal and native Rust and JavaScript substring operations. No third-party code added.
+
+[Symbol kinds](apps/desktop/src/editor/symbolFilter.ts) group existing Glimpse outline labels. Path matching reuses the local workspace scanner. No dependencies or external code added.

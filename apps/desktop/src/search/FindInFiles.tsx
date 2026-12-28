@@ -19,7 +19,9 @@ export function FindInFiles({ symbols, location, navigate, openMatch, close }: P
   const input = useRef<HTMLInputElement>(null)
   const [opening, setOpening] = useState(false)
   const id = location?.id
-  const { query, edit, path, options, toggle, submit, results, error, setError, pending, index, setIndex } = useWorkspaceSearch(id, symbols)
+  const {
+    query, edit, path, kind, changeKind, options, toggle, submit, results, error, setError, pending, index, setIndex,
+  } = useWorkspaceSearch(id, symbols)
   const count = results?.matches.length ?? 0
   const choosing = !id && !error
   const locked = opening || choosing
@@ -114,8 +116,8 @@ export function FindInFiles({ symbols, location, navigate, openMatch, close }: P
           }} />
         <button disabled={pending || opening} onClick={search}>Search</button>
       </div>
-      {!symbols && <MatchOptions options={options} toggle={toggle} disabled={opening} search={search}
-        path={path} editPath={value => edit(query, value)} rejectPath={message => { edit(query); setError(message) }} />}
+      <MatchOptions kind={symbols ? kind : undefined} changeKind={changeKind} options={options} toggle={toggle} disabled={opening} search={search}
+        path={path} editPath={value => edit(query, value)} rejectPath={message => { edit(query); setError(message) }} />
     </>}
     {error && <p id="search-error" role="alert">{error}</p>}
     <SearchResults symbols={symbols} wholeWord={options.wholeWord} results={results}

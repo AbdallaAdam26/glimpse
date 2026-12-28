@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Workspace symbol filters](apps/desktop/tests/workspace-symbol-filters.test.mjs) narrow candidates by path and declarations by kind before the result cap. Build, 144 native workspace tests and 14 focused browser tests with mocked IPC passed.
+
 - [x] [Path contains](apps/desktop/tests/search-path.test.mjs) narrows Find in Files using a case-sensitive literal substring before candidate and content limits. Traversal limits still apply. Desktop build, 141 native workspace tests and 20 JS checks including mocked shell IPC passed.
 
 - [x] [Copy rechecks](apps/desktop/tests/context-excerpts.test.mjs) run sequentially to avoid competing for the native session lock. The held-read regression failed before the fix and all three mocked browser checks passed afterward.
