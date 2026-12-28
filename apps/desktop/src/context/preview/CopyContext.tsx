@@ -2,13 +2,13 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import type { Attachment } from './attachment'
 import { StaleExcerpt, writeExcerpt } from './writeExcerpt'
 
-export function CopyContext({ source, attachment }: { source: string; attachment?: Attachment }) {
+export function CopyContext({ source, attachment, disabled }: { source: string; attachment?: Attachment; disabled: boolean }) {
   const pending = useRef<AbortController | null>(null)
   useLayoutEffect(() => () => pending.current?.abort(), [])
   const [status, setStatus] = useState<'idle' | 'stale' | 'copying' | 'copied' | 'failed' | 'unavailable'>('idle')
 
   async function copy() {
-    if (pending.current) return
+    if (disabled || pending.current) return
     const controller = new AbortController()
     pending.current = controller
     try {
@@ -30,7 +30,7 @@ export function CopyContext({ source, attachment }: { source: string; attachment
   }
 
   return <>
-    <button className="action copy-context" aria-disabled={status === 'copying'}
+    <button className="action copy-context" disabled={disabled} aria-disabled={disabled || status === 'copying'}
       onClick={copy}>Copy selected context</button>
     <div role="status">
       {status === 'copying' && 'Copying…'}

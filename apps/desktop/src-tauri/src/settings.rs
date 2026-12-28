@@ -1,13 +1,15 @@
 pub mod appearance;
+mod context_limit;
 mod display;
 mod storage;
 
+use context_limit::ContextLimit;
 use display::ReaderDisplay;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
 const FILE: &str = "reader-settings.json";
-const INVALID: &str = "Expected integer reading level 1–4, integer font size 12–24, optional display preferences, optional boolean blockSummaries and optional focusDimming (off, subtle or medium).";
+const INVALID: &str = "Expected integer reading level 1–4, integer font size 12–24, optional display preferences, optional boolean blockSummaries, optional focusDimming (off, subtle or medium) and optional integer contextLimitKiB (0, 8, 32 or 128).";
 
 #[derive(Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase", try_from = "String")]
@@ -63,6 +65,12 @@ pub struct ReaderSettings {
     block_summaries: bool,
     #[serde(default, skip_serializing_if = "FocusDimming::is_off")]
     focus_dimming: FocusDimming,
+    #[serde(
+        default,
+        rename = "contextLimitKiB",
+        skip_serializing_if = "ContextLimit::is_off"
+    )]
+    context_limit_kib: ContextLimit,
 }
 
 impl Default for ReaderSettings {
@@ -73,6 +81,7 @@ impl Default for ReaderSettings {
             display: ReaderDisplay::default(),
             block_summaries: summaries_enabled_by_default(),
             focus_dimming: FocusDimming::default(),
+            context_limit_kib: ContextLimit::default(),
         }
     }
 }

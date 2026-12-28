@@ -9,7 +9,7 @@ import { Appearance } from './appearance/Appearance'
 import { CompareDialog } from './recovery/CompareDialog'
 import { RecoveryNotice } from './recovery/RecoveryNotice'
 import { Reading } from './Reading'
-import { useReaderSettings } from './useReaderSettings'
+import { ReaderPreferences, useReaderSettings } from './useReaderSettings'
 import { useSourceMode } from './useSourceMode'
 import { useWorkspacePins } from './pins/useWorkspacePins'
 import { useFile } from './useFile'
@@ -73,12 +73,13 @@ function App() {
 
   return <div className="shell" style={style} inert={busy === 'Creating'}>
     {file ? <Suspense fallback={<span role="status">Loading editor…</span>}>
-      <Workspace readOnly={source.readOnly} key={file.id} path={file.path} initialText={file.initialText} startEditing={file.startEditing}
-        text={file.text} searchHit={file.searchHit} dirty={dirty} onNoteStatus={setNoteStatus}
-        workspaceFile={workspaceFile} pins={pins}
-        onChange={change} busy={busy} settings={reader.settings}
-        actions={actions}
-      />
+      <ReaderPreferences value={reader}>
+        <Workspace readOnly={source.readOnly} key={file.id} path={file.path} initialText={file.initialText} startEditing={file.startEditing}
+          text={file.text} searchHit={file.searchHit} dirty={dirty} onNoteStatus={setNoteStatus}
+          workspaceFile={workspaceFile} pins={pins}
+          onChange={change} busy={busy} actions={actions}
+        />
+      </ReaderPreferences>
     </Suspense> : <main className="start">
       <img src={folio} width="84" height="84" alt="" />
       <h1>Glimpse</h1>

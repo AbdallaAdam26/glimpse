@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { defaults, readSettings, storedSettings, type Settings } from './readerSettings'
 
 export function useReaderSettings() {
   const [settings, setSettings] = useState(defaults)
-  const [status, setStatus] = useState<'ready' | 'fallback' | 'saving' | 'failed'>('ready')
+  const [status, setStatus] = useState<'loading' | 'ready' | 'fallback' | 'saving' | 'failed'>(isTauri() ? 'loading' : 'ready')
   const strength = useRef<'subtle' | 'medium'>('subtle')
   const writes = useRef<Promise<void> | null>(null)
 
@@ -16,7 +16,7 @@ export function useReaderSettings() {
         if (writes.current) return
         const loaded = readSettings(result)
         if (loaded) setSettings(loaded)
-        else setStatus('fallback')
+        setStatus(loaded ? 'ready' : 'fallback')
       } catch {
         if (!writes.current) setStatus('fallback')
       }
@@ -43,4 +43,12 @@ export function useReaderSettings() {
   }
 
   return { settings, status, save, focus: { mode: settings.focusDimming, toggle: toggleFocus } }
+}
+
+export const ReaderPreferences = createContext<ReturnType<typeof useReaderSettings> | null>(null)
+
+export function useReaderPreferences() {
+  const reader = useContext(ReaderPreferences)
+  if (!reader) throw new Error('Reader preferences unavailable')
+  return reader
 }

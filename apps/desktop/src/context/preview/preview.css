@@ -32,3 +32,13 @@ label.preview-range { cursor: pointer }
 @media (max-width: 760px) {
   .context-preview pre { max-height: 20dvh }
 }
+.preview-limit { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px }
+.preview-limit select {
+  font: inherit;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 4px 6px;
+}
+#context .copy-context:disabled { color: var(--dim); cursor: not-allowed }

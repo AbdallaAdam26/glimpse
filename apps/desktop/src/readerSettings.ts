@@ -2,12 +2,15 @@ import type { FocusDimming } from './editor/focusDimming'
 import type { ReaderDisplay } from './editor/readerDisplay'
 import type { Level } from './editor/reading'
 
+export const contextLimits = [0, 8, 32, 128] as const
+
 export type Settings = {
   defaultLevel: Level
   fontSize: number
   display: ReaderDisplay
   blockSummaries: boolean
   focusDimming: FocusDimming
+  contextLimitKiB: typeof contextLimits[number]
 }
 
 export const defaults: Settings = {
@@ -15,6 +18,7 @@ export const defaults: Settings = {
   fontSize: 14,
   blockSummaries: true,
   focusDimming: 'off',
+  contextLimitKiB: 0,
   display: { wrap: false, lineNumbers: 'absolute', activeLine: true, whitespace: 'off' },
 }
 
@@ -34,19 +38,23 @@ export function readSettings(value: unknown): Settings | undefined {
   const { defaultLevel, fontSize } = value
   if (defaultLevel !== 1 && defaultLevel !== 2 && defaultLevel !== 3 && defaultLevel !== 4) return
   if (typeof fontSize !== 'number' || !sizes.includes(fontSize)) return
-  if (Object.keys(value).some(key => !['defaultLevel', 'fontSize', 'display', 'blockSummaries', 'focusDimming'].includes(key))) return
+  if (Object.keys(value).some(key => !['defaultLevel', 'fontSize', 'display', 'blockSummaries', 'focusDimming', 'contextLimitKiB'].includes(key))) return
   const blockSummaries = 'blockSummaries' in value ? value.blockSummaries : defaults.blockSummaries
   if (typeof blockSummaries !== 'boolean') return
   const focusDimming = 'focusDimming' in value ? value.focusDimming : defaults.focusDimming
   if (focusDimming !== 'off' && focusDimming !== 'subtle' && focusDimming !== 'medium') return
+  const limit = 'contextLimitKiB' in value ? value.contextLimitKiB : defaults.contextLimitKiB
+  const contextLimitKiB = contextLimits.find(size => size === limit)
+  if (contextLimitKiB === undefined) return
   const display = 'display' in value ? value.display : defaults.display
-  if (validDisplay(display)) return { defaultLevel, fontSize, display, blockSummaries, focusDimming }
+  if (validDisplay(display)) return { defaultLevel, fontSize, display, blockSummaries, focusDimming, contextLimitKiB }
 }
 
-export function storedSettings({ defaultLevel, fontSize, display, blockSummaries, focusDimming }: Settings) {
+export function storedSettings({ defaultLevel, fontSize, display, blockSummaries, focusDimming, contextLimitKiB }: Settings) {
   const base = {
     defaultLevel,
     fontSize,
+    ...(contextLimitKiB !== 0 && { contextLimitKiB }),
     ...(!blockSummaries && { blockSummaries }),
     ...(focusDimming !== 'off' && { focusDimming }),
   }

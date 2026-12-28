@@ -100,7 +100,11 @@ Summaries default to enabled, including for legacy files with or without `displa
 
 The optional top-level `focusDimming` preference controls dimming outside the active function or method. It accepts only the exact strings `"off"`, `"subtle"` and `"medium"`. Older files default to `"off"`. Saving `"off"` or omitting the key disables dimming. Both the saved JSON and the load response omit the key when off. This preference is independent of `display` and `blockSummaries` and never changes source.
 
-Send the full settings object on each save, including any overrides to keep. This example enables subtle dimming, disables summaries, wraps lines and shows trailing whitespace.
+The optional top-level `contextLimitKiB` sets a local size limit for F8 Preview context. It accepts only the integers `0`, `8`, `32` and `128`. Missing or zero means unlimited, including for older files. Saving zero or omitting the field clears a previous limit. Both the saved JSON and the load response omit the field when unlimited.
+
+The editor counts the exact UTF-8 bytes of the assembled preview, including separators. One KiB is 1,024 bytes. A preview exactly at the limit fits. Native settings store only the chosen number. This preference leaves the separate workspace attachment and reference read limits unchanged.
+
+Send the full settings object on each save, including any overrides to keep. This example limits previews to 32 KiB, enables subtle dimming, disables summaries, wraps lines and shows trailing whitespace.
 
 ```ts
 await invoke("save_reader_settings", {
@@ -109,6 +113,7 @@ await invoke("save_reader_settings", {
     fontSize: 16,
     blockSummaries: false,
     focusDimming: "subtle",
+    contextLimitKiB: 32,
     display: { wrap: true, lineNumbers: "absolute", activeLine: true, whitespace: "trailing" }
   }
 })
