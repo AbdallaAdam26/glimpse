@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Reading preferences and profiles support 3, 5 or 10 visible Context evidence rows. Default 5. Verified 81 native settings and 23 browser checks.
+
 - [x] Explanation validation rejects repeated summaries, strengths and trade-offs even when they cite different lines. The desktop build and 550 combined editor and intelligence checks passed.
 
 - [x] JS and TS walkthroughs link try, catch and finally steps to their source lines, excluding nested callbacks and classes. Verified with the desktop build and 489 editor checks.

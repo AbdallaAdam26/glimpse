@@ -1,6 +1,7 @@
 pub mod appearance;
 mod context_limit;
 mod display;
+mod evidence_rows;
 mod portable;
 mod preview_lines;
 pub mod profiles;
@@ -9,6 +10,7 @@ mod typography;
 
 use context_limit::ContextLimit;
 use display::ReaderDisplay;
+use evidence_rows::EvidenceRows;
 use preview_lines::PreviewLines;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
@@ -19,7 +21,8 @@ const INVALID: &str = concat!(
     "Expected integer reading level 1–4 and integer font size 12–24. ",
     "Optional settings include fontFamily (system, menlo, monaco or courier), ",
     "lineSpacing (compact, standard or relaxed), boolean ligatures, display preferences, ",
-    "boolean smartPairs, localCompletions (true only), integer previewLines (1–5), boolean blockSummaries, summaryPlacement (inline), ",
+    "boolean smartPairs, localCompletions (true only), integer previewLines (1–5), ",
+    "integer evidenceRows (3, 5 or 10), boolean blockSummaries, summaryPlacement (inline), ",
     "symbolBreadcrumbs (true only), peekInsights (false only), tradeoffHints (false only), ",
     "blockTreatment (minimal, document, bordered or guides), focusDimming (off, subtle or medium) ",
     "and integer contextLimitKiB (0, 8, 32 or 128)."
@@ -125,6 +128,8 @@ pub struct ReaderSettings {
     local_completions: bool,
     #[serde(default, skip_serializing_if = "is_default")]
     preview_lines: PreviewLines,
+    #[serde(default, skip_serializing_if = "is_default")]
+    evidence_rows: EvidenceRows,
     #[serde(
         default,
         deserialize_with = "display::deserialize",
@@ -184,6 +189,7 @@ impl Default for ReaderSettings {
             smart_pairs: false,
             local_completions: false,
             preview_lines: PreviewLines::default(),
+            evidence_rows: EvidenceRows::default(),
             display: ReaderDisplay::default(),
             block_summaries: enabled_by_default(),
             summary_placement: SummaryPlacement::default(),

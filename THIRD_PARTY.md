@@ -417,3 +417,5 @@ The ChatGPT parser reuses the existing Go JSON visitor built on Serde. Event fra
 Exception walkthroughs reuse the existing Lezer JavaScript syntax tree and CodeMirror document positions. No additional dependencies or external code.
 
 Claim comparison uses JavaScript string normalization and a local Set. Tests use synthetic explanations without external material.
+
+Evidence row preferences reuse existing React controls and Serde settings validation. No new dependencies or external code.
