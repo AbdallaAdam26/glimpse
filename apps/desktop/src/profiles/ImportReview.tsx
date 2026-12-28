@@ -25,6 +25,7 @@ export function ImportReview({ profile, profiles, input, rename, add, busy }: Pr
     <p>Review “{profile.name}” before adding it. Your current Reading settings will stay unchanged.</p>
     <dl className="profile-preview">
       <dt>Default level</dt><dd>{settings.defaultLevel} · {levels[settings.defaultLevel - 1]}</dd>
+      <dt>Preview lines</dt><dd>{settings.previewLines}</dd>
       <dt>Code font</dt><dd>{fonts[settings.fontFamily].label} · {settings.fontSize} px</dd>
       <dt>Line spacing</dt><dd>{spacing[settings.lineSpacing].label}</dd>
       <dt>Ligatures</dt><dd>{enabled(settings.ligatures)}</dd>

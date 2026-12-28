@@ -1,5 +1,6 @@
 import type { Text } from '@codemirror/state'
 import type { Node, Tree } from './enclosing'
+import { lineGaps, type PreviewLines } from './preview'
 import { docstring, visitPython } from './pythonStructure'
 
 type Fold = (from: number, to: number) => void
@@ -12,33 +13,24 @@ export function pythonSentence(text: string) {
   return sentence.length <= 160 ? sentence : ''
 }
 
-function preview(doc: Text, body: Node, first: number, last: number, fold: Fold) {
-  if (last - first <= 3) return
+function preview(doc: Text, body: Node, first: number, last: number, fold: Fold, limit: PreviewLines) {
+  if (last - first <= limit) return
   const lines: number[] = []
   let guard, operation, result
   for (let node = body.firstChild; node; node = node.nextSibling) {
     if (node.name === 'Comment' || node.name === ':') continue
     const line = doc.lineAt(node.from).number
     if (line <= first) continue
-    if (lines.length < 3) lines.push(line)
+    if (lines.length < limit && lines.at(-1) !== line) lines.push(line)
     const branch = node.name === 'IfStatement' && node.getChild('Body')
     if (branch && (branch.getChild('ReturnStatement') || branch.getChild('RaiseStatement'))) guard ??= line
     else if (node.name === 'ReturnStatement' || node.name === 'RaiseStatement') result = line
     else if (node.getChild('AwaitExpression') || node.getChild('CallExpression')) operation ??= line
   }
-  const keep = new Set<number>()
-  for (const line of [guard, operation, result, ...lines]) {
-    if (line) keep.add(line)
-    if (keep.size === 3) break
-  }
-  let previous = first
-  for (const line of [...keep, last + 1].sort((a, b) => a - b)) {
-    if (line > previous + 1) fold(doc.line(previous).to, doc.line(line - 1).to)
-    previous = line
-  }
+  for (const gap of lineGaps(doc, first, last + 1, [guard, operation, result, ...lines], limit)) fold(gap.from, gap.to)
 }
 
-export function pythonReading(doc: Text, tree: Tree, level: 2 | 3, fold: Fold) {
+export function pythonReading(doc: Text, tree: Tree, level: 2 | 3, fold: Fold, limit: PreviewLines) {
   let covered = 0
   visitPython(doc, tree, (_, kind, from, to, body) => {
     if (from < covered) return
@@ -51,6 +43,6 @@ export function pythonReading(doc: Text, tree: Tree, level: 2 | 3, fold: Fold) {
     if (kind === 'class') return
     covered = to
     if (level === 2) fold(start, to)
-    else preview(doc, body, doc.lineAt(start).number, doc.lineAt(to).number, fold)
+    else preview(doc, body, doc.lineAt(start).number, doc.lineAt(to).number, fold, limit)
   })
 }

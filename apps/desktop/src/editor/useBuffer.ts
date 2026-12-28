@@ -21,6 +21,7 @@ import { referenceNavigation } from './referenceNavigation'
 import { definitionPeek } from './definitionPeek'
 import { focusExtension, updateFocus, type FocusDimming } from './focusDimming'
 import { displayExtensions, updateDisplay, type ReaderDisplay } from './readerDisplay'
+import type { PreviewLines } from './preview'
 import type { Level } from './reading'
 import { openingState, positionUpdates, type ReadingPosition } from './readingPosition'
 import type { NoteAnchor } from './noteAnchor'
@@ -34,6 +35,7 @@ export type BufferProps = {
   onLocationChange?: (state: LocationState) => void
   onOutlineChange?: (items: OutlineItem[]) => void
   initialLevel?: Level
+  previewLines?: PreviewLines
   startEditing?: boolean
   initialPosition?: ReadingPosition
   onPositionChange?: (position: ReadingPosition) => void
@@ -47,7 +49,7 @@ export type BufferProps = {
 
 export function useBuffer({
   initialText, path, display, focusDimming, readOnly = false, smartPairs = false, onChange, onLocationChange, onOutlineChange,
-  onContextChange, onAnchorChange, initialLevel = 3, initialPosition, startEditing,
+  onContextChange, onAnchorChange, initialLevel = 3, previewLines, initialPosition, startEditing,
 }: BufferProps) {
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView | null>(null)
@@ -118,7 +120,7 @@ export function useBuffer({
     })
     const view = new EditorView({
       parent: host.current!,
-      ...openingState(state, supported ? initialLevel : 4, initialPosition),
+      ...openingState(state, supported ? initialLevel : 4, initialPosition, previewLines),
       dispatchTransactions: dispatchSafely,
     })
     editor.current = view

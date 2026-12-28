@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Preview lines](apps/desktop/tests/preview-lines.test.mjs) selects one to five representative body lines in level 3, defaulting to three. Passed the build, 336 editor and browser tests, 244 native tests, formatting and strict Clippy.
+
 - [x] [Python sequential awaits](apps/desktop/src/editor/pythonAwaitChecks.mjs) link the first await to behavior and the second to a timing trade-off. Desktop build and 315 editor tests passed, including unsupported and edited calls.
 
 - [x] [Python context definitions](apps/desktop/tests/python-context-definitions.test.mjs) offer local helpers and imports independently. Desktop build, 311 editor tests and five browser workflows passed, including exact endings, copy limits, stale edits and unsupported declarations.

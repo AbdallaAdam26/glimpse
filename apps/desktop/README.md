@@ -138,6 +138,7 @@ Choose **Reading** on the startup screen or in the file bar. **Default level** a
 
 Display preferences update the open editor immediately and keep your current reading level, edits and undo history.
 
+- **Preview lines** sets the maximum number of representative body lines shown at level 3, from 1 to 5. The default is 3. Signatures and closing boundaries stay separate. Changing the count updates Preview immediately and leaves other levels and the full-source reference pane unchanged.
 - **Font family** uses the system monospace stack by default. Choose Menlo, Monaco or Courier to prefer a local font. Unavailable fonts fall back to another local monospace face. Glimpse downloads no fonts.
 - **Line spacing** sets line height to Compact (1.4× text size), Standard (1.65×) or Relaxed (1.9×).
 - **Ligatures** lets the selected font combine supported character sequences without changing source text.
@@ -173,6 +174,8 @@ The **Outline** button in the file bar toggles a separate sidebar. It starts clo
 ### Reading profiles
 
 Open **Reading → Profiles** at startup or while editing. Enter a name and choose **Save current** to capture your Reading preferences, including the context size limit. Up to 12 profiles are stored locally. Names are plain text, case-sensitive and unique after trimming. Use 1–40 Unicode characters without control characters. Profiles exclude themes, file paths and source text.
+
+Reading settings, named profiles and portable profiles store the count as `previewLines` only when it differs from 3. Older settings and profiles use 3. **Reset** restores that count. Both saved and imported profile previews show the count.
 
 Saved and imported profile previews show the default tab width and each explicit language override. Profiles and preferences store these in the optional `display.tabWidths` map. A language set explicitly to 4 stays at 4 even if the default changes. Empty maps are omitted. Older profiles use 4 columns throughout.
 

@@ -2,7 +2,7 @@ import { useRef, useState, type Ref } from 'react'
 import type { Level } from './editor/reading'
 import { DisplayControls } from './DisplayControls'
 import { TypographyControls } from './TypographyControls'
-import { defaults, type Settings } from './readerSettings'
+import { defaults, previewCounts, type Settings } from './readerSettings'
 import type { useReaderSettings } from './useReaderSettings'
 import { Profiles } from './profiles/Profiles'
 import './reading.css'
@@ -33,16 +33,26 @@ export function Reading({ settings, status, save, appearance, trigger }: Props) 
           <h2 id="reading-title">Reading settings</h2>
           <button className="action" aria-haspopup="dialog" onClick={() => setProfiles(true)}>Profiles</button>
         </div>
-        <label>Default level
-          <select value={settings.defaultLevel} aria-describedby="level-hint"
-            onChange={event => save({ ...settings, defaultLevel: Number(event.target.value) as Level })}>
-            <option value="1">1 · Outline</option>
-            <option value="2">2 · Summary</option>
-            <option value="3">3 · Preview</option>
-            <option value="4">4 · Source</option>
-          </select>
-        </label>
-        <p id="level-hint">Applies when you open a file.</p>
+        <div className="reading-levels">
+          <label>Default level
+            <select value={settings.defaultLevel} aria-describedby="level-hint"
+              onChange={event => save({ ...settings, defaultLevel: Number(event.target.value) as Level })}>
+              <option value="1">1 · Outline</option>
+              <option value="2">2 · Summary</option>
+              <option value="3">3 · Preview</option>
+              <option value="4">4 · Source</option>
+            </select>
+          </label>
+          <label>Preview lines
+            <select value={settings.previewLines}
+              onChange={event => save({ ...settings, previewLines: Number(event.target.value) as Settings['previewLines'] })}>
+              {previewCounts.map(count => <option key={count} value={count}>
+                {count} body {count === 1 ? 'line' : 'lines'}
+              </option>)}
+            </select>
+          </label>
+        </div>
+        <p id="level-hint">Default level applies on next open.</p>
         <TypographyControls settings={settings} save={save} />
         <DisplayControls display={settings.display} change={display => save({ ...settings, display })} />
         <label>Block summaries

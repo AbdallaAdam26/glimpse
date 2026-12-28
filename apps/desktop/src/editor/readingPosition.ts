@@ -1,5 +1,6 @@
 import { Transaction, type EditorState, type Text } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
+import type { PreviewLines } from './preview'
 import { readingLevel, type Level } from './reading'
 
 export type ReadingPosition = { line: number, column: number, level: Level }
@@ -18,9 +19,9 @@ function offset(doc: Text, position: ReadingPosition) {
   return row.from + column
 }
 
-export function openingState(state: EditorState, level: Level, position?: ReadingPosition) {
+export function openingState(state: EditorState, level: Level, position?: ReadingPosition, limit?: PreviewLines) {
   const anchor = position && offset(state.doc, position)
-  const folded = level === 4 ? state : readingLevel(state, level, anchor).state
+  const folded = level === 4 ? state : readingLevel(state, level, anchor, limit).state
   if (anchor === undefined) return { state: folded }
   return {
     state: folded.update({ selection: { anchor }, annotations: Transaction.addToHistory.of(false) }).state,

@@ -6,6 +6,7 @@ import { useBuffer, type BufferProps } from './useBuffer'
 import { restoreRevision, type RestoreRequest } from './restoreRevision'
 import { useSearchHit, type SearchHitProps } from './useSearchHit'
 import { reviewMessage } from './folds'
+import { previewLimit } from './preview'
 import { validPosition } from './readingPosition'
 import './editor.css'
 
@@ -24,10 +25,11 @@ function BufferView(props: Props) {
   const { jumpTo, command, restore, onPositionChange } = props
   const [initialPosition] = useState(() =>
     props.startEditing || props.searchHit ? undefined : validPosition(props.initialPosition))
+  const previewLines = previewLimit(props.previewLines)
   const initialLevel = props.startEditing ? 4 : initialPosition?.level ?? props.initialLevel ?? 3
-  const { host, editor, review, supported, positions } = useBuffer({ ...props, initialPosition, initialLevel })
+  const { host, editor, review, supported, positions } = useBuffer({ ...props, initialPosition, initialLevel, previewLines })
   const { level, controls, act, open, jump, navigate, exit, selected, showSource } =
-    useEditorActions(editor, supported, initialLevel, !!initialPosition)
+    useEditorActions(editor, supported, initialLevel, !!initialPosition, previewLines)
   const lastRestore = useRef<number | undefined>(undefined)
   const lastJump = useRef<number | undefined>(undefined)
   const lastRequest = useRef<number | undefined>(undefined)

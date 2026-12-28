@@ -5,12 +5,12 @@ import { type EditorState, type StateEffect, Transaction } from '@codemirror/sta
 import { EditorView } from '@codemirror/view'
 import { pythonTree } from './pythonStructure'
 import { pythonReading } from './pythonReading'
-import { previewGaps } from './preview'
+import { previewGaps, type PreviewLines } from './preview'
 
 export type Level = 1 | 2 | 3 | 4
 const functions = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunction', 'MethodDeclaration', 'Property'])
 
-export function readingLevel(state: EditorState, level: Level, reveal?: number) {
+export function readingLevel(state: EditorState, level: Level, reveal?: number, limit: PreviewLines = 3) {
   const effects: StateEffect<unknown>[] = []
   const fold = (from: number, to: number) => {
     if (reveal !== undefined && from <= reveal && reveal <= to) return
@@ -21,8 +21,8 @@ export function readingLevel(state: EditorState, level: Level, reveal?: number) 
   }
   if (level === 2 || level === 3) {
     const tree = ensureSyntaxTree(state, state.doc.length, 12) ?? syntaxTree(state)
-    if (rustTree(tree)) rustReading(state.doc, tree, level, fold)
-    else if (pythonTree(tree)) pythonReading(state.doc, tree, level, fold)
+    if (rustTree(tree)) rustReading(state.doc, tree, level, fold, limit)
+    else if (pythonTree(tree)) pythonReading(state.doc, tree, level, fold, limit)
     else tree.iterate({
       enter(ref) {
         if (ref.name === 'BlockComment' || ref.name === 'LineComment') {
@@ -42,7 +42,7 @@ export function readingLevel(state: EditorState, level: Level, reveal?: number) 
           fold(body.from + inset, body.to - inset)
           return false
         }
-        const gaps = previewGaps(state.doc, body)
+        const gaps = previewGaps(state.doc, body, limit)
         if (gaps.length) {
           for (const gap of gaps) fold(gap.from, gap.to)
           return false
@@ -53,11 +53,11 @@ export function readingLevel(state: EditorState, level: Level, reveal?: number) 
   return state.update({ effects, annotations: Transaction.addToHistory.of(false) })
 }
 
-export function changeLevel(view: EditorView, level: Level, keepCaret = false) {
+export function changeLevel(view: EditorView, level: Level, limit: PreviewLines, keepCaret = false) {
   const head = view.state.selection.main.head
   const coords = view.coordsAtPos(view.lineBlockAt(head).from)
   const row = coords ? coords.top - view.scrollDOM.getBoundingClientRect().top : -1
-  const transaction = readingLevel(view.state, level, keepCaret ? head : undefined)
+  const transaction = readingLevel(view.state, level, keepCaret ? head : undefined, limit)
   let scroll: StateEffect<unknown> = view.scrollSnapshot()
   if (row >= 0 && row < view.scrollDOM.clientHeight) {
     let anchor = head
@@ -67,7 +67,7 @@ export function changeLevel(view: EditorView, level: Level, keepCaret = false) {
   view.dispatch([transaction, transaction.state.update({ effects: scroll })])
 }
 
-export function finishReading(view: EditorView, level: Level, keepCaret = false) {
+export function finishReading(view: EditorView, level: Level, limit: PreviewLines, keepCaret = false) {
   const start = view.state
   if (level === 1 || level === 4 || syntaxTree(start).length === start.doc.length) return
 
@@ -75,7 +75,7 @@ export function finishReading(view: EditorView, level: Level, keepCaret = false)
     const state = view.state
     if (state.doc !== start.doc || !state.selection.eq(start.selection) ||
         foldedRanges(state) !== foldedRanges(start)) return
-    if (ensureSyntaxTree(state, state.doc.length, 8)) changeLevel(view, level, keepCaret)
+    if (ensureSyntaxTree(state, state.doc.length, 8)) changeLevel(view, level, limit, keepCaret)
     else pending = setTimeout(resume, 16)
   }
 

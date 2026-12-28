@@ -2,12 +2,14 @@ pub mod appearance;
 mod context_limit;
 mod display;
 mod portable;
+mod preview_lines;
 pub mod profiles;
 mod storage;
 mod typography;
 
 use context_limit::ContextLimit;
 use display::ReaderDisplay;
+use preview_lines::PreviewLines;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 use typography::{FontFamily, LineSpacing};
@@ -17,7 +19,8 @@ const INVALID: &str = concat!(
     "Expected integer reading level 1–4 and integer font size 12–24. ",
     "Optional settings include fontFamily (system, menlo, monaco or courier), ",
     "lineSpacing (compact, standard or relaxed), boolean ligatures, display preferences, ",
-    "boolean smartPairs, boolean blockSummaries, focusDimming (off, subtle or medium) ",
+    "boolean smartPairs, integer previewLines (1–5), boolean blockSummaries, ",
+    "focusDimming (off, subtle or medium) ",
     "and integer contextLimitKiB (0, 8, 32 or 128)."
 );
 
@@ -82,6 +85,8 @@ pub struct ReaderSettings {
     ligatures: bool,
     #[serde(default, skip_serializing_if = "is_default")]
     smart_pairs: bool,
+    #[serde(default, skip_serializing_if = "is_default")]
+    preview_lines: PreviewLines,
     #[serde(
         default,
         deserialize_with = "display::deserialize",
@@ -112,6 +117,7 @@ impl Default for ReaderSettings {
             line_spacing: LineSpacing::default(),
             ligatures: false,
             smart_pairs: false,
+            preview_lines: PreviewLines::default(),
             display: ReaderDisplay::default(),
             block_summaries: summaries_enabled_by_default(),
             focus_dimming: FocusDimming::default(),
