@@ -427,3 +427,5 @@ The diagram and walkthrough interactions use existing React events and the edito
 The same-file diagram previews reuse existing evidence controls and CodeMirror decorations without new dependencies.
 
 Request cancellation uses the existing browser AbortController and React state. All resolver fixtures are synthetic.
+
+Return fallback summaries reuse existing Lezer syntax trees and conditional summary helpers, with original synthetic tests.

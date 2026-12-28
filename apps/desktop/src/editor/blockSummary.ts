@@ -2,6 +2,7 @@ import type { Text } from '@codemirror/state'
 import { isFunction, type Enclosing, type Node } from './enclosing'
 import type { BranchFlow } from './branchFlow'
 import { conditionalSummary } from './conditionalSummary'
+import { tryCatchSummary } from './tryCatchSummary'
 import { multiGuardSummary } from './multiGuardSummary'
 import { exitText, guardTest, resultText, simpleName } from './insightSyntax'
 
@@ -113,6 +114,9 @@ export function blockSummary(doc: Text, block: Enclosing, rangesPartial = false)
     if (rangesPartial || statements && (statements.length !== 1 || statements[0].name !== 'ReturnStatement')) return
     const expression = statements ? statements[0].getChild('Expression') : body
     return expression ? conditionalSummary(doc, expression, statements?.[0]) : undefined
+  }
+  if (statements?.length === 1 && statements[0].name === 'TryStatement') {
+    return rangesPartial ? undefined : tryCatchSummary(doc, statements[0])
   }
   if (!rangesPartial && statements && statements.length >= 3) {
     const multiple = multiGuardSummary(doc, statements)

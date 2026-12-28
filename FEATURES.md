@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Local JS and TS summaries distinguish synchronous throws from awaited rejections in simple catch fallbacks. Verified the desktop build and 500 editor tests.
+
 - [x] Injected explanation requests can be cancelled and manually retried after source checks. Verified in 22 focused offline browser checks. Live providers remain disabled.
 
 - [x] Same-file Call path and Callers preview visible lines without moving the reader. The desktop build and 22 focused browser checks passed.

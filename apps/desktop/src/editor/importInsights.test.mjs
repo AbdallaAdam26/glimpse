@@ -31,6 +31,7 @@ test('imported JS insights use full module bindings, original evidence lines and
   }
   const guarded = 'export function decode(raw) {\n  try { return JSON.parse(raw) } catch { return null }\n}'
   assert.deepEqual(importInsights(guarded, 'lib.js', 'decode'), {
+    summary: { text: 'Returns JSON.parse(raw), or null on a synchronous throw.', line: 2 },
     insights: [{ kind: 'behavior', line: 2, text: 'Parses raw as JSON.' }], partial: false,
   })
   assert.equal(importInsights(source, 'src/lib.ts', 'other').summary.text, 'Returns 3.')
