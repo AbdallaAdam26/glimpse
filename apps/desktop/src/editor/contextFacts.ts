@@ -11,6 +11,7 @@ export function sourceFacts({ fn, body }: Enclosing, bindings: Bindings) {
   const facts: SourceFact[] = []
   const imports = new Set<number>()
   const calls: Node[] = []
+  const operators: Node[] = []
   let partial = bindings.partial || bindings.unsafe
   let visited = 0
   const scan = fn.cursor()
@@ -44,6 +45,9 @@ export function sourceFacts({ fn, body }: Enclosing, bindings: Bindings) {
       continue
     }
     switch (node.name) {
+      case 'LogicOp':
+        if (node.from >= body.from && operators.length < limit) operators.push(node)
+        break
       case 'VariableName':
       case 'JSXIdentifier': {
         if (node.name === 'JSXIdentifier' && node.parent?.name !== 'JSXOpenTag' && node.parent?.name !== 'JSXSelfClosingTag') break
@@ -74,7 +78,7 @@ export function sourceFacts({ fn, body }: Enclosing, bindings: Bindings) {
     }
   }
   return {
-    calls,
+    calls, operators,
     ranges: facts.sort((a, b) => a.from - b.from).slice(0, limit),
     partial: partial || facts.length > limit,
   }

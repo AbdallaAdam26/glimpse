@@ -8,6 +8,7 @@ import type { Enclosing, Node } from './enclosing'
 import { sourceInsights } from './insights'
 import { branchFlow, type BranchFlow } from './branchFlow'
 import { blockSummary } from './blockSummary'
+import { rememberDefaults } from './walkthroughDefaults'
 import { sourceFacts } from './contextFacts'
 
 export type BlockContext = {
@@ -83,7 +84,7 @@ export function blockContext(doc: Text, block: Enclosing, bindings: Bindings, re
   const ranges = contextRanges(doc, block, label, comment, bindings, references)
   const description = complete ? blockSummary(doc, block, ranges.rangesPartial) : undefined
   if (description?.comparison) insights.push({ kind: 'behavior', ...description.comparison })
-  return {
+  const result: BlockContext = {
     ...(flow ? { branchFlow: flow } : {}),
     ...(description && { summary: description.summary }),
     ...ranges,
@@ -95,4 +96,6 @@ export function blockContext(doc: Text, block: Enclosing, bindings: Bindings, re
     signature, ...(notes ? { documentation: notes } : {}), revision,
     facts, partial,
   }
+  if (complete && evidence.operators.length) rememberDefaults(result, doc, evidence.operators)
+  return result
 }
