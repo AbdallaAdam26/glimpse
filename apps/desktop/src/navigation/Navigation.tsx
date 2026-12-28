@@ -18,6 +18,7 @@ type Props = {
   navigate: (location: Location) => void
   openMatch: OpenMatch
   openFile: (id: string, relativePath: string) => Promise<boolean>
+  create: () => void
   open: () => void
   save: () => void
   dirty: boolean
@@ -38,7 +39,7 @@ export function Navigation(props: Props) {
   }
   const quick = () => { if (!disabled) setMode('files') }
   const search = () => { if (!disabled) setMode('search') }
-  useFileShortcuts({ open, save, browse, palette, quick, search, workspace: disabled ? undefined : props.workspace })
+  useFileShortcuts({ create: props.create, open, save, browse, palette, quick, search, workspace: disabled ? undefined : props.workspace })
 
   return <>
     <button type="button" className="command-entry" aria-label="Commands" aria-haspopup="dialog"

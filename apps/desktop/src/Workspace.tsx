@@ -36,20 +36,21 @@ type Props = {
   searchHit?: SearchHit
   path: string
   initialText: string
+  startEditing?: boolean
   text: string
   readOnly: boolean
   dirty: boolean
   onNoteStatus: (status: NoteStatus) => void
   settings: Settings
   onChange: (text: string) => void
-  busy: 'Opening' | 'Saving' | 'Copying' | null
+  busy: 'Creating' | 'Opening' | 'Saving' | 'Copying' | null
   actions: (workspace: WorkspaceActions) => ReactNode
 }
 
-export default function Workspace({ pins, readOnly, workspaceFile, searchHit, path, initialText, text, dirty, onNoteStatus, settings, onChange, busy, actions }: Props) {
+export default function Workspace({ pins, readOnly, workspaceFile, searchHit, path, initialText, startEditing, text, dirty, onNoteStatus, settings, onChange, busy, actions }: Props) {
   const { defaultLevel, display, blockSummaries, focusDimming } = settings
   const [initialPosition] = useState(() => searchHit ? undefined : pins.active?.read())
-  const [initialLevel] = useState(defaultLevel)
+  const [initialLevel] = useState(startEditing ? 4 : defaultLevel)
   const reference = useReference()
   const [panel, setPanel] = useState<Panel | null>(null)
   const expanded = panel === 'outline'
@@ -117,7 +118,7 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
       <Outline items={reader.items ?? []} expanded={expanded} jump={jump} />
       <div className="source-split">
         <div className="source-pane" id="primary-source">
-          <Editor readOnly={readOnly} {...reader.props} {...history.editor} initialText={initialText} path={path} onChange={change}
+          <Editor startEditing={startEditing} readOnly={readOnly} {...reader.props} {...history.editor} initialText={initialText} path={path} onChange={change}
             initialPosition={initialPosition} onPositionChange={pins.active?.remember}
             searchHit={searchHit} onSearchHitResult={onSearchHitResult}
             onAnchorChange={anchor.onAnchorChange}

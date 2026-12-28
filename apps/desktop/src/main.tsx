@@ -21,7 +21,7 @@ const Workspace = lazy(() => import('./Workspace'))
 
 function App() {
   const source = useSourceMode()
-  const { file, recovery, busy, dirty, pendingNotes, setNoteStatus, open, openWorkspaceFile, openMatch, save, change, error, dismiss, prompt } = useFile(source.readOnly)
+  const { file, recovery, busy, dirty, pendingNotes, setNoteStatus, open, create, openWorkspaceFile, openMatch, save, change, error, dismiss, prompt } = useFile(source.readOnly)
   const [location, setLocation] = useState<Location>()
   const workspaceFile = location && file?.workspaceId === location.id && file.relativePath
     ? { id: location.id, relativePath: file.relativePath, openMatch } : undefined
@@ -36,7 +36,7 @@ function App() {
   const style = { '--glimpse-font-size': reader.settings.fontSize + 'px' } as CSSProperties
 
   const opener = <button className="action" disabled={!!busy || pendingNotes} onClick={open}>
-    {file ? 'Open…' : busy ? 'Opening…' : 'Open file…'} <kbd>{modifier}O</kbd>
+    {file ? 'Open…' : busy ? busy + '…' : 'Open file…'} <kbd>{modifier}O</kbd>
   </button>
 
   const folderShortcut = modifier === '⌘' ? '⇧⌘O' : 'Ctrl+Shift+O'
@@ -50,7 +50,7 @@ function App() {
     const appearance = () => setAppearance(true)
     const navigation = <Navigation pin={pins.command} source={source} workspace={workspace} compare={recovery.compare} copy={recovery.copy} disabled={!!busy || pendingNotes}
       location={location} navigate={setLocation} openFile={openWorkspaceFile} openMatch={openMatch}
-      open={open} save={save} dirty={dirty} browse={browse}
+      open={open} create={create} save={save} dirty={dirty} browse={browse}
       focus={reader.focus} reading={() => trigger.current?.click()} appearance={appearance} />
     const settings = <Reading {...reader} trigger={trigger} appearance={appearance} />
     const pending = source.mode === 'changing' || source.mode === 'checking'
@@ -71,9 +71,9 @@ function App() {
     </>
   }
 
-  return <div className="shell" style={style}>
+  return <div className="shell" style={style} inert={busy === 'Creating'}>
     {file ? <Suspense fallback={<span role="status">Loading editor…</span>}>
-      <Workspace readOnly={source.readOnly} key={file.id} path={file.path} initialText={file.initialText}
+      <Workspace readOnly={source.readOnly} key={file.id} path={file.path} initialText={file.initialText} startEditing={file.startEditing}
         text={file.text} searchHit={file.searchHit} dirty={dirty} onNoteStatus={setNoteStatus}
         workspaceFile={workspaceFile} pins={pins}
         onChange={change} busy={busy} settings={reader.settings}

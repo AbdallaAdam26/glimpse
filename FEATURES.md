@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [New File](apps/desktop/README.md#new-file) creates an empty standalone file with Cmd/Ctrl+N and opens it in Source. Existing destinations are rejected. The production build, nine focused browser checks and ten native checks passed. The live Save dialog remains unverified.
+
 - [x] [Open in reference](apps/desktop/tests/reference-navigation.test.mjs) follows verified JS and TS imported definitions and workspace callers from Context. The primary editor keeps its position and edits. The production build and 289 desktop checks passed with mocked IPC.
 
 - [x] [Read-only reference split](apps/desktop/README.md#read-only-reference-split) opens another eligible workspace file up to 512 KiB beside the active buffer. Resize by pointer or keyboard. Refresh explicitly to read a new snapshot. All 280 desktop checks and 131 native tests passed separately with mocked IPC and disposable files.
@@ -170,7 +172,7 @@ Start with polished defaults. Offer a searchable visual settings page with live 
 
 - [ ] Multiple live editable tabs, preview tabs and independently editable splits
 - [ ] Multiple repositories, workspace preferences and session restoration
-- [ ] Create and rename files, desktop windows and drag-and-drop organization
+- [ ] Rename files, desktop windows and drag-and-drop organization
 - [ ] Optional integrated terminal
 
 ### Intelligence and agent supervision

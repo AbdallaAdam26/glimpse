@@ -1,20 +1,19 @@
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import type { OpenMatch, SearchHit } from './search/search'
 import type { NoteStatus } from './notes/model'
 import { useDiskRecovery } from './recovery/useDiskRecovery'
+import { loadDocument, type BufferState, type Source } from './document'
 import { useDiscardDialog } from './dialogs'
-
-type DiskFile = { path: string; text: string }
-type WorkspaceSource = { workspaceId: string; relativePath: string; searchHit?: SearchHit }
-type BufferState = DiskFile & Partial<WorkspaceSource> & { id: number; initialText: string; original: string }
 
 export function useFile(readOnly: boolean) {
   const [file, setFile] = useState<BufferState | null>(null)
   const hitId = useRef(0)
   const recovery = useDiskRecovery(file, readOnly)
-  const [operation, setOperation] = useState<'Opening' | 'Saving' | null>(null)
+  const operating = useRef(false)
+  const restore = useRef<HTMLElement | null>(null)
+  const [operation, setOperation] = useState<'Opening' | 'Creating' | 'Saving' | null>(null)
   const busy = recovery.copying ? 'Copying' as const : operation
   const [error, setError] = useState('')
   const [noteStatus, setNoteStatus] = useState<NoteStatus>('clean')
@@ -23,46 +22,60 @@ export function useFile(readOnly: boolean) {
   const unsaved = dirty || noteStatus !== 'clean'
   const name = file?.path.split(/[\\/]/).pop() ?? ''
   const { prompt, confirmDiscard } = useDiscardDialog(name, unsaved, !!busy || pendingNotes, noteStatus === 'draft')
+  const fileId = file?.id
   const change = useCallback((text: string) => {
-    setFile(current => current && { ...current, text })
-  }, [])
+    setFile(current => current && current.id === fileId ? { ...current, text } : current)
+  }, [fileId])
 
-  async function openDocument(load: () => Promise<DiskFile | null>, source?: WorkspaceSource) {
-    if (!await confirmDiscard('Discard and open…')) return false
-    setOperation('Opening')
+  useLayoutEffect(() => {
+    if (!operation && restore.current) {
+      restore.current.focus({ preventScroll: true })
+      restore.current = null
+    }
+  }, [operation])
+
+  async function openDocument(source: Source) {
+    if (operating.current || busy || pendingNotes) return false
+    operating.current = true
+    const creating = source === 'new'
     try {
-      const next = await load()
+      if (!await confirmDiscard(creating ? 'Discard and create…' : 'Discard and open…')) return false
+      restore.current = creating && document.activeElement instanceof HTMLElement ? document.activeElement : null
+      setOperation(creating ? 'Creating' : 'Opening')
+      const next = await loadDocument(source, (fileId ?? 0) + 1)
       if (!next) return false
+      restore.current = null
       recovery.dismiss()
       recovery.close()
       setNoteStatus('clean')
-      setFile({ ...next, ...source, id: (file?.id ?? 0) + 1, initialText: next.text, original: next.text })
+      setFile(next)
       setError('')
       return true
     } finally {
+      operating.current = false
       setOperation(null)
     }
   }
 
-  async function open() {
+  async function pick(source: 'open' | 'new') {
+    if (source === 'new' && readOnly) return
     if (!isTauri()) {
       setError('File access requires the desktop app. Start it with npm run tauri:dev.')
       return
     }
     try {
-      await openDocument(() => invoke<DiskFile | null>('open_file'))
+      await openDocument(source)
     } catch (reason) {
-      setError(`Couldn’t open file. ${reason}`)
+      setError(`Couldn’t ${source === 'new' ? 'create' : 'open'} file. ${reason}`)
     }
   }
 
   function openWorkspaceFile(id: string, relativePath: string, searchHit?: SearchHit) {
-    return openDocument(() => invoke<DiskFile>('open_workspace_file', { id, relativePath }),
-      { workspaceId: id, relativePath, searchHit })
+    return openDocument({ workspaceId: id, relativePath, searchHit })
   }
 
   const openMatch: OpenMatch = (id, { relativePath, line, column }, query) => {
-    if (busy || pendingNotes) return false
+    if (operating.current || busy || pendingNotes) return false
     const searchHit = { requestId: ++hitId.current, line, column, query }
     if (file?.workspaceId === id && file.relativePath === relativePath) {
       setFile(current => current?.id === file.id ? { ...current, searchHit } : current)
@@ -72,7 +85,9 @@ export function useFile(readOnly: boolean) {
   }
 
   async function save() {
-    if (readOnly || !file || !dirty || busy) return
+    if (readOnly || !file || !dirty || busy || operating.current) return
+    operating.current = true
+    restore.current = null
     const { path, original, text } = file
     setOperation('Saving')
     try {
@@ -84,11 +99,12 @@ export function useFile(readOnly: boolean) {
       setError('')
       recovery.failed(`Couldn’t save ${path}. ${reason}`)
     } finally {
+      operating.current = false
       setOperation(null)
     }
   }
 
-  const allowClose = useEffectEvent(() => confirmDiscard('Discard and close'))
+  const allowClose = useEffectEvent(() => !operating.current && confirmDiscard('Discard and close'))
 
   useEffect(() => {
     const listener = isTauri() && getCurrentWindow().onCloseRequested(async event => {
@@ -110,5 +126,8 @@ export function useFile(readOnly: boolean) {
     return () => window.removeEventListener('beforeunload', guard)
   }, [unsaved])
 
-  return { file, recovery, busy, dirty, pendingNotes, setNoteStatus, open, openWorkspaceFile, openMatch, save, change, error, dismiss: () => setError(''), prompt }
+  return {
+    file, recovery, busy, dirty, pendingNotes, setNoteStatus, openWorkspaceFile, openMatch, save, change,
+    open: () => pick('open'), create: () => pick('new'), error, dismiss: () => setError(''), prompt,
+  }
 }

@@ -8,17 +8,27 @@ The [shared Rust reader](../../../crates/core/README.md) reads directly from the
 
 Save checks the original text against the last successful open or save. It locks the file, stages the new text in the same directory, syncs it, checks disk text and file identity, then replaces the file by rename. An external program ignoring advisory locks can still race the final check. Directory write access is required. Replacement preserves permission bits but can change ownership, ACLs and extended attributes. Unix saves reject hard links and set-ID files.
 
+## New File
+
+Call `invoke("create_file")` with no arguments after handling any unsaved source or note drafts. The native Save dialog chooses the destination. Cancellation returns `null`. Success creates an empty file and returns `{ path: string, text: "" }` with its absolute UTF-8 path. No prior document is required. Treat the result as a standalone source, even when the chosen folder is inside a workspace. The native workspace selection stays unchanged.
+
+The dialog holds no session lock. Rust checks write mode before showing it and rechecks mode and session generation after selection. An intervening open, save, creation or mode change invalidates the request, including a lock followed by an unlock. Unsaved frontend changes do not advance the native generation.
+
+Choose a new name in an existing directory. New File shares the [rfd](https://github.com/PolyMeilex/rfd) picker and [tempfile](https://github.com/Stebalien/tempfile) no-overwrite publication used by Save a Copy. Existing names, links and redirected folders are refused. Rust retains the created handle and checks that the path still names that same empty regular file before activating it. If verification fails after creation, Glimpse leaves the destination untouched to avoid deleting someone else's changes. The same concurrent directory-swap limitations as Save a Copy apply.
+
+Cancellation and failure preserve the session. Successful creation replaces the previous save grant and starts with empty history. Use `original: ""` for the first save. The first successful change records the empty version in history. Run `cargo test --locked --offline files::create` and `cargo test --locked --offline new_file` for isolated checks with injected selections.
+
 ## Read-only source exploration
 
 Editing is enabled when the native app starts. Call `invoke("set_source_read_only", { readOnly: true })` to enable read-only exploration and pass `false` to resume editing. The returned boolean is the confirmed mode. Call `invoke("get_source_read_only")` after a WebView reload to recover it. Neither command requires an open document. The mode applies across file and workspace opens in this app session and resets on quit. A busy session can reject a request. Wait for confirmation before changing the editor mode.
 
-While enabled, `save_file` and `save_copy` reject source writes. Save a Copy checks before opening the picker and again after selection. Changing mode invalidates a pending copy even if editing resumes before selection. Setting the same mode again leaves the request valid. Toggling preserves the save baseline and session history. The editor should retain unsaved text and dirty-file prompts. Unlocking keeps normal conflict checks in place.
+While enabled, `create_file`, `save_file` and `save_copy` reject source writes. Save a Copy checks before opening the picker and again after selection. Changing mode invalidates a pending copy even if editing resumes before selection. Setting the same mode again leaves the request valid. Toggling preserves the save baseline and session history. The editor should retain unsaved text and dirty-file prompts. Unlocking keeps normal conflict checks in place.
 
 This mode prevents accidental source edits in Glimpse. It changes no filesystem permissions and leaves disk comparison, notes, Markdown export and preference storage available. Run `cargo test --locked --offline read_only` for isolated session, workspace and picker checks.
 
 ## Compare with Disk and Save a Copy
 
-Both commands require the exact active document `path` from `open_file` or `open_workspace_file`. Neither updates the editor buffer, save baseline, active handle or session history. The normal save still rejects a conflicting edit or a changed file identity.
+Both commands require the exact active document `path` from `open_file`, `create_file` or `open_workspace_file`. Neither updates the editor buffer, save baseline, active handle or session history. The normal save still rejects a conflicting edit or a changed file identity.
 
 - `invoke("read_active_disk", { path })` returns the current disk text as a string, including original line endings. This allows in-place edits and regular files replaced by another editor at the same path. Missing files, linked files, redirected directories, nonregular files, invalid UTF-8, NUL bytes and files larger than 16 MiB reject the request. Rust rechecks the current handle identity, byte count and modification time. This is a snapshot. A concurrent writer can change it afterward or evade the checks if size and timestamps stay the same.
 - `invoke("save_copy", { path, text })` writes the supplied buffer snapshot to a new file chosen in the native Save dialog. It resolves to `true` after publication or `false` on cancellation. All other failures reject. The same 16 MiB and text limits apply. Recovery works when the original is missing or unreadable because copying does not read it. Choose a different filename. The copy does not become active.
@@ -31,7 +41,7 @@ Run `cargo test --locked --offline files::disk` and `cargo test --locked --offli
 
 After a save changes the file successfully, Glimpse keeps the exact text it replaced. Failed saves, identical text and unsaved edits add nothing. History holds at most 20 prior versions and 32 MiB of UTF-8 text, evicting the oldest first. The current disk version is separate.
 
-Use the exact `path` returned by `open_file`. All three commands reject any other path, including when no file is open.
+Use the exact `path` returned when opening or creating the file. All three commands reject any other path, including when no file is open.
 
 | Tauri call | Result |
 | --- | --- |

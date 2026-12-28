@@ -25,6 +25,7 @@ type Commands = {
   pin?: PinCommand
   source: SourceMode
   workspace?: WorkspaceActions
+  create: () => void
   open: () => void
   browse: () => void
   compare: () => void
@@ -47,6 +48,7 @@ export function commands(actions: Commands) {
   if (isTauri()) {
     add('Quick Open', 'Files', actions.quick, modifier + 'P', 'search workspace files')
     add('Find in Files', 'Files', actions.search, modifier === '⌘' ? '⇧⌘F' : 'Ctrl+Shift+F', 'search workspace folder text')
+    if (!source.readOnly && !actions.inReference) add('New File', 'Files', actions.create, modifier + 'N', 'create empty')
     add('Open file…', 'Files', actions.open, modifier + 'O')
     add('Browse folder…', 'Files', actions.browse, modifier === '⌘' ? '⇧⌘O' : 'Ctrl+Shift+O', 'open folder workspace')
     if (workspace?.reference) add('Open reference file', 'Files', workspace.reference, undefined, 'split read-only workspace')

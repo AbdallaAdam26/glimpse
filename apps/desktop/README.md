@@ -16,6 +16,12 @@ The local CLI merges `dev.config.json` to start Vite on `http://localhost:1420`.
 
 Open a local file with **⌘O** on macOS or **Ctrl+O** elsewhere. Edit and save with **⌘S** or **Ctrl+S**. Opening another file or closing the window prompts before discarding unsaved changes. Canceling the picker keeps the current buffer. There is no automatic recovery after a forced quit.
 
+## New File
+
+Press **⌘N** on macOS or **Ctrl+N** elsewhere, or choose **New File** in Commands at startup or while editing. Choose a new name in an existing folder in the native Save dialog. Existing files are never overwritten. If the current source or a note draft has unsaved changes, confirm the switch first. Canceling either step or encountering an error keeps the current document, undo history and draft.
+
+Glimpse creates an empty standalone file and focuses it at **4 · Source** so you can type immediately. This leaves your default reading level and selected workspace unchanged, even if the destination is inside that workspace. Save normally with **⌘S** or **Ctrl+S**. The first save after typing adds the empty version to History. New File is unavailable in read-only mode or while focus is in the reference pane. See [native creation checks](src-tauri/README.md#new-file).
+
 ## Commands and Quick Open
 
 Press **⌘K** on macOS or **Ctrl+K** elsewhere, or choose **Commands** at startup or the **›_** button in the file bar. Type part of an action, category or shortcut. The palette offers file and folder actions, Reading settings and Appearance. With a file open, it also offers Find, Undo, Redo, Notes and session history. Save appears for unsaved source. JavaScript, TypeScript and Python files add reading levels, block navigation, folds, Outline and block Context.

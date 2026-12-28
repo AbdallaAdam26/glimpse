@@ -3,11 +3,11 @@ import type { WorkspaceActions } from './navigation/commands'
 
 export const modifier = /Mac/.test(navigator.platform) ? '⌘' : 'Ctrl+'
 
-type Actions = Record<'open' | 'save' | 'browse' | 'palette' | 'quick' | 'search', () => void> & {
+type Actions = Record<'create' | 'open' | 'save' | 'browse' | 'palette' | 'quick' | 'search', () => void> & {
   workspace?: WorkspaceActions
 }
 
-export function useFileShortcuts({ open, save, browse, palette, quick, search, workspace }: Actions) {
+export function useFileShortcuts({ create, open, save, browse, palette, quick, search, workspace }: Actions) {
   const shortcut = useEffectEvent((event: KeyboardEvent) => {
     if (event.isComposing) return
     const reference = event.target instanceof Element && event.target.closest('[data-reference]')
@@ -26,7 +26,7 @@ export function useFileShortcuts({ open, save, browse, palette, quick, search, w
     }
     if (!event.metaKey && !event.ctrlKey) return
     const key = event.key.toLowerCase()
-    if (reference && (key === 's' || (key === 'p' && event.shiftKey) ||
+    if (reference && (key === 'n' || key === 's' || (key === 'p' && event.shiftKey) ||
         ((key === 'z' || key === 'y') && !(event.target instanceof HTMLInputElement)))) {
       event.preventDefault()
       event.stopPropagation()
@@ -34,12 +34,13 @@ export function useFileShortcuts({ open, save, browse, palette, quick, search, w
     }
     if (key === 's' && event.target instanceof Element && event.target.closest('#notes form')) return
     if (key === 'p' && event.shiftKey && !workspace?.symbols) return
-    const keys = event.shiftKey ? ['o', 'p', 'f'] : ['o', 'p', 's', 'k']
+    const keys = event.shiftKey ? ['o', 'p', 'f'] : ['n', 'o', 'p', 's', 'k']
     if (!keys.includes(key)) return
     event.preventDefault()
-    if (key === 'k' || key === 'p' || key === 'f') event.stopPropagation()
+    if (key === 'n' || key === 'k' || key === 'p' || key === 'f') event.stopPropagation()
     if (event.repeat || document.querySelector('dialog[open]')) return
-    if (key === 'k') palette()
+    if (key === 'n') create()
+    else if (key === 'k') palette()
     else if (key === 'f') search()
     else if (key === 'p' && event.shiftKey) workspace?.symbols?.()
     else if (key === 'p') quick()
