@@ -1,3 +1,5 @@
+mod roundtrip;
+
 use super::*;
 use crate::{
     explanation_gate,
