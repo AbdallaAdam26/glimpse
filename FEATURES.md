@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Focus dimming](apps/desktop/tests/focus-dimming.test.mjs) softens lines outside the active JS, TS or Python function. Choose Subtle or Medium in Reading or toggle in Commands. Off is the default. All 252 desktop checks and 126 native tests passed separately. Chromium used mocked IPC.
+
 - [x] [Optional root exclusions](apps/desktop/src-tauri/README.md#optional-root-exclusions) apply .glimpseignore patterns to desktop workspace lookups and Unix terminal folder browsing. Standalone file opens remain separate. All 117 native tests, 40 terminal tests and nine pseudo-terminal scenarios passed. Advanced glob behavior can differ between clients.
 
 - [x] [Python Flow](apps/desktop/tests/python-flow.test.mjs) traces supported if and elif branches to returns and raises. Guard summaries and trade-offs link to source. All 233 desktop checks passed in Chromium with mocked IPC. Complex branches and type stubs omit Flow.
@@ -117,7 +119,7 @@ Selected symbol — [Silver Folio](brand/silver-folio.svg), unchanged from study
 - [ ] File and repository loading, syntax highlighting, search, command palette and local structural index
 - [ ] Semantic zoom through outline, signatures, summaries, intelligent truncation and source, preserving position
 - [ ] Structural and AI-assisted sections, four block presentations and adjustable granularity
-- [ ] Configurable reading profiles, independent toggles, dimming, contextual folding and isolation
+- [ ] Configurable reading profiles, independent toggles, contextual folding and isolation
 - [ ] Definition jumps, inline previews, split views, dependency map, reference highlighting and back navigation
 - [ ] Persistent notes, bookmarks, stale anchor detection and export
 

@@ -84,7 +84,9 @@ Both `defaultLevel` and `fontSize` are required integers. Reading levels run fro
 
 Summaries default to enabled, including for legacy files with or without `display`. Only JSON booleans are accepted for `blockSummaries`. Saving `false` persists the flag. Saving `true` or omitting the key restores the default. Both the file and the load response omit the key when enabled. The native settings file stores no summary text, line numbers or source excerpts.
 
-Send the full settings object on each save, including any overrides to keep. This example disables summaries while enabling wrapping and showing trailing whitespace.
+The optional top-level `focusDimming` preference controls dimming outside the active function or method. It accepts only the exact strings `"off"`, `"subtle"` and `"medium"`. Older files default to `"off"`. Saving `"off"` or omitting the key disables dimming. Both the saved JSON and the load response omit the key when off. This preference is independent of `display` and `blockSummaries` and never changes source.
+
+Send the full settings object on each save, including any overrides to keep. This example enables subtle dimming, disables summaries, wraps lines and shows trailing whitespace.
 
 ```ts
 await invoke("save_reader_settings", {
@@ -92,6 +94,7 @@ await invoke("save_reader_settings", {
     defaultLevel: 2,
     fontSize: 16,
     blockSummaries: false,
+    focusDimming: "subtle",
     display: { wrap: true, lineNumbers: "absolute", activeLine: true, whitespace: "trailing" }
   }
 })

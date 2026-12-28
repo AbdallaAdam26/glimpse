@@ -66,6 +66,7 @@ Display preferences update the open editor immediately and keep your current rea
 - **Whitespace** marks trailing spaces and tabs, all spaces and tabs, or neither.
 - **Wrap long lines** fits code to the available width without adding line breaks.
 - **Highlight active line** shades the line containing the caret.
+- **Focus dimming** softens code outside the function or method containing the caret in JavaScript, TypeScript and Python. Choose **Subtle** or **Medium**, even with summaries off or in read-only mode. Selections, search and controls stay clear. Use **⌘K** or **Ctrl+K** → **Toggle focus dimming** to switch it off and back on at the last strength used this session (initially Subtle). The default **Off** omits `focusDimming` from saved preferences.
 - **Block summaries** shows a single sentence below the code for supported JavaScript, TypeScript and Python blocks. It follows the caret and uses the current syntax, including folded code and unsaved edits. When a block has no summary, the line stays blank so the code stays in place. Narrow windows hide this line while Notes is open to leave more room for code.
 
 Select a sentence or press **F8** to open Context. Choose the full sentence there to jump to its supporting line. Turning off block summaries hides the reading line and keeps Context available on demand. Summary text stays local. The preference defaults to on, and only the off setting adds `blockSummaries: false` to the saved preferences.

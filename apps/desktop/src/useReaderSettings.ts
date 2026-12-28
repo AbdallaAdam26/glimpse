@@ -5,6 +5,7 @@ import { defaults, readSettings, storedSettings, type Settings } from './readerS
 export function useReaderSettings() {
   const [settings, setSettings] = useState(defaults)
   const [status, setStatus] = useState<'ready' | 'fallback' | 'saving' | 'failed'>('ready')
+  const strength = useRef<'subtle' | 'medium'>('subtle')
   const writes = useRef<Promise<void> | null>(null)
 
   useEffect(() => {
@@ -24,6 +25,8 @@ export function useReaderSettings() {
   }, [])
 
   function save(next: Settings) {
+    if (next === defaults) strength.current = 'subtle'
+    else if (settings.focusDimming !== 'off') strength.current = settings.focusDimming
     setSettings(next)
     setStatus('saving')
     const write = Promise.resolve(writes.current)
@@ -35,5 +38,9 @@ export function useReaderSettings() {
     writes.current = write
   }
 
-  return { settings, status, save }
+  function toggleFocus() {
+    save({ ...settings, focusDimming: settings.focusDimming === 'off' ? strength.current : 'off' })
+  }
+
+  return { settings, status, save, focus: { mode: settings.focusDimming, toggle: toggleFocus } }
 }

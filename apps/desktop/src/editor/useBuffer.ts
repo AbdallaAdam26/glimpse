@@ -13,6 +13,7 @@ import { contextUpdates } from './contextUpdates'
 import { availability, locationHistory, type LocationState } from './locationHistory'
 import { lineEndings, serialize } from './endings'
 import { dispatchSafely, folding, reviewMessage } from './folds'
+import { focusExtension, updateFocus, type FocusDimming } from './focusDimming'
 import { displayExtensions, updateDisplay, type ReaderDisplay } from './readerDisplay'
 import { readingLevel, type Level } from './reading'
 import type { NoteAnchor } from './noteAnchor'
@@ -27,13 +28,14 @@ export type BufferProps = {
   onOutlineChange?: (items: OutlineItem[]) => void
   initialLevel?: Level
   display?: ReaderDisplay
+  focusDimming?: FocusDimming
   readOnly?: boolean
   onAnchorChange?: (anchor: NoteAnchor | null) => void
   onContextChange?: (context: BlockContext | null) => void
 }
 
 export function useBuffer({
-  initialText, path, display, readOnly = false, onChange, onLocationChange, onOutlineChange, onContextChange, onAnchorChange, initialLevel = 3,
+  initialText, path, display, focusDimming, readOnly = false, onChange, onLocationChange, onOutlineChange, onContextChange, onAnchorChange, initialLevel = 3,
 }: BufferProps) {
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView | null>(null)
@@ -63,7 +65,7 @@ export function useBuffer({
         lineEndings(initialText), history(), locationHistory, sourceAccess(readOnly), displayExtensions(display),
         EditorState.allowMultipleSelections.of(true),
         supported ? [
-          readingLanguage(path),
+          readingLanguage(path), focusExtension(focusDimming),
           syntaxColors, bracketMatching(), folding, foldGutter(),
         ] : [],
         search({ top: true }),
@@ -118,6 +120,10 @@ export function useBuffer({
   useLayoutEffect(() => {
     if (editor.current) updateDisplay(editor.current, display)
   }, [display?.wrap, display?.lineNumbers, display?.activeLine, display?.whitespace])
+
+  useLayoutEffect(() => {
+    if (supported && editor.current) updateFocus(editor.current, focusDimming)
+  }, [supported, focusDimming])
 
   const locationsEnabled = !!onLocationChange
   useLayoutEffect(() => {

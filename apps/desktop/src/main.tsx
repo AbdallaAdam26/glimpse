@@ -47,7 +47,7 @@ function App() {
     const navigation = <Navigation source={source} workspace={workspace} compare={recovery.compare} copy={recovery.copy} disabled={!!busy || pendingNotes}
       location={location} navigate={setLocation} openFile={openWorkspaceFile} openMatch={openMatch}
       open={open} save={save} dirty={dirty} browse={browse}
-      reading={() => trigger.current?.click()} appearance={appearance} />
+      focus={reader.focus} reading={() => trigger.current?.click()} appearance={appearance} />
     const settings = <Reading {...reader} trigger={trigger} appearance={appearance} />
     const pending = source.mode === 'changing' || source.mode === 'checking'
     const lock = pending ? <button className="action" disabled>
@@ -73,8 +73,7 @@ function App() {
         text={file.text} searchHit={file.searchHit} dirty={dirty} onNoteStatus={setNoteStatus}
         workspaceFile={location && file.workspaceId === location.id && file.relativePath
           ? { id: location.id, relativePath: file.relativePath, openMatch } : undefined}
-        onChange={change} busy={busy} defaultLevel={reader.settings.defaultLevel} display={reader.settings.display}
-        blockSummaries={reader.settings.blockSummaries}
+        onChange={change} busy={busy} settings={reader.settings}
         actions={actions}
       />
     </Suspense> : <main className="start">

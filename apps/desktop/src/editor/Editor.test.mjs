@@ -5,6 +5,7 @@ import { build } from 'esbuild'
 import { chromium, webkit } from 'playwright'
 import { accessChecks } from './accessChecks.mjs'
 import { displayChecks } from './displayChecks.mjs'
+import { focusChecks } from './focusChecks.mjs'
 import { searchHitChecks } from './searchHitChecks.mjs'
 import { diskChecks } from './diskChecks.mjs'
 import { restoreChecks } from './restoreChecks.mjs'
@@ -78,9 +79,10 @@ test('desktop editor', async t => {
       import { findExport } from './exports'
       window.findExport = findExport
       const root = createRoot(document.body.appendChild(document.createElement('div')))
-      window.mount = ([initialText, path='sample.ts', key=1, withOutline=false, initialLevel, withContext=false, withAnchor=false, display, initialHit, readOnly]) => {
+      window.mount = ([initialText, path='sample.ts', key=1, withOutline=false, initialLevel, withContext=false, withAnchor=false, display, initialHit, readOnly, focusDimming]) => {
         window.lock = value => { readOnly = value; window.jump() }
         window.setDisplay = next => { display = next; window.jump() }
+        window.setDimming = value => { focusDimming = value; window.jump() }
         window.locations = []
         window.contexts = []
         window.anchors = []
@@ -89,7 +91,7 @@ test('desktop editor', async t => {
         window.changes = []
         window.outlines = []
         window.jump = (jumpTo, enabled=withAnchor, command, restore, searchHit) => flushSync(() => root.render(
-          <Editor readOnly={readOnly} display={display} key={key} path={path} initialText={initialText} jumpTo={jumpTo} command={command} initialLevel={initialLevel}
+          <Editor focusDimming={focusDimming} readOnly={readOnly} display={display} key={key} path={path} initialText={initialText} jumpTo={jumpTo} command={command} initialLevel={initialLevel}
             searchHit={searchHit} onSearchHitResult={(id, error) => searchResults.push([id, error ?? null])}
             restore={restore} onRestoreResult={(id, error) => restoreResults.push([id, error ?? null, changes.length])}
             onLocationChange={value => locations.push(value)}
@@ -256,6 +258,7 @@ test('desktop editor', async t => {
   await anchorChecks(t, page, { mount, click, sample, latest })
   await accessChecks(t, page, { mount, sample, selection, key, click })
   await displayChecks(t, page, { mount, click, sample, selection, key })
+  await focusChecks(t, page, { mount, click, selection, key, latest })
   await appearanceChecks(t, page, { mount, click, sample, selection, latest })
   await restoreChecks(t, page, { mount, sample, selection, key })
   await diskChecks(t, page)

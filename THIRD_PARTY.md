@@ -91,3 +91,5 @@ The [terminal callers list](apps/terminal/src/viewer/callers.rs) reuses the exis
 Root exclusions reuse the [regex](https://github.com/rust-lang/regex) matcher in the desktop workspace and [ignore](https://github.com/BurntSushi/ripgrep/tree/master/crates/ignore) in the terminal, with the existing rustix file checks and shared Glimpse text reader.
 
 [Workspace excerpts](apps/desktop/src/context/preview/WorkspaceExcerpt.tsx) use Glimpse’s file picker, [line range helper](apps/desktop/src/editor/attachmentRange.ts) and browser clipboard APIs. Native reads reuse the shared Glimpse reader, same-file, rustix and winapi-util. No new dependencies were added.
+
+[Focus dimming](apps/desktop/src/editor/focusDimming.ts) uses CodeMirror view plugins, line decorations and Lezer syntax ranges. Preferences reuse the existing Serde implementation. No dependencies were added.
