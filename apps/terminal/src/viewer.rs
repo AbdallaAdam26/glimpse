@@ -30,6 +30,7 @@ pub struct Viewer<'a> {
     draft: Option<String>,
     line_prompt: Option<line_prompt::LinePrompt>,
     back: VecDeque<history::Back<'a>>,
+    help: crate::help::Help,
     notice: Option<String>,
     missing: bool,
 }
@@ -62,6 +63,7 @@ impl<'a> Viewer<'a> {
             draft: None,
             line_prompt: None,
             back: VecDeque::new(),
+            help: Default::default(),
             notice: None,
             missing: false,
         }
@@ -107,9 +109,6 @@ impl<'a> Viewer<'a> {
             self.handle_picker(key, page);
             return true;
         }
-        if self.callers.is_some() {
-            return self.handle_callers(key, page);
-        }
         if let Some(draft) = self.draft.as_mut() {
             match key {
                 Key::Escape => self.draft = None,
@@ -130,6 +129,12 @@ impl<'a> Viewer<'a> {
         if self.line_prompt.is_some() {
             self.handle_line_prompt(key);
             return true;
+        }
+        if self.help.handle(&key, page) {
+            return true;
+        }
+        if self.callers.is_some() {
+            return self.handle_callers(key, page);
         }
         if matches!(key, Key::Char('c' | 'i')) {
             self.show_callers(key == Key::Char('i'));

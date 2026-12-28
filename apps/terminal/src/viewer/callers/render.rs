@@ -43,10 +43,10 @@ impl Callers<'_> {
         }
         if height > first {
             let hint = if self.sites.is_empty() {
-                " Esc close".into()
+                " Esc close   ? help".into()
             } else {
                 format!(
-                    " {}/{}   Enter jump   Esc cancel   ↑↓ or j/k move",
+                    " {}/{}   Enter jump   Esc cancel   ? help   ↑↓ or j/k move",
                     self.selected + 1,
                     self.sites.len()
                 )

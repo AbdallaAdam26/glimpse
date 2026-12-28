@@ -149,3 +149,5 @@ The [reference pane](apps/desktop/src/editor/ReferenceEditor.tsx) uses React and
 [Call path diagrams](apps/desktop/src/editor/callPath.ts) use existing Glimpse bindings, [CodeMirror](https://codemirror.net/) language packages and [Lezer](https://lezer.codemirror.net/) syntax trees. The React tree and keyboard controls use existing project components. No new dependencies or copied implementation.
 
 [Reading profile exchange](apps/desktop/src-tauri/src/settings/profiles/portable.rs) reuses [rfd](https://github.com/PolyMeilex/rfd), [Serde](https://serde.rs/), [same-file](https://github.com/BurntSushi/same-file) and Glimpse storage helpers. No dependencies or external implementations were added.
+
+[Terminal shortcut help](apps/terminal/src/help/keys.rs) uses the existing [unicode-width](https://github.com/unicode-rs/unicode-width) crate and Glimpse terminal display utilities. No new dependencies or copied code.

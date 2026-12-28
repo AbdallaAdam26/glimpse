@@ -274,6 +274,46 @@ def reload_file(master, path):
     send(master, b"q")
 
 
+def help_views(master):
+    def frame(key, marker, expected):
+        if key:
+            send(master, key)
+        screen = until(master, marker).rsplit(b"\x1b[2J", 1)[-1]
+        assert expected in screen, (key, screen)
+        return screen
+
+    close = b"Esc/? back"
+    folder = b"p pin/unpin"
+    listing = b"p unpin"
+    frame(b"", folder, b"? help")
+    before = frame(b"j", folder, b"\x1b[7m session.ts")
+    frame(b"?", close, b"Folder help")
+    assert frame(b"\x1b", folder, b"session.ts") == before
+    frame(b"/?", b"0/0", b"No matches")
+    frame(b"\x1b", folder, b"session.ts")
+    frame(b"p", folder, b"* session.ts")
+    pin = frame(b"P", listing, b"\x1b[7m* session.ts")
+    frame(b"?", close, b"Pins help")
+    assert frame(b"?", listing, b"* session.ts") == pin
+    frame(b"\r", b"q folder", b"? help")
+    frame(b"/?", "/?▏".encode(), b"3 Preview")
+    frame(b"\x1b", b"q folder", b"session.ts")
+    hit = frame(b"/const expiry\r", b"n next", b"10/19 ")
+    frame(b"?", close, b"Reader help")
+    frame(b"\x1b[6~", close, b"Functions")
+    resize(master, 4, 20)
+    frame(b"", b"\x1b[4;1H", b"Reader help")
+    frame(b"G", close, b"prompt")
+    frame(b"g", close, b"Find and jump")
+    resize(master, 7, 100)
+    frame(b"", b"\x1b[7;1H", b"Reader help")
+    assert frame(b"?", b"n next", b"10/19 ") == hit
+    frame(b"?", close, b"Reader help")
+    frame(b"q", folder, b"\x1b[7m* session.ts")
+    frame(b"?", close, b"Folder help")
+    send(master, b"Q")
+
+
 def pins(master, root):
     def frame(key, marker, expected):
         if key:
@@ -365,6 +405,8 @@ def exercise(source, action):
             python_reader(master, source.suffix == ".pyi")
         elif action == "reload":
             reload_file(master, source)
+        elif action == "help":
+            help_views(master)
         elif action == "pins":
             pins(master, source)
         elif action == "folder":
@@ -514,6 +556,14 @@ with tempfile.TemporaryDirectory() as directory:
     exercise(source, "folding")
     assert source.read_bytes() == fixture.read_bytes()
     print("manual folding passed, terminal restored and fixture copy unchanged")
+
+    guide = Path(directory) / "help"
+    guide.mkdir()
+    (guide / "a.txt").write_text("first")
+    (guide / "session.ts").write_bytes(fixture.read_bytes())
+    exercise(guide, "help")
+    assert (guide / "session.ts").read_bytes() == fixture.read_bytes()
+    print("reader, folder and pin help, prompts, scrolling and return passed, terminal restored")
 
     local = Path(directory) / "calls.ts"
     content = (b'function alpha() {\n  return target("\x1b]52;safe\x07")\n}\n'

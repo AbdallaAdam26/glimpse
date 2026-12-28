@@ -4,6 +4,17 @@ use std::fmt::Write;
 
 impl Browser {
     pub fn frame(&mut self, width: usize, height: usize) -> String {
+        if self.help.open {
+            use crate::help::Topic;
+            let topic = if self.pins.visible {
+                Topic::Pins
+            } else {
+                Topic::Folder
+            };
+            return self
+                .help
+                .frame(topic, width, height, crate::display::color_enabled());
+        }
         let mut out = String::from("\x1b[H\x1b[2J");
         if height < 2
             && let Some(filter) = &self.filter
@@ -93,11 +104,15 @@ impl Browser {
                     "{} {counter}   ↑↓ select   Enter open   Esc cancel",
                     filter.prompt(width)
                 )
+            } else if width < 36 {
+                format!(" ? help   {counter}   Enter open")
             } else if pins {
-                format!(" {counter}   Enter open   / filter   p unpin   P/Esc back   Q quit")
+                format!(
+                    " {counter}   Enter open   ? help   / filter   p unpin   P/Esc back   Q quit"
+                )
             } else {
                 format!(
-                    " {counter}   Enter open   / filter   p pin/unpin   P pins   h parent   r refresh   q quit"
+                    " {counter}   Enter open   ? help   / filter   p pin/unpin   P pins   h parent   r refresh   q quit"
                 )
             };
             write!(

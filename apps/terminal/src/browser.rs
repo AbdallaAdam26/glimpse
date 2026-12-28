@@ -72,6 +72,7 @@ pub struct Browser {
     page: Page,
     pins: pins::Pins,
     filter: Option<filter::Filter>,
+    help: crate::help::Help,
     notice: Option<String>,
 }
 
@@ -87,6 +88,7 @@ impl Browser {
             page,
             pins: pins::Pins::default(),
             filter: None,
+            help: Default::default(),
             notice: None,
         })
     }
@@ -129,6 +131,9 @@ impl Browser {
     }
 
     pub fn handle(&mut self, key: Key, rows: usize) -> Action {
+        if self.filter.is_none() && self.help.handle(&key, rows) {
+            return Action::Stay;
+        }
         self.notice = None;
         if self.filter.is_some()
             && matches!(

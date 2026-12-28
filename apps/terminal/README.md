@@ -11,6 +11,14 @@ cargo run --manifest-path apps/terminal/Cargo.toml -- --plain tests/fixtures/rea
 
 For paths named like options, use `--` before the filename, for example `cargo run --manifest-path apps/terminal/Cargo.toml -- -- --help`. To use the directory’s Rustup pin automatically, run `cargo run --locked -- <path>` inside `apps/terminal`. Rustup selects toolchains from your working directory. Each client has its own manifest and lockfile.
 
+## Keyboard help
+
+Press `?` in the file reader, folder browser, pinned list, function context or callers list. Help groups shortcuts for the current view. Function controls appear when the reader has a syntax index. A file opened from the browser shows how to get back to the folder.
+
+Scroll help with ↑/↓ or `k`/`j`. Page Up and Page Down (or `b` and Space) move a page. Home and End (or `g` and `G`) go to the first and last pages. Text wraps on narrow screens. Escape or `?` closes help and restores the previous view, including search, folds and selection. While typing a search or filtering symbols, entries or pins, `?` stays literal. The line prompt still accepts digits only.
+
+While help is open, `q` keeps the underlying view’s behavior. It quits from a direct file or folder, returns from a browser file or pins to the folder, and closes a call list. `Q`, Ctrl-C and Ctrl-D quit from help.
+
 ## Browsing a folder
 
 Pass a directory in an interactive Unix terminal to list its immediate children, folders first. Select with ↑/↓ or `k`/`j`. Page and first/last controls work as in the reader.
@@ -155,7 +163,7 @@ The Unix client saves the terminal settings, enters the alternate screen and res
 
 ## Verification
 
-Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies function context and call-site jumps, symbol filtering and jumps, syntax colors, `NO_COLOR`, folder traversal, folder and pin filtering, pinning, direct and scoped reloads, root exclusions, selection restoration, failed opens, manual folds, file switching, Python and stub views, density changes, caller selection and cancellation, local jumps, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
+Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies contextual help, scrolling and dismissal, function context and call-site jumps, symbol filtering and jumps, syntax colors, `NO_COLOR`, folder traversal, folder and pin filtering, pinning, direct and scoped reloads, root exclusions, selection restoration, failed opens, manual folds, file switching, Python and stub views, density changes, caller selection and cancellation, local jumps, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
 
 ```sh
 cargo fmt --check

@@ -7,6 +7,7 @@ use tempfile::tempdir;
 
 mod filter;
 mod glimpseignore;
+mod help;
 mod pins;
 mod reload;
 
