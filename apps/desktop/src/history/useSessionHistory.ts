@@ -3,7 +3,7 @@ import type { RestoreRequest } from '../editor/restoreRevision'
 
 type Session = { restore?: RestoreRequest; error?: string; restored?: boolean }
 
-export function useSessionHistory(focus: () => void) {
+export function useSessionHistory(readOnly: boolean, focus: () => void) {
   const next = useRef(0)
   const [session, setSession] = useState<Session>()
 
@@ -15,6 +15,7 @@ export function useSessionHistory(focus: () => void) {
   }, [session, focus])
 
   function apply(text: string, expected: string) {
+    if (readOnly) return
     const requestId = ++next.current
     setSession(current => current && !current.restore ? { restore: { requestId, text, expected } } : current)
   }
@@ -31,7 +32,7 @@ export function useSessionHistory(focus: () => void) {
     show: () => setSession({}),
     editor: { restore: session?.restore, onRestoreResult },
     dialog: {
-      apply, pending: !!session?.restore, error: session?.error,
+      readOnly, apply, pending: !!session?.restore, error: session?.error,
       resetError: () => { if (session?.error) setSession({}) },
       close: () => setSession(undefined),
     },

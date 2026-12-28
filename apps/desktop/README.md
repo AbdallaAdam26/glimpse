@@ -24,6 +24,12 @@ Press **⌘P** or **Ctrl+P** for **Quick Open**. If no folder is selected, choos
 
 In either picker, use ↑ and ↓ to move, Home and End to reach the first and last result, and Enter to select. Escape returns focus to the previous control. Opening a result checks for unsaved source and note drafts. Canceling the discard prompt or encountering an unreadable file preserves your work and search. Close and reopen Quick Open for a fresh listing.
 
+### Read-only exploration
+
+Editing starts enabled each time you launch Glimpse. From startup or an open file, press **⌘K** or **Ctrl+K** and choose **Enable read-only mode**. The lock follows every file you open and survives a webview reload in the same app session. To leave it, choose **Enable editing** in Commands or tab to **Read-only** and press Enter.
+
+Locking keeps unsaved edits and undo history. Opening another file or closing still prompts before discarding changes. Source editing, Undo, Redo, Save, Save a Copy and restoring revisions are unavailable while locked. You can search, navigate, fold, preview history, compare with disk, save and export notes, and change preferences. If Glimpse cannot confirm the session mode, source editing stays blocked. Choose a mode again in Commands to retry.
+
 ### Find in Files
 
 Press **⇧⌘F** on macOS or **Ctrl+Shift+F** elsewhere, or choose **Find in Files** in Commands. Choose a workspace folder if needed. Search covers eligible files on disk throughout that folder, including when the folder browser was last inside a subdirectory. Unsaved edits are outside the search. Use **⌘F** or **Ctrl+F** to search the active editor.

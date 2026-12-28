@@ -8,6 +8,7 @@ export type RestoreRequest = { requestId: number; text: string; expected: string
 
 export function restoreRevision(view: EditorView, { expected, text }: RestoreRequest) {
   const { state } = view
+  if (state.readOnly) return 'Source is read-only. Turn off read-only mode before restoring a revision.'
   if (view.composing) return 'Finish typing before restoring a revision.'
   if (serialize(state) !== expected) return 'The buffer changed. Review the current text before restoring.'
   const reveal = foldedRanges(state).size ? readingLevel(state, 4) : null

@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { build } from 'esbuild'
 import { chromium, webkit } from 'playwright'
+import { accessChecks } from './accessChecks.mjs'
 import { displayChecks } from './displayChecks.mjs'
 import { searchHitChecks } from './searchHitChecks.mjs'
 import { diskChecks } from './diskChecks.mjs'
@@ -31,6 +32,19 @@ test('desktop editor', async t => {
       import { flushSync } from 'react-dom'
       import { EditorView } from '@codemirror/view'
       import { foldedRanges } from '@codemirror/language'
+      import { replaceNext, replaceAll } from '@codemirror/search'
+      import { undo, redo, undoDepth, redoDepth } from '@codemirror/commands'
+      import { revisionEndings, serialize } from './endings'
+      window.sourceState = () => [serialize(view.state), undoDepth(view.state), redoDepth(view.state)]
+      window.tryEdits = () => {
+        undo(view)
+        redo(view)
+        replaceNext(view)
+        replaceAll(view)
+        view.dispatch({ changes: { from: 0, insert: 'a' }, selection: { anchor: 0 } })
+        view.dispatch({ changes: { from: 0, to: view.state.doc.length }, filter: false })
+        view.dispatch({ effects: revisionEndings('a\\nb') })
+      }
       import { EditorSelection } from '@codemirror/state'
       import Editor from './Editor'
       import { DiskComparison } from './DiskComparison'
@@ -56,7 +70,8 @@ test('desktop editor', async t => {
       import { findExport } from './exports'
       window.findExport = findExport
       const root = createRoot(document.body.appendChild(document.createElement('div')))
-      window.mount = ([initialText, path='sample.ts', key=1, withOutline=false, initialLevel, withContext=false, withAnchor=false, display, initialHit]) => {
+      window.mount = ([initialText, path='sample.ts', key=1, withOutline=false, initialLevel, withContext=false, withAnchor=false, display, initialHit, readOnly]) => {
+        window.lock = value => { readOnly = value; window.jump() }
         window.setDisplay = next => { display = next; window.jump() }
         window.locations = []
         window.contexts = []
@@ -66,7 +81,7 @@ test('desktop editor', async t => {
         window.changes = []
         window.outlines = []
         window.jump = (jumpTo, enabled=withAnchor, command, restore, searchHit) => flushSync(() => root.render(
-          <Editor display={display} key={key} path={path} initialText={initialText} jumpTo={jumpTo} command={command} initialLevel={initialLevel}
+          <Editor readOnly={readOnly} display={display} key={key} path={path} initialText={initialText} jumpTo={jumpTo} command={command} initialLevel={initialLevel}
             searchHit={searchHit} onSearchHitResult={(id, error) => searchResults.push([id, error ?? null])}
             restore={restore} onRestoreResult={(id, error) => restoreResults.push([id, error ?? null, changes.length])}
             onLocationChange={value => locations.push(value)}
@@ -226,6 +241,7 @@ test('desktop editor', async t => {
   await rangeChecks(t, page, { mount, click, latest })
   await actionChecks(t, page, { mount, key, latest, sample })
   await anchorChecks(t, page, { mount, click, sample, latest })
+  await accessChecks(t, page, { mount, sample, selection, key, click })
   await displayChecks(t, page, { mount, click, sample, selection, key })
   await appearanceChecks(t, page, { mount, click, sample, selection, latest })
   await restoreChecks(t, page, { mount, sample, selection, key })

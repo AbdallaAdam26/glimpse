@@ -18,7 +18,7 @@ export function RecoveryNotice({ recovery, busy }: { recovery: Recovery; busy: b
     </div>
     <div className="recovery-actions">
       {failure && <button className="action" aria-disabled={busy} onClick={() => { if (!busy) compare() }} aria-haspopup="dialog">Compare with Disk</button>}
-      {(failure || feedback?.failed) && <button className="action" aria-disabled={busy}
+      {!recovery.readOnly && (failure || feedback?.failed) && <button className="action" aria-disabled={busy}
         onClick={() => { if (!busy) void copy() }}>Save a Copy</button>}
       <button className="action" onClick={dismiss}>Dismiss</button>
     </div>

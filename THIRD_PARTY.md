@@ -69,3 +69,5 @@ The [terminal folder browser](apps/terminal/src/browser/rules.rs) uses [ignore 0
 [Find in Files](apps/desktop/src-tauri/src/workspace/search.rs) uses Rust standard library string matching and the existing Glimpse workspace filters, same-file, rustix and shared text reader. [Result navigation](apps/desktop/src/editor/useSearchHit.ts) uses CodeMirror state and view APIs. No new dependencies were added.
 
 [Workspace callers](apps/desktop/src/editor/workspaceCallers.ts) use the existing CodeMirror JavaScript language package and Lezer syntax trees for import bindings and direct calls. [Native path checks](apps/desktop/src-tauri/src/workspace/imports.rs) reuse Glimpse’s relative import resolver, same-file and rustix. No new dependencies were added.
+
+[Read-only exploration](apps/desktop/src/editor/sourceAccess.ts) uses existing CodeMirror state, search and view APIs. Glimpse enforces the session mode in the native file commands using Tauri state and Rust synchronization primitives. No dependencies were added.

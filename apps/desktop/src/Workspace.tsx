@@ -22,7 +22,7 @@ const narrow = () => matchMedia('(max-width: 760px)').matches
 
 function focusEditor(workspace: HTMLElement | null) {
   const outline = workspace?.querySelector<HTMLElement>('[data-level="1"][aria-pressed="true"]')
-  const target = outline ?? workspace?.querySelector<HTMLElement>('[contenteditable="true"]')
+  const target = outline ?? workspace?.querySelector<HTMLElement>('.cm-content')
   target?.focus()
 }
 
@@ -32,6 +32,7 @@ type Props = {
   path: string
   initialText: string
   text: string
+  readOnly: boolean
   dirty: boolean
   onNoteStatus: (status: NoteStatus) => void
   defaultLevel: Level
@@ -41,7 +42,7 @@ type Props = {
   actions: (workspace: WorkspaceActions) => ReactNode
 }
 
-export function Workspace({ workspaceFile, searchHit, path, initialText, text, dirty, onNoteStatus, defaultLevel, display, onChange, busy, actions }: Props) {
+export function Workspace({ readOnly, workspaceFile, searchHit, path, initialText, text, dirty, onNoteStatus, defaultLevel, display, onChange, busy, actions }: Props) {
   const [initialLevel] = useState(defaultLevel)
   const [panel, setPanel] = useState<Panel | null>(null)
   const expanded = panel === 'outline'
@@ -55,7 +56,7 @@ export function Workspace({ workspaceFile, searchHit, path, initialText, text, d
     focusEditor(node)
   }, [])
   const [jumpTo, setJump] = useState<{ line: number; requestId: number }>()
-  const history = useSessionHistory(() => focusEditor(workspace.current))
+  const history = useSessionHistory(readOnly, () => focusEditor(workspace.current))
   const reader = useReaderNavigation(path, expanded)
   const [miss, setMiss] = useState<{ requestId: number; error: string }>()
 
@@ -104,7 +105,7 @@ export function Workspace({ workspaceFile, searchHit, path, initialText, text, d
       <main ref={mount} className="workspace" inert={busy === 'Opening'}
         onKeyDown={panelKey}>
         <Outline items={reader.items ?? []} expanded={expanded} jump={jump} />
-        <Editor {...reader.props} {...history.editor} initialText={initialText} path={path} onChange={change}
+        <Editor readOnly={readOnly} {...reader.props} {...history.editor} initialText={initialText} path={path} onChange={change}
           searchHit={searchHit} onSearchHitResult={onSearchHitResult}
           onAnchorChange={anchor.onAnchorChange}
           onContextChange={inspecting ? context.setBlock : undefined}

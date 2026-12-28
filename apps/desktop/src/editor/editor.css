@@ -33,7 +33,8 @@
   margin-inline: 4px;
   background: var(--panel, #181b1f);
 }
-.glimpse-tools button:hover, .glimpse-editor .glimpse-fold:hover {
+.glimpse-tools button:disabled { opacity: .55; cursor: default; }
+.glimpse-tools button:enabled:hover, .glimpse-editor .glimpse-fold:hover {
   color: var(--accent, #9cc5fe);
   background: var(--panel, #181b1f);
 }

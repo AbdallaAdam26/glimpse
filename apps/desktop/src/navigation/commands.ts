@@ -1,3 +1,4 @@
+import type { SourceMode } from '../useSourceMode'
 import { isTauri } from '@tauri-apps/api/core'
 import type { EditorAction } from '../editor/editorActions'
 import { modifier } from '../shortcuts'
@@ -15,6 +16,7 @@ export type WorkspaceActions = {
 }
 
 type Commands = {
+  source: SourceMode
   workspace?: WorkspaceActions
   open: () => void
   browse: () => void
@@ -33,16 +35,20 @@ export function commands(actions: Commands) {
     list.push({ title, detail, run, shortcut, keywords })
   }
 
-  const { workspace, save } = actions
+  const { workspace, save, source } = actions
   if (isTauri()) {
     add('Quick Open', 'Files', actions.quick, modifier + 'P', 'search workspace files')
     add('Find in Files', 'Files', actions.search, modifier === '⌘' ? '⇧⌘F' : 'Ctrl+Shift+F', 'search workspace folder text')
     add('Open file…', 'Files', actions.open, modifier + 'O')
     add('Browse folder…', 'Files', actions.browse, modifier === '⌘' ? '⇧⌘O' : 'Ctrl+Shift+O', 'open folder workspace')
-    if (save) add('Save file', 'Files', save, modifier + 'S')
+    if (!source.readOnly && save) add('Save file', 'Files', save, modifier + 'S')
     if (workspace) {
       add('Compare with Disk', 'Files', actions.compare, undefined, 'diff external changes')
-      add('Save a Copy', 'Files', actions.copy, undefined, 'save as new file')
+      if (!source.readOnly) add('Save a Copy', 'Files', actions.copy, undefined, 'save as new file')
+    }
+    if (source.mode !== 'changing') {
+      if (source.mode !== 'locked') add('Enable read-only mode', 'Source', () => source.choose(true), undefined, 'toggle exploration lock readonly')
+      if (source.mode === 'locked' || source.mode === 'unknown') add('Enable editing', 'Source', () => source.choose(false), undefined, 'toggle read-only exploration unlock')
     }
   }
   add('Reading settings', 'Settings', actions.reading, undefined, 'font text size default level')
@@ -53,8 +59,8 @@ export function commands(actions: Commands) {
   add('Toggle notes', 'Panels', () => toggle('notes'), 'F9', 'bookmarks questions')
   if (isTauri()) add('Session history', 'Panels', history, undefined, 'revisions')
   add('Find in file', 'Editor', () => editor('find'), modifier + 'F', 'search')
-  add('Undo', 'Editor', () => editor('undo'), modifier + 'Z')
-  add('Redo', 'Editor', () => editor('redo'))
+  if (!source.readOnly) add('Undo', 'Editor', () => editor('undo'), modifier + 'Z')
+  if (!source.readOnly) add('Redo', 'Editor', () => editor('redo'))
   if (canBack) add('Go Back', 'Editor', () => editor('back'), 'Alt+←', 'previous location')
   if (canForward) add('Go Forward', 'Editor', () => editor('forward'), 'Alt+→', 'next location')
   if (symbols) {

@@ -51,7 +51,7 @@ function BufferView(props: Props) {
 
   return (
     <div className="glimpse-editor" data-reading-level={level}>
-      <Toolbar controls={controls} level={supported ? level : null} act={act} exit={exit} />
+      <Toolbar readOnly={props.readOnly} controls={controls} level={supported ? level : null} act={act} exit={exit} />
       {review && level !== 1 && <div className="glimpse-review">{reviewMessage}</div>}
       {level === 1 && <SymbolList editor={editor} act={act} exit={exit} selected={selected} open={open} />}
       <div className="glimpse-buffer" ref={host} inert={level === 1}

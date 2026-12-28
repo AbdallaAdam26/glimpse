@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 
-export async function start(t, text, width, preferences, appearance) {
+export async function start(t, text, width, preferences, appearance, sourceMode = false) {
   const server = await createServer({ server: { port: 0, hmr: false } })
   t.after(() => server.close())
   await server.listen()
@@ -13,7 +13,8 @@ export async function start(t, text, width, preferences, appearance) {
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   const path = '/tmp/example.ts'
-  await page.addInitScript(({ file, preferences, appearance }) => {
+  await page.addInitScript(({ file, preferences, appearance, sourceMode }) => {
+    window.modeCalls = []
     window.appearances = []
     window.preferences = []
     window.next = file
@@ -25,6 +26,16 @@ export async function start(t, text, width, preferences, appearance) {
       async invoke(cmd, args) {
         if (cmd === 'plugin:event|listen') return 1
         if (cmd === 'plugin:window|destroy') { window.destroyed = true; return }
+        if (cmd.endsWith('_source_read_only')) {
+          window.modeCalls.push([cmd, args])
+          if (cmd === 'get_source_read_only') {
+            if (sourceMode === 'pending') return new Promise(resolve => { window.finishGet = resolve })
+            return sourceMode
+          }
+          if (window.delayMode) return new Promise(resolve => { window.finishMode = resolve })
+          if (window.failMode) throw 'Unavailable'
+          return args.readOnly
+        }
         if (cmd.endsWith('_appearance')) {
           window.appearances.push([cmd, args])
           if (cmd === 'load_appearance') {
@@ -62,7 +73,7 @@ export async function start(t, text, width, preferences, appearance) {
         throw Error(cmd)
       },
     }
-  }, { file: { path, text }, preferences, appearance })
+  }, { file: { path, text }, preferences, appearance, sourceMode })
   await page.goto(server.resolvedUrls.local[0])
   const key = value => page.keyboard.press(value)
   const click = name => page.getByRole('button', { name, exact: true }).click()

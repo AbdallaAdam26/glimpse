@@ -28,13 +28,14 @@ function readingKey(event: KeyboardEvent, act: Act, exit: () => void) {
 }
 
 type Tools = {
+  readOnly?: boolean
   controls: RefObject<HTMLDivElement | null>
   level: Level | null
   act: Act
   exit: () => void
 }
 
-export function Toolbar({ controls, level, act, exit }: Tools) {
+export function Toolbar({ controls, level, act, exit, readOnly }: Tools) {
   return (
     <div className="glimpse-tools" role="group" aria-label="Editor actions">
       {level && <>
@@ -45,7 +46,7 @@ export function Toolbar({ controls, level, act, exit }: Tools) {
             return (
               <button key={number} type="button" data-level={number} aria-pressed={level === number}
                 aria-label={names[number - 1]} aria-keyshortcuts={String(number)}
-                title={`${number} · ${names[number - 1]} (F6 to navigate, j/k or arrows to move, Space to fold, Esc to edit)`}
+                title={`${number} · ${names[number - 1]} (F6 to navigate, j/k or arrows to move, Space to fold, Esc to ${readOnly ? 'return to source' : 'edit'})`}
                 onClick={() => act(action)}>
                 {number}<span>{number === 1 ? 'Outline' : names[number - 1]}</span>
               </button>
@@ -55,8 +56,8 @@ export function Toolbar({ controls, level, act, exit }: Tools) {
         <button type="button" onClick={() => act('foldAll')}>Fold all</button>
       </>}
       <button type="button" onClick={() => act('find')}>Find</button>
-      <button type="button" onClick={() => act('undo')}>Undo</button>
-      <button type="button" onClick={() => act('redo')}>Redo</button>
+      <button type="button" disabled={readOnly} onClick={() => act('undo')}>Undo</button>
+      <button type="button" disabled={readOnly} onClick={() => act('redo')}>Redo</button>
     </div>
   )
 }

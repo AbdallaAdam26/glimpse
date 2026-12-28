@@ -67,11 +67,11 @@ export function Revision({ path, id, buffer, dirty, controls, cleared }: Props) 
       : text === '' ? <p>Empty file</p>
       : <pre tabIndex={0} aria-label="Revision preview">{text.replace(/\r\n?/g, '\n')}</pre>}
     {(error || controls.error) && <p role="alert">{error || controls.error}</p>}
-    {text !== undefined && <p className="history-hint" role="status">{text === buffer
+    {text !== undefined && <p className="history-hint" role="status">{controls.readOnly ? 'Enable editing to restore a revision.' : text === buffer
       ? 'This revision matches the editor.' : controls.pending ? 'Restoring…' : 'Restore changes the editor only. Save separately to write to disk.'}</p>}
     <div className="choices">
       <button className="action" disabled={busy} onClick={() => ask({ action: 'clear' })}>Clear history</button>
-      <button className="action restore" disabled={busy || text === undefined || text === buffer}
+      <button className="action restore" disabled={controls.readOnly || busy || text === undefined || text === buffer}
         onClick={() => ask({ action: 'restore', expected: buffer })}>Restore to editor</button>
     </div>
     {confirmation && <ConfirmHistory clearing={confirmation.action === 'clear'} busy={busy}

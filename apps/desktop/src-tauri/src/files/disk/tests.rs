@@ -163,3 +163,5 @@ fn linked_sources_and_redirected_destinations_fail_closed() {
     assert_eq!(fs::read_dir(other.path()).unwrap().count(), 1);
     assert_eq!(fs::read_to_string(moved).unwrap(), "base");
 }
+
+mod read_only;

@@ -28,6 +28,7 @@ pub struct Session {
     active: Option<Active>,
     history: History,
     generation: u64,
+    source_read_only: bool,
 }
 
 fn regular_file(path: &Path, writable: bool) -> io::Result<Handle> {
@@ -49,6 +50,27 @@ fn regular_file(path: &Path, writable: bool) -> io::Result<Handle> {
 }
 
 impl Session {
+    pub fn source_read_only(&self) -> bool {
+        self.source_read_only
+    }
+
+    pub fn set_source_read_only(&mut self, read_only: bool) -> bool {
+        if self.source_read_only != read_only {
+            self.source_read_only = read_only;
+            self.generation += 1;
+        }
+        self.source_read_only
+    }
+
+    fn require_source_writable(&self) -> io::Result<()> {
+        if self.source_read_only {
+            return Err(Error::other(
+                "Source is read-only. Disable read-only mode to save.",
+            ));
+        }
+        Ok(())
+    }
+
     pub fn open(&mut self, selection: Option<PathBuf>) -> io::Result<Option<Document>> {
         let Some(selected) = selection else {
             return Ok(None);
@@ -124,6 +146,7 @@ impl Session {
     }
 
     pub fn save(&mut self, path: &str, original: &str, text: String) -> io::Result<()> {
+        self.require_source_writable()?;
         let active = self.require_active(path)?;
         if active.document.text != original {
             return Err(Error::other(CONFLICT));
