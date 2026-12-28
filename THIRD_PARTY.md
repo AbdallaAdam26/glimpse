@@ -401,3 +401,5 @@ Conditional diagrams reuse existing Lezer parser and Glimpse flow components.
 Resolver status uses existing Glimpse validation, browser timers and AbortController.
 
 Evidence disclosure uses existing React and Glimpse navigation primitives.
+
+Budget regressions use Rust standard library synchronization and the existing local ledger.
