@@ -23,6 +23,7 @@ struct State {
     months: HashMap<(u16, u8), Totals>,
     next: u64,
     pending: HashMap<u64, Hold>,
+    outstanding: u128,
 }
 
 struct Hold {
@@ -93,7 +94,9 @@ impl Ledger {
         if state.period != Some(period) {
             return Err(Error::WrongPeriod);
         }
-        let usage = state.usage(task, period);
+        let mut usage = state.usage(task, period);
+        usage.day.reserved = state.outstanding;
+        usage.month.reserved = state.outstanding;
         let limits = state.limits;
         for (bucket, limit, error) in [
             (usage.task, limits.task, Error::TaskLimit),
@@ -114,6 +117,7 @@ impl Ledger {
         for bucket in state.buckets(&hold) {
             bucket.reserved += u128::from(bound);
         }
+        state.outstanding += u128::from(bound);
         state.pending.insert(id, hold);
         Ok(Reservation {
             ledger: self.clone(),
@@ -135,6 +139,7 @@ impl Reservation {
             .pending
             .remove(&self.id)
             .ok_or(Error::AlreadySettled)?;
+        state.outstanding -= u128::from(hold.bound);
         for bucket in state.buckets(&hold) {
             bucket.reserved -= u128::from(hold.bound);
             match cost {

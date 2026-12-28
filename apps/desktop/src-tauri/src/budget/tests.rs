@@ -1,5 +1,6 @@
 use super::*;
 mod concurrency;
+mod rollover;
 
 fn start() -> Period {
     Period::new(2028, 2, 28).unwrap()
@@ -77,7 +78,14 @@ fn reported_releases_only_unused_capacity_and_unknown_keeps_the_bound() {
 fn periods_are_explicit_and_late_reports_charge_the_original_buckets() {
     assert!(Period::new(2100, 2, 29).is_none());
     assert!(Period::new(2028, 4, 31).is_none());
-    let ledger = ledger();
+    let ledger = Ledger::new(
+        Limits {
+            task: 60,
+            day: 110,
+            month: 100,
+        },
+        start(),
+    );
     let next = Period::new(2028, 2, 29).unwrap();
     let march = Period::new(2028, 3, 1).unwrap();
     let pending = ledger.reserve(1, start(), Some(60)).unwrap();
@@ -102,8 +110,13 @@ fn periods_are_explicit_and_late_reports_charge_the_original_buckets() {
     assert_eq!(ledger.usage(2, next).unwrap().day, Totals::default());
     drop(ledger.reserve(2, next, Some(40)).unwrap());
     ledger.advance(march).unwrap();
-    drop(ledger.reserve(3, march, Some(60)).unwrap());
+    drop(ledger.reserve(3, march, Some(40)).unwrap());
+    assert_eq!(
+        ledger.reserve(3, march, Some(1)).err(),
+        Some(Error::MonthLimit)
+    );
     pending.settle(Cost::Reported(5)).unwrap();
+    drop(ledger.reserve(3, march, Some(20)).unwrap());
     assert_eq!(ledger.usage(1, start()).unwrap().day.reported, 5);
     let current = ledger.usage(1, march).unwrap();
     assert_eq!(current.task.reported, 5);
