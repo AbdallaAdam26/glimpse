@@ -325,3 +325,5 @@ The [stream parser](apps/desktop/src-tauri/src/providers/stream/mod.rs) follows 
 Stream item handling follows [OpenAI streaming events](https://developers.openai.com/api/reference/resources/responses/streaming-events) using existing Serde types. No external code copied.
 
 Selection authorization combines the existing Glimpse consent, provider and stream modules. No additional libraries or external code.
+
+Escaped request validation uses existing Serde JSON. No third-party code added.

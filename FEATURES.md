@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Escaped request IDs](apps/desktop/src-tauri/src/explanation_gate/tests/candidate.rs) compare by decoded value. All seven gate tests passed offline.
+
 - [x] [Selection authorization](apps/desktop/src-tauri/src/explanation_gate.rs) checks a scoped lease, current access and exact source at preparation and acceptance. Six offline gate checks and all 55 library tests passed. No live dispatch.
 
 - [x] [Stream item validation](docs/PROVIDERS.md#offline-response-parsing) permits bounded metadata preceding a single answer while rejecting extra messages and tools. Twenty offline stream checks passed. Live compatibility remains unverified.

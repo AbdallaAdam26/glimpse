@@ -9,6 +9,8 @@ use crate::{
     },
 };
 
+use std::borrow::Cow;
+
 const DESTINATION: &str = "https://api.openai.com/v1/responses";
 
 pub fn scope(verified_workspace_id: &str) -> Option<Scope> {
@@ -50,7 +52,8 @@ impl Current<'_> {
 #[derive(serde::Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 struct Target<'a> {
-    request_id: &'a str,
+    #[serde(borrow)]
+    request_id: Cow<'a, str>,
     revision: u64,
     from: u64,
     to: u64,
@@ -59,7 +62,7 @@ struct Target<'a> {
 impl<'a> From<&Selection<'a>> for Target<'a> {
     fn from(selection: &Selection<'a>) -> Self {
         Self {
-            request_id: selection.request_id,
+            request_id: Cow::Borrowed(selection.request_id),
             revision: selection.revision,
             from: selection.from,
             to: selection.to,

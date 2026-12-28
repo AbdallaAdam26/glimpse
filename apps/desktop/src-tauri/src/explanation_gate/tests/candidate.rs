@@ -33,6 +33,13 @@ fn completed(text: &str) -> (Consent, Pending<'static>) {
 }
 
 #[test]
+fn escaped_request_id_matches_by_decoded_value() {
+    let escaped = ANSWER.replace("2-1-3-7", r"2\u002d1-3-\u0037");
+    let (consent, pending) = completed(&escaped);
+    assert_eq!(pending.accept(current(&consent), selection()), Ok(escaped));
+}
+
+#[test]
 fn only_completed_matching_candidate_is_released() {
     let (consent, pending) = completed(ANSWER);
     assert_eq!(
@@ -47,6 +54,8 @@ fn only_completed_matching_candidate_is_released() {
     );
     for wrong in [
         ANSWER.replace("2-1-3-7", "2-1-3-8"),
+        ANSWER.replace("2-1-3-7", r"2-1-3-\u0038"),
+        ANSWER.replace("2-1-3-7", r#"2-1-3-7","requestId":"2-1-3-\u0037"#),
         ANSWER.replace(":9", ":8"),
         ANSWER.replace(":6", ":5"),
         ANSWER.replace(":10", ":11"),
