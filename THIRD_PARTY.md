@@ -349,3 +349,5 @@ Go consent uses the existing lease implementation and [documented Go destination
 Evidence previews reuse Glimpse source extraction and the native synthetic selection fixture.
 
 The diagram command uses existing Glimpse navigation and rendering components.
+
+Python exception descriptions reuse the existing Lezer Python syntax tree.

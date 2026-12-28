@@ -5,6 +5,7 @@ import type { Text } from '@codemirror/state'
 import type { BlockContext } from './blockContext'
 import type { Node, Tree } from './enclosing'
 import { pythonRanges } from './pythonRanges'
+import { rememberExceptions } from './pythonExceptionSteps'
 import { pythonFacts } from './pythonFacts'
 import { bodyRange, docstring, pythonErrors } from './pythonStructure'
 import { pythonAwaitInsights } from './pythonAwaitInsights'
@@ -71,7 +72,7 @@ export function pythonContext(doc: Text, fn: Node, revision: number, tree: Tree,
   const sequence = analyze && evidence.awaited && calls && !ranges.rangesPartial &&
     pythonAwaitInsights(doc, fn, body, calls, marker ? literal : undefined)
   const summary = analyze && !sequence && pythonSummary(doc, fn, body, literal)
-  return {
+  const result: BlockContext = {
     name, signature, revision, partial, facts: evidence.facts,
     kind: root.parent?.parent?.name === 'ClassDefinition' ? 'method' : 'function',
     line: doc.lineAt(fn.from).number, endLine,
@@ -83,4 +84,8 @@ export function pythonContext(doc: Text, fn: Node, revision: number, tree: Tree,
     ...(links ? { imports: links.imports } : {}),
     ...ranges,
   }
+  if (!stub && !partial && !ranges.rangesPartial && evidence.tries.length && !pythonErrors(tree).malformed) {
+    rememberExceptions(result, doc, evidence.tries)
+  }
+  return result
 }
