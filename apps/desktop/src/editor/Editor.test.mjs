@@ -9,6 +9,7 @@ import { accessChecks } from './accessChecks.mjs'
 import { replacementChecks } from './replacementChecks.mjs'
 import { displayChecks } from './displayChecks.mjs'
 import { focusChecks } from './focusChecks.mjs'
+import { referenceHighlightChecks } from './referenceHighlightChecks.mjs'
 import { searchHitChecks } from './searchHitChecks.mjs'
 import { diskChecks } from './diskChecks.mjs'
 import { referenceChecks } from './referenceChecks.mjs'
@@ -289,6 +290,7 @@ test('desktop editor', async t => {
   await replacementChecks(t, page, { mount, sample, selection, key, click })
   await displayChecks(t, page, { mount, click, sample, selection, key })
   await focusChecks(t, page, { mount, click, selection, key, latest })
+  await referenceHighlightChecks(t, page, { mount, click, selection, key })
   await appearanceChecks(t, page, { mount, click, sample, selection, latest })
   await tokenStyleChecks(t, page, { mount, key, selection, latest })
   await typographyChecks(t, page, { mount, key, selection, latest, sample })

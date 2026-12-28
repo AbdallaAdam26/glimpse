@@ -115,7 +115,7 @@ export function contextBindings(doc: Text, tree: Tree) {
 
   const isGlobal = (name: string, node: Node) => !definitions.has(name) && unshadowed(name, node)
   const callers = (block: Enclosing) => calls.find(block, resolve)
-  return { resolve, isGlobal, callers, partial, unsafe, invalid, hasBindings: definitions.size > 0 }
+  return { resolve, isGlobal, callers, sites: calls.sites, partial, unsafe, invalid, hasBindings: definitions.size > 0 }
 }
 
 export type Bindings = ReturnType<typeof contextBindings>

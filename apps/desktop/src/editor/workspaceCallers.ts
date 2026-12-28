@@ -1,8 +1,8 @@
 import type { BlockContext } from './blockContext'
-import { directCallee } from './callers'
+import { directCallee, supportedCallScope } from './callers'
 import { contextBindings } from './contextBindings'
 import { peekReference, typeImport } from './contextImports'
-import { describe, type Node } from './enclosing'
+import { describe } from './enclosing'
 import { directExport } from './exports'
 import { identifier, sourcePath } from './modulePaths'
 import { parseModule } from './parseModule'
@@ -35,14 +35,6 @@ export function namedExport(text: string, path: string, block: BlockContext): st
   const signature = source.slice(owner.start, Math.min(owner.start + 320, owner.body.from))
     .replace(/[\uD800-\uDBFF]$/, '').trim()
   if (signature === block.signature) return block.name
-}
-
-function supportedScope(callee: Node) {
-  for (let parent = callee.parent; parent; parent = parent.parent) {
-    if (parent.name === 'EnumBody' || parent.name === 'NamespaceDeclaration' ||
-        parent.name === 'AmbientDeclaration') return false
-  }
-  return true
 }
 
 export function importedCalls(text: string, relativePath: string, exported: string): Result {
@@ -84,7 +76,7 @@ export function importedCalls(text: string, relativePath: string, exported: stri
     const ref = imports.get(local)
     if (!ref) continue
     if (++checked > 512 || calls.length >= 128) return { calls, partial: true }
-    if (!supportedScope(callee)) {
+    if (!supportedCallScope(callee)) {
       partial = true
       continue
     }
