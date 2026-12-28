@@ -349,6 +349,31 @@ test('source review mounts only on request, numbers the measured block and keeps
     [['explanation_preflight', { ...workspace, path: file.path }]])
 })
 
+test('source review sizes the exact LF selection beside its save state at narrow widths', async t => {
+  const { page, button, review } = await access(t)
+  await page.setViewportSize({ width: 230, height: 540 })
+  const first = 'function label() {\n\n  return "🌿雪é"\n}'
+  const second = 'function next() { return "λ" }'
+  const text = ['const prefix = "🌿"', first, second, 'const suffix = 0'].join('\n').replaceAll('\n', '\r\n')
+  const preview = review.getByRole('region', { name: 'Source review' })
+  for (const [line, dirty, block, count] of [[2, true, first, '4 lines'], [6, false, second, '1 line']]) {
+    await page.evaluate(({ input, dirty }) => {
+      select(input)
+      render({ dirty })
+    }, { input: { ...file, text, line }, dirty })
+    assert.equal(await preview.count(), 0)
+    await button.press('Enter')
+    await review.getByRole('button', { name: 'Review source' }).press('Space')
+    assert.equal(await preview.getByLabel('Reviewed source').textContent(), block)
+    const state = dirty ? 'Unsaved changes' : 'Saved'
+    const size = count + ' · ' + Buffer.byteLength(block) + ' UTF-8 bytes'
+    assert.equal(await preview.locator(':scope > :first-child').textContent(), 'Local only · ' + state + ' · ' + size)
+    assert.ok(await preview.evaluate(el => el.scrollWidth <= el.clientWidth))
+    assert.doesNotMatch(await preview.innerText(), /tokens|price|sent/i)
+  }
+  assert.deepEqual(await page.evaluate(() => [checks.length, requests.length]), [2, 0])
+})
+
 test('a revised block clears expanded source and warnings, even with a late policy reply', async t => {
   const { page, button, review, finish } = await access(t)
   const lines = Array.from({ length: 12 }, (_, index) => '  password = "example-' + index + '"')

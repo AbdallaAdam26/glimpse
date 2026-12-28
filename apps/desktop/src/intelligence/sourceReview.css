@@ -1,5 +1,6 @@
 #context .selection-warning { color: var(--warning) }
 #context .source-review .context-disclosure { padding-inline: 0 }
+#context .review-summary span { display: inline-block; max-width: 100% }
 #context .source-review ul {
   list-style: none;
   margin: 4px 0;
