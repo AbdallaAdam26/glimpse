@@ -44,6 +44,7 @@ import { blockChangeChecks } from './blockChangeChecks.mjs'
 import { rustBlockChangeChecks } from './rustBlockChangeChecks.mjs'
 import { callPathChecks } from './callPathChecks.mjs'
 import { copySelectionChecks } from './copySelectionChecks.mjs'
+import { blockDigestChecks } from './blockDigestChecks.mjs'
 import { syntaxIssueChecks } from './syntaxIssueChecks.mjs'
 import { lineEditChecks } from './lineEditChecks.mjs'
 import { blockAvailabilityChecks } from './blockAvailabilityChecks.mjs'
@@ -233,6 +234,9 @@ test('desktop editor', async t => {
         window.targetResults = []
         window.restoreResults = []
         window.changes = []
+        window.digests = []
+        let digestEnabled = false
+        window.browseBlocks = enabled => { digestEnabled = enabled; window.jump() }
         window.issueLists = []
         let listIssues = false
         window.listIssues = enabled => { listIssues = enabled; window.jump() }
@@ -245,6 +249,7 @@ test('desktop editor', async t => {
             onLocationChange={value => locations.push(value)}
             onAnchorChange={enabled ? value => anchors.push(value) : undefined}
             onContextChange={withContext ? value => contexts.push(value) : undefined}
+            onBlockDigest={digestEnabled ? digest => digests.push(digest) : undefined}
             onSyntaxIssues={listIssues ? items => issueLists.push(items) : undefined}
             onOutlineChange={withOutline ? items => outlines.push(items) : undefined}
             onChange={text => changes.push(text)} />
@@ -421,6 +426,7 @@ test('desktop editor', async t => {
   await rustBlockChangeChecks(t, page, mount)
   await callPathChecks(t, page, mount)
   await copySelectionChecks(t, page, { mount, selection })
+  await blockDigestChecks(t, page, { mount, key })
   await syntaxIssueChecks(t, page, { mount, selection })
   await lineEditChecks(t, page, { mount, selection, sample })
   await blockAvailabilityChecks(t, page, { mount, key })
