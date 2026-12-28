@@ -371,3 +371,5 @@ Native import forwarding uses existing regex and file identity checks. No extern
 Diagram expansion uses existing Glimpse rendering and layout components.
 
 The native gate uses Glimpse session handles and the [documented authorization contract](docs/PROVIDERS.md#account-and-authorization-binding).
+
+Forwarded definitions reuse the existing Lezer parser and workspace resolution logic. No external code added.

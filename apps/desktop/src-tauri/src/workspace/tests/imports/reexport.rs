@@ -13,22 +13,35 @@ fn project() -> Project {
 
 fn named(p: &Project, name: &str) -> io::Result<Peek> {
     p.workspace
-        .peek_import_target(&p.id, &p.source, "./helper", Some(name), &p.session)
+        .peek_import_target(&p.id, &p.source, "./helper", name, &p.session)
 }
 
 #[test]
 fn follows_one_named_hop_only_when_requested_and_preserves_the_grant() {
     let mut p = project();
-    assert_eq!(p.peek("./helper").unwrap().text, EXPORT);
-    let result = named(&p, "value").unwrap();
-    assert_eq!(result.relative_path, "lib/impl.js");
-    assert_eq!(result.text, DIRECT);
+    assert_eq!(
+        serde_json::to_value(p.peek("./helper").unwrap()).unwrap(),
+        json!({"relativePath": "src/helper.ts", "text": EXPORT})
+    );
+    assert_eq!(
+        serde_json::to_value(named(&p, "value").unwrap()).unwrap(),
+        json!({"relativePath": "lib/impl.js", "text": DIRECT})
+    );
+    assert!(named(&p, "").is_err());
     assert!(named(&p, "other").is_err());
     assert!(p.session.list_history(&p.source).unwrap().is_empty());
     let fresh = p.workspace.select(Some(p.root.clone())).unwrap().unwrap();
     assert!(named(&p, "value").is_err());
     p.id = fresh.id;
     assert!(named(&p, "value").is_err());
+}
+
+#[test]
+fn named_lookup_never_falls_back_to_an_immediate_definition() {
+    let p = project();
+    fs::write(p.root.join("src/helper.ts"), DIRECT).unwrap();
+    assert!(named(&p, "value").is_err());
+    assert_eq!(p.peek("./helper").unwrap().text, DIRECT);
 }
 
 #[test]

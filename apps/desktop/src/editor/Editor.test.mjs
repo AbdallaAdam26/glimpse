@@ -1,4 +1,5 @@
 import './importInsights.test.mjs'
+import './namedForward.test.mjs'
 import './importAttachment.test.mjs'
 import './diagram/DependencyMap.test.mjs'
 import './attachmentRange.test.mjs'

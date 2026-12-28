@@ -91,7 +91,7 @@ impl Workspace {
         specifier: &str,
         session: &Session,
     ) -> io::Result<Peek> {
-        self.peek_import_target(id, from_path, specifier, None, session)
+        Importer::new(self.current(id)?, from_path, session)?.peek(specifier)
     }
 
     pub(in crate::workspace) fn peek_import_target(
@@ -99,17 +99,14 @@ impl Workspace {
         id: &str,
         from_path: &str,
         specifier: &str,
-        reexport: Option<&str>,
+        reexport: &str,
         session: &Session,
     ) -> io::Result<Peek> {
         let importer = Importer::new(self.current(id)?, from_path, session)?;
-        match reexport {
-            None => importer.peek(specifier),
-            Some(name) if session.active_workspace() == Some((id, importer.source.as_str())) => {
-                importer.reexport(specifier, name, read_text)
-            }
-            Some(_) => Err(denied()),
+        if session.active_workspace() != Some((id, importer.source.as_str())) {
+            return Err(denied());
         }
+        importer.reexport(specifier, reexport, read_text)
     }
 
     pub(in crate::workspace) fn import_attachment(

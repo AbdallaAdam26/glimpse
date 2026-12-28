@@ -76,9 +76,11 @@ pub async fn peek_workspace_import(
     id: String,
     from_path: String,
     specifier: String,
+    reexport: Option<String>,
 ) -> Result<Peek, String> {
-    with_workspace_session(app, move |workspace, session| {
-        workspace.peek_import(&id, &from_path, &specifier, session)
+    with_workspace_session(app, move |workspace, session| match reexport {
+        Some(name) => workspace.peek_import_target(&id, &from_path, &specifier, &name, session),
+        None => workspace.peek_import(&id, &from_path, &specifier, session),
     })
     .await
 }

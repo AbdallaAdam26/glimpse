@@ -2,9 +2,11 @@ import { sourceExtension, sourcePath } from '../editor/modulePaths'
 import { invoke } from '@tauri-apps/api/core'
 import type { WorkspaceFile } from '../search/search'
 import type { BlockContext } from '../editor/blockContext'
+import { matchesScriptPath } from './scriptPath'
 
 export type SymbolImport = NonNullable<BlockContext['imports']>[number]
 type Target = { relativePath: string; text: string }
+export class ChangedTarget extends Error {}
 
 const rustReserved = new Set((
   '_ as async await break const continue crate dyn else enum extern false fn for if impl in let loop match mod ' +
@@ -44,34 +46,49 @@ export function validTarget(path: string, current: string, specifier: string, ta
 }
 
 export async function readDefinition(workspace: Pick<WorkspaceFile, 'id' | 'relativePath'>, fromPath: string,
-  item: SymbolImport, signal: AbortSignal, expected?: string) {
+  item: Pick<SymbolImport, 'specifier' | 'imported'>, signal: AbortSignal, expected?: string) {
   signal.throwIfAborted()
   const { id, relativePath: current } = workspace
-  if (!relativeSource(fromPath, item.specifier)) throw Error()
-  const { relativePath, text } = await invoke<Target>('peek_workspace_import', {
-    id, fromPath, specifier: item.specifier,
-  })
+  const { specifier, imported } = item
+  if (!relativeSource(fromPath, specifier)) throw new ChangedTarget()
+  const args = { id, fromPath, specifier }
+  const file = await invoke<Target>('peek_workspace_import', args)
   signal.throwIfAborted()
-  if (expected !== undefined && relativePath !== expected) throw Error()
-  if (!validTarget(fromPath, current, item.specifier, relativePath)) throw Error()
-  const { findExport } = await import('../editor/exports')
+  const modulePath = file.relativePath
+  if ((expected !== undefined && modulePath !== expected) || !validTarget(fromPath, current, specifier, modulePath)) {
+    throw new ChangedTarget()
+  }
+  const { findExport, namedForward } = await import('../editor/exports')
   signal.throwIfAborted()
-  const range = findExport(text, relativePath, item.imported)
-  return { relativePath, range, text }
+  const next = sourceExtension.test(fromPath) && namedForward(file.text, modulePath, imported)
+  if (!next) return { ...file, modulePath, range: findExport(file.text, modulePath, imported) }
+
+  if (modulePath === current || !matchesScriptPath(current, specifier, modulePath) || !relativeSource(modulePath, next) ||
+      matchesScriptPath(modulePath, next, current) || matchesScriptPath(modulePath, next, modulePath)) {
+    throw new ChangedTarget()
+  }
+  const target = await invoke<Target>('peek_workspace_import', { ...args, reexport: imported })
+  signal.throwIfAborted()
+  const { relativePath, text } = target
+  if (relativePath === current || relativePath === modulePath || !validTarget(modulePath, modulePath, next, relativePath) ||
+      !matchesScriptPath(modulePath, next, relativePath)) throw new ChangedTarget()
+  const range = findExport(text, relativePath, imported)
+  if (!range) throw new ChangedTarget()
+  return { relativePath, modulePath, range, text }
 }
 
 const maxLines = 24
 const maxColumns = 240
 
 export async function readPanelDefinition(...args: Parameters<typeof readDefinition>) {
-  const { relativePath, range, text } = await readDefinition(...args)
-  if (!range) return { relativePath }
+  const { relativePath, modulePath, range, text } = await readDefinition(...args)
+  if (!range) return { relativePath, modulePath }
 
   const { line, endLine } = range
   const lines = text.split(/\r\n?|\n/).slice(line - 1, Math.min(endLine, line - 1 + maxLines))
   const shortened = new Set(lines.flatMap((row, i) => row.length > maxColumns ? [line + i] : []))
   return {
-    relativePath,
+    relativePath, modulePath,
     excerpt: {
       text, line, shortened, omitted: endLine - line + 1 - lines.length,
       rows: lines.map(row => row.length <= maxColumns ? row :

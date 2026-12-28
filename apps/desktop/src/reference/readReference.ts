@@ -1,16 +1,16 @@
 import { invoke } from '@tauri-apps/api/core'
-import { relativeSource, validTarget } from '../context/peek'
+import { ChangedTarget, readDefinition } from '../context/peek'
 import { callerCandidate } from '../context/workspace/callerPaths'
 
 type File = { relativePath: string; text: string }
 type Selection = { line: number; column: number; query: string }
-type Definition = { kind: 'definition'; specifier: string; imported: string }
+type Definition = { kind: 'definition'; modulePath: string; specifier: string; imported: string }
 type CallerSite = { relativePath: string; specifier: string; exported: string; local: string; line: number; column: number }
 export type Destination = { relativePath: string } & ({ kind: 'file' } | Definition | (CallerSite & { kind: 'caller' }))
 export type Request = { requestId: number; destination: Destination; initial?: Snapshot }
 export type Snapshot = { text: string; target?: Selection & { requestId: number } }
 
-export class ChangedTarget extends Error {}
+export { ChangedTarget }
 
 function checkSize(text: string) {
   if (typeof text !== 'string' || new TextEncoder().encode(text).length > 512 * 1024) throw Error('Expected a text file up to 512 KiB.')
@@ -49,12 +49,10 @@ export async function readReference(id: string, path: string, current: string,
   { destination, requestId }: Request, signal: AbortSignal): Promise<Snapshot> {
   const { relativePath } = destination
   if (destination.kind === 'definition') {
-    const { specifier, imported } = destination
-    if (!relativeSource(path, specifier) || !validTarget(path, current, specifier, relativePath)) throw new ChangedTarget()
-    const file = await invoke<File>('peek_workspace_import', { id, fromPath: path, specifier })
+    const file = await readDefinition({ id, relativePath: current }, path, destination, signal, destination.modulePath)
     signal.throwIfAborted()
-    if (file.relativePath !== relativePath) throw new ChangedTarget()
-    return definitionSnapshot(file, imported, requestId, signal)
+    if (file.relativePath !== relativePath || !file.range) throw new ChangedTarget()
+    return definitionSnapshot(file, destination.imported, requestId, signal)
   }
   if (destination.kind === 'file') return { text: await readWorkspaceText(id, path, relativePath, signal) }
 

@@ -405,7 +405,7 @@ These native commands are independent of the single-file picker. The frontend mu
 | `invoke("read_workspace_reference", { id, path, relativePath })` | Returns `{ relativePath: string, text: string }` for a different eligible workspace file up to 512 KiB (524,288 bytes). |
 | `invoke("read_context_attachment", { id, path, relativePath })` | Returns `{ relativePath: string, text: string }` for another eligible workspace file up to 128 KiB (131,072 bytes). |
 | `invoke("read_import_attachment", { id, path, specifier })` | Returns `{ relativePath: string, text: string }` for a different eligible imported module up to 128 KiB (131,072 bytes). |
-| `invoke("peek_workspace_import", { id, fromPath, specifier })` | Looks up a relative JS/TS import or a Python or Rust sibling module from the active document. Returns `{ relativePath: string, text: string }` with the matched workspace-relative path and the complete disk text, subject to the same 512 KiB peek limit. |
+| `invoke("peek_workspace_import", { id, fromPath, specifier, reexport? })` | Looks up a relative JS/TS import or a Python or Rust sibling module from the active document. Returns `{ relativePath: string, text: string }` with the matched workspace-relative path and the complete disk text, subject to the same 512 KiB peek limit. |
 | `invoke("resolve_workspace_imports", { id, fromPath, specifiers })` | Returns an array of strings or `null` values in input order. Each entry is a verified workspace-relative module path or `null`. |
 | `invoke("verify_workspace_import", { id, path, relativePath, specifier })` | Returns a boolean indicating whether the candidate importer’s relative specifier uniquely resolves to the active document in this workspace. |
 
@@ -433,7 +433,7 @@ Each request returns an independent disk snapshot with original line endings. Re
 
 For manual excerpts, call `read_context_attachment` with the same arguments and scope as a reference read. The editor selects the requested lines locally from the full attachment text. Native code does not store attachments, copy to the clipboard or send data externally. Copying the preview remains an explicit user action.
 
-For **Attach imported definition**, call `read_import_attachment` with the current workspace ID, exact active absolute `path` and unquoted import `specifier` on explicit selection. The same JS/TS, Python and Rust resolution rules as `peek_workspace_import` apply. The active file and its aliases are excluded. The 128 KiB limit applies to the entire module before excerpt selection. Native code checks size before reading, bounds the read, then verifies both identities, current rules and unique resolution again.
+For **Attach imported definition**, call `read_import_attachment` with the current workspace ID, exact active absolute `path` and unquoted import `specifier` on explicit selection. The direct JS/TS, Python and Rust resolution rules of `peek_workspace_import` apply without re-export traversal. The active file and its aliases are excluded. The 128 KiB limit applies to the entire module before excerpt selection. Native code checks size before reading, bounds the read, then verifies both identities, current rules and unique resolution again.
 
 The editor selects whole lines of a unique imported declaration. Desktop manages up to four distinct workspace files across both attachment types. Each native call checks one file independently, with a 128 KiB limit per file. A successful read grants no save access and cannot substitute for checking another target or the current active document. Native code retains no selection, parses no declarations and never accesses the clipboard.
 
@@ -522,7 +522,7 @@ Pass the current workspace ID, the exact absolute `path` returned for the active
 
 Both source and target must pass the workspace checks. The source file must still have the active document’s identity. Peeking grants no save access and leaves the active buffer, conflict baseline and history untouched.
 
-Alt+F12 uses the existing `peek_workspace_import` command for imported definitions. Each lookup, including each Diagram dependency, keeps both file handles open during one bounded target read (512 KiB maximum). After reading, it rechecks the importer and resolves the original specifier again under current workspace rules. Both file identities and the resolved relative path must still match. A new link, exclusion or ambiguous candidate invalidates the preview. This is a snapshot. Identity checks cannot detect every in-place edit or prevent changes after verification.
+Alt+F12 uses the existing `peek_workspace_import` command for imported definitions. Each direct lookup, including each Diagram dependency, keeps both file handles open during one bounded target read (512 KiB maximum). After reading, it rechecks the importer and resolves the original specifier again under current workspace rules. Both file identities and the resolved relative path must still match. A new link, exclusion or ambiguous candidate invalidates the preview. This is a snapshot. Identity checks cannot detect every in-place edit or prevent changes after verification.
 
 Run `cargo test --locked --offline workspace::imports::lookup` for deterministic changes during lookup using disposable files.
 
@@ -554,13 +554,13 @@ A leading `./` or `../` is required. Parent steps may not cross the root, even t
 
 Explicit files use `.js`, `.jsx`, `.mjs`, `.cjs`, `.ts`, `.tsx`, `.mts` or `.cts` without extension substitution. For an extensionless name, the resolver checks those eight suffixes on the name and on an optional directory’s `index`. A trailing slash requests only index candidates. No directory scan occurs. More than one match rejects the request, including a file alongside a matching directory index. Only the unique target’s contents are read.
 
-#### One named re-export hop (internal only)
+#### One named re-export hop
 
-`Workspace::peek_import_target` with `Some(imported)` checks one JS/TS forwarding module such as `export { validateSession } from './session';`. The whole module must be that one statement, with a simple ASCII name, a plain quoted relative path and optional semicolon. The second path resolves from the forwarding module. Both reads use the 512 KiB limit, current workspace rules and unique resolution. The helper rechecks both paths and identities and rereads the forwarding statement after reading the candidate. It rejects aliases, wildcard exports, packages, links, cycles and additional hops.
+Omit `reexport` or pass `null` to read the immediate module. Pass the imported name in `invoke("peek_workspace_import", { id, fromPath, specifier, reexport: "validateSession" })` to check one JS/TS forwarding module such as `export { validateSession } from './session';`. The whole module must be that one statement, with a simple ASCII name, a plain quoted relative path and optional semicolon. The second path resolves from the forwarding module. Both reads use the 512 KiB limit, current workspace rules and unique resolution. The helper rechecks both paths and identities and rereads the forwarding statement after reading the candidate. It rejects aliases, wildcard exports, packages, links, cycles and additional hops.
 
 The candidate must begin with a matching direct function, class or variable export and have no second standalone `export` word. This conservative text filter can reject valid modules, including ones with leading comments. The editor must still verify the unique declaration with its syntax parser.
 
-Current `peek_workspace_import` receives only `id`, `fromPath` and `specifier`. It keeps returning the immediate module. A future definition lookup needs the imported name from the editor for both Peek and reference refresh, plus a distinction between the immediate dependency path and the resolved declaration path. Automatically redirecting a module could reveal a different name that it never exported. Diagram, caller and attachment contracts are unchanged.
+Named lookup requires the active file to have been opened under the current workspace grant. Success returns the same `{ relativePath, text }` shape for the declaration candidate. An empty or mismatched name or unsupported module rejects the request without falling back to a direct lookup. Repeat the named lookup on reference refresh and check the returned declaration path. Diagram dependencies still describe the immediate module. Caller and attachment commands are unchanged.
 
 Run `cargo test --locked --offline --bin glimpse reexport` for isolated fixtures.
 
