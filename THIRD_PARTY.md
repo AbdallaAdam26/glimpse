@@ -333,3 +333,5 @@ The walkthrough reuses local parser facts, block snapshots and Glimpse React com
 The structural citation regression uses synthetic code and existing validator logic.
 
 The offline selection test uses a synthetic Unicode fixture and existing Serde JSON support.
+
+[OpenCode Go](https://opencode.ai/docs/go/) and the [OpenCode API](https://opencode.ai/docs/console/api/) inform the subscription decision. See [the decision record](docs/OPENCODE-GO.md) for sources. No code copied.
