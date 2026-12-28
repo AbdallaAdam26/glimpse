@@ -17,3 +17,7 @@ For any imported or adapted source, record the upstream URL, revision, destinati
 ## Desktop reader
 
 The [desktop editor](apps/desktop/src/editor/) builds on the Glimpse editor study. It uses CodeMirror and Lezer for editing, syntax trees and highlighting. [React and React DOM](https://github.com/facebook/react) render the desktop shell. The [Tauri JavaScript API and CLI](https://github.com/tauri-apps/tauri) bridge the shell to the host. [Vite](https://vite.dev/), [its React plugin](https://github.com/vitejs/vite-plugin-react), [TypeScript](https://github.com/microsoft/TypeScript), [DefinitelyTyped](https://github.com/DefinitelyTyped/DefinitelyTyped) and Playwright support development and verification. See the [manifest](apps/desktop/package.json) and [resolved dependency tree](apps/desktop/package-lock.json) for exact versions, integrity hashes and license identifiers.
+
+## Native file operations
+
+[Tauri](https://github.com/tauri-apps/tauri) hosts the app. [rfd](https://github.com/PolyMeilex/rfd) provides the native picker and [Serde](https://serde.rs/) serializes documents. [same-file](https://github.com/BurntSushi/same-file) checks file identity, [tempfile](https://github.com/Stebalien/tempfile) stages writes and [libc](https://github.com/rust-lang/libc) exposes Unix open flags. See the [Rust manifest](apps/desktop/src-tauri/Cargo.toml) and [lockfile](apps/desktop/src-tauri/Cargo.lock).

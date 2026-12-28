@@ -1,0 +1,26 @@
+{
+  "productName": "Glimpse",
+  "version": "0.1.0",
+  "identifier": "app.glimpse.desktop",
+  "build": {
+    "devUrl": "http://localhost:1420",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      { "label": "main", "title": "Glimpse", "width": 1100, "height": 760, "dragDropEnabled": false }
+    ],
+    "security": {
+      "capabilities": [{
+        "identifier": "editor",
+        "windows": ["main"],
+        "permissions": ["core:event:allow-listen", "core:event:allow-unlisten", "core:window:allow-destroy"]
+      }],
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; img-src 'self' data:; style-src 'self' 'unsafe-inline'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "icon": ["icons/icon.png", "icons/icon.icns", "icons/icon.ico"]
+  }
+}
