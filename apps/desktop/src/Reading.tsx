@@ -1,14 +1,16 @@
-import { useRef, type Ref } from 'react'
+import { useRef, useState, type Ref } from 'react'
 import type { Level } from './editor/reading'
 import { DisplayControls } from './DisplayControls'
 import { TypographyControls } from './TypographyControls'
 import { defaults, type Settings } from './readerSettings'
 import type { useReaderSettings } from './useReaderSettings'
+import { Profiles } from './profiles/Profiles'
 import './reading.css'
 
 type Props = Omit<ReturnType<typeof useReaderSettings>, 'focus'> & { appearance: () => void; trigger: Ref<HTMLButtonElement> }
 
 export function Reading({ settings, status, save, appearance, trigger }: Props) {
+  const [profiles, setProfiles] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
 
   function show(button: HTMLButtonElement) {
@@ -17,6 +19,7 @@ export function Reading({ settings, status, save, appearance, trigger }: Props) 
     panel.style.setProperty('--reading-top', bottom + 5 + 'px')
     panel.style.setProperty('--trigger-right', window.innerWidth - right + 'px')
     panel.showModal()
+    panel.querySelector('select')?.focus()
   }
 
   return <>
@@ -26,7 +29,10 @@ export function Reading({ settings, status, save, appearance, trigger }: Props) 
     <dialog id="reading" ref={dialog} aria-labelledby="reading-title"
       onClick={event => { if (event.target === event.currentTarget) dialog.current?.close() }}>
       <div>
-        <h2 id="reading-title">Reading settings</h2>
+        <div className="profile-heading">
+          <h2 id="reading-title">Reading settings</h2>
+          <button className="action" aria-haspopup="dialog" onClick={() => setProfiles(true)}>Profiles</button>
+        </div>
         <label>Default level
           <select value={settings.defaultLevel} aria-describedby="level-hint"
             onChange={event => save({ ...settings, defaultLevel: Number(event.target.value) as Level })}>
@@ -64,5 +70,6 @@ export function Reading({ settings, status, save, appearance, trigger }: Props) 
         </footer>
       </div>
     </dialog>
+    {profiles && <Profiles settings={settings} status={status} save={save} close={() => setProfiles(false)} />}
   </>
 }

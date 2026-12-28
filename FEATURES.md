@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Reading profiles](apps/desktop/tests/reading-profiles.test.mjs) save up to 12 named sets of local reader preferences. Apply preserves active edits and undo. Replacing or deleting requires confirmation. Profiles exclude themes and source. Verified four Chromium workflows with simulated IPC, seven native storage tests and a production frontend build.
+
 - [x] [Replace All review](apps/desktop/tests/replace-review.test.mjs) previews multiple replacements or folded targets before changing the buffer. Cancel is initially focused. Apply creates one undo step and saves remain explicit. Verified the frontend build and 210 focused Chromium checks across editor, replacement and reading workflows, including short windows. Native WebKit remains unverified.
 
 - [x] [Folder reading guide](apps/desktop/tests/folder-guide.test.mjs) shows a short attributed README introduction when available and up to three filename-based suggestions. Direct opens bypass it. Scans are bounded and respect workspace exclusions. Verified the production frontend build, 187 native tests, 221 focused browser and editor checks and 11 folder and Quick Open workflows. Chromium uses simulated IPC. Hints do not verify runtime entry points.

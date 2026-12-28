@@ -141,6 +141,14 @@ In JavaScript, TypeScript or Python, use the numbered controls to change the cur
 
 The **Outline** button in the file bar toggles a separate sidebar. It starts closed. Select a symbol to focus its declaration. On narrow windows the sidebar closes after a jump.
 
+### Reading profiles
+
+Open **Reading → Profiles** at startup or while editing. Enter a name and choose **Save current** to capture your Reading preferences, including the context size limit. Up to 12 profiles are stored locally. Names are plain text, case-sensitive and unique after trimming. Use 1–40 Unicode characters without control characters. Profiles exclude themes, file paths and source text.
+
+Select a saved profile and choose **Apply** to save its preferences as your current settings. Display changes take effect immediately. The default level takes effect on the next file open. Your current level, edits and undo history stay intact.
+
+**Replace** updates the selected profile from your current settings. **Delete** removes it. Both require confirmation and leave active settings alone. If a profile write fails, choose **Reload profiles**, review the list and retry explicitly.
+
 ### Python source and stubs
 
 Open a Python source file (`.py`) or type stub (`.pyi`) to use syntax highlighting, all four reading levels and folding. **Outline** and **Go to Symbol** list classes, functions and methods. Search by a qualified name such as `Reader.load` to find a method in its class. Use **F6** then **J** or **K** to move between declarations. Navigation and folding also work in read-only mode.
