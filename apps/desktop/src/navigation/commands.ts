@@ -79,8 +79,18 @@ export function commands(actions: Commands) {
   add('Toggle notes', 'Panels', () => toggle('notes'), 'F9', 'bookmarks questions')
   if (isTauri()) add('Session history', 'Panels', history, undefined, 'revisions')
   add('Find in file', 'Editor', () => editor('find'), modifier + 'F', 'search')
-  if (!source.readOnly) add('Undo', 'Editor', () => editor('undo'), modifier + 'Z')
-  if (!source.readOnly) add('Redo', 'Editor', () => editor('redo'))
+  add('Select next occurrence', 'Editor', () => editor('selectNextOccurrence'), undefined, 'multiple cursors match')
+  if (!source.readOnly) {
+    add('Undo', 'Editor', () => editor('undo'), modifier + 'Z')
+    add('Redo', 'Editor', () => editor('redo'))
+    if (symbols) add('Toggle comment', 'Editor', () => editor('toggleComment'), undefined, 'uncomment line')
+    add('Move line up', 'Editor', () => editor('moveLineUp'))
+    add('Move line down', 'Editor', () => editor('moveLineDown'))
+    add('Copy line up', 'Editor', () => editor('copyLineUp'), undefined, 'duplicate')
+    add('Copy line down', 'Editor', () => editor('copyLineDown'), undefined, 'duplicate')
+    add('Indent more', 'Editor', () => editor('indentMore'), undefined, 'increase indentation')
+    add('Indent less', 'Editor', () => editor('indentLess'), undefined, 'decrease indentation outdent unindent')
+  }
   if (canBack) add('Go Back', 'Editor', () => editor('back'), 'Alt+←', 'previous location')
   if (canForward) add('Go Forward', 'Editor', () => editor('forward'), 'Alt+→', 'next location')
   if (symbols) {

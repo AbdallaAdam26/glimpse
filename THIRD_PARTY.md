@@ -195,3 +195,5 @@ The [desktop Rust reader](apps/desktop/src/editor/rustLanguage.ts) uses [@codemi
 [Rust focus ranges](apps/desktop/src/editor/focusRange.ts) reuse the existing CodeMirror Rust grammar and Lezer syntax tree with Glimpse scope checks. No new dependencies.
 
 [Function context evidence](apps/terminal/src/language/evidence.rs) uses the existing Tree-sitter JavaScript, TypeScript, Python and Rust grammars. Site selection and navigation are Glimpse code.
+
+[Editor actions](apps/desktop/src/editor/lineEdits.ts) reuse the existing [CodeMirror commands and search APIs](https://codemirror.net/docs/ref/). Fold review and boundary checks are original Glimpse code.

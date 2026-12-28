@@ -1,11 +1,22 @@
 import { redo, undo } from '@codemirror/commands'
 import { foldAll } from '@codemirror/language'
-import { openSearchPanel } from '@codemirror/search'
+import { openSearchPanel, selectNextOccurrence } from '@codemirror/search'
+import type { EditorView } from '@codemirror/view'
+import type { LineEdit } from './lineEdits'
 import { toggleBlock } from './toggleBlock'
 
-export type EditorAction = 'outline' | 'summary' | 'preview' | 'source' | 'find' | 'undo' | 'redo' |
+export type EditorAction = LineEdit | 'selectNextOccurrence' | 'find' | 'undo' | 'redo' |
+  'outline' | 'summary' | 'preview' | 'source' |
   'foldAll' | 'nextBlock' | 'previousBlock' | 'toggleFold' | 'back' | 'forward'
 
 export const levels = { outline: 1, summary: 2, preview: 3, source: 4 } as const
 export const levelActions = Object.keys(levels) as Array<keyof typeof levels>
-export const commands = { find: openSearchPanel, undo, redo, foldAll, toggleFold: toggleBlock }
+export const commands = {
+  find: openSearchPanel, undo, redo, foldAll, toggleFold: toggleBlock,
+  selectNextOccurrence(view: EditorView) {
+    selectNextOccurrence({
+      state: view.state,
+      dispatch: tr => view.dispatch({ selection: tr.newSelection, effects: tr.effects, userEvent: 'select.search' }),
+    })
+  },
+}

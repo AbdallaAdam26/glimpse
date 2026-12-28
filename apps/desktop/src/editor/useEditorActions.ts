@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import type { EditorView } from '@codemirror/view'
 import { commands, levels, type EditorAction } from './editorActions'
+import { editLines, isLineEdit } from './lineEdits'
 import { blockNavigation } from './blockNavigation'
 import { changeLevel, finishReading, type Level } from './reading'
 import { jumpToLine, restoreLocation } from './navigation'
@@ -36,6 +37,11 @@ export function useEditorActions(editor: RefObject<EditorView | null>, supported
   function act(action: EditorAction, navigating = false) {
     const view = editor.current
     if (!view) return
+    if (isLineEdit(action)) {
+      if (!view.state.readOnly) run(view => editLines(view, action), 'jump')
+      return
+    }
+    if (action === 'selectNextOccurrence') return run(commands[action], 'jump')
     if (view.state.readOnly && (action === 'undo' || action === 'redo')) return
     if (action === 'back' || action === 'forward') return run(view => restoreLocation(view, action), 'resume')
     if (action === 'find' || action === 'undo' || action === 'redo') return run(commands[action])

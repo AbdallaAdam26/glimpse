@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Palette editing commands](apps/desktop/tests/commands.test.mjs) move, duplicate, indent and comment lines or select the next occurrence. The build and 296 editor, palette and reference tests passed including folded edits, CRLF undo and read-only behavior.
+
 - [x] [Rust focus dimming](apps/desktop/tests/focus-dimming.test.mjs) keeps function attributes in focus and skips uncertain or oversized blocks. Verified in the editor and browser including independent reference panes and read-only mode.
 
 - [x] [Auto-close pairs](apps/desktop/tests/smart-pairs.test.mjs) is opt-in across live settings and portable profiles. Verified desktop build, 235 native tests, 277 editor tests and focused browser coverage for toggling and legacy profiles.
