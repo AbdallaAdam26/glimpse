@@ -10,6 +10,8 @@ type Actions = Record<'open' | 'save' | 'browse' | 'palette' | 'quick' | 'search
 export function useFileShortcuts({ open, save, browse, palette, quick, search, workspace }: Actions) {
   const shortcut = useEffectEvent((event: KeyboardEvent) => {
     if (event.isComposing) return
+    const reference = event.target instanceof Element && event.target.closest('[data-reference]')
+    if (reference && event.altKey) return
     if (event.altKey) {
       if (!workspace || event.metaKey || event.ctrlKey || event.shiftKey) return
       if (event.target instanceof Element && event.target.closest('input, textarea, select')) return
@@ -24,6 +26,12 @@ export function useFileShortcuts({ open, save, browse, palette, quick, search, w
     }
     if (!event.metaKey && !event.ctrlKey) return
     const key = event.key.toLowerCase()
+    if (reference && (key === 's' || (key === 'p' && event.shiftKey) ||
+        ((key === 'z' || key === 'y') && !(event.target instanceof HTMLInputElement)))) {
+      event.preventDefault()
+      event.stopPropagation()
+      return
+    }
     if (key === 's' && event.target instanceof Element && event.target.closest('#notes form')) return
     if (key === 'p' && event.shiftKey && !workspace?.symbols) return
     const keys = event.shiftKey ? ['o', 'p', 'f'] : ['o', 'p', 's', 'k']

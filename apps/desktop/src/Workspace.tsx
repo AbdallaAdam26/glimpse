@@ -10,6 +10,7 @@ import { BlockSummary } from './context/BlockSummary'
 import { ContextPanel } from './ContextPanel'
 import { useBlockContext } from './useBlockContext'
 import type { SearchHit, WorkspaceFile } from './search/search'
+import { ReferenceSplit } from './reference/ReferenceSplit'
 import { PinRow } from './pins/PinRow'
 import type { WorkspacePins } from './pins/useWorkspacePins'
 import { FileBar } from './navigation/FileBar'
@@ -24,7 +25,7 @@ const narrow = () => matchMedia('(max-width: 760px)').matches
 
 function focusEditor(workspace: HTMLElement | null) {
   const outline = workspace?.querySelector<HTMLElement>('[data-level="1"][aria-pressed="true"]')
-  const target = outline ?? workspace?.querySelector<HTMLElement>('.cm-content')
+  const target = outline ?? workspace?.querySelector<HTMLElement>('.source-pane .cm-content')
   target?.focus()
 }
 
@@ -48,6 +49,7 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
   const { defaultLevel, display, blockSummaries, focusDimming } = settings
   const [initialPosition] = useState(() => searchHit ? undefined : pins.active?.read())
   const [initialLevel] = useState(defaultLevel)
+  const [choosing, setChoosing] = useState(false)
   const [panel, setPanel] = useState<Panel | null>(null)
   const expanded = panel === 'outline'
   const inspecting = panel === 'context'
@@ -92,6 +94,7 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
   }
 
   function panelKey(event: KeyboardEvent<HTMLElement>) {
+    if (event.target instanceof Element && event.target.closest('[data-reference]')) return
     if (!['F8', 'F9'].includes(event.key) || event.nativeEvent.isComposing) return
     if (document.querySelector('dialog[open]')) return
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
@@ -105,19 +108,24 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
   return <>
     <FileBar path={path} panel={panel} panelKey={panelKey} toggle={toggle} actions={actions}
       busy={!!busy} noteStatus={notes.status} history={history.show}
-      {...reader.actions} />
+      reference={workspaceFile ? () => setChoosing(true) : undefined} {...reader.actions} />
     <PinRow pins={pins} focus={() => focusEditor(workspace.current)} />
     <main ref={mount} className="workspace" inert={busy === 'Opening'}
       onKeyDown={panelKey}>
       <Outline items={reader.items ?? []} expanded={expanded} jump={jump} />
-      <div className="source-pane">
-        <Editor readOnly={readOnly} {...reader.props} {...history.editor} initialText={initialText} path={path} onChange={change}
-          initialPosition={initialPosition} onPositionChange={pins.active?.remember}
-          searchHit={searchHit} onSearchHitResult={onSearchHitResult}
-          onAnchorChange={anchor.onAnchorChange}
-          onContextChange={context.onContextChange}
-          initialLevel={initialLevel} display={display} focusDimming={focusDimming} jumpTo={jumpTo} />
-        {summarize && !inspecting && <BlockSummary summary={context.block?.summary} open={() => toggle('context')} />}
+      <div className="source-split">
+        <div className="source-pane" id="primary-source">
+          <Editor readOnly={readOnly} {...reader.props} {...history.editor} initialText={initialText} path={path} onChange={change}
+            initialPosition={initialPosition} onPositionChange={pins.active?.remember}
+            searchHit={searchHit} onSearchHitResult={onSearchHitResult}
+            onAnchorChange={anchor.onAnchorChange}
+            onContextChange={context.onContextChange}
+            initialLevel={initialLevel} display={display} focusDimming={focusDimming} jumpTo={jumpTo} />
+          {summarize && !inspecting && <BlockSummary summary={context.block?.summary} open={() => toggle('context')} />}
+        </div>
+        {workspaceFile && <ReferenceSplit key={workspaceFile.id} id={workspaceFile.id} path={path}
+          current={workspaceFile.relativePath} choosing={choosing} dismiss={() => setChoosing(false)}
+          focus={() => focusEditor(workspace.current)} settings={settings} />}
       </div>
       {inspecting ? <ContextPanel workspaceFile={workspaceFile} dirty={dirty} path={path} text={text} block={context.block}
         navigationId={reader.travels + (searchHit?.requestId ?? 0) + (jumpTo?.requestId ?? 0)} close={() => toggle('context')}

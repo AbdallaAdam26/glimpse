@@ -32,6 +32,16 @@ Up to 12 pins keep only workspace-relative paths and reading positions (one-base
 
 Directly opened files cannot be pinned. Existing pins remain available while browsing the same workspace. Changing the workspace, reloading the window or quitting clears all pins. Nothing is persisted.
 
+### Read-only reference split
+
+With a workspace file open, press **⌘K** or **Ctrl+K**, choose **Open reference file**, then select a different file in the same workspace. The picker excludes the active path. Eligible UTF-8 text files up to 512 KiB open in a single read-only pane. Choose the command again to replace the reference. Escape cancels the picker.
+
+The reference is a disk snapshot. **Refresh** reads it again and rechecks workspace access. A failed refresh clears the old snapshot and lets you retry. **Close** returns focus to the primary source. Switching primary files or workspaces also closes the reference. No reference is watched or persisted. See [native reference scope](src-tauri/README.md#read-only-reference-split).
+
+Drag the divider or tab to it and use ← and →. In a narrow editor area the reference stacks below the primary source, and ↑ and ↓ resize the panes. Hold Shift for smaller steps. Home and End move to the size limits.
+
+The primary editor keeps its unsaved text, undo history, saved revisions and note drafts. With focus in the reference, Find works locally and shortcuts for Save, Undo and Go to Symbol leave the primary source alone. Return focus to the primary editor to use those commands.
+
 ### Read-only exploration
 
 Editing starts enabled each time you launch Glimpse. From startup or an open file, press **⌘K** or **Ctrl+K** and choose **Enable read-only mode**. The lock follows every file you open and survives a webview reload in the same app session. To leave it, choose **Enable editing** in Commands or tab to **Read-only** and press Enter.

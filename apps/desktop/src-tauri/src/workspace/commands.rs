@@ -1,3 +1,5 @@
+pub mod active;
+
 use super::{
     Listing, Peek, Root, Selection, Workspace,
     scan::{self, Files},
@@ -138,61 +140,6 @@ pub async fn peek_workspace_file(
 ) -> Result<Peek, String> {
     run(app, move |workspace, _| {
         workspace.read()?.peek(&id, &relative_path)
-    })
-    .await
-}
-
-async fn with_workspace_session<T: Send + 'static>(
-    app: AppHandle,
-    action: impl FnOnce(&Workspace, &Session) -> io::Result<T> + Send + 'static,
-) -> Result<T, String> {
-    run(app, move |workspace, app| {
-        let state = app.state::<Mutex<Session>>();
-        let session = state
-            .try_lock()
-            .map_err(|_| io::Error::other("File operation in progress."))?;
-        let workspace = workspace.read()?;
-        action(&workspace, &session)
-    })
-    .await
-}
-
-#[tauri::command]
-pub async fn read_context_attachment(
-    app: AppHandle,
-    id: String,
-    path: String,
-    relative_path: String,
-) -> Result<Peek, String> {
-    with_workspace_session(app, move |workspace, session| {
-        workspace.attachment(&id, &path, &relative_path, session)
-    })
-    .await
-}
-
-#[tauri::command]
-pub async fn peek_workspace_import(
-    app: AppHandle,
-    id: String,
-    from_path: String,
-    specifier: String,
-) -> Result<Peek, String> {
-    with_workspace_session(app, move |workspace, session| {
-        workspace.peek_import(&id, &from_path, &specifier, session)
-    })
-    .await
-}
-
-#[tauri::command]
-pub async fn verify_workspace_import(
-    app: AppHandle,
-    id: String,
-    path: String,
-    relative_path: String,
-    specifier: String,
-) -> Result<bool, String> {
-    with_workspace_session(app, move |workspace, session| {
-        Ok(workspace.verify_import(&id, &path, &relative_path, &specifier, session))
     })
     .await
 }

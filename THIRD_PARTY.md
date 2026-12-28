@@ -97,3 +97,5 @@ Root exclusions reuse the [regex](https://github.com/rust-lang/regex) matcher in
 [Python note anchors](apps/desktop/src/editor/noteSymbols.ts) use the existing CodeMirror and Lezer Python parser. [Excerpt copying](apps/desktop/src/context/preview/writeExcerpt.ts) uses the browser ClipboardItem, Blob and AbortSignal APIs. No new dependencies were added.
 
 [Desktop pins](apps/desktop/src/pins/useWorkspacePins.ts) use React and CodeMirror reading positions. [Terminal pins](apps/terminal/src/browser/pins.rs) reuse rustix and ignore for fresh scoped reads. No additional dependencies were introduced.
+
+The [reference pane](apps/desktop/src/editor/ReferenceEditor.tsx) uses React and the existing CodeMirror language, folding, search and view packages. [Scoped sibling reads](apps/desktop/src-tauri/src/workspace/sibling.rs) share Glimpse’s text reader, same-file, rustix and winapi-util with context attachments. No dependencies were added.

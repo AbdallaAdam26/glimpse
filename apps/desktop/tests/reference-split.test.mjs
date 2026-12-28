@@ -1,0 +1,201 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { start } from './fixture.mjs'
+
+const main = 'src/app.ts'
+const other = 'lib/helper.py'
+const alternate = 'other.ts'
+const text = 'function main() {\n  return helper()\n}'
+const python = 'def helper():\n    return 42'
+const focused = loc => loc.evaluate(el => el === document.activeElement)
+
+async function setup(t, width = 1100) {
+  const app = await start(t, 'direct', width, { defaultLevel: 4, fontSize: 14 })
+  const { page, key, calls } = app
+  await page.evaluate(({ main, other, alternate, text, python }) => {
+    window.root = { id: 'scope', name: 'project' }
+    window.files = { [main]: text, [other]: python, [alternate]: 'const other = true' }
+    const invoke = window.__TAURI_INTERNALS__.invoke
+    window.__TAURI_INTERNALS__.invoke = async (cmd, args) => {
+      if (!cmd.includes('workspace') && cmd !== 'load_notes') return invoke(cmd, args)
+      window.calls.push([cmd, args])
+      if (cmd === 'open_workspace') return window.root
+      if (cmd === 'workspace_files') return { files: Object.keys(window.files), truncated: true }
+      if (cmd === 'list_workspace') return { entries: [], truncated: false }
+      if (cmd === 'load_notes') return { revision: 'one', notes: [] }
+      const { relativePath } = args
+      const text = window.files[relativePath]
+      if (cmd === 'open_workspace_file') return { path: '/project/' + relativePath, text }
+      if (cmd === 'read_workspace_reference') {
+        if (window.defer) await new Promise(resolve => { window.release = resolve })
+        if (window.deny) throw 'Excluded'
+        return { relativePath: window.wrong ?? relativePath, text }
+      }
+      throw Error(cmd)
+    }
+  }, { main, other, alternate, text, python })
+  const primary = page.locator('.source-pane .cm-content')
+  const pane = page.getByRole('region', { name: 'Read-only reference' })
+  const reference = pane.locator('.cm-content')
+  const handle = page.getByRole('separator', { name: 'Resize source and reference' })
+  const picker = page.getByRole('dialog', { name: 'Open reference file' })
+  const reads = async () => (await calls()).filter(([cmd]) => cmd === 'read_workspace_reference')
+  async function quick(path) {
+    await key('Control+p')
+    await page.getByRole('option', { name: path, exact: true }).click()
+    await page.getByLabel('/project/' + path, { exact: true }).waitFor()
+  }
+  async function choose() {
+    await key('Control+k')
+    await page.getByLabel('Search commands').fill('open reference file')
+    await page.getByRole('option', { name: /Open reference file/ }).waitFor()
+    await key('Enter')
+    await picker.getByText(/Partial results/).waitFor()
+  }
+  async function open(path = other) {
+    await choose()
+    await picker.getByRole('combobox').fill(path)
+    await picker.getByRole('option', { name: path, exact: true }).waitFor()
+    await key('Enter')
+    await pane.waitFor()
+  }
+  await quick(main)
+  return { ...app, primary, reference, pane, handle, reads, picker, quick, choose, open }
+}
+
+test('read-only reference isolates shortcuts and preserves unsaved source, undo, history and a note draft', async t => {
+  const { page, key, click, calls, primary, pane, reference, picker, choose, reads, open, status, errors } = await setup(t, 1220)
+  const original = await primary.elementHandle()
+  await page.keyboard.insertText('export ')
+  await status('Unsaved')
+  await key('F9')
+  await click('New · L1')
+  const draft = page.getByLabel('Note text')
+  await draft.fill('Keep this')
+  await choose()
+  assert.equal(await picker.getByRole('option', { name: main }).count(), 0)
+  await key('Escape')
+  assert.ok(await focused(draft))
+  assert.deepEqual(await reads(), [])
+  await open()
+  await reference.waitFor()
+  assert.equal(await reference.getAttribute('contenteditable'), 'false')
+  assert.deepEqual(await reads(), [['read_workspace_reference', { id: 'scope', path: '/project/' + main, relativePath: other }]])
+  assert.ok(await focused(reference))
+  await page.keyboard.type('x')
+  for (const shortcut of ['Meta+s', 'Control+s', 'Meta+z', 'Control+z', 'Control+Shift+p', 'F8']) await key(shortcut)
+  assert.equal(await page.getByRole('dialog').count(), 0)
+  await key('Control+k')
+  assert.equal(await page.getByRole('option', { name: /Save file|Undo|Redo|Go to Symbol/ }).count(), 0)
+  await key('Escape')
+  assert.equal(await reference.innerText(), python)
+  assert.equal(await primary.innerText(), 'export ' + text)
+  assert.equal((await calls()).some(([cmd]) => cmd === 'save_file'), false)
+  await click('History')
+  await page.getByText('No saved revisions for this file.').waitFor()
+  assert.deepEqual((await calls()).at(-1), ['list_history', { path: '/project/' + main }])
+  await key('Escape')
+  await page.evaluate(path => { window.files[path] = 'updated' }, other)
+  assert.equal(await reference.innerText(), python)
+  await pane.getByRole('button', { name: 'Refresh' }).click()
+  await reference.getByText('updated').waitFor()
+  await click('Close reference')
+  assert.ok(await focused(primary))
+  assert.ok(await original.evaluate(el => el.isConnected))
+  assert.equal(await draft.inputValue(), 'Keep this')
+  await click('Undo')
+  await status('Saved')
+  assert.equal(await primary.innerText(), text)
+  assert.deepEqual(errors, [])
+})
+
+test('the separator handles pointer and keyboard resizing across wide and stacked layouts', async t => {
+  const { page, key, handle, primary, reference, open, errors } = await setup(t)
+  await open()
+  await reference.waitFor()
+  for (const stacked of [false, true]) {
+    await page.setViewportSize({ width: stacked ? 360 : 1100, height: 640 })
+    const axis = stacked ? 'horizontal' : 'vertical'
+    await page.locator('[role=separator][aria-orientation=' + axis + ']').waitFor()
+    const size = async () => (await primary.boundingBox())[stacked ? 'height' : 'width']
+    await handle.focus()
+    await key('Home')
+    const small = await size()
+    await key(stacked ? 'ArrowDown' : 'ArrowRight')
+    assert.ok(await size() > small)
+    const { x, y, width, height } = await handle.boundingBox()
+    const before = await size()
+    await page.mouse.move(x + width / 2, y + height / 2)
+    await page.mouse.down()
+    await page.mouse.move(x + width / 2 + (stacked ? 0 : 80), y + height / 2 + (stacked ? 60 : 0))
+    await page.mouse.up()
+    assert.ok(await size() > before)
+    await key('End')
+    assert.equal(await handle.getAttribute('aria-valuenow'), '65')
+    assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth))
+    assert.ok(await reference.isVisible())
+  }
+  assert.deepEqual(errors, [])
+})
+
+test('closing, replacing, changing files and changing workspaces discard pending reference reads', async t => {
+  const { page, key, click, primary, pane, reference, quick, open, errors } = await setup(t)
+  async function pending() {
+    await page.evaluate(() => { window.defer = true })
+    await open()
+    await pane.getByRole('status').waitFor()
+    await page.waitForFunction(() => !!window.release)
+    assert.ok(await pane.getByRole('button', { name: 'Refresh' }).isDisabled())
+    await page.evaluate(() => { window.defer = false })
+  }
+  const release = () => page.evaluate(() => { window.release(); delete window.release })
+  await pending()
+  await click('Close reference')
+  await release()
+  assert.equal(await pane.count(), 0)
+  assert.ok(await focused(primary))
+  await pending()
+  await open(alternate)
+  await reference.waitFor()
+  await release()
+  assert.equal(await reference.innerText(), 'const other = true')
+  await pending()
+  await quick(alternate)
+  await release()
+  assert.equal(await pane.count(), 0)
+  await pending()
+  await key('Control+Shift+o')
+  await page.evaluate(() => { window.root = { id: 'new', name: 'other' } })
+  await click('Change folder…')
+  await pane.waitFor({ state: 'hidden' })
+  await key('Escape')
+  await release()
+  assert.equal(await pane.count(), 0)
+  assert.equal(await primary.innerText(), 'const other = true')
+  await key('Control+k')
+  assert.equal(await page.getByRole('option', { name: /Open reference file/ }).count(), 0)
+  assert.deepEqual(errors, [])
+})
+
+test('explicit refresh rejects excluded, mismatched and oversized snapshots and can retry', async t => {
+  const { page, pane, open, reference, reads, primary, click, errors } = await setup(t)
+  await open()
+  await reference.waitFor()
+  await page.evaluate(() => { window.deny = true })
+  await click('Refresh')
+  await pane.getByRole('alert').waitFor()
+  assert.equal(await reference.count(), 0)
+  await page.evaluate(() => { window.deny = false; window.wrong = 'wrong.py' })
+  await click('Refresh')
+  await pane.getByRole('alert').waitFor()
+  await page.evaluate(path => { window.wrong = undefined; window.files[path] = '🌙'.repeat(131073) }, other)
+  await click('Refresh')
+  await pane.getByRole('alert').waitFor()
+  await page.evaluate(path => { window.files[path] = '' }, other)
+  await click('Refresh')
+  await reference.waitFor()
+  assert.equal(await reference.textContent(), '')
+  assert.equal((await reads()).length, 5)
+  assert.equal(await primary.innerText(), text)
+  assert.deepEqual(errors, [])
+})

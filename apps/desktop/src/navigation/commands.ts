@@ -9,6 +9,7 @@ import type { Choice } from './rank'
 export type Panel = 'outline' | 'notes' | 'context'
 export type WorkspaceActions = {
   path: string
+  reference?: () => void
   symbols?: () => void
   canBack: boolean
   canForward: boolean
@@ -20,6 +21,7 @@ export type WorkspaceActions = {
 export type FocusCommand = { mode: Settings['focusDimming']; toggle: () => void }
 
 type Commands = {
+  inReference?: boolean
   pin?: PinCommand
   source: SourceMode
   workspace?: WorkspaceActions
@@ -47,8 +49,9 @@ export function commands(actions: Commands) {
     add('Find in Files', 'Files', actions.search, modifier === '⌘' ? '⇧⌘F' : 'Ctrl+Shift+F', 'search workspace folder text')
     add('Open file…', 'Files', actions.open, modifier + 'O')
     add('Browse folder…', 'Files', actions.browse, modifier === '⌘' ? '⇧⌘O' : 'Ctrl+Shift+O', 'open folder workspace')
-    if (!source.readOnly && save) add('Save file', 'Files', save, modifier + 'S')
-    if (workspace) {
+    if (workspace?.reference) add('Open reference file', 'Files', workspace.reference, undefined, 'split read-only workspace')
+    if (!actions.inReference && !source.readOnly && save) add('Save file', 'Files', save, modifier + 'S')
+    if (workspace && !actions.inReference) {
       if (actions.pin) add(actions.pin.pinned ? 'Unpin current file' : 'Pin current file', 'Files', actions.pin.toggle, undefined, 'workspace pins')
       add('Compare with Disk', 'Files', actions.compare, undefined, 'diff external changes')
       if (!source.readOnly) add('Save a Copy', 'Files', actions.copy, undefined, 'save as new file')
@@ -61,7 +64,7 @@ export function commands(actions: Commands) {
   add('Reading settings', 'Settings', actions.reading, undefined, 'font text size default level')
   add('Toggle focus dimming', 'Reading · ' + actions.focus.mode, actions.focus.toggle, undefined, 'settings function method')
   add('Appearance', 'Settings', actions.appearance, undefined, 'theme colors dark light system')
-  if (!workspace) return list
+  if (!workspace || actions.inReference) return list
 
   const { editor, toggle, history, symbols, canBack, canForward } = workspace
   add('Toggle notes', 'Panels', () => toggle('notes'), 'F9', 'bookmarks questions')
