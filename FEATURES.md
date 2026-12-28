@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Offline request preparation](docs/PROVIDERS.md) validates the selected model and block, requires an approved preflight and builds a bounded structured request in memory. All 23 native library tests passed. Live compatibility is unverified and no transport is connected.
+
 - [x] [Consent scope](apps/desktop/src-tauri/src/consent.rs) models revocable, session-only permission for a workspace grant, provider, capability and destination. Seven offline tests passed. No grant command or live dispatch is enabled.
 
 - [x] [Review source](apps/desktop/tests/explanation-preflight.test.mjs) reveals the complete normalized block and saved state only on request. Local warnings flag up to ten possible sensitive values and can miss others. Build and 24 focused JS checks passed with mocked IPC.

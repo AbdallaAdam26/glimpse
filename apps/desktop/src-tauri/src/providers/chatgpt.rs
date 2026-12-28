@@ -30,25 +30,6 @@ fn valid_scope(scope: &str) -> bool {
             .all(|byte| matches!(byte, b'!' | b'#'..=b'[' | b']'..=b'~'))
 }
 
-#[derive(Debug, Eq, PartialEq)]
-pub struct ResponsesRequirements {
-    pub method: &'static str,
-    pub url: &'static str,
-    pub store: bool,
-    pub stream: bool,
-}
-
-impl ResponsesRequirements {
-    pub(super) fn direct() -> Self {
-        Self {
-            method: "POST",
-            url: "https://api.openai.com/v1/responses",
-            store: false,
-            stream: true,
-        }
-    }
-}
-
 impl super::policy::Eligibility {
     pub fn from_chatgpt_failure(code: &str) -> Self {
         match code {
