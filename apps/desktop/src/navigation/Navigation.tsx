@@ -36,8 +36,9 @@ export function Navigation(props: Props) {
   const [mode, setMode] = useState<'commands' | 'referenceCommands' | 'files' | 'search' | 'symbols'>()
   const { open, browse, save, disabled, location, navigate, openFile } = props
   const close = () => setMode(undefined)
+  const inReference = () => document.activeElement?.closest('[data-reference]')
   function palette() {
-    if (!disabled) setMode(document.activeElement?.closest('[data-reference]') ? 'referenceCommands' : 'commands')
+    if (!disabled) setMode(inReference() ? 'referenceCommands' : 'commands')
   }
   const quick = () => { if (!disabled) setMode('files') }
   const search = () => { if (!disabled) setMode('search') }
@@ -47,6 +48,7 @@ export function Navigation(props: Props) {
 
   return <>
     <button type="button" className="command-entry" aria-label="Commands" aria-haspopup="dialog"
+      onMouseDown={event => { if (inReference()) event.preventDefault() }}
       aria-keyshortcuts="Control+K Meta+K" title={'Commands (' + modifier + 'K)'} disabled={disabled} onClick={palette}>
       <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor"
         strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

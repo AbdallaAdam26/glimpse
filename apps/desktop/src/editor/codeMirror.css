@@ -132,7 +132,7 @@
   overflow: auto;
 }
 
-.glimpse-buffer .glimpse-syntax-status {
+.glimpse-buffer :is(.glimpse-syntax-status, .glimpse-copy-status) {
   padding: 4px 12px;
   font: 12px/1.5 system-ui, sans-serif;
   color: var(--dim, #a3acb7);

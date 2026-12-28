@@ -6,7 +6,7 @@ import { search, searchKeymap } from '@codemirror/search'
 import { EditorState } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
 import { anchorUpdates } from './anchorUpdates'
-import { syntaxFeedback } from './syntaxIssues'
+import { commandFeedback } from './commandFeedback'
 import { pairExtension, updatePairs } from './smartPairs'
 import { sourceAccess, updateAccess } from './sourceAccess'
 import { plainTextMetrics, syntaxColors } from './syntaxColors'
@@ -87,7 +87,7 @@ export function useBuffer({
           /\.(?:pyi|d\.[cm]?ts)$/i.test(path) ? [] : [referenceHighlights, definitionPeek, referenceNavigation],
           syntaxColors, bracketMatching(), folding, foldGutter(),
         ] : plainTextMetrics,
-        pairExtension(path, smartPairs), search({ top: true }), replacementReview, syntaxFeedback,
+        pairExtension(path, smartPairs), search({ top: true }), replacementReview, commandFeedback,
         keymap.of([...searchKeymap, ...historyKeymap, ...foldKeymap, ...defaultKeymap, indentWithTab]),
         EditorView.contentAttributes.of({ 'aria-label': path, spellcheck: 'false' }),
         EditorView.domEventObservers({

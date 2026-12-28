@@ -80,6 +80,8 @@ export function commands(actions: Commands) {
   if (isTauri()) add('Session history', 'Panels', history, undefined, 'revisions')
   add('Find in file', 'Editor', () => editor('find'), modifier + 'F', 'search')
   add('Select next occurrence', 'Editor', () => editor('selectNextOccurrence'), undefined, 'multiple cursors match')
+  add('Copy visible selection', 'Editor', () => editor('copyVisibleSelection'), undefined, 'clipboard excerpt')
+  add('Copy exact selection including folds', 'Editor', () => editor('copyExactSelection'), undefined, 'clipboard hidden source')
   if (!source.readOnly) {
     add('Undo', 'Editor', () => editor('undo'), modifier + 'Z')
     add('Redo', 'Editor', () => editor('redo'))

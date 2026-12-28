@@ -5,7 +5,8 @@ import type { EditorView } from '@codemirror/view'
 import type { LineEdit } from './lineEdits'
 import { toggleBlock } from './toggleBlock'
 
-export type EditorAction = LineEdit | 'selectNextOccurrence' | 'find' | 'undo' | 'redo' |
+export type EditorAction = 'copyVisibleSelection' | 'copyExactSelection' | LineEdit |
+  'selectNextOccurrence' | 'find' | 'undo' | 'redo' |
   'nextSyntaxIssue' | 'previousSyntaxIssue' | 'outline' | 'summary' | 'preview' | 'source' |
   'foldAll' | 'nextBlock' | 'previousBlock' | 'toggleFold' | 'back' | 'forward'
 

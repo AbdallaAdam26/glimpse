@@ -19,7 +19,7 @@ test('startup and plain text expose only supported actions and restore focus on 
   const palette = page.getByRole('dialog', { name: 'Command palette' })
   const input = palette.getByRole('combobox')
   assert.ok(await input.evaluate(el => document.activeElement === el))
-  assert.doesNotMatch(await palette.innerText(), /Undo|Save file|Notes|Context|history|Move line|Copy line|Indent|Toggle comment|Select next occurrence|syntax issue/i)
+  assert.doesNotMatch(await palette.innerText(), /Undo|Save file|Notes|Context|history|Move line|Copy visible|Copy exact|Copy line|Indent|Toggle comment|Select next occurrence|syntax issue/i)
   const bounds = await palette.boundingBox()
   assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= 360)
   await input.fill('absent')

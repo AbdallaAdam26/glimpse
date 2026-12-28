@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import type { EditorView } from '@codemirror/view'
 import { commands, levels, type EditorAction } from './editorActions'
 import { editLines, isLineEdit } from './lineEdits'
+import { copySelection } from './copySelection'
 import { jumpToIssue } from './syntaxIssues'
 import { blockNavigation } from './blockNavigation'
 import type { PreviewLines } from './preview'
@@ -42,6 +43,9 @@ export function useEditorActions(editor: RefObject<EditorView | null>, supported
   function act(action: EditorAction, navigating = false) {
     const view = editor.current
     if (!view) return
+    if (action === 'copyVisibleSelection' || action === 'copyExactSelection') {
+      return run(view => copySelection(view, action === 'copyExactSelection'), 'resume')
+    }
     if (action === 'nextSyntaxIssue' || action === 'previousSyntaxIssue') {
       return run(view => jumpToIssue(view, supported, action === 'nextSyntaxIssue'), 'jump')
     }

@@ -34,6 +34,13 @@ In the primary editor, choose **Move line up**, **Move line down**, **Copy line 
 
 **Select next occurrence** selects the word at the caret. Run it again to add the next match of the selection. This also works in read-only mode. When editing, typing replaces all selected matches together.
 
+Select one nonempty range in the primary editor, then open Commands with **⌘K** or **Ctrl+K**. Both copy actions work in read-only mode and plain text.
+
+- **Copy visible selection** skips folded source and generated labels. It inserts a line break where a gap would join separate fragments.
+- **Copy exact selection including folds** sends the complete selected source to the clipboard, including hidden text and the buffer’s line endings.
+
+Feedback reports the selected lines and how many folds were omitted. An empty selection or multiple selections leave the clipboard unchanged. The commands are unavailable from the reference pane. Ordinary **⌘C** or **Ctrl+C** keeps its existing behavior.
+
 Press **⌘P** or **Ctrl+P** for **Quick Open**. If no folder is selected, choose one in the native picker. Each opening requests one bounded list of relative paths. Typing searches that list locally. Exact filenames and paths rank first, followed by prefixes, substrings, words and letters in order. **Partial results** means the scan hit a limit. Use **Folder** to browse a specific directory. There is no background index. See [native Quick Open limits](src-tauri/README.md#quick-open).
 
 In either picker, use ↑ and ↓ to move, Home and End to reach the first and last result, and Enter to select. Escape returns focus to the previous control. Opening a result checks for unsaved source and note drafts. Canceling the discard prompt or encountering an unreadable file preserves your work and search. Close and reopen Quick Open for a fresh listing.
