@@ -7,6 +7,7 @@ fn preferences(default_level: u8, font_size: u8) -> ReaderSettings {
     ReaderSettings {
         default_level,
         font_size,
+        ..ReaderSettings::default()
     }
 }
 
@@ -21,7 +22,7 @@ fn missing_settings_return_defaults_without_creating_anything() {
 }
 
 #[test]
-fn saves_only_the_two_camel_case_integers_and_replaces_the_previous_file() {
+fn default_display_saves_only_the_two_integers_and_replaces_the_previous_file() {
     let root = tempdir().unwrap();
     let dir = root.path().join("app");
     save(&dir, preferences(1, 12)).unwrap();
@@ -94,7 +95,7 @@ fn refuses_redirected_settings_files_and_directories() {
 }
 
 #[test]
-fn ipc_accepts_only_the_named_integer_fields() {
+fn ipc_requires_named_integer_fields() {
     use serde_json::json;
     assert_eq!(
         ReaderSettings::from_input(json!({"defaultLevel":3,"fontSize":14})),
@@ -108,5 +109,111 @@ fn ipc_accepts_only_the_named_integer_fields() {
         json!({"defaultLevel":-1,"fontSize":14}),
     ] {
         assert_eq!(ReaderSettings::from_input(value), Err(INVALID));
+    }
+}
+
+#[test]
+fn legacy_and_explicit_defaults_use_the_same_compact_shape() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join(FILE);
+    let legacy = r#"{"defaultLevel":2,"fontSize":19}"#;
+    let explicit = r#"{"defaultLevel":2,"fontSize":19,"display":{"wrap":false,"lineNumbers":"absolute","activeLine":true,"whitespace":"off"}}"#;
+    for input in [legacy, explicit] {
+        fs::write(&path, input).unwrap();
+        let loaded = load(dir.path()).unwrap();
+        assert_eq!(loaded, preferences(2, 19));
+        assert_eq!(serde_json::to_string(&loaded).unwrap(), legacy);
+        assert_eq!(fs::read_to_string(&path).unwrap(), input);
+        let ipc = ReaderSettings::from_input(serde_json::from_str(input).unwrap()).unwrap();
+        assert_eq!(ipc, loaded);
+        save(dir.path(), ipc).unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), legacy);
+    }
+}
+
+#[test]
+fn display_options_round_trip_and_reset_without_changing_reader_values() {
+    use serde_json::json;
+    let dir = tempdir().unwrap();
+    for numbers in ["absolute", "relative", "off"] {
+        for whitespace in ["off", "trailing", "all"] {
+            let input = json!({"defaultLevel":4,"fontSize":12,"display":{
+                "wrap":true,"lineNumbers":numbers,"activeLine":false,"whitespace":whitespace
+            }});
+            save(
+                dir.path(),
+                ReaderSettings::from_input(input.clone()).unwrap(),
+            )
+            .unwrap();
+            assert_eq!(
+                serde_json::to_value(load(dir.path()).unwrap()).unwrap(),
+                input
+            );
+        }
+    }
+    save(dir.path(), preferences(4, 12)).unwrap();
+    assert_eq!(
+        fs::read_to_string(dir.path().join(FILE)).unwrap(),
+        r#"{"defaultLevel":4,"fontSize":12}"#
+    );
+}
+
+#[test]
+fn rejects_malformed_display_in_both_ipc_and_storage() {
+    use serde_json::json;
+    let dir = tempdir().unwrap();
+    let path = dir.path().join(FILE);
+    let valid = json!({"wrap":false,"lineNumbers":"absolute","activeLine":true,"whitespace":"off"});
+    let mut cases = vec![
+        json!(null),
+        json!({}),
+        json!([false, "absolute", true, "off"]),
+        json!("off"),
+    ];
+    for key in ["wrap", "lineNumbers", "activeLine", "whitespace"] {
+        let mut partial = valid.clone();
+        partial.as_object_mut().unwrap().remove(key);
+        cases.push(partial);
+    }
+    for (key, value) in [
+        ("wrap", json!(1)),
+        ("activeLine", json!("true")),
+        ("activeLine", json!(null)),
+        ("lineNumbers", json!("Absolute")),
+        ("lineNumbers", json!({"off":null})),
+        ("whitespace", json!("visible")),
+        ("whitespace", json!(false)),
+        ("path", json!("unexpected")),
+    ] {
+        let mut display = valid.clone();
+        display[key] = value;
+        cases.push(display);
+    }
+    for display in cases {
+        let input = json!({"defaultLevel":3,"fontSize":14,"display":display});
+        assert_eq!(
+            ReaderSettings::from_input(input.clone()),
+            Err(INVALID),
+            "{input}"
+        );
+        fs::write(&path, input.to_string()).unwrap();
+        assert_eq!(load(dir.path()), Err(INVALID), "{input}");
+        assert_eq!(fs::read_to_string(&path).unwrap(), input.to_string());
+    }
+}
+
+#[test]
+fn duplicate_display_keys_on_disk_are_rejected() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join(FILE);
+    let display = r#"{"wrap":true,"lineNumbers":"relative","activeLine":true,"whitespace":"all"}"#;
+    for input in [
+        format!(r#"{{"defaultLevel":3,"fontSize":14,"display":{display},"display":{display}}}"#),
+        format!(r#"{{"defaultLevel":3,"fontSize":14,"display":{display}}}"#)
+            .replace(r#""wrap":true"#, r#""wrap":true,"wrap":false"#),
+    ] {
+        fs::write(&path, &input).unwrap();
+        assert_eq!(load(dir.path()), Err(INVALID));
+        assert_eq!(fs::read_to_string(&path).unwrap(), input);
     }
 }

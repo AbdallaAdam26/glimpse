@@ -1,17 +1,25 @@
 pub mod appearance;
+mod display;
 mod storage;
 
+use display::ReaderDisplay;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
 const FILE: &str = "reader-settings.json";
-const INVALID: &str = "Expected a reading level of 1–4 and a font size of 12–24, both integers.";
+const INVALID: &str = "Expected integer reading level 1–4, integer font size 12–24 and valid display preferences if supplied.";
 
 #[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ReaderSettings {
     default_level: u8,
     font_size: u8,
+    #[serde(
+        default,
+        deserialize_with = "display::deserialize",
+        skip_serializing_if = "ReaderDisplay::is_default"
+    )]
+    display: ReaderDisplay,
 }
 
 impl Default for ReaderSettings {
@@ -19,6 +27,7 @@ impl Default for ReaderSettings {
         Self {
             default_level: 3,
             font_size: 14,
+            display: ReaderDisplay::default(),
         }
     }
 }

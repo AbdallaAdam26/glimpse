@@ -42,7 +42,16 @@ The browser shows up to 200 visible children per directory. **Partial listing** 
 
 ## Reading controls
 
-Choose **Reading** on the startup screen or in the file bar. **Default level** applies the next time you open a supported file. **Text size** updates the editor immediately from 12 to 24 px. **Reset** restores Preview and 14 px. Changes save automatically. Press Escape or choose **Done** to close the popover.
+Choose **Reading** on the startup screen or in the file bar. **Default level** applies the next time you open a supported file. **Text size** updates the editor immediately from 12 to 24 px. Changes save automatically. Press Escape or choose **Done** to close the popover.
+
+Display preferences update the open editor immediately and keep your current reading level, edits and undo history.
+
+- **Line numbers** shows absolute numbers, relative distances from the caret or no numbers. Relative mode keeps the current line’s absolute number.
+- **Whitespace** marks trailing spaces and tabs, all spaces and tabs, or neither.
+- **Wrap long lines** fits code to the available width without adding line breaks.
+- **Highlight active line** shades the line containing the caret.
+
+**Reset** restores Preview and 14 px, absolute line numbers and active-line highlighting. Wrapping and whitespace marks default to off. Existing two-field settings still work. Glimpse stores the complete `display` object only when a display preference differs from its default.
 
 If settings arrive after a file opens, its current level and edits stay in place. Missing or unreadable preferences use the defaults. If saving fails, the changes still work for this session. Reopen Reading and choose **Retry save** to try again. See [local settings storage](src-tauri/README.md#reader-preferences).
 

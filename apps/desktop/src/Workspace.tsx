@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useRef, useState, type KeyboardEvent, type
 import { useNoteCaret } from './notes/useNoteCaret'
 import type { NoteStatus } from './notes/model'
 import { useNotes } from './notes/useNotes'
+import type { ReaderDisplay } from './editor/readerDisplay'
 import type { Level } from './editor/reading'
 import { SymbolPicker } from './navigation/SymbolPicker'
 import { useReaderNavigation } from './navigation/useReaderNavigation'
@@ -32,12 +33,13 @@ type Props = {
   dirty: boolean
   onNoteStatus: (status: NoteStatus) => void
   defaultLevel: Level
+  display: ReaderDisplay
   onChange: (text: string) => void
   busy: 'Opening' | 'Saving' | 'Copying' | null
   actions: (workspace: WorkspaceActions) => ReactNode
 }
 
-export function Workspace({ workspaceId, path, initialText, text, dirty, onNoteStatus, defaultLevel, onChange, busy, actions }: Props) {
+export function Workspace({ workspaceId, path, initialText, text, dirty, onNoteStatus, defaultLevel, display, onChange, busy, actions }: Props) {
   const [initialLevel] = useState(defaultLevel)
   const [panel, setPanel] = useState<Panel | null>(null)
   const expanded = panel === 'outline'
@@ -96,7 +98,7 @@ export function Workspace({ workspaceId, path, initialText, text, dirty, onNoteS
         <Editor {...reader.props} {...history.editor} initialText={initialText} path={path} onChange={change}
           onAnchorChange={anchor.onAnchorChange}
           onContextChange={inspecting ? context.setBlock : undefined}
-          initialLevel={initialLevel} jumpTo={jumpTo} />
+          initialLevel={initialLevel} display={display} jumpTo={jumpTo} />
         {inspecting ? <ContextPanel workspaceId={workspaceId} path={path} text={text} block={context.block}
           navigationId={reader.travels + (jumpTo?.requestId ?? 0)} close={() => toggle('context')}
           jump={context.evidence} follow={context.follow} back={context.back} /> : <aside id="context" hidden />}

@@ -73,3 +73,18 @@
   .glimpse-buffer .cm-scroller, .glimpse-symbols { scroll-behavior: auto; }
   .glimpse-buffer .cm-content { caret-animation: manual; }
 }
+.glimpse-buffer .glimpse-current-number {
+  color: var(--accent, #9cc5fe);
+  font-weight: 600;
+}
+.glimpse-buffer .cm-editor .cm-highlightSpace {
+  background: radial-gradient(circle at center, var(--dim, #a3acb7) 1px, transparent 1.2px);
+}
+.glimpse-buffer .cm-editor .cm-highlightTab {
+  background: linear-gradient(var(--dim, #a3acb7), var(--dim, #a3acb7)) center / calc(100% - 4px) 1px no-repeat;
+  box-shadow: inset -1px 0 var(--dim, #a3acb7);
+}
+.glimpse-buffer .cm-editor .cm-trailingSpace {
+  background: color-mix(in srgb, var(--accent, #9cc5fe) 24%, transparent);
+  box-shadow: inset 0 -1px var(--accent, #9cc5fe);
+}
