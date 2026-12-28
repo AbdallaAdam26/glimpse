@@ -59,7 +59,7 @@ function App() {
 
   return <div className="shell" style={style}>
     {file ? <Workspace key={file.id} path={file.path} initialText={file.initialText}
-      text={file.text} onNoteStatus={setNoteStatus}
+      text={file.text} dirty={dirty} onNoteStatus={setNoteStatus}
       workspaceId={file.workspaceId === location?.id ? file.workspaceId : undefined}
       onChange={change} busy={busy} defaultLevel={reader.settings.defaultLevel}
       actions={actions}

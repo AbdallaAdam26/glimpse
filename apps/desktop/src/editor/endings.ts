@@ -1,48 +1,53 @@
 import { invertedEffects } from '@codemirror/commands'
 import { EditorState, StateEffect, StateField } from '@codemirror/state'
 
-const restore = StateEffect.define<readonly string[]>()
+type Endings = { preferred: string; mixed?: readonly string[] }
 
-export function lineEndings(source: string) {
+function detect(source: string): Endings {
   const breaks = source.match(/\r\n?|\n/g) ?? []
   const preferred = breaks[0] ?? '\n'
-  if (breaks.every(value => value === preferred)) {
-    return {
-      extensions: [],
-      serialize: (state: EditorState) => state.doc.sliceString(0, undefined, preferred),
-    }
-  }
+  return breaks.every(value => value === preferred) ? { preferred } : { preferred, mixed: breaks }
+}
 
-  const endings = StateField.define<readonly string[]>({
-    create: () => breaks,
-    update(previous, tr) {
-      for (let i = tr.effects.length - 1; i >= 0; i--) {
-        const effect = tr.effects[i]
-        if (effect.is(restore)) return effect.value
-      }
-      if (!tr.docChanged) return previous
-      const next: string[] = []
-      let cursor = 0
-      tr.changes.iterChanges((from, to, _a, _b, inserted) => {
-        const first = tr.startState.doc.lineAt(from).number - 1
-        const last = tr.startState.doc.lineAt(to).number - 1
-        if (first === last && inserted.lines === 1) return
-        while (cursor < first) next.push(previous[cursor++])
-        for (let i = 1; i < inserted.lines; i++) next.push(preferred)
-        cursor = last
-      })
-      return cursor || next.length ? next.concat(previous.slice(cursor)) : previous
-    },
-  })
-  return {
-    extensions: [
-      endings,
-      invertedEffects.of(tr => tr.docChanged ? [restore.of(tr.startState.field(endings))] : []),
-    ],
-    serialize(state: EditorState) {
-      const separators = state.field(endings)
-      let index = 0
-      return state.doc.toString().replace(/\n/g, () => separators[index++])
-    },
-  }
+const replace = StateEffect.define<Endings>()
+
+const endings = StateField.define<Endings>({
+  create: () => ({ preferred: '\n' }),
+  update(previous, tr) {
+    for (let i = tr.effects.length - 1; i >= 0; i--) {
+      const effect = tr.effects[i]
+      if (effect.is(replace)) return effect.value
+    }
+    const { preferred, mixed } = previous
+    if (!tr.docChanged || !mixed) return previous
+    const next: string[] = []
+    let cursor = 0
+    tr.changes.iterChanges((from, to, _a, _b, inserted) => {
+      const first = tr.startState.doc.lineAt(from).number - 1
+      const last = tr.startState.doc.lineAt(to).number - 1
+      if (first === last && inserted.lines === 1) return
+      while (cursor < first) next.push(mixed[cursor++])
+      for (let i = 1; i < inserted.lines; i++) next.push(preferred)
+      cursor = last
+    })
+    return cursor || next.length ? { preferred, mixed: next.concat(mixed.slice(cursor)) } : previous
+  },
+})
+
+export function lineEndings(source: string) {
+  return [
+    endings.init(() => detect(source)),
+    invertedEffects.of(tr => tr.docChanged ? [replace.of(tr.startState.field(endings))] : []),
+  ]
+}
+
+export function revisionEndings(source: string) {
+  return replace.of(detect(source))
+}
+
+export function serialize(state: EditorState) {
+  const { preferred, mixed } = state.field(endings)
+  if (!mixed) return state.doc.sliceString(0, undefined, preferred)
+  let index = 0
+  return state.doc.toString().replace(/\n/g, () => mixed[index++])
 }

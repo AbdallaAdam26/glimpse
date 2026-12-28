@@ -10,7 +10,7 @@ import { syntaxColors } from './syntaxColors'
 import type { BlockContext } from './blockContext'
 import { contextUpdates } from './contextUpdates'
 import { availability, locationHistory, type LocationState } from './locationHistory'
-import { lineEndings } from './endings'
+import { lineEndings, serialize } from './endings'
 import { dispatchSafely, folding, reviewMessage } from './folds'
 import { readingLevel, type Level } from './reading'
 import type { NoteAnchor } from './noteAnchor'
@@ -53,11 +53,10 @@ export function useBuffer({
   }, [onChange, onLocationChange, onOutlineChange, onContextChange, onAnchorChange])
 
   useLayoutEffect(() => {
-    const endings = lineEndings(initialText)
     const state = EditorState.create({
       doc: initialText,
       extensions: [
-        endings.extensions, history(), locationHistory, lineNumbers(), highlightActiveLine(),
+        lineEndings(initialText), history(), locationHistory, lineNumbers(), highlightActiveLine(),
         EditorState.allowMultipleSelections.of(true),
         supported ? [
           javascript({ typescript: /\.[cm]?tsx?$/i.test(path), jsx: /\.[jt]sx$/i.test(path) }),
@@ -74,7 +73,7 @@ export function useBuffer({
           }
           if (update.docChanged) {
             context.changed()
-            notify.current(endings.serialize(update.state))
+            notify.current(serialize(update.state))
             if (supported && publish.current) updates.refresh(update.state)
           }
           if (update.docChanged || update.selectionSet) {

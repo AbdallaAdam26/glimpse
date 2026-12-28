@@ -118,7 +118,11 @@ Opening a file directly or choosing another folder disables Peek for the current
 
 ## Session history and saving
 
-**History** shows the text replaced by each successful change in this session, newest first. Choose a timestamp to read or copy that version. Close the preview with Escape to return to your current edits. The preview cannot restore or save a revision. Opening another file or quitting clears [session history](src-tauri/README.md#session-history).
+**History** shows the text replaced by successful saves, newest first. Choose a timestamp to preview the file as it was before that save. The preview is read-only. Escape returns to your current edits.
+
+**Restore to editor** replaces the current buffer in one undoable edit. If you have unsaved source changes, review the confirmation and choose **Replace unsaved edits** or **Cancel**. Escape cancels the confirmation. Restoring keeps the revision’s line endings and leaves your notes and drafts intact. Use **Undo** to return to your previous text. Only an explicit **Save** writes to disk, with the usual conflict checks. Saving changed text adds the version it replaces to History.
+
+**Clear history** asks before removing every revision for the active file. Clearing cannot be undone. It leaves the file, editor undo stack and notes intact. [Session history](src-tauri/README.md#session-history) holds up to 20 revisions and 32 MiB in memory, dropping the oldest first. Opening another file, reopening a replacement at the same path or quitting clears it.
 
 ### Compare with Disk and Save a Copy
 
@@ -142,7 +146,7 @@ npm run tauri:build
 ```
 
 - `npm run build` type-checks the frontend and builds `dist`. The Tauri configuration should use `frontendDist` of `../dist` and the dev URL above.
-- `npm test` runs the shell and editor tests in isolated Chromium. Shell tests use the real editor and simulated Tauri IPC to check context previews and simulated clipboard writes, command navigation, Quick Open, local notes and revision conflicts, appearance previews and persistence, folder browsing, import previews, source insights, caller navigation, block context, reading preferences, navigation, read-only history, shortcuts, save races, conflicts and close handling. The editor tests bundle their fixture with the desktop project’s pinned [esbuild](https://github.com/evanw/esbuild) dependency.
+- `npm test` runs the shell and editor tests in isolated Chromium. Shell tests use the real editor and simulated Tauri IPC to check context previews and simulated clipboard writes, command navigation, Quick Open, local notes and revision conflicts, appearance previews and persistence, folder browsing, import previews, source insights, caller navigation, block context, reading preferences, navigation, history preview, restore and clearing, shortcuts, save races, conflicts and close handling. The editor tests bundle their fixture with the desktop project’s pinned [esbuild](https://github.com/evanw/esbuild) dependency.
 - `npm run tauri:build` runs the frontend build before the native release build. Append `-- --no-bundle` for an executable without installers.
 
 ## Native integration check

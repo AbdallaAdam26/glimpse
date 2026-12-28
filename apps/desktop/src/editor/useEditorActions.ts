@@ -81,6 +81,12 @@ export function useEditorActions(editor: RefObject<EditorView | null>, supported
 
   return {
     controls, level, selected, navigate, act,
+    showSource() {
+      visibleLevel.current = 4
+      setSelected(undefined)
+      setLevel(4)
+      run(view => view.focus(), 'jump')
+    },
     open: (line: number) => run(view => jumpToLine(view, line), 'jump'),
     exit: () => run(view => view.focus()),
   }

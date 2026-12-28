@@ -30,21 +30,6 @@
 .symbol span { overflow: hidden; text-overflow: ellipsis }
 .symbol small { color: var(--dim); font-variant-numeric: tabular-nums }
 
-.shell dialog.history { width: 700px; max-width: calc(100vw - 70px); padding: 16px }
-.history header { display: flex; gap: 12px; align-items: center; margin-bottom: 12px }
-.shell .history h2 { margin: 0 }
-.history header span { margin-right: auto; font-size: 12px; color: var(--dim) }
-.history p { overflow-wrap: anywhere }
-.history select { font: inherit; width: 100%; padding: 6px; background: var(--line); color: var(--ink) }
-.history pre {
-  margin: 12px 0 0;
-  background: var(--bg);
-  font: 13px/1.65 ui-monospace, Menlo, monospace;
-  padding: 14px;
-  height: min(48vh, 460px);
-  overflow: auto;
-  tab-size: 4;
-}
 @media (max-width: 760px) {
   .workspace { flex-direction: column }
   #outline { width: 100%; max-height: 30%; border: none; border-bottom: 1px solid var(--line) }
@@ -53,7 +38,6 @@
   .filepath { flex-basis: 100% }
   .filebar .status { margin-left: auto }
 }
-.history .lifetime { font-size: 13px; color: var(--dim) }
 @media (max-width: 540px) {
   .filebar { row-gap: 3px }
   .filebar .filepath { flex: 1 }
