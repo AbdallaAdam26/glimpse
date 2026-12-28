@@ -24,6 +24,11 @@ export const changeNavigation = [
 ]
 
 export function revealChange(view: EditorView, chunk: Chunk) {
+  const { contentDOM } = view
+  const selection = contentDOM.ownerDocument.getSelection()
+  if (!view.hasFocus && selection && contentDOM.contains(selection.anchorNode) && contentDOM.contains(selection.focusNode)) {
+    selection.removeAllRanges()
+  }
   const anchor = chunk.fromB
   view.dispatch({
     selection: { anchor },
