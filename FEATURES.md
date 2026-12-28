@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Caller activation tests](apps/desktop/src-tauri/src/workspace/tests/imports/verify/activation.rs) verify native behavior when caller text, target identity or workspace grants change. Import resolution alone cannot confirm a call site. All 49 native import checks passed.
+
 - [x] [Incoming call map](apps/desktop/tests/caller-map.test.mjs) shows up to twelve distinct same-file caller sites, including unsaved excerpts, for JS/TS, Python and Rust. Desktop build, 22 browser checks with mocked IPC and 33 focused editor checks passed.
 
 - [x] [Workspace symbol filters](apps/desktop/tests/workspace-symbol-filters.test.mjs) narrow candidates by path and declarations by kind before the result cap. Build, 144 native workspace tests and 14 focused browser tests with mocked IPC passed.
