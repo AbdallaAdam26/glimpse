@@ -121,12 +121,6 @@ impl<'a> Store<'a> {
 
     pub fn save(&self, expected: &str, pins: Vec<Pin>) -> io::Result<Snapshot> {
         let lock = records::lock_record(&self.dir, &self.name, "Workspace pin save in progress.")?;
-        let result = self.commit(&lock, expected, pins);
-        let _ = lock.unlock();
-        result
-    }
-
-    fn commit(&self, lock: &File, expected: &str, pins: Vec<Pin>) -> io::Result<Snapshot> {
         records::private(&lock.metadata()?)?;
         self.check()?;
         let (current, mut record) = self.read()?;

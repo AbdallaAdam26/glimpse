@@ -167,3 +167,5 @@ The [terminal Rust reader](apps/terminal/src/language/index/rust.rs) uses the of
 The [desktop Rust reader](apps/desktop/src/editor/rustLanguage.ts) uses [@codemirror/lang-rust 6.0.2](https://www.npmjs.com/package/@codemirror/lang-rust/v/6.0.2) and [@lezer/rust 1.0.3](https://www.npmjs.com/package/@lezer/rust/v/1.0.3). The [CodeMirror MIT notice](apps/desktop/notices/codemirror-lang-rust.txt) and [Lezer MIT notice](apps/desktop/notices/lezer-rust.txt) are reproduced from the installed packages. No parser implementation was copied into the reader.
 
 [Rust workspace symbol lookup](apps/desktop/src/editor/workspaceSymbols.ts) uses the existing [Lezer Rust grammar](https://www.npmjs.com/package/@lezer/rust/v/1.0.3), Glimpse declaration visitor and native workspace scan. No new dependencies or copied code.
+
+[Local record locking](apps/desktop/src-tauri/src/storage/records.rs) uses the existing Rust standard library [File locking API](https://doc.rust-lang.org/std/fs/struct.File.html#method.unlock). No additional dependencies or copied code.

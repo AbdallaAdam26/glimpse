@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Local storage locks](apps/desktop/src-tauri/src/storage/records.rs) release at the end of each operation even if a child process retains a duplicate descriptor. Verified the regression on Unix and ran 220 native tests with default parallelism and 16 threads. Windows remains unverified.
+
 - [x] [Rust workspace symbols](apps/desktop/tests/rust-workspace-symbols.test.mjs) find saved declarations and methods across the chosen folder. Matches preserve raw identifiers and UTF-16 coordinates. Stale targets require a fresh search. Production build, six workspace browser workflows with simulated IPC and six native scanner tests passed.
 
 - [x] [Rust reader](apps/desktop/tests/rust-reader.test.mjs) supports syntax highlighting, four reading levels, folds, Outline and Go to Symbol on the current .rs buffer. The desktop build and 241 Chromium editor and Rust checks passed with simulated native IPC. F8 analysis and macro expansion are outside this slice.
