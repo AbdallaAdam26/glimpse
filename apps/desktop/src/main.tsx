@@ -10,6 +10,7 @@ import { CompareDialog } from './recovery/CompareDialog'
 import { RecoveryNotice } from './recovery/RecoveryNotice'
 import { Reading } from './Reading'
 import { useReaderSettings } from './useReaderSettings'
+import { useSourceMode } from './useSourceMode'
 import { useFile } from './useFile'
 import { modifier } from './shortcuts'
 import { Workspace } from './Workspace'
@@ -17,7 +18,8 @@ import './shell.css'
 import './folders/folders.css'
 
 function App() {
-  const { file, recovery, busy, dirty, pendingNotes, setNoteStatus, open, openWorkspaceFile, openMatch, save, change, error, dismiss, prompt } = useFile()
+  const source = useSourceMode()
+  const { file, recovery, busy, dirty, pendingNotes, setNoteStatus, open, openWorkspaceFile, openMatch, save, change, error, dismiss, prompt } = useFile(source.readOnly)
   const [location, setLocation] = useState<Location>()
   const [browsing, setBrowsing] = useState(false)
   function browse() {
@@ -41,24 +43,31 @@ function App() {
 
   function actions(workspace?: WorkspaceActions) {
     const appearance = () => setAppearance(true)
-    const navigation = <Navigation workspace={workspace} compare={recovery.compare} copy={recovery.copy} disabled={!!busy || pendingNotes}
+    const navigation = <Navigation source={source} workspace={workspace} compare={recovery.compare} copy={recovery.copy} disabled={!!busy || pendingNotes}
       location={location} navigate={setLocation} openFile={openWorkspaceFile} openMatch={openMatch}
       open={open} save={save} dirty={dirty} browse={browse}
       reading={() => trigger.current?.click()} appearance={appearance} />
     const settings = <Reading {...reader} trigger={trigger} appearance={appearance} />
-    if (!workspace) return <>{opener}{folder}{navigation}{settings}</>
+    const pending = source.mode === 'changing' || source.mode === 'checking'
+    const lock = pending ? <button className="action" disabled>
+      {source.mode === 'changing' ? 'Updating…' : 'Checking…'}
+    </button> : source.readOnly && <button className="action" disabled={!!busy}
+      title="Enable editing for this session" aria-label="Read-only · Enable editing" onClick={() => source.choose(false)}>
+      Read-only
+    </button>
+    if (!workspace) return <>{opener}{folder}{navigation}{settings}{lock}</>
     return <>
       {folder}
       {settings}
       {navigation}
       <span className="status" role="status">{busy ? busy + '…' : dirty ? 'Unsaved' : 'Saved'}</span>
       {opener}
-      <button className="action" disabled={!dirty || !!busy} onClick={save}>Save <kbd>{modifier}S</kbd></button>
+      {lock || <button className="action" disabled={!dirty || !!busy} onClick={save}>Save <kbd>{modifier}S</kbd></button>}
     </>
   }
 
   return <div className="shell" style={style}>
-    {file ? <Workspace key={file.id} path={file.path} initialText={file.initialText}
+    {file ? <Workspace readOnly={source.readOnly} key={file.id} path={file.path} initialText={file.initialText}
       text={file.text} searchHit={file.searchHit} dirty={dirty} onNoteStatus={setNoteStatus}
       workspaceFile={location && file.workspaceId === location.id && file.relativePath
         ? { id: location.id, relativePath: file.relativePath, openMatch } : undefined}
@@ -69,6 +78,10 @@ function App() {
       <h1>Glimpse</h1>
       {actions()}
     </main>}
+    {source.error && <div className="notice" role="alert">
+      <span>{source.error}</span>
+      <button className="action" onClick={source.dismiss}>Dismiss</button>
+    </div>}
     {error && <div className="notice" role="alert">
       <span>{error}</span>
       <button className="action" onClick={dismiss}>Dismiss</button>

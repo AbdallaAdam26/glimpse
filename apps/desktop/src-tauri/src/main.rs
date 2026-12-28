@@ -19,6 +19,8 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             commands::open_file,
             commands::save_file,
+            commands::get_source_read_only,
+            commands::set_source_read_only,
             files::disk::read_active_disk,
             files::disk::save_copy,
             commands::list_history,

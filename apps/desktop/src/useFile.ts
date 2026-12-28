@@ -10,10 +10,10 @@ type DiskFile = { path: string; text: string }
 type WorkspaceSource = { workspaceId: string; relativePath: string; searchHit?: SearchHit }
 type BufferState = DiskFile & Partial<WorkspaceSource> & { id: number; initialText: string; original: string }
 
-export function useFile() {
+export function useFile(readOnly: boolean) {
   const [file, setFile] = useState<BufferState | null>(null)
   const hitId = useRef(0)
-  const recovery = useDiskRecovery(file)
+  const recovery = useDiskRecovery(file, readOnly)
   const [operation, setOperation] = useState<'Opening' | 'Saving' | null>(null)
   const busy = recovery.copying ? 'Copying' as const : operation
   const [error, setError] = useState('')
@@ -72,7 +72,7 @@ export function useFile() {
   }
 
   async function save() {
-    if (!file || !dirty || busy) return
+    if (readOnly || !file || !dirty || busy) return
     const { path, original, text } = file
     setOperation('Saving')
     try {

@@ -57,17 +57,19 @@ fn copy(
     text: &str,
     choose: impl FnOnce() -> Option<PathBuf>,
 ) -> io::Result<bool> {
-    let lock = || {
-        session
+    let writable_session = || -> io::Result<_> {
+        let guard = session
             .try_lock()
-            .map_err(|_| Error::other("File operation in progress."))
+            .map_err(|_| Error::other("File operation in progress."))?;
+        guard.require_source_writable()?;
+        Ok(guard)
     };
-    let generation = grant(&*lock()?, path)?;
+    let generation = grant(&*writable_session()?, path)?;
     check_text(text, SOURCE_LIMIT)?;
     let Some(destination) = choose() else {
         return Ok(false);
     };
-    let session = lock()?;
+    let session = writable_session()?;
     if grant(&session, path)? != generation {
         return Err(Error::other(STALE));
     }

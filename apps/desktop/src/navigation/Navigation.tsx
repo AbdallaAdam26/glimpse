@@ -1,3 +1,4 @@
+import type { SourceMode } from '../useSourceMode'
 import { useState } from 'react'
 import type { Location } from '../folders/pickFolder'
 import { modifier, useFileShortcuts } from '../shortcuts'
@@ -8,6 +9,7 @@ import { Picker } from './Picker'
 import { QuickOpen } from './QuickOpen'
 
 type Props = {
+  source: SourceMode
   workspace?: WorkspaceActions
   disabled: boolean
   location?: Location

@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Read-only exploration](apps/desktop/README.md#read-only-exploration) locks the current session across file changes. Navigation, search and note editing remain available. Unlocking preserves unsaved changes and undo. All 190 desktop checks and 110 native tests passed separately using mocked IPC and disposable files. Native WebView verification remains open.
+
 - [x] [Find in Files](apps/desktop/README.md#find-in-files) searches the selected workspace on disk with Cmd/Ctrl+Shift+F. Results show the first literal match per line, flag partial scans and check the target buffer before selecting text. All 170 desktop checks and 101 native tests passed separately with mocked IPC and isolated files.
 
 - [x] [Reading display preferences](apps/desktop/tests/reading-display.test.mjs) change wrapping, absolute or relative line numbers, active-line highlighting and whitespace markers without reopening the file. Older settings remain valid. All 160 desktop checks and 93 native tests passed. Chromium used mocked IPC and native settings used isolated files.
@@ -125,7 +127,7 @@ Start with polished defaults. Offer a searchable visual settings page with live 
 
 - [ ] Integrate CodeMirror 6 into Tauri 2 and test supported desktop WebViews
 - [ ] Import compatible VS Code themes, keybindings and snippets. Evaluate compatible language tools separately.
-- [ ] Conventional editing by default, read-only exploration and optional modal controls
+- [ ] Per-workspace reading modes and optional modal controls
 - [ ] Reveal affected source before editing across folds, preserve unrelated folds and make hidden deletions visible
 - [ ] Undo and redo, find and replace, multiple cursors and selections
 - [ ] Indentation, bracket matching, smart pairs, toggle comments, move and duplicate lines

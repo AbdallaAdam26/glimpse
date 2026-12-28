@@ -4,7 +4,7 @@ import { invoke } from '@tauri-apps/api/core'
 type File = { path: string; text: string }
 type Feedback = { message: string; failed?: boolean }
 
-export function useDiskRecovery(file: File | null) {
+export function useDiskRecovery(file: File | null, readOnly: boolean) {
   const [comparing, setComparing] = useState(false)
   const [copying, setCopying] = useState(false)
   const [feedback, setFeedback] = useState<Feedback>()
@@ -16,7 +16,7 @@ export function useDiskRecovery(file: File | null) {
   }
 
   async function copy() {
-    if (!file || copying) return
+    if (readOnly || !file || copying) return
     setCopying(true)
     setFeedback(undefined)
     try {
@@ -31,7 +31,7 @@ export function useDiskRecovery(file: File | null) {
   }
 
   return {
-    comparing, copying, feedback, failure, dismiss, copy,
+    readOnly, comparing, copying, feedback, failure, dismiss, copy,
     compare() {
       setFeedback(undefined)
       setComparing(true)

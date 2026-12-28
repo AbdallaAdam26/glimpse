@@ -35,6 +35,7 @@ export function useEditorActions(editor: RefObject<EditorView | null>, supported
   function act(action: EditorAction, navigating = false) {
     const view = editor.current
     if (!view) return
+    if (view.state.readOnly && (action === 'undo' || action === 'redo')) return
     if (action === 'back' || action === 'forward') return run(view => restoreLocation(view, action), 'resume')
     if (action === 'find' || action === 'undo' || action === 'redo') return run(commands[action])
     if (!supported) return view.focus()

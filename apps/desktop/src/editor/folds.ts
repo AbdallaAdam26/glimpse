@@ -24,6 +24,7 @@ export const reviewMessage = 'Hidden code revealed. Review the selection and rep
 export function dispatchSafely(transactions: readonly Transaction[], view: EditorView) {
   for (const [index, tr] of transactions.entries()) {
     if (!tr.docChanged) continue
+    if (view.state.readOnly || tr.startState.readOnly) return
     const folds = foldedRanges(tr.startState)
     if (!folds.size) continue
     const hits = new Map<string, { from: number, to: number }>()

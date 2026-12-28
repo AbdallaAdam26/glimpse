@@ -28,6 +28,25 @@ fn names(workspace: &Workspace, id: &str, path: &str) -> Vec<String> {
 }
 
 #[test]
+fn workspace_open_preserves_source_read_only_and_unlock_keeps_conflict_checks() {
+    let (_temp, root, workspace, id) = fixture();
+    let file = root.join("demo.ts");
+    fs::write(&file, "original").unwrap();
+    let path = file.to_str().unwrap();
+    let mut session = Session::default();
+    assert!(session.set_source_read_only(true));
+    workspace.open(&id, "demo.ts", &mut session).unwrap();
+    assert!(session.source_read_only());
+    assert!(session.save(path, "original", "draft".into()).is_err());
+    assert_eq!(fs::read_to_string(&file).unwrap(), "original");
+    fs::write(&file, "external").unwrap();
+    assert!(!session.set_source_read_only(false));
+    assert!(session.save(path, "original", "draft".into()).is_err());
+    assert_eq!(fs::read_to_string(&file).unwrap(), "external");
+    assert!(session.list_history(path).unwrap().is_empty());
+}
+
+#[test]
 fn lists_one_directory_and_opens_into_the_existing_session() {
     let (_temp, root, workspace, id) = fixture();
     fs::create_dir(root.join("src")).unwrap();

@@ -6,6 +6,7 @@ import { search, searchKeymap } from '@codemirror/search'
 import { EditorState } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
 import { anchorUpdates } from './anchorUpdates'
+import { sourceAccess, updateAccess } from './sourceAccess'
 import { syntaxColors } from './syntaxColors'
 import type { BlockContext } from './blockContext'
 import { contextUpdates } from './contextUpdates'
@@ -26,12 +27,13 @@ export type BufferProps = {
   onOutlineChange?: (items: OutlineItem[]) => void
   initialLevel?: Level
   display?: ReaderDisplay
+  readOnly?: boolean
   onAnchorChange?: (anchor: NoteAnchor | null) => void
   onContextChange?: (context: BlockContext | null) => void
 }
 
 export function useBuffer({
-  initialText, path, display, onChange, onLocationChange, onOutlineChange, onContextChange, onAnchorChange, initialLevel = 3,
+  initialText, path, display, readOnly = false, onChange, onLocationChange, onOutlineChange, onContextChange, onAnchorChange, initialLevel = 3,
 }: BufferProps) {
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView | null>(null)
@@ -58,7 +60,7 @@ export function useBuffer({
     const state = EditorState.create({
       doc: initialText,
       extensions: [
-        lineEndings(initialText), history(), locationHistory, displayExtensions(display),
+        lineEndings(initialText), history(), locationHistory, sourceAccess(readOnly), displayExtensions(display),
         EditorState.allowMultipleSelections.of(true),
         supported ? [
           javascript({ typescript: /\.[cm]?tsx?$/i.test(path), jsx: /\.[jt]sx$/i.test(path) }),
@@ -99,6 +101,11 @@ export function useBuffer({
       view.destroy()
     }
   }, [])
+
+  useLayoutEffect(() => {
+    if (editor.current) updateAccess(editor.current, readOnly)
+    if (readOnly) setReview(false)
+  }, [readOnly])
 
   useLayoutEffect(() => {
     if (editor.current) updateDisplay(editor.current, display)

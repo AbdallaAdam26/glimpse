@@ -33,6 +33,19 @@ pub async fn open_file(app: AppHandle) -> Result<Option<Document>, String> {
 }
 
 #[tauri::command]
+pub async fn get_source_read_only(app: AppHandle) -> Result<bool, String> {
+    with_session(app, |session| Ok(session.source_read_only())).await
+}
+
+#[tauri::command]
+pub async fn set_source_read_only(app: AppHandle, read_only: bool) -> Result<bool, String> {
+    with_session(app, move |session| {
+        Ok(session.set_source_read_only(read_only))
+    })
+    .await
+}
+
+#[tauri::command]
 pub async fn save_file(
     app: AppHandle,
     path: String,

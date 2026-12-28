@@ -14,6 +14,7 @@ const replace = StateEffect.define<Endings>()
 const endings = StateField.define<Endings>({
   create: () => ({ preferred: '\n' }),
   update(previous, tr) {
+    if (tr.startState.readOnly) return previous
     for (let i = tr.effects.length - 1; i >= 0; i--) {
       const effect = tr.effects[i]
       if (effect.is(replace)) return effect.value

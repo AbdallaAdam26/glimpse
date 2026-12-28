@@ -13,7 +13,7 @@ class ComparisonBoundary extends Component<{ children: ReactNode }> {
   }
 
   render() {
-    if (this.state.failed) return <p role="alert">Couldn’t display the differences. Your edits are still available. Try Save a Copy.</p>
+    if (this.state.failed) return <p role="alert">Couldn’t display the differences. Your edits are still available.</p>
     return this.props.children
   }
 }
@@ -67,7 +67,7 @@ export function CompareDialog({ path, buffer, recovery }: Props) {
     <footer>
       <CopyStatus recovery={recovery} />
       <button className="action" onClick={() => refresh(value => value + 1)}>Refresh</button>
-      <button className="action" aria-disabled={recovery.copying} onClick={recovery.copy}>Save a Copy</button>
+      {!recovery.readOnly && <button className="action" aria-disabled={recovery.copying} onClick={recovery.copy}>Save a Copy</button>}
     </footer>
   </dialog>
 }
