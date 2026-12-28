@@ -7,7 +7,7 @@ export function isPython(path: string) {
   return /\.pyi?$/i.test(path)
 }
 
-function isRust(path: string) {
+export function isRust(path: string) {
   return /\.rs$/i.test(path)
 }
 

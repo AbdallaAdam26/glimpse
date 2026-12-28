@@ -1,7 +1,7 @@
 import { ensureSyntaxTree } from '@codemirror/language'
 import type { EditorState, Text } from '@codemirror/state'
 import { anchorMode, lineAnchor, maxLines, maxTextLength, type NoteAnchor } from './noteAnchor'
-import { maxCodeLength, pythonMode, symbolLines, type SymbolLines } from './noteSymbols'
+import { maxCodeLength, pythonMode, rustMode, symbolLines, type SymbolLines } from './noteSymbols'
 
 export function anchorUpdates(path: string, publish: (anchor: NoteAnchor | null) => void) {
   const mode = anchorMode(path)
@@ -40,7 +40,8 @@ export function anchorUpdates(path: string, publish: (anchor: NoteAnchor | null)
       indexed = doc
       lastLine = line.number
       const symbol = scopes?.lines[line.number] ?? ''
-      if (mode && (!scopes || (mode === pythonMode && scopes.repeated.has(symbol)))) publish(null)
+      const scoped = mode === pythonMode || mode === rustMode
+      if (mode && (!scopes || scopes.blocked.has(line.number) || (scoped && scopes.repeated.has(symbol)))) publish(null)
       else publish(lineAnchor(line.number, line.text, symbol, mode))
       return true
     }

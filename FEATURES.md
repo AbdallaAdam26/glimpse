@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Rust note anchors](apps/desktop/src/editor/rustAnchorChecks.mjs) distinguish functions, inherent methods and trait implementations when matching source after a move. Earlier line anchors remain readable. Ambiguous and malformed targets stay unresolved. Verified with 268 editor and notes tests in Chromium.
+
 - [x] [Reload from Disk](apps/desktop/tests/reviewed-reload.test.mjs) requires a comparison and explicit confirmation before discarding editor changes. The native command rechecks the active file, workspace and reviewed bytes. Identical replacements can be reopened. Pending notes and drafts block reload. Build, 225 native tests and 18 browser workflows using simulated IPC passed.
 
 - [x] [Rust block Context](apps/desktop/tests/rust-context.test.mjs) follows the current function or impl method, including unsaved edits. F8 links documentation, syntax evidence, summaries, strengths, trade-offs and direct call diagrams to source lines. Static analysis skips macro expansion and runtime call resolution. Build, 501 desktop checks with simulated native IPC and a focused 266-check rerun passed.
