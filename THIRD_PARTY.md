@@ -85,3 +85,5 @@ The desktop [language adapter](apps/desktop/src/editor/languages.ts) uses [@code
 [Python Context](apps/desktop/src/editor/pythonContext.ts) uses the existing CodeMirror and Lezer Python packages to identify declarations, docstrings and expressions. The summary rules and source links are original Glimpse code.
 
 The [terminal callers list](apps/terminal/src/viewer/callers.rs) reuses the existing Tree-sitter JavaScript, TypeScript and Python indexes. No new dependencies were added.
+
+[Python Flow](apps/desktop/src/editor/pythonFlow.ts) reads the existing Lezer Python syntax tree and reuses Glimpse’s React and SVG branch diagram. No dependencies were added.

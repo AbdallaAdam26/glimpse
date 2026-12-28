@@ -93,7 +93,7 @@ Python reading uses [CodeMirror’s Python language package](https://github.com/
 
 Press **F8** inside a Python function or method to inspect its signature, docstring and source evidence such as calls, guards, returns, raises and awaits. Simple returns and calls can also show a one-line summary below the editor. Select it to open Context, then select the full sentence to jump to its evidence. A stub declaration with an ellipsis shows its signature and source without inferring an implementation.
 
-**Preview context** includes the function’s decorators and docstring in the selected source. Selecting the signature jumps to the declaration itself. **Diagram** links direct calls to their locations in the current buffer. Python Context does not resolve imports, guess definitions or search for callers.
+**Preview context** includes the function’s decorators and docstring in the selected source. Selecting the signature jumps to the declaration itself. **Diagram** links direct calls to their locations and shows [early exits](#trace-early-exits) for supported Python source. Python Context does not resolve imports, guess definitions or search for callers.
 
 ## Appearance
 
@@ -138,7 +138,9 @@ Context and Outline share the available space. Opening either closes the other. 
 
 ### Trace early exits
 
-In **F8 → Diagram**, choose **Flow** for a supported JavaScript or TypeScript function or method. **Relationships** returns to calls and imports. Flow appears for simple chains of up to four conditions with a direct return or throw on each Yes branch and a final fallback. Complex or incomplete blocks keep the relationships view.
+In **F8 → Diagram**, choose **Flow** for a supported JavaScript, TypeScript or Python function or method. Flow shows simple chains of up to four conditions with a direct exit on each Yes branch and a final fallback. **Relationships** returns to the call diagram.
+
+Python Flow shows `if` and `elif` predicates with their original `return` or `raise` statements, including a final exit after the guards or in an `else` branch. When a supported Python block has no calls, Diagram opens directly in Flow. Type stubs (`.pyi`), complex blocks and incomplete code omit Flow. JavaScript and TypeScript keep their parenthesized conditions and `return` or `throw` labels.
 
 Choose **Yes** to trace a condition’s exit or **No** to continue to the next condition or fallback. Choosing a later branch includes the preceding No routes. The diagram reflects the current source, including unsaved edits. It never runs the code. Select a condition or exit and choose **Show source** to jump to its line. Use Tab or the arrow keys to move between controls, Enter or Space to activate, and Escape to clear the trace before closing Context. Changing blocks or editing resets the diagram selection.
 

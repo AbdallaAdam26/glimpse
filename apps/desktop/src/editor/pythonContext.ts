@@ -2,7 +2,8 @@ import type { Text } from '@codemirror/state'
 import type { BlockContext } from './blockContext'
 import type { Node, Tree } from './enclosing'
 import { pythonFacts } from './pythonFacts'
-import { bodyRange, docstring } from './pythonStructure'
+import { bodyRange, docstring, pythonErrors } from './pythonStructure'
+import { pythonFlow } from './pythonFlow'
 import { pythonSummary } from './pythonSummary'
 
 const maxLength = 128_000
@@ -44,7 +45,7 @@ function complete(root: Node) {
   return false
 }
 
-export function pythonContext(doc: Text, fn: Node, revision: number): BlockContext | null {
+export function pythonContext(doc: Text, fn: Node, revision: number, tree: Tree, stub: boolean): BlockContext | null {
   const root = fn.parent?.name === 'DecoratedStatement' ? fn.parent : fn
   if (!complete(root)) return null
   const identifier = fn.getChild('VariableName')
@@ -66,7 +67,9 @@ export function pythonContext(doc: Text, fn: Node, revision: number): BlockConte
   const evidence = pythonFacts(doc, body, excerpt)
   if (evidence.awaited && !fn.getChild('async')) return null
   partial ||= evidence.partial
-  const summary = !partial && pythonSummary(doc, fn, body, literal)
+  const candidate = !partial && !stub ? pythonFlow(doc, body, marker ? literal : undefined) : undefined
+  const flow = candidate && !pythonErrors(tree).malformed ? candidate : undefined
+  const summary = !partial && !stub && !flow && pythonSummary(doc, fn, body, literal)
   const endLine = doc.lineAt(range.to - 1).number
   return {
     name, signature, revision, partial, facts: evidence.facts,
@@ -74,6 +77,7 @@ export function pythonContext(doc: Text, fn: Node, revision: number): BlockConte
     line: doc.lineAt(fn.from).number, endLine,
     ...(documentation ? { documentation } : {}),
     ...(summary ? { summary } : {}),
+    ...flow,
     sourceRanges: [{
       kind: 'block', label: name, from: root.from, to: range.to,
       line: doc.lineAt(root.from).number, endLine,
