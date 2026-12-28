@@ -9,6 +9,8 @@ import type { Choice } from './rank'
 export type Panel = 'outline' | 'notes' | 'context'
 export type WorkspaceActions = {
   path: string
+  distractionFree: boolean
+  toggleDistractionFree: () => void
   reference?: () => void
   symbols?: () => void
   canInspect: boolean
@@ -73,7 +75,10 @@ export function commands(actions: Commands) {
   add('Reading settings', 'Settings', actions.reading, undefined, 'font text size default level')
   add('Toggle focus dimming', 'Reading · ' + actions.focus.mode, actions.focus.toggle, undefined, 'settings function method')
   add('Appearance', 'Settings', actions.appearance, undefined, 'theme colors dark light system')
-  if (!workspace || actions.inReference) return list
+  if (!workspace) return list
+  add(workspace.distractionFree ? 'Exit distraction-free mode' : 'Enter distraction-free mode',
+    'Reading', workspace.toggleDistractionFree, undefined, 'distraction free hide toolbar pins')
+  if (actions.inReference) return list
 
   const { editor, toggle, history, symbols, canBack, canForward } = workspace
   add('Toggle notes', 'Panels', () => toggle('notes'), 'F9', 'bookmarks questions')

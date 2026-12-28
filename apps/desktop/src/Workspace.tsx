@@ -57,6 +57,7 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
   const [initialLevel] = useState(startEditing ? 4 : defaultLevel)
   const reference = useReference(workspaceFile, path)
   const peekImport = useImportPeek(workspaceFile, path)
+  const [distractionFree, setDistractionFree] = useState(false)
   const [panel, setPanel] = useState<Panel | null>(null)
   const expanded = panel === 'outline'
   const inspecting = panel === 'context'
@@ -109,6 +110,14 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
     if (panel === next) focusEditor(workspace.current)
   }
 
+  function toggleDistractionFree() {
+    const active = document.activeElement
+    if (!workspace.current?.contains(active) || (!distractionFree && active?.closest('.glimpse-tools'))) {
+      focusEditor(workspace.current)
+    }
+    setDistractionFree(value => !value)
+  }
+
   function panelKey(event: KeyboardEvent<HTMLElement>) {
     if (event.target instanceof Element && event.target.closest('[data-reference]')) return
     if (!['F8', 'F9'].includes(event.key) || event.nativeEvent.isComposing) return
@@ -122,16 +131,17 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
   }
 
   return <>
-    <FileBar path={path} trail={trail.items} jump={jump} panel={panel} panelKey={panelKey} toggle={toggle} actions={actions}
+    <FileBar distractionFree={distractionFree} toggleDistractionFree={toggleDistractionFree}
+      path={path} trail={distractionFree ? undefined : trail.items} jump={jump} panel={panel} panelKey={panelKey} toggle={toggle} actions={actions}
       busy={!!busy} noteStatus={notes.status} history={history.show}
       reference={workspaceFile ? () => reference.choose(true) : undefined} {...reader.actions} />
-    <PinRow pins={pins} focus={() => focusEditor(workspace.current)} />
+    {!distractionFree && <PinRow pins={pins} focus={() => focusEditor(workspace.current)} />}
     <main ref={mount} className="workspace" inert={busy === 'Opening' || busy === 'Reloading'}
       onKeyDown={panelKey}>
       <Outline items={reader.items ?? []} expanded={expanded} jump={jump} />
       <div className="source-split">
         <div className="source-pane" id="primary-source">
-          <Editor startEditing={startEditing} readOnly={readOnly} {...reader.props} {...history.editor} initialText={initialText} path={path} onChange={change}
+          <Editor distractionFree={distractionFree} startEditing={startEditing} readOnly={readOnly} {...reader.props} {...history.editor} initialText={initialText} path={path} onChange={change}
             initialPosition={initialPosition} {...trail.props}
             searchHit={searchHit} onSearchHitResult={onSearchHitResult}
             onAnchorChange={anchor.onAnchorChange}

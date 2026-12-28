@@ -37,7 +37,10 @@ type Tools = {
 
 export function Toolbar({ controls, level, act, exit, readOnly }: Tools) {
   return (
-    <div className="glimpse-tools" role="group" aria-label="Editor actions">
+    <div className="glimpse-tools" role="group" aria-label="Editor actions"
+      onKeyDown={event => {
+        if (!event.defaultPrevented && (event.key === 'Escape' || event.key === 'F6')) readingKey(event, act, exit)
+      }}>
       {level && <>
         <div className="glimpse-levels" role="group" aria-label="Reading level" ref={controls}
           onKeyDown={event => readingKey(event, act, exit)}>

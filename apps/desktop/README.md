@@ -26,6 +26,10 @@ Glimpse creates an empty standalone file and focuses it at **4 · Source** so yo
 
 Press **⌘K** on macOS or **Ctrl+K** elsewhere, or choose **Commands** at startup or the **›_** button in the file bar. Type part of an action, category or shortcut. The palette offers file and folder actions, Reading settings and Appearance. With a file open, it also offers Find, Undo, Redo, Notes and session history. Save appears for unsaved source. JavaScript, TypeScript, Python and Rust files add reading levels, block navigation, folds, Outline and block Context.
 
+With a file open, choose **Enter distraction-free mode** in Commands to hide the pin row, most file actions and the main editor toolbar. Use **Commands** for Reading settings, History and other tools. In supported code, **F6** reveals reading controls and **Escape** returns to the editor. Outline keeps its controls visible. **F8** opens Context and **F9** opens Notes from the primary pane. Your edits, drafts, folds and reference stay open. Unsaved and read-only indicators, warnings and discard prompts remain available.
+
+Choose **Exit** in the file bar or **Exit distraction-free mode** in Commands to restore the controls. The mode starts off for each opened document and stays out of preferences and profiles.
+
 Choose **Next syntax issue** or **Previous syntax issue** to jump between places where the local Lezer parser recovered from unexpected or missing syntax. Both commands inspect the current JavaScript, TypeScript, Python or Rust buffer, including unsaved edits, and work in read-only mode. Navigation wraps at either end. Each stop reports a line and column.
 
 A recovery point can follow the original mistake, and one mistake can produce several stops. The parser can miss errors and does no type checking or code execution. **Parser check incomplete** means the syntax tree was unavailable or the check exceeded its limits of 256,000 UTF-16 code units, 100,000 tree nodes or 512 distinct positions.

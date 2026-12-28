@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
+import { distractionFreeChecks } from './distractionFreeChecks.mjs'
 
 export async function actionChecks(t, page, { mount, key, latest, sample }) {
+  await distractionFreeChecks(t, page, { mount, key, latest, sample })
   let request = 0
   const run = (action, requestId = ++request) =>
     page.evaluate(command => window.jump(undefined, false, command), { action, requestId })
