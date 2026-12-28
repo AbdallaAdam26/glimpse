@@ -31,3 +31,5 @@ The [block context extractor](apps/desktop/src/editor/blockContext.ts) reads the
 Workspace navigation uses [regex](https://github.com/rust-lang/regex) for local ignore patterns, [rustix](https://github.com/bytecodealliance/rustix) for Unix directory operations and [winapi-util](https://github.com/BurntSushi/winapi-util) for Windows link counts. The picker, file identity checks and tests reuse rfd, same-file and tempfile. See the [workspace implementation notes](apps/desktop/src-tauri/README.md#scope-and-filtering).
 
 The [folder browser](apps/desktop/src/folders/FolderBrowser.tsx) uses the Tauri commands above and React. The workspace picker and concurrent directory reads use Rust standard library synchronization.
+
+The [relationship diagram](apps/desktop/src/editor/diagram/BlockDiagram.tsx) adapts the original [Glimpse diagram study](prototypes/diagrams/index.html) to React and local syntax facts. No external rendering service or diagram dependency is used.

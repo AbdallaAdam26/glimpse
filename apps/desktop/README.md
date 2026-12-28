@@ -51,6 +51,8 @@ Place the caret in a JavaScript or TypeScript function or method and choose **Co
 - Press **F8** again from the editor to focus the panel. **Back** returns from a definition to the call site, or from an import outside the block to the original block. Editing or closing the panel clears these return points.
 - Use Tab to move between buttons and Enter or Space to activate them. With focus in the panel, press Escape to close it and return to the editor.
 
+Choose **Diagram** to see direct calls and imports grouped by relationship. Select a node with the mouse or arrow keys and press Enter or Space to inspect its locations. **Source** jumps to the occurrence. **Definition** is available for resolved local targets. Escape dismisses details. Choose **Evidence** to return to the list. The diagram describes references, without assuming execution order.
+
 Context and Outline share the available space. Opening either closes the other. On narrow windows Context sits below the editor. The panel starts closed, uses the editor’s local parser and makes no model requests.
 
 ## Session history and saving
