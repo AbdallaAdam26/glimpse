@@ -261,3 +261,5 @@ The [desktop Rust reader](apps/desktop/src/editor/rustLanguage.ts) uses [@codemi
 [Imported attachments](apps/desktop/src/editor/importAttachment.ts) reuse existing Lezer export resolvers, whole-line extraction, native workspace checks and the shared Rust text reader. No new dependencies.
 
 [Import insights](apps/desktop/src/editor/importInsights.ts) reuse existing Lezer parsers, source facts and workspace import checks. No new dependencies.
+
+Terminal guard and Python body corrections use existing Tree-sitter node traversal APIs and address review findings on #85 and #97. No new dependencies.

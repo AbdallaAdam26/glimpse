@@ -186,3 +186,13 @@ fn throws_raises_and_plain_returns_are_behavior_only() {
         assert_eq!(rows[0].2, token);
     }
 }
+
+#[test]
+fn single_python_statement_keeps_its_body() {
+    for source in ["def answer(): return 42", "def answer():\n    return 42"] {
+        assert_eq!(
+            locations("a.py", source),
+            [("Behavior".into(), source.lines().count(), "return".into())]
+        );
+    }
+}

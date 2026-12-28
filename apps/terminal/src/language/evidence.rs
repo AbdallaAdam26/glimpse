@@ -88,7 +88,13 @@ impl Evidence {
         };
         let single = guard
             && matches!(kind, "block" | "statement_block" | "expression_statement")
-            && node.named_child_count() == 1;
+            && node
+                .named_children(&mut node.walk())
+                .take_while(|_| !deadline.expired())
+                .filter(|child| !child.is_extra())
+                .take(2)
+                .count()
+                == 1;
         let mut cursor = node.walk();
         for child in node.children(&mut cursor) {
             if self.truncated {
