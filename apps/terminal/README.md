@@ -13,7 +13,7 @@ For paths named like options, use `--` before the filename, for example `cargo r
 
 ## Keyboard help
 
-Press `?` in the file reader, isolated function, folder browser, pinned list, function context, source insights, call paths or callers list. Help groups shortcuts for the current view. Function controls appear when the reader has a syntax index. A file opened from the browser shows how to get back to the folder.
+Press `?` in the file reader, isolated function, folder browser, Reading guide, pinned list, function context, source insights, call paths or callers list. Help groups shortcuts for the current view. Function controls appear when the reader has a syntax index. A file opened from the browser shows how to get back to the folder.
 
 Scroll help with ↑/↓ or `k`/`j`. Page Up and Page Down (or `b` and Space) move a page. Home and End (or `g` and `G`) go to the first and last pages. Text wraps on narrow screens. Escape or `?` closes help and restores the previous view, including search, folds and selection. While typing a search or filtering symbols, entries or pins, `?` stays literal. The line prompt still accepts digits only.
 
@@ -25,6 +25,7 @@ Pass a directory in an interactive Unix terminal to list its immediate children,
 
 | Keys | Action |
 | --- | --- |
+| i | Reading guide for the chosen root |
 | Ctrl+T | Workspace Symbols across the chosen root. Enter searches, then Enter jumps to a declaration |
 | Ctrl+F | Find in Files across the chosen root. Enter searches, then Enter opens a match |
 | Ctrl+P | Quick Open by path across the chosen root from any folder |
@@ -49,7 +50,7 @@ The `ignore` crate matches local `.gitignore` then `.ignore` patterns in each di
 
 ### Resume reading in a folder
 
-Press `q` to return to the folder. Reopening the same unchanged file through the browser, a pin or Quick Open restores the reading level and physical source line. A hidden line is revealed even in Outline. Files without an index resume at the saved line. Leaving an isolated function this way keeps its current line and the surrounding reader’s level. Folds, isolation, search queries, highlights, pan and jump history start fresh. Find in Files and Workspace Symbols always open at the selected match.
+Press `q` to return to the folder. Reopening the same unchanged file through the browser, a pin, the Reading guide or Quick Open restores the reading level and physical source line. A hidden line is revealed even in Outline. Files without an index resume at the saved line. Leaving an isolated function this way keeps its current line and the surrounding reader’s level. Folds, isolation, search queries, highlights, pan and jump history start fresh. Find in Files and Workspace Symbols always open at the selected match.
 
 The session remembers the 32 most recently viewed files and evicts the least recently used first. Each open still checks the route, identities and current exclusions and reads fresh bytes. A different file or directory identity, byte length or content fingerprint resets the position. The fingerprint covers the displayed snapshot, including any successful reload. It uses a session-keyed 64-bit hash, so a collision is possible. It only affects navigation.
 
@@ -62,6 +63,16 @@ Press Ctrl+P from a folder outside prompts to collect a fresh, temporary list of
 The scan visits folders breadth first and sorts results by path. It reads directory metadata and local ignore rules only. It skips links and applies the same exclusions and per-directory limits as browsing. Enter rechecks the root, parent and file identities and current rules before reading. Binary and oversized files can appear in results and fail on open. Identity checks use device and inode numbers, so the snapshot cannot detect inode reuse after deletion.
 
 Each invocation allows 256 directories including the root, 32,768 directory records, 4,096 file paths and 512 KiB of combined UTF-8 path text. The 500 ms deadline is cooperative. Filesystem operations and rule processing can run longer. A limit or an unreadable subfolder marks the list `Partial` (`!` on very small screens). There is no background scan or saved index.
+
+### Reading guide
+
+Press `i` in any folder outside prompts to scan the chosen root once with the Quick Open limits and exclusions above. Ordinary folder navigation stays lazy. Use ↑/↓ or `k`/`j` to select, Enter to read, and Escape, `i` or `q` to dismiss. Dismissing the guide or pressing `q` in the opened file restores the original folder, selection and scroll position.
+
+Up to three filename hints suggest a root README, a possible entry point (such as `main.rs` or `index.ts`) and a named feature (such as `router.py`) or a test. Generated, example and fixture paths are filtered. Names alone cannot confirm program behavior or recent changes. The guide runs no project code, consults no Git history, loads no remote assets and saves nothing.
+
+Only a selected root `README.md`, `README.txt` or `README` (case insensitive, in that order) can supply an introduction. The guide reads up to 64 KiB of UTF-8 text, inspecting the first 8 KiB and 64 lines for a plain opening paragraph of at most 180 characters. It skips common headers, badges and fences, rejects controls and complex markup, and clips the result to one row when space permits. This filter can omit valid prose and cannot guarantee redaction. Other suggestions supply paths only.
+
+`Partial` (or `!`) flags scan limits, failed verification, README read failures or an exhausted introduction scan. The guide holds up to three file descriptors while displayed to guard against identity reuse. Enter rechecks the route, identities and current exclusions and reads fresh contents. In-place edits can appear. Replaced or newly excluded files fail to open. Dismiss and reopen to refresh.
 
 ### Find in Files
 
@@ -260,7 +271,7 @@ The Unix client saves the terminal settings, enters the alternate screen and res
 
 ## Verification
 
-Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies contextual help, scrolling and dismissal, function context, source insights, two-hop call paths and call-site jumps, symbol filtering and jumps, syntax colors, `NO_COLOR`, folder traversal, Quick Open, Find in Files, Workspace Symbols, session resume across folders, pins and Quick Open, folder and pin filtering, pinning, direct and scoped reloads, root exclusions, selection restoration, failed opens, manual folds, isolated function reading and search, file switching, Python and stub views, Rust functions, impl methods and direct free-function calls, density changes, caller selection and cancellation, local jumps, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
+Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies contextual help, scrolling and dismissal, function context, source insights, two-hop call paths and call-site jumps, symbol filtering and jumps, syntax colors, `NO_COLOR`, folder traversal, Reading guide, Quick Open, Find in Files, Workspace Symbols, session resume across folders, pins and Quick Open, folder and pin filtering, pinning, direct and scoped reloads, root exclusions, selection restoration, failed opens, manual folds, isolated function reading and search, file switching, Python and stub views, Rust functions, impl methods and direct free-function calls, density changes, caller selection and cancellation, local jumps, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
 
 ```sh
 cargo fmt --check

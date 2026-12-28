@@ -519,6 +519,40 @@ def reload_file(master, path):
     send(master, b"q")
 
 
+def reading_guide(master, root):
+    def frame(key, marker):
+        if key:
+            send(master, key)
+        return until(master, marker).rsplit(b"\x1b[2J", 1)[-1]
+
+    folder = b"p pin/unpin"
+    initial = frame(b"", folder)
+    assert b"i guide" in initial and b"Atlas checks" not in initial
+    frame(b"\r", folder)
+    before = frame(b"j", folder)
+    assert b"\x1b[7m second" in before
+    guide = frame(b"i", b"1/3   Enter")
+    assert b"Reading guide" in guide and b"Atlas checks sessions." in guide
+    assert b"src/main.ts" in guide and b"Possible entry point" in guide
+    assert b"src/session.ts" in guide and b"Named session" in guide
+    assert b"main.js" not in guide
+    frame(b"?", b"Reading guide help")
+    assert frame(b"?", b"1/3   Enter") == guide
+    assert frame(b"\x1b", folder) == before
+    frame(b"i", b"1/3   Enter")
+    frame(b"\x1b[B", b"2/3   Enter")
+    resize(master, 3, 24)
+    assert b"src/main.ts" in frame(b"", b"\x1b[3;1H")
+    resize(master, 7, 100)
+    frame(b"", b"2/3   Enter")
+    (root / ".glimpseignore").write_text("main.js\nsrc/main.ts\n")
+    frame(b"\r", b"Cannot open")
+    frame(b"j", b"3/3   Enter")
+    assert b"visible_text" in frame(b"\r", b"q folder")
+    assert frame(b"q", folder) == before
+    send(master, b"q")
+
+
 def find_files(master, root):
     def frame(key, marker):
         if key:
@@ -755,6 +789,8 @@ def exercise(source, action):
             resume_folder(master, source)
         elif action == "reload":
             reload_file(master, source)
+        elif action == "reading_guide":
+            reading_guide(master, source)
         elif action == "find":
             find_files(master, source)
         elif action == "workspace_symbols":
@@ -1012,6 +1048,16 @@ with tempfile.TemporaryDirectory() as directory:
         source_path.write_text("visible_text = 1")
     exercise(quick, "quick")
     print("Quick Open, cancellation, exclusions, resize and return passed, terminal restored")
+
+    reading = Path(directory) / "reading-guide"
+    (reading / "here").mkdir(parents=True)
+    (reading / "src").mkdir()
+    for name in ("here/first", "here/second", "main.js", "src/main.ts", "src/session.ts"):
+        (reading / name).write_text("const visible_text = 42;\n")
+    (reading / ".glimpseignore").write_text("main.js\n")
+    (reading / "README.md").write_text("# Atlas\n\nAtlas checks sessions.\n")
+    exercise(reading, "reading_guide")
+    print("Reading guide, help, cancellation, resize, changed rules and return passed, terminal restored")
 
     guide = Path(directory) / "help"
     guide.mkdir()
