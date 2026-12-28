@@ -3,19 +3,34 @@ import type { SearchReport } from './search'
 
 type Props = {
   symbols: boolean
+  wholeWord?: boolean
   results?: SearchReport
   query: string
   index: number
   choose: (row: number) => void
 }
 
-function Preview({ preview, query }: { preview: string; query: string }) {
-  const start = preview.indexOf(query)
+function previewOffset(text: string, query: string, wordColumn?: number) {
+  let start = text.indexOf(query)
+  if (!wordColumn || !query || start === text.lastIndexOf(query)) return start
+  const word = /[\p{L}\p{M}\p{N}\p{Pc}$\u200C\u200D]/u
+  while (start >= 0 && start < wordColumn) {
+    const before = Array.from(text.slice(Math.max(0, start - 2), start)).at(-1)
+    const after = text.codePointAt(start + query.length)
+    if ((start || wordColumn === 1) && !word.test(before ?? '') &&
+        (after === undefined || !word.test(String.fromCodePoint(after)))) return start
+    start = text.indexOf(query, start + 1)
+  }
+  return -1
+}
+
+function Preview({ preview, query, wordColumn }: { preview: string; query: string; wordColumn?: number }) {
+  const start = previewOffset(preview, query, wordColumn)
   if (start < 0) return <code>{preview}</code>
   return <code>{preview.slice(0, start)}<mark>{query}</mark>{preview.slice(start + query.length)}</code>
 }
 
-export function SearchResults({ symbols, results, query, index, choose }: Props) {
+export function SearchResults({ symbols, wholeWord, results, query, index, choose }: Props) {
   const list = useRef<HTMLUListElement>(null)
   useLayoutEffect(() => {
     list.current?.children[index]?.scrollIntoView({ block: 'nearest' })
@@ -29,7 +44,7 @@ export function SearchResults({ symbols, results, query, index, choose }: Props)
           <Preview preview={match.name} query={query} /><span>{match.kind}</span>
         </div>}
         <div><bdi>{match.relativePath}</bdi><span>L{match.line} · Col {match.column}</span></div>
-        {'preview' in match && <Preview preview={match.preview} query={query} />}
+        {'preview' in match && <Preview preview={match.preview} query={match.matched ?? query} wordColumn={wholeWord ? match.column : undefined} />}
       </li>)}
   </ul>
 }

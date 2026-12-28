@@ -1,11 +1,13 @@
+export type { TargetRequest as SearchHit } from '../editor/textTarget'
+
+export type SearchOptions = { ignoreCase?: true; wholeWord?: true }
 type Position = { relativePath: string; line: number; column: number }
-export type Match = Position & { preview: string }
+export type Match = Position & { preview: string; matched?: string }
 export type SymbolMatch = Position & { name: string; kind: string }
 export type SearchMatch = Match | SymbolMatch
 export type Results<T = Match> = { matches: T[]; truncated: boolean; skipped: number }
 export type SearchReport = Results<SearchMatch> & { unparsed?: number; limited?: boolean }
-export type SearchHit = { requestId: number; query: string; line: number; column: number }
-export type OpenMatch = (id: string, match: SearchMatch, query: string) => boolean | Promise<boolean>
+export type OpenMatch = (id: string, match: SearchMatch, query: string, wholeWord?: boolean) => boolean | Promise<boolean>
 
 export type WorkspaceFile = { id: string; relativePath: string; openMatch: OpenMatch }
 

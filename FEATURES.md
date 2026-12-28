@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Find in Files options](apps/desktop/tests/search-options.test.mjs) support literal case-insensitive and whole-word matches with live buffer boundary checks. Production build, Rust formatting, 293 native tests and 411 editor and browser checks passed with mocked browser IPC.
+
 - [x] [Workspace preview revalidation](apps/desktop/src-tauri/src/workspace/tests/peek/revalidation.rs) rejects newly excluded and replaced paths after reading. Rust formatting and all 288 native tests passed.
 
 - [x] [Distraction-free mode](apps/desktop/tests/distraction-free.test.mjs) hides extra controls for the current document and keeps Exit, unsaved state and keyboard tools accessible. Production build and 394 editor and browser checks passed with mocked browser IPC.

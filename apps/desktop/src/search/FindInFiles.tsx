@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { pickFolder, type Location } from '../folders/pickFolder'
+import { MatchOptions } from './MatchOptions'
 import { SearchResults, resultSummary } from './SearchResults'
 import { useWorkspaceSearch } from './useWorkspaceSearch'
 import type { OpenMatch } from './search'
@@ -18,7 +19,7 @@ export function FindInFiles({ symbols, location, navigate, openMatch, close }: P
   const input = useRef<HTMLInputElement>(null)
   const [opening, setOpening] = useState(false)
   const id = location?.id
-  const { query, edit, submit, results, error, setError, pending, index, setIndex } = useWorkspaceSearch(id, symbols)
+  const { query, edit, options, toggle, submit, results, error, setError, pending, index, setIndex } = useWorkspaceSearch(id, symbols)
   const count = results?.matches.length ?? 0
   const choosing = !id && !error
   const locked = opening || choosing
@@ -53,13 +54,19 @@ export function FindInFiles({ symbols, location, navigate, openMatch, close }: P
     setOpening(true)
     setError('')
     try {
-      const opened = openMatch(id, match, 'name' in match ? match.name : query)
+      const opened = 'name' in match ? openMatch(id, match, match.name)
+        : openMatch(id, match, match.matched ?? query, options.wholeWord)
       if (typeof opened === 'boolean' ? opened : await opened) close()
     } catch (reason) {
       setError('Couldn’t open this match. ' + String(reason))
     } finally {
       setOpening(false)
     }
+  }
+
+  function search() {
+    input.current?.focus()
+    void submit()
   }
 
   function keydown(event: KeyboardEvent<HTMLInputElement>) {
@@ -88,12 +95,15 @@ export function FindInFiles({ symbols, location, navigate, openMatch, close }: P
       <button disabled={locked} onClick={close} aria-label="Close search">Esc</button>
     </div>
     {location && <>
-      <div id="search-scope"><bdi>{location.trail[0].name}</bdi> · On disk · {symbols ? 'JS/TS, Python and Rust' : 'Literal'} · Case-sensitive</div>
+      <div id="search-scope">
+        <bdi>{location.trail[0].name}</bdi> · On disk · {symbols ? 'JS/TS, Python and Rust' : 'Literal'} · {options.ignoreCase ? 'Case-insensitive' : 'Case-sensitive'}
+      </div>
       <div className="search-query">
-        <input ref={input} autoFocus role="combobox" aria-label={symbols ? 'Symbol name' : 'Search text'} aria-describedby="search-scope"
+        <input ref={input} autoFocus role="combobox" aria-label={symbols ? 'Symbol name' : 'Search text'}
+          aria-describedby={options.wholeWord ? 'search-scope whole-word-label' : 'search-scope'}
           aria-autocomplete="none" aria-controls="file-matches" aria-expanded={!!count}
           aria-activedescendant={count ? 'match-' + index : undefined}
-          autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder={symbols ? 'Find a declaration by name' : 'Find exact text'} readOnly={opening}
+          autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder={symbols ? 'Find a declaration by name' : 'Find literal text'} readOnly={opening}
           value={query} onChange={event => edit(event.target.value)} onKeyDown={keydown}
           onPaste={event => {
             if (/[\r\n]/.test(event.clipboardData.getData('text/plain'))) {
@@ -102,11 +112,13 @@ export function FindInFiles({ symbols, location, navigate, openMatch, close }: P
               setError('Search for one line at a time.')
             }
           }} />
-        <button disabled={pending || opening} onClick={() => { input.current?.focus(); void submit() }}>Search</button>
+        <button disabled={pending || opening} onClick={search}>Search</button>
       </div>
+      {!symbols && <MatchOptions options={options} toggle={toggle} disabled={opening} search={search} />}
     </>}
     {error && <p role="alert">{error}</p>}
-    <SearchResults symbols={symbols} results={results} query={query} index={index} choose={choose} />
+    <SearchResults symbols={symbols} wholeWord={options.wholeWord} results={results}
+      query={query} index={index} choose={choose} />
     <div className="picker-footer">
       <span role="status">{status}</span>
       {count > 0 ? <span>↑ ↓ Navigate · Enter Open</span> : <span>{symbols ? 'Up to 100 declarations' : 'First match per line'}</span>}

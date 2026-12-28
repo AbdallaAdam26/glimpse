@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { workspaceScan } from '../folders/workspaceScan'
+import { findText } from './findText'
 import { findSymbols } from './findSymbols'
-import { queryError, type Results, type SearchReport } from './search'
+import { queryError, type SearchOptions, type SearchReport } from './search'
 
 export function useWorkspaceSearch(id: string | undefined, symbols: boolean) {
   const [query, setQuery] = useState('')
+  const [options, setOptions] = useState<SearchOptions>({})
   const [results, setResults] = useState<SearchReport>()
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
@@ -22,6 +23,14 @@ export function useWorkspaceSearch(id: string | undefined, symbols: boolean) {
     setPending(false)
   }
 
+  function toggle(key: keyof SearchOptions) {
+    const next = { ...options }
+    if (next[key]) delete next[key]
+    else next[key] = true
+    setOptions(next)
+    edit(query)
+  }
+
   async function submit() {
     if (!id || pending) return
     const problem = queryError(query)
@@ -34,7 +43,7 @@ export function useWorkspaceSearch(id: string | undefined, symbols: boolean) {
     try {
       const response = symbols
         ? await findSymbols(id, query, () => request === sequence.current)
-        : await workspaceScan<Results>('search_workspace', { id, query }, () => request === sequence.current)
+        : await findText(id, query, options, () => request === sequence.current)
       if (request === sequence.current) setResults(response)
     } catch (reason) {
       if (request === sequence.current) setError('Couldn’t search this folder. ' + String(reason))
@@ -43,5 +52,5 @@ export function useWorkspaceSearch(id: string | undefined, symbols: boolean) {
     }
   }
 
-  return { query, edit, submit, results, error, setError, pending, index, setIndex }
+  return { query, edit, options, toggle, submit, results, error, setError, pending, index, setIndex }
 }

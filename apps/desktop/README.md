@@ -101,11 +101,16 @@ The review shows the total count and up to three **Before** and **After** sample
 
 Press **⇧⌘F** on macOS or **Ctrl+Shift+F** elsewhere, or choose **Find in Files** in Commands. Choose a workspace folder if needed. Search covers eligible files on disk throughout that folder, including when the folder browser was last inside a subdirectory. Unsaved edits are outside the search. Use **⌘F** or **Ctrl+F** to search the active editor.
 
-Type one literal, case-sensitive query of 1–128 UTF-8 bytes. Spaces count. Press Enter or choose **Search** to run it. Typing never starts a scan. Results show the first hit per matching line with a plain-text excerpt. Line and column numbers start at 1. Columns count UTF-16 units, so a tab counts as one and 🌙 counts as two.
+Type one literal query of 1–128 UTF-8 bytes. Spaces count and regular expression characters are literal. Searches start case-sensitive and allow matches inside words. Both options start off each time you open Find in Files.
+
+- **Ignore case** uses Unicode simple case folding. For example, `k` matches `K` and `K`, while `ss` does not match `ß`.
+- **Whole word** excludes matches next to a Unicode letter, mark, number, connector punctuation (including `_`), `$`, or a join control (U+200C or U+200D).
+
+Press Enter or choose **Search** to run the query. Typing or changing either option clears results without starting a scan. Results show the first qualifying hit per matching line with a plain-text excerpt. If that hit’s spelling on disk exceeds 128 UTF-8 bytes, Glimpse skips the line and marks the results as partial. Line and column numbers start at 1. Columns count UTF-16 units, so a tab counts as one and 🌙 counts as two.
 
 Use ↑ and ↓ to select a result or Page Up and Page Down to move ten at a time. Enter opens the selected hit. Choose **Search** again to refresh the same query. Escape dismisses the dialog. **Partial results** indicates a search limit was reached. The skipped count includes inaccessible entries and files that could not be read as eligible text. See [native search limits](src-tauri/README.md#find-in-files).
 
-A result for the current workspace ID and relative path uses the open buffer and preserves undo and note drafts. Other results use the normal file-opening checks, including when the current file was opened directly. Canceling a switch or encountering a read error keeps your work and the results. The editor verifies the exact match at the reported position before selecting it. If the text has changed, review the buffer or search again.
+A result for the current workspace ID and relative path uses the open buffer and preserves undo and note drafts. Other results use the normal file-opening checks, including when the current file was opened directly. Canceling a switch or encountering a read error keeps your work and the results. The editor checks the exact spelling found on disk at the reported position, even with **Ignore case**. With **Whole word** it also rechecks both neighbors. If the result is stale, review the buffer or search again.
 
 ### Find Workspace Symbols
 

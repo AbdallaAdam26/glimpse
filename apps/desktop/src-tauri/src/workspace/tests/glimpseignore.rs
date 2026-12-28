@@ -31,7 +31,7 @@ fn root_denials_apply_to_all_workspace_reads() {
         files["files"],
         json!([".gitignore", "src/.gitignore", "src/root.txt"])
     );
-    let hits = json!(search::run(grant, "needle", || Ok(())).unwrap());
+    let hits = json!(search::run(grant, "needle", search::Options::default(), || Ok(())).unwrap());
     assert_eq!(hits["matches"].as_array().unwrap().len(), 1);
     assert_eq!(hits["matches"][0]["relativePath"], "src/root.txt");
     let mut session = Session::default();
@@ -106,7 +106,15 @@ fn invalid_root_exclusions_block_access() {
         fs::write(root.join(".glimpseignore"), input).unwrap();
         assert!(workspace.list(&id, "").is_err());
         assert!(workspace.peek(&id, "x").is_err());
-        assert!(search::run(workspace.current(&id).unwrap(), "needle", || Ok(())).is_err());
+        assert!(
+            search::run(
+                workspace.current(&id).unwrap(),
+                "needle",
+                search::Options::default(),
+                || Ok(())
+            )
+            .is_err()
+        );
     }
 }
 

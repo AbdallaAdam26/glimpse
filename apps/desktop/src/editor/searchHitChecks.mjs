@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 
 export async function searchHitChecks(t, page, { mount, click, selection, key, sample }) {
   let id = 0
-  const hit = (line, column, query, requestId = ++id) =>
-    page.evaluate(request => window.jump(undefined, false, undefined, undefined, request), { line, column, query, requestId })
+  const hit = (line, column, query, requestId = ++id, wholeWord) =>
+    page.evaluate(request => window.jump(undefined, false, undefined, undefined, request), { line, column, query, requestId, wholeWord })
   const run = action => page.evaluate(command => window.jump(undefined, false, command), { action, requestId: ++id })
   const results = () => page.evaluate(() => searchResults)
   const selected = () => page.evaluate(() => {
@@ -31,6 +31,52 @@ export async function searchHitChecks(t, page, { mount, click, selection, key, s
     await run('forward')
     assert.deepEqual(await selected(), [4, 5, query, true])
     assert.deepEqual(await page.evaluate(() => changes), [])
+  })
+
+  await t.test('whole-word file hits check only adjacent Unicode code points and retain exact disk spelling', async () => {
+    const neighbors = ['é', '𐐀', '\u0301', 'Ⅷ', '𝟡', '_', '‿', '$', '\u200C', '\u200D']
+    const rows = neighbors.flatMap(char => [char + 'Key', 'Key' + char])
+    await mount([...rows, 'x🌿Key🌿y', 'Key', 'x.[a]y', '𝒜'].join('\r\n'), 'words.txt', 935)
+    const before = await selection()
+    for (const [i, row] of rows.entries()) await hit(i + 1, row.indexOf('Key') + 1, 'Key', ++id, true)
+    await hit(rows.length + 1, 4, 'key', ++id, true)
+    await hit(rows.length + 3, 2, '.[a]', ++id, true)
+    const rejected = await results()
+    assert.equal(rejected.length, rows.length + 2)
+    assert.ok(rejected.every(([, error]) => error?.includes('no longer matches')))
+    assert.deepEqual(await selection(), before)
+    for (const [line, column, query] of [[rows.length + 1, 4, 'Key'], [rows.length + 2, 1, 'Key'],
+      [rows.length + 4, 1, '𝒜']]) {
+      await hit(line, column, query, ++id, true)
+      assert.deepEqual((await results()).at(-1), [id, null])
+      assert.deepEqual(await selected(), [line, column, query, true])
+    }
+    await hit(1, 2, 'Key', ++id, false)
+    assert.deepEqual(await selected(), [1, 2, 'Key', true])
+    await hit(2, 1, 'Key')
+    assert.deepEqual(await selected(), [2, 1, 'Key', true])
+  })
+
+  await t.test('dirty whole-word neighbors reject a folded hit without revealing it or recording a jump', async () => {
+    const source = 'function a() {\r\n  return "🌿Key.";\r\n}\r\nfunction b() { return 2 }'
+    await mount(source, 'dirty.ts', 936, false, 4)
+    await page.evaluate(() => {
+      const from = view.state.doc.line(2).from + 10
+      view.dispatch({ changes: [{ from, to: from + 2, insert: '𐐀' }, { from: from + 5, to: from + 6, insert: '$' }] })
+    })
+    await run('summary')
+    const before = await selection()
+    await hit(2, 13, 'Key', ++id, true)
+    assert.match((await results()).at(-1)[1], /no longer matches/)
+    assert.deepEqual(await selection(), before)
+    assert.deepEqual(await page.evaluate(() => [foldCount(), locations.at(-1), changes]),
+      [2, { canBack: false, canForward: false }, [source.replace('🌿Key.', '𐐀Key$')]])
+    await run('source')
+    await run('undo')
+    await run('summary')
+    await hit(2, 13, 'Key', ++id, true)
+    assert.deepEqual(await selected(), [2, 13, 'Key', true])
+    assert.deepEqual(await page.evaluate(() => [foldCount(), changes.at(-1)]), [1, source])
   })
 
   await t.test('file hits on mount leave outline, scroll into view and accept exactly 128 UTF-8 bytes', async () => {
