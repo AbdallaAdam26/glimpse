@@ -133,3 +133,5 @@ The [reference pane](apps/desktop/src/editor/ReferenceEditor.tsx) uses React and
 [Terminal function context](apps/terminal/src/viewer/callers.rs) reuses Glimpse’s [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) index and existing terminal rendering helpers. No additional dependencies or vendored source.
 
 [Folder overviews](apps/desktop/src-tauri/src/workspace/overview.rs) reuse Glimpse’s workspace scanner and shared text reader. [Reading suggestions](apps/desktop/src/editor/readingGuide.ts) are local heuristics based on the product specification. No new dependencies or copied code.
+
+[Terminal filtering](apps/terminal/src/browser/filter.rs) reuses [unicode-segmentation](https://crates.io/crates/unicode-segmentation) and [unicode-width](https://crates.io/crates/unicode-width) for editing and rendering. No new dependencies or copied code.

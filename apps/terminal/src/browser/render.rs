@@ -5,6 +5,16 @@ use std::fmt::Write;
 impl Browser {
     pub fn frame(&mut self, width: usize, height: usize) -> String {
         let mut out = String::from("\x1b[H\x1b[2J");
+        if height < 2
+            && let Some(filter) = &self.filter
+        {
+            if let Some(message) = &self.notice {
+                out.push_str(&crop(message, 0, width));
+            } else {
+                out.push_str(&filter.prompt(width));
+            }
+            return out;
+        }
         let rows = height.saturating_sub(2).max(1);
         let pins = self.pins.visible;
         if height >= 3 {
@@ -33,7 +43,9 @@ impl Browser {
                 out,
                 "\x1b[{first};1H{}",
                 crop(
-                    if pins {
+                    if self.filter.is_some() {
+                        " No matches"
+                    } else if pins {
                         " No pins yet. Use p on a file."
                     } else {
                         " No visible entries"
@@ -44,7 +56,8 @@ impl Browser {
             )
             .unwrap();
         }
-        for (row, index) in (top..count).take(rows).enumerate() {
+        for (row, slot) in (top..count).take(rows).enumerate() {
+            let index = self.filter.as_ref().map_or(slot, |f| f.matches[slot]);
             let line = if pins {
                 format!("* {}", self.pins.path(index))
             } else {
@@ -57,7 +70,7 @@ impl Browser {
                 };
                 format!("{mark}{}{suffix}", entry.name)
             };
-            let color = if index == selected { "\x1b[7m" } else { "" };
+            let color = if slot == selected { "\x1b[7m" } else { "" };
             write!(
                 out,
                 "\x1b[{};1H{color}{}\x1b[0m",
@@ -72,12 +85,21 @@ impl Browser {
             } else {
                 ""
             };
-            let hint = self.notice.as_deref().unwrap_or(if pins {
-                "Enter open   p unpin   P/Esc back   Q quit"
+            let counter = format!("{}/{count}{limit}", (selected + 1).min(count));
+            let status = if let Some(message) = &self.notice {
+                format!(" {message}")
+            } else if let Some(filter) = &self.filter {
+                format!(
+                    "{} {counter}   ↑↓ select   Enter open   Esc cancel",
+                    filter.prompt(width)
+                )
+            } else if pins {
+                format!(" {counter}   Enter open   / filter   p unpin   P/Esc back   Q quit")
             } else {
-                "Enter open   p pin/unpin   P pins   h parent   r refresh   q quit"
-            });
-            let status = format!(" {}/{count}{limit}   {hint}", (selected + 1).min(count));
+                format!(
+                    " {counter}   Enter open   / filter   p pin/unpin   P pins   h parent   r refresh   q quit"
+                )
+            };
             write!(
                 out,
                 "\x1b[{height};1H\x1b[7m{}\x1b[0m",

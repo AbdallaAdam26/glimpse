@@ -98,6 +98,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Terminal preview
 
+- [x] [Folder and pin filtering](apps/terminal/src/browser/filter.rs) uses `/` to narrow the current listing by name or pinned path. Escape restores selection. Opening rechecks access. Queries are capped at 256 UTF-8 bytes and use lowercase matching without normalization. Verified 63 unit tests, five CLI tests and [Unix pseudo-terminal workflows](apps/terminal/tests/terminal.py).
+
 - [x] [Function context](apps/terminal/src/viewer/callers.rs) opens with `i` on an indexed function. Inspect the signature, line range and resolved incoming, outgoing and recursive calls in the same file. Enter jumps to a site and `u` returns. Verified 59 Rust unit tests, five CLI tests and the [Unix pseudo-terminal suite](apps/terminal/tests/terminal.py), including resize, cancellation and return.
 
 - [x] [In-file symbol picker](apps/terminal/src/viewer/picker.rs) opens with `@`. Filter indexed names, distinguish duplicates by line, jump through folds and return with `u`. Escape preserves search and position. Verified 54 Rust unit tests, 5 CLI tests and [Unix pseudo-terminal workflows](apps/terminal/tests/terminal.py), including narrow layouts and cancellation. Limited to indexed declarations and a 256-byte filter.

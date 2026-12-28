@@ -272,19 +272,32 @@ def pins(master, root):
 
     folder = b"p pin/unpin   P pins"
     listing = b"p unpin   P/Esc back"
-    frame(b"", folder, b"src/")
+    frame(b"", folder, b"/ filter")
+    frame(b"/S", "/S▏ 1/2".encode(), b"\x1b[7m src/")
+    frame(b"\x1b[B", "/S▏ 2/2".encode(), b"\x1b[7m last")
+    frame(b"\x1b", folder, b"\x1b[7m src/")
+    frame("/R👩‍💻".encode(), "💻▏ 0/0".encode(), b"No matches")
+    frame(b"\r", b"0/0", b"No matches")
+    frame(b"\x7f", "/R▏ 1/1".encode(), b"\x1b[7m src/")
+    resize(master, 2, 12)
+    frame(b"", b"\x1b[2;1H\x1b[7m/R", b"src/")
+    resize(master, 7, 100)
+    frame(b"", b"Esc cancel", b"src/")
     frame(b"\r", folder, b"demo.py")
     frame(b"p", folder, b"\x1b[7m* demo.py")
     frame(b"h", folder, b"src/")
     frame(b"j", folder, b"\x1b[7m last")
     frame(b"P", listing, b"\x1b[7m* src/demo.py")
+    frame(b"/RC/D", "/RC/D▏ 1/1".encode(), b"\x1b[7m* src/demo.py")
     source = root / "src/demo.py"
     source.write_text("print('fresh content')\n")
     frame(b"\r", b"q folder", b"fresh content")
     frame(b"q", folder, b"\x1b[7m last")
     frame(b"P", listing, b"src/demo.py")
+    frame(b"/DEMO", "/DEMO▏ 1/1".encode(), b"src/demo.py")
     (root / ".glimpseignore").write_text("src/\n")
     frame(b"\r", b"Cannot open", b"Pinned files")
+    frame(b"\x1b", listing, b"src/demo.py")
     frame(b"p", listing, b"No pins yet")
     frame(b"\x1b", folder, b"\x1b[7m last")
     os.write(master, b"q")
@@ -480,4 +493,4 @@ with tempfile.TemporaryDirectory() as directory:
     exercise(pinned, "pins")
     assert (pinned / "src/demo.py").read_text() == "print('fresh content')\n"
     assert (pinned / ".glimpseignore").read_text() == "src/\n"
-    print("session pins, fresh reads, exclusions and selection passed, terminal restored")
+    print("folder and pin filtering, fresh reads, exclusions and selection passed, terminal restored")
