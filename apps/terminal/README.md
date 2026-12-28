@@ -113,16 +113,19 @@ Line jumps work in every interactive file, including unstructured text. Only the
 
 The current line uses reverse video. Other matching lines appear in yellow or underlined with `NO_COLOR`. Search moves between lines and reveals the first occurrence on each line. It uses the original text, without case folding or Unicode normalization. The viewport resizes with the terminal. Long lines pan horizontally. Width calculations respect grapheme boundaries, but font and emulator choices can affect emoji width.
 
-## Reading JavaScript, TypeScript and Python
+## Reading JavaScript, TypeScript, Python and Rust
 
 Interactive Unix sessions use Tree-sitter to parse each snapshot once. Outline, Signatures, Preview and Source use the same one-based, inclusive line ranges.
 
 - JavaScript and TypeScript (`.js`, `.jsx`, `.mjs`, `.cjs`, `.ts`, `.tsx`, `.mts`, `.cts`) show top-level named functions, generators and single `const` bindings to arrow functions or function expressions. Ranges include the export.
 - Python and stubs (`.py`, `.pyi`) show top-level named `def` and `async def` functions. Decorated functions start at the first decorator. Signatures include decorators, parameters and return annotations through the header colon. Methods, conditional declarations and nested definitions have no separate outline entries. Reading a file never runs Python or imports any module.
+- Rust (`.rs`) shows named free functions, methods and associated functions in inherent and trait `impl` blocks, including inside inline modules. Ranges start at the function item (including visibility and modifiers) and end at the closing brace. Separate attributes and doc comments stay outside the fold. Signatures include generics and `where` clauses. Nested local functions, trait declarations and macro-generated items have no separate entries.
 
 Signatures hides the body. Preview opens by default and adds the starting lines of the first two and last body statements where available, plus surrounding source. Source shows every line outside manual folds.
 
 Try the Python example above. Press `1` to see `fetch` on lines 1–9, `format_label` on 11–12 and `outer` on 18–21. Use `]` and `[` to jump between functions. Press `4` then `f` to fold a function, and press `f` again to expand it.
+
+For Rust, run `cargo run --locked -- tests/fixtures/reader.rs` from `apps/terminal`. Press `1` to see `twice` on lines 1–3 and `café` on 8–13. Type `@CAFÉ` and press Enter to jump to the method. Use `2` for its signature, `3` for a preview and `4` then `f` to fold it. Methods with identical names have separate line numbers. Rust navigation uses syntax alone. It does not expand macros, evaluate conditional compilation, load other modules or resolve calls. Context shows the signature and range without caller or definition targets.
 
 ### Syntax colors
 
@@ -142,7 +145,7 @@ Move with ↑/↓, Page Up/Down or Home/End. Enter reveals the selected symbol�
 
 Press `f` on a function heading or any visible line in its body. In Preview and Source this collapses the function to a row such as `▸ L6–13  validateSession`. The marker gives the inclusive source range. Press `f` again to show the entire function. In Outline and Signatures the first press on a compact heading expands it. Toggling from inside a function moves selection to its declaration. Scrolling skips hidden lines.
 
-Manual closures survive level changes. Expanded functions return to the chosen density when the level changes, keeping a focused body line or search hit visible. Search, symbol jumps, following definitions and returning to calls open just the destination fold. Returning to the folder drops the file’s folds, query and jump history. Reopening starts in Preview. Folding applies only to the top-level functions recognized above. Plain output and fallback source views are unchanged.
+Manual closures survive level changes. Expanded functions return to the chosen density when the level changes, keeping a focused body line or search hit visible. Search, symbol jumps, following definitions and returning to calls open just the destination fold. Returning to the folder drops the file’s folds, query and jump history. Reopening starts in Preview. Folding applies to the functions and methods recognized above. Plain output and fallback source views are unchanged.
 
 ### Local calls
 
@@ -172,7 +175,7 @@ The Unix client saves the terminal settings, enters the alternate screen and res
 
 ## Verification
 
-Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies contextual help, scrolling and dismissal, function context and call-site jumps, symbol filtering and jumps, syntax colors, `NO_COLOR`, folder traversal, Quick Open, folder and pin filtering, pinning, direct and scoped reloads, root exclusions, selection restoration, failed opens, manual folds, file switching, Python and stub views, density changes, caller selection and cancellation, local jumps, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
+Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies contextual help, scrolling and dismissal, function context and call-site jumps, symbol filtering and jumps, syntax colors, `NO_COLOR`, folder traversal, Quick Open, folder and pin filtering, pinning, direct and scoped reloads, root exclusions, selection restoration, failed opens, manual folds, file switching, Python and stub views, Rust functions and impl methods, density changes, caller selection and cancellation, local jumps, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
 
 ```sh
 cargo fmt --check
@@ -198,6 +201,7 @@ This client uses the repository’s [MIT license](../../LICENSE). Third-party pa
 | [tree-sitter 0.26.13](https://github.com/tree-sitter/tree-sitter) | Unix syntax trees | MIT |
 | [tree-sitter-javascript 0.25.0](https://github.com/tree-sitter/tree-sitter-javascript) | JavaScript and JSX grammar | MIT |
 | [tree-sitter-python 0.25.0](https://github.com/tree-sitter/tree-sitter-python) | Official Python grammar for source and stubs | MIT |
+| [tree-sitter-rust 0.24.2](https://github.com/tree-sitter/tree-sitter-rust) | Official Rust grammar and highlight query, pinned exactly via [crates.io](https://crates.io/crates/tree-sitter-rust/0.24.2) | MIT |
 | [tree-sitter-typescript 0.23.2](https://github.com/tree-sitter/tree-sitter-typescript) | TypeScript and TSX grammars | MIT |
 | [serde_json 1.0.157](https://github.com/serde-rs/json) | Shared reader fixture assertions in tests | MIT or Apache-2.0 |
 | [tempfile 3.27.0](https://github.com/Stebalien/tempfile) | Test fixtures only | MIT or Apache-2.0 |

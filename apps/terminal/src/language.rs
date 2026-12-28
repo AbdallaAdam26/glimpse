@@ -11,6 +11,7 @@ use std::{
 };
 use tree_sitter::{ParseOptions, Parser};
 
+const MAX_DEPTH: usize = 96;
 const MAX_BYTES: usize = 256 * 1024;
 
 #[derive(Debug)]
@@ -58,6 +59,7 @@ fn analyze_with_clock<'a>(
     }
     let extension = Path::new(path).extension()?.to_str()?.to_ascii_lowercase();
     let language = match extension.as_str() {
+        "rs" => tree_sitter_rust::LANGUAGE,
         "py" | "pyi" => tree_sitter_python::LANGUAGE,
         "js" | "jsx" | "mjs" | "cjs" => tree_sitter_javascript::LANGUAGE,
         "ts" | "mts" | "cts" => tree_sitter_typescript::LANGUAGE_TYPESCRIPT,

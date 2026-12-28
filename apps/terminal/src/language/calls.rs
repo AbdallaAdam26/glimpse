@@ -45,7 +45,7 @@ struct Calls<'a, 'clock> {
 
 impl Calls<'_, '_> {
     fn visit(&mut self, node: Node<'_>, mut owner: Option<usize>, depth: usize) -> Option<()> {
-        if depth > 96 || self.deadline.expired() {
+        if depth > super::MAX_DEPTH || self.deadline.expired() {
             return None;
         }
         match node.kind() {
