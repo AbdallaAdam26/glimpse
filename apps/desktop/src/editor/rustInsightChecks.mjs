@@ -3,8 +3,10 @@ import assert from 'node:assert/strict'
 export async function rustInsightChecks(t, page, { mount, click }) {
   let id = 6200
   const current = () => page.evaluate(() => contexts.at(-1))
-  const open = async (text, level = 4) => {
-    await mount(text, 'src/lib.rs', ++id, false, level, true)
+  const mountRust = (text, level = 4) => mount(text, 'src/lib.rs', ++id, false, level, true)
+  const open = async text => {
+    await mountRust(text)
+    await page.waitForFunction(() => !!contexts.at(-1))
     return current()
   }
   const at = line => page.evaluate(n => {
@@ -24,7 +26,7 @@ export async function rustInsightChecks(t, page, { mount, click }) {
       '        if clé.is_empty() { return 0; }', '        let value =', '            fetch(clé);',
       '        value', '    }', '}',
     ].join('\r\n')
-    await open(text, 2)
+    await mountRust(text, 2)
     const block = await at(2)
     assert.deepEqual(block.summary, { line: 3, text: 'Returns early if clé.is_empty().' })
     assert.deepEqual(block.insights, [
@@ -85,7 +87,8 @@ export async function rustInsightChecks(t, page, { mount, click }) {
       'a.unwrap();' + 'go();'.repeat(33),
       'value.unwrap();' + ' '.repeat(8200),
     ]) omitted(await open('async fn test() { ' + body + ' }'))
-    assert.equal(await open('fn bad() { x.unwrap(); let y = ; }'), null)
+    await mountRust('fn bad() { x.unwrap(); let y = ; }')
+    assert.equal(await current(), null)
   })
 
   await t.test('Rust summaries track unsaved edits, undo and switching scopes', async () => {

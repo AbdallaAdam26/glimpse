@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { isPython, supportsAnalysis } from './editor/languages'
+import { isPython, supportsAnalysis, supportsContext } from './editor/languages'
 import { sourceExtension } from './editor/modulePaths'
 import { SinceLastSave } from './context/SinceLastSave'
 import { SourceEvidence } from './context/SourceEvidence'
@@ -62,7 +62,7 @@ export function ContextPanel({ workspaceFile: workspace, original, path, text, n
           <code>{block.signature || block.name}</code>
         </button>
         <SourceInsights summary={block.summary} insights={block.insights} jump={jump} />
-        {analysis && dirty && <SinceLastSave path={path} original={original} current={text} block={block} jump={jump} />}
+        {dirty && supportsContext(path) && <SinceLastSave path={path} original={original} current={text} block={block} jump={jump} />}
         <ContextPreview key={[block.revision, navigationId, workspace?.id].join(':')} block={block} text={text}
           workspace={workspace && { id: workspace.id, path, current: workspace.relativePath }}
           filename={path.split(/[\\/]/).at(-1) ?? ''} />

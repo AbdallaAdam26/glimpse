@@ -61,7 +61,9 @@ export function symbolLines(doc: Text, tree: Tree) {
   }
 
   if (rust) {
-    visitRustScopes(doc, tree, add)
+    visitRustScopes(doc, tree, (name, root, item, unsupported) => {
+      add(name, root.from, item.to, doc.lineAt(root.from).number, doc.lineAt(item.to - 1).number, unsupported)
+    })
   } else if (python) {
     visitPython(doc, tree, (identifier, _, from, to) => {
       const name = doc.sliceString(identifier.from, identifier.to)

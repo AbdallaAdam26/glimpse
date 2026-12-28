@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Rust Since last save](apps/desktop/tests/rust-block-changes.test.mjs) compares source evidence for uniquely matched functions and methods, including trait implementations. Added facts jump to current lines. Moved evidence alone does not count as changed. Build and 269 focused editor and desktop tests passed with simulated native IPC.
+
 - [x] [Theme import and export](apps/desktop/tests/portable-themes.test.mjs) preview a Glimpse JSON theme as one undoable change. Apply saves the draft separately. Export creates a new file. The production build, 17 appearance tests with simulated dialogs and 229 native tests passed. Live native dialogs remain unverified.
 
 - [x] [Rust note anchors](apps/desktop/src/editor/rustAnchorChecks.mjs) distinguish functions, inherent methods and trait implementations when matching source after a move. Earlier line anchors remain readable. Ambiguous and malformed targets stay unresolved. Verified with 268 editor and notes tests in Chromium.

@@ -20,6 +20,7 @@ import { newFileChecks } from './newFileChecks.mjs'
 import { restoreChecks } from './restoreChecks.mjs'
 import { rangeChecks } from './rangeChecks.mjs'
 import { blockChangeChecks } from './blockChangeChecks.mjs'
+import { rustBlockChangeChecks } from './rustBlockChangeChecks.mjs'
 import { callPathChecks } from './callPathChecks.mjs'
 import { actionChecks } from './actionChecks.mjs'
 import { anchorChecks } from './anchorChecks.mjs'
@@ -295,6 +296,7 @@ test('desktop editor', async t => {
   await workspaceCallerChecks(t, page, mount)
   await rangeChecks(t, page, { mount, click, latest })
   await blockChangeChecks(t, page, mount)
+  await rustBlockChangeChecks(t, page, mount)
   await callPathChecks(t, page, mount)
   await actionChecks(t, page, { mount, key, latest, sample })
   await anchorChecks(t, page, { mount, click, sample, latest })
