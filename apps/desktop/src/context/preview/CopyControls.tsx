@@ -5,9 +5,9 @@ import { useReaderPreferences } from '../../useReaderSettings'
 import type { Attachment } from './attachment'
 import { CopyContext } from './CopyContext'
 
-type Props = { source: string; omitted: number; attachment?: Attachment; selectionKey: string }
+type Props = { source: string; omitted: number; attachments: Attachment[]; choosing: boolean; selectionKey: string }
 
-export function CopyControls({ source, omitted, attachment, selectionKey }: Props) {
+export function CopyControls({ source, omitted, attachments, choosing, selectionKey }: Props) {
   const { settings, save, status } = useReaderPreferences()
   const limit = settings.contextLimitKiB
   const { bytes, limitBytes, overBytes, allowed } = useMemo(() => contextBudget(source, limit), [source, limit])
@@ -30,6 +30,6 @@ export function CopyControls({ source, omitted, attachment, selectionKey }: Prop
       {status === 'failed' && <div className="partial">Limit applies this session only. Retry saving in Reading.</div>}
       {status === 'fallback' && <div className="partial">Couldn’t load settings. Using defaults.</div>}
     </div>
-    <CopyContext key={selectionKey + ':' + limit} source={source} attachment={attachment} disabled={loading || !allowed} />
+    <CopyContext key={selectionKey + ':' + limit + ':' + choosing} source={source} attachments={attachments} disabled={choosing || loading || !allowed} />
   </>
 }

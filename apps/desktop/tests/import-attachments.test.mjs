@@ -22,7 +22,7 @@ async function open(t, options, disk = file) {
   return { ...app, trigger, select, includeImport: include, remove, imports, setFile }
 }
 
-test('only explicit keyboard selection attaches exact whole lines and shares the manual slot at narrow width', async t => {
+test('only explicit keyboard selection attaches exact whole lines and allows another file at narrow width', async t => {
   const { page, key, trigger, select, includeImport, remove, preview, source, attach, include, copy, copies, imports, reads, errors } =
     await open(t, { width: 360 })
   await trigger.press('Enter')
@@ -37,8 +37,8 @@ test('only explicit keyboard selection attaches exact whole lines and shares the
   await key('Enter')
   await remove.waitFor()
   assert.ok(await focused(remove))
-  assert.equal(await attach.count(), 0)
-  assert.equal(await trigger.count(), 0)
+  assert.ok(await attach.isEnabled())
+  assert.ok(await trigger.isEnabled())
   await preview.getByText(file.relativePath).waitFor()
   await preview.getByText('L2–4 · ' + Buffer.byteLength(excerpt) + ' bytes').waitFor()
   const combined = block + '\n\n' + excerpt
@@ -55,7 +55,11 @@ test('only explicit keyboard selection attaches exact whole lines and shares the
   assert.ok(await focused(trigger))
   await include()
   await remove.waitFor()
-  assert.equal(await trigger.count(), 0)
+  const manual = await source.textContent()
+  await trigger.press('Enter')
+  await includeImport.press('Enter')
+  await preview.getByText('Workspace excerpts · 2 of 4 files').waitFor()
+  assert.equal(await source.textContent(), manual + '\n\n' + excerpt)
   assert.equal((await reads()).length, 1)
   assert.deepEqual(errors, [])
 })

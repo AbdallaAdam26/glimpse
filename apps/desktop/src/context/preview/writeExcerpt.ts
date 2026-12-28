@@ -2,14 +2,20 @@ import { readAttachment, type Attachment } from './attachment'
 
 export class StaleExcerpt extends Error {}
 
-export async function writeExcerpt(source: string, attachment: Attachment, signal: AbortSignal) {
+export async function writeExcerpt(source: string, attachments: Attachment[], signal: AbortSignal) {
+  async function verify() {
+    for (const { request, text } of attachments) {
+      signal.throwIfAborted()
+      const current = await readAttachment(request).catch(() => null)
+      if (current !== text) throw new StaleExcerpt(request.relativePath)
+    }
+    signal.throwIfAborted()
+    return new Blob([source], { type: 'text/plain' })
+  }
+
   const data = new Promise<Blob>((resolve, reject) => {
     signal.addEventListener('abort', () => reject(signal.reason), { once: true })
-    readAttachment(attachment.request).then(current => {
-      if (signal.aborted) return
-      if (current !== attachment.text) reject(new StaleExcerpt())
-      else resolve(new Blob([source], { type: 'text/plain' }))
-    }, () => reject(new StaleExcerpt())).catch(reject)
+    verify().then(resolve, reject)
   })
 
   async function write() {

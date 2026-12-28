@@ -428,13 +428,15 @@ Both commands keep the original file handles open through a single bounded read.
 
 Each request returns an independent disk snapshot with original line endings. Request it again to refresh. Native code does not watch or persist the reference, grant permission to save it, or change the active document, history or save baseline. Both commands work during read-only exploration. In-place edits to the active file keep its identity and remain subject to the normal save conflict checks.
 
-### Manual F8 Preview attachments
+### F8 Preview attachments
 
-Use the same arguments and scope as a reference read. The editor selects the requested lines locally from the full attachment text. Native code does not store attachments, copy to the clipboard or send data externally. Copying the preview remains an explicit user action.
+For manual excerpts, call `read_context_attachment` with the same arguments and scope as a reference read. The editor selects the requested lines locally from the full attachment text. Native code does not store attachments, copy to the clipboard or send data externally. Copying the preview remains an explicit user action.
 
 For **Attach imported definition**, call `read_import_attachment` with the current workspace ID, exact active absolute `path` and unquoted import `specifier` on explicit selection. The same JS/TS, Python and Rust resolution rules as `peek_workspace_import` apply. The active file and its aliases are excluded. The 128 KiB limit applies to the entire module before excerpt selection. Native code checks size before reading, bounds the read, then verifies both identities, current rules and unique resolution again.
 
-The editor selects the whole lines of a unique declaration from the returned text for the single workspace excerpt slot. On explicit Copy, Desktop must repeat the same request and compare both the resolved path and the entire file text to the selected snapshot. A failed request or mismatch invalidates the selection. Native code neither parses declarations nor accesses the clipboard.
+The editor selects whole lines of a unique imported declaration. Desktop manages up to four distinct workspace files across both attachment types. Each native call checks one file independently, with a 128 KiB limit per file. A successful read grants no save access and cannot substitute for checking another target or the current active document. Native code retains no selection, parses no declarations and never accesses the clipboard.
+
+On explicit Copy, repeat each original request serially because concurrent calls can encounter a busy session. Compare each returned relative path and complete text, including line endings, with the selected snapshot. An import can resolve to a different path with identical text. Stop copying on any failure or mismatch. Discard pending results when the document or workspace changes. These reads do not form an atomic snapshot across files. An earlier file can change while later requests run.
 
 Run `cargo test --locked --offline workspace::tests::attachment`, `cargo test --locked --offline workspace::tests::imports::attachment` and `cargo test --locked --offline workspace::imports::lookup` for disposable fixture checks.
 

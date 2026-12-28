@@ -7,11 +7,12 @@ type Props = {
   title: string
   id: string
   current: string
+  exclude?: string[]
   close: () => void
   select: (path: string) => void
 }
 
-export function WorkspacePicker({ title, id, current, close, select }: Props) {
+export function WorkspacePicker({ title, id, current, exclude, close, select }: Props) {
   const [listing, setListing] = useState<Listing>()
   const [error, setError] = useState('')
 
@@ -25,7 +26,7 @@ export function WorkspacePicker({ title, id, current, close, select }: Props) {
     return () => { active = false }
   }, [id])
 
-  const choices = listing?.files.filter(path => path !== current).map(path => {
+  const choices = listing?.files.filter(path => path !== current && !exclude?.includes(path)).map(path => {
     const start = path.lastIndexOf('/') + 1
     return { path, title: path.slice(start), detail: path.slice(0, start), run: () => select(path) }
   }) ?? []

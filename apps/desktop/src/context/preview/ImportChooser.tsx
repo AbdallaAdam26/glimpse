@@ -6,10 +6,11 @@ import { importedExcerpt } from './importedExcerpt'
 type Props = {
   workspace: Workspace
   imports: SymbolImport[]
+  paths: string[]
   finish: (item?: Attachment) => void
 }
 
-export function ImportChooser({ workspace, imports, finish }: Props) {
+export function ImportChooser({ workspace, imports, paths, finish }: Props) {
   const [index, setIndex] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -25,7 +26,8 @@ export function ImportChooser({ workspace, imports, finish }: Props) {
     try {
       const item = await importedExcerpt(workspace, imports[index], controller.signal)
       if (controller.signal.aborted) return
-      if (item) finish(item)
+      if (item && paths.includes(item.request.relativePath)) setError('Already attached: ' + item.request.relativePath + '. Remove its excerpt first.')
+      else if (item) finish(item)
       else setError('No unique definition on separate whole lines in the expected module.')
     } catch {
       if (!controller.signal.aborted) setError('Couldn’t read this import. Choose another eligible workspace file up to 128 KiB.')

@@ -91,3 +91,5 @@ fn refuses_self_aliases_ambiguity_and_stale_grants() {
     fs::hard_link(&p.source, p.root.join("src/alias.ts")).unwrap();
     assert!(p.attach("./alias.ts").is_err());
 }
+
+mod multiple;

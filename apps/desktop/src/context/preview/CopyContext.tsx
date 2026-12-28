@@ -2,10 +2,10 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import type { Attachment } from './attachment'
 import { StaleExcerpt, writeExcerpt } from './writeExcerpt'
 
-export function CopyContext({ source, attachment, disabled }: { source: string; attachment?: Attachment; disabled: boolean }) {
+export function CopyContext({ source, attachments, disabled }: { source: string; attachments: Attachment[]; disabled: boolean }) {
   const pending = useRef<AbortController | null>(null)
   useLayoutEffect(() => () => pending.current?.abort(), [])
-  const [status, setStatus] = useState<'idle' | 'stale' | 'copying' | 'copied' | 'failed' | 'unavailable'>('idle')
+  const [status, setStatus] = useState<'idle' | StaleExcerpt | 'copying' | 'copied' | 'failed' | 'unavailable'>('idle')
 
   async function copy() {
     if (disabled || pending.current) return
@@ -13,16 +13,16 @@ export function CopyContext({ source, attachment, disabled }: { source: string; 
     pending.current = controller
     try {
       const clipboard = navigator.clipboard
-      if (attachment ? !clipboard?.write || typeof ClipboardItem !== 'function' : !clipboard?.writeText) {
+      if (attachments.length ? !clipboard?.write || typeof ClipboardItem !== 'function' : !clipboard?.writeText) {
         setStatus('unavailable')
         return
       }
       setStatus('copying')
-      if (attachment) await writeExcerpt(source, attachment, controller.signal)
+      if (attachments.length) await writeExcerpt(source, attachments, controller.signal)
       else await clipboard.writeText(source)
       if (!controller.signal.aborted) setStatus('copied')
     } catch (error) {
-      if (!controller.signal.aborted) setStatus(error instanceof StaleExcerpt ? 'stale' : 'failed')
+      if (!controller.signal.aborted) setStatus(error instanceof StaleExcerpt ? error : 'failed')
     } finally {
       controller.abort()
       pending.current = null
@@ -35,7 +35,7 @@ export function CopyContext({ source, attachment, disabled }: { source: string; 
     <div role="status">
       {status === 'copying' && 'Copying…'}
       {status === 'copied' && 'Selected source copied.'}
-      {status === 'stale' && 'Nothing copied. The attached file changed or is unavailable. Remove it and choose the excerpt again.'}
+      {status instanceof StaleExcerpt && <>Nothing copied. <bdi>{status.message}</bdi> changed or is unavailable. Remove its excerpt and choose it again.</>}
       {status === 'failed' && 'Clipboard write failed. Check clipboard access or copy the preview manually.'}
       {status === 'unavailable' && 'Clipboard unavailable. Select and copy the preview manually.'}
     </div>
