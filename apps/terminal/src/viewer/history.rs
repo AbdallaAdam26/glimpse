@@ -38,7 +38,7 @@ impl<'a> Viewer<'a> {
 
     pub(super) fn go_back(&mut self) {
         match self.back.pop_back() {
-            None => self.notice = Some("No earlier jump"),
+            None => self.notice = Some("No earlier jump".into()),
             Some(Back::Call(call)) => {
                 let offset = self.position().saturating_sub(self.top);
                 self.reveal(call.line - 1, call.column, call.name.len());

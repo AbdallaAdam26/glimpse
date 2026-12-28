@@ -34,7 +34,8 @@ impl Screen {
 
 impl Drop for Screen {
     fn drop(&mut self) {
-        let _ = termios::tcsetattr(io::stdin(), OptionalActions::Flush, &self.0);
+        let _ = termios::tcsetattr(io::stdin(), OptionalActions::Now, &self.0);
+        let _ = termios::tcflush(io::stdin(), termios::QueueSelector::IFlush);
         let _ = output("\x1b[0m\x1b[?25h\x1b[?1049l");
     }
 }
@@ -73,11 +74,28 @@ fn next(
     Ok((Key::Quit, 1))
 }
 
-fn view(stop: &AtomicBool, path: &str, text: &str, nested: bool) -> io::Result<bool> {
-    let mut viewer = Viewer::new(path, text, crate::display::color_enabled());
+fn view(
+    stop: &AtomicBool,
+    path: &str,
+    mut text: String,
+    nested: bool,
+    reload: impl Fn() -> io::Result<String>,
+) -> io::Result<bool> {
+    let color = crate::display::color_enabled();
+    let mut viewer = Viewer::new(path, &text, color);
     viewer.from_folder = nested;
     loop {
         let (key, rows) = next(stop, |w, h| viewer.frame(path, w, h))?;
+        if viewer.wants_reload(&key) {
+            if let Some((fresh, position)) = viewer.reload(reload()) {
+                drop(viewer);
+                text = fresh;
+                viewer = Viewer::new(path, &text, color);
+                viewer.from_folder = nested;
+                viewer.restore(position);
+            }
+            continue;
+        }
         let back = key == Key::Char('q');
         if !viewer.handle(key, rows) {
             return Ok(nested && back);
@@ -85,9 +103,12 @@ fn view(stop: &AtomicBool, path: &str, text: &str, nested: bool) -> io::Result<b
     }
 }
 
-pub fn run(path: &str, text: &str) -> io::Result<()> {
+pub fn run(path: &std::path::Path, file: std::fs::File, text: String) -> io::Result<()> {
     let (_screen, stop) = start()?;
-    view(&stop, path, text, false).map(|_| ())
+    view(&stop, &path.to_string_lossy(), text, false, || {
+        crate::browser::reload_direct(path, &file)
+    })
+    .map(|_| ())
 }
 
 pub fn browse(mut browser: Browser) -> io::Result<()> {
@@ -97,8 +118,8 @@ pub fn browse(mut browser: Browser) -> io::Result<()> {
         match browser.handle(key, rows) {
             Action::Quit => return Ok(()),
             Action::Stay => {}
-            Action::View(path, text) => {
-                if !view(&stop, &path, &text, true)? {
+            Action::View(source, text) => {
+                if !view(&stop, &source.label, text, true, || source.reload(&browser))? {
                     return Ok(());
                 }
             }

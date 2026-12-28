@@ -29,7 +29,7 @@ fn pins_reopen_fresh_bytes_and_preserve_folder_and_list_positions() {
     fs::write(root.join("b/same.py"), "updated").unwrap();
     keys(&mut b, "P");
     assert!(
-        matches!(b.enter(), Ok(Action::View(path, text)) if path == "b/same.py" && text == "updated")
+        matches!(b.enter(), Ok(Action::View(path, text)) if path.label == "b/same.py" && text == "updated")
     );
     assert_eq!(b.frame(80, 4), origin);
     keys(&mut b, "Pp");

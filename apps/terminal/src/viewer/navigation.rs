@@ -53,7 +53,7 @@ impl Viewer<'_> {
             }
             'f' => {
                 let Some(start) = reading.toggle(selected) else {
-                    self.notice = Some("No function on this line");
+                    self.notice = Some("No function on this line".into());
                     return;
                 };
                 self.row = start;
@@ -67,7 +67,7 @@ impl Viewer<'_> {
                     symbols.iter().rev().find(|s| s.end_line <= selected)
                 };
                 let Some(next) = next else {
-                    self.notice = Some("No more symbols");
+                    self.notice = Some("No more symbols".into());
                     return;
                 };
                 self.row = next.line - 1;
@@ -76,7 +76,7 @@ impl Viewer<'_> {
             }
             'd' => {
                 let Some((call, target)) = reading.definition(selected) else {
-                    self.notice = Some("No unique local call here");
+                    self.notice = Some("No unique local call here".into());
                     return;
                 };
                 self.row = target - 1;

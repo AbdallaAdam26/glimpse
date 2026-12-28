@@ -5,7 +5,7 @@ use std::fmt::Write;
 use unicode_width::UnicodeWidthStr;
 
 impl Viewer<'_> {
-    fn status(&self, width: usize) -> String {
+    fn status(&self, width: usize, height: usize) -> String {
         if let Some(prompt) = &self.line_prompt {
             return prompt.status(self.starts.len(), width);
         }
@@ -17,19 +17,22 @@ impl Viewer<'_> {
         } else {
             "q quit"
         };
-        let detail = if let Some(notice) = self.notice {
-            notice.into()
+        let detail = if let Some(notice) = &self.notice {
+            if width < 32 || height == 1 {
+                return notice.clone();
+            }
+            notice.clone()
         } else if self.missing {
             format!("No match for /{}", self.query)
         } else if !self.query.is_empty() {
             format!("/{}   n next   N previous   Esc clear", self.query)
         } else if self.reading.is_some() {
             format!(
-                "{exit}  : line  u back  / find  @ symbols  i context  c callers  f fold/unfold  1–4 view  [ ] jump  d def"
+                "{exit}  r reload  : line  u back  / find  @ symbols  i context  c callers  f fold/unfold  1–4 view  [ ] jump  d def"
             )
         } else {
             format!(
-                "{exit}   : line   u back   / search   hjkl scroll   g/G first/last   Space/b page"
+                "{exit}   r reload   : line   u back   / search   hjkl scroll   g/G first/last   Space/b page"
             )
         };
         format!(" {}/{}   {detail}", self.row + 1, self.starts.len())
@@ -68,11 +71,8 @@ impl Viewer<'_> {
                 start.saturating_sub(spare.min(8))
             };
         }
-        let source_rows = if height == 1 && self.line_prompt.is_some() {
-            0
-        } else {
-            rows
-        };
+        let single_status = height == 1 && (self.line_prompt.is_some() || self.notice.is_some());
+        let source_rows = if single_status { 0 } else { rows };
         for (i, index) in (self.top..count).take(source_rows).enumerate() {
             let y = i + 1 + usize::from(height >= 3);
             let projected = reading.and_then(|r| r.rows.get(index));
@@ -108,8 +108,8 @@ impl Viewer<'_> {
             out.push_str(&visible);
             out.push_str("\x1b[0m");
         }
-        if height >= 2 || self.line_prompt.is_some() {
-            let status = self.status(width);
+        if height >= 2 || single_status {
+            let status = self.status(width, height);
             let skip = if self.draft.is_some() {
                 escape(&status).width().saturating_sub(width)
             } else {

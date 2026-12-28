@@ -19,7 +19,7 @@ pub(super) struct Callers<'a> {
 impl Viewer<'_> {
     pub(super) fn show_callers(&mut self, context: bool) {
         let Some(reading) = &self.reading else {
-            self.notice = Some("No indexed functions");
+            self.notice = Some("No indexed functions".into());
             return;
         };
         let row = reading
@@ -28,7 +28,7 @@ impl Viewer<'_> {
             .map_or(self.row, |r| r.source);
         let symbols = &reading.index.symbols;
         let Some(symbol) = reading.symbol(row) else {
-            self.notice = Some("No function on this line");
+            self.notice = Some("No function on this line".into());
             return;
         };
         let title = if context {
@@ -65,7 +65,7 @@ impl Viewer<'_> {
             });
         }
         if sites.is_empty() && !context {
-            self.notice = Some("No resolved local callers");
+            self.notice = Some("No resolved local callers".into());
         } else {
             self.callers = Some(Callers {
                 title,

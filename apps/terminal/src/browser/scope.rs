@@ -20,7 +20,24 @@ fn identity(stat: &Stat) -> Identity {
 }
 
 fn changed() -> io::Error {
-    io::Error::other("Entry changed or unavailable")
+    io::Error::other("File or folder changed, linked or unavailable")
+}
+
+fn excluded() -> io::Error {
+    io::Error::other("Path excluded by folder rules")
+}
+
+fn snapshot(file: &File) -> io::Result<String> {
+    let before = file.metadata()?;
+    let text = read_text(file, SOURCE_LIMIT)?;
+    let after = file.metadata()?;
+    if before.len() != text.len() as u64
+        || before.len() != after.len()
+        || before.modified()? != after.modified()?
+    {
+        return Err(changed());
+    }
+    Ok(text)
 }
 
 fn kind(stat: &Stat) -> io::Result<bool> {
@@ -52,26 +69,31 @@ pub(super) struct Entry {
 
 impl Entry {
     pub fn open(&self, parent: &File) -> io::Result<File> {
-        if inspect(parent, &self.name)? != *self {
-            return Err(changed());
-        }
-        let flags = if self.folder {
-            FLAGS | OFlags::DIRECTORY
-        } else {
-            FLAGS
-        };
-        let file = File::from(fs::openat(
-            parent,
-            self.name.as_str(),
-            flags,
-            Mode::empty(),
-        )?);
-        let stat = fs::fstat(&file)?;
-        if identity(&stat) != self.id || kind(&stat)? != self.folder {
-            return Err(changed());
-        }
-        Ok(file)
+        checked_open(parent, self.name.as_ref(), self.id, self.folder)
     }
+}
+
+fn checked_open(
+    parent: &File,
+    name: &std::ffi::OsStr,
+    id: Identity,
+    folder: bool,
+) -> io::Result<File> {
+    let stat = fs::statat(parent, name, AtFlags::SYMLINK_NOFOLLOW)?;
+    if identity(&stat) != id || kind(&stat)? != folder {
+        return Err(changed());
+    }
+    let flags = if folder {
+        FLAGS | OFlags::DIRECTORY
+    } else {
+        FLAGS
+    };
+    let file = File::from(fs::openat(parent, name, flags, Mode::empty())?);
+    let stat = fs::fstat(&file)?;
+    if identity(&stat) != id || kind(&stat)? != folder {
+        return Err(changed());
+    }
+    Ok(file)
 }
 
 fn open_root(path: &Path) -> io::Result<File> {
@@ -117,7 +139,7 @@ impl Root {
         rules.load(&dir)?;
         for entry in trail {
             if !entry.folder || !rules.allows(entry) {
-                return Err(changed());
+                return Err(excluded());
             }
             dir = entry.open(&dir)?;
             rules.descend(&entry.name, &dir)?;
@@ -158,17 +180,29 @@ impl Root {
     pub fn open_file(&self, trail: &[Entry], entry: &Entry) -> io::Result<File> {
         let (dir, rules) = self.resolve(trail)?;
         if entry.folder || !rules.allows(entry) {
-            return Err(changed());
+            return Err(excluded());
         }
         entry.open(&dir)
     }
 
-    pub fn read(&self, trail: &[Entry], entry: &Entry) -> io::Result<String> {
-        let text = read_text(&self.open_file(trail, entry)?, SOURCE_LIMIT)?;
+    pub fn read(&self, trail: &[Entry], entry: &Entry) -> io::Result<(File, String)> {
+        let file = self.open_file(trail, entry)?;
+        let text = snapshot(&file)?;
         let (dir, rules) = self.resolve(trail)?;
         if !rules.allows(entry) || inspect(&dir, &entry.name)? != *entry {
             return Err(changed());
         }
-        Ok(text)
+        Ok((file, text))
     }
+}
+
+pub(crate) fn reload_direct(path: &Path, original: &File) -> io::Result<String> {
+    let path = std::path::absolute(path)?;
+    let parent = path.parent().ok_or_else(changed)?;
+    let name = path.file_name().ok_or_else(changed)?;
+    let expected = identity(&fs::fstat(original)?);
+    let verified = || checked_open(&open_root(parent)?, name, expected, false);
+    let text = snapshot(&verified()?)?;
+    verified()?;
+    Ok(text)
 }
