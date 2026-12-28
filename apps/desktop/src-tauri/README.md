@@ -640,3 +640,13 @@ Show an existing draft before enabling writes. Let the user compare it with the 
 Records live under `.recovery-v1` in app-local data outside the workspace. Recovery uses separate hashed path keys, revisions and per-file advisory locks. A manual checkpoint revision cannot authorize recovery writes. Clearing keeps a generation marker to reject stale writers. The checkpoint store’s 2 MiB UTF-8 limit, NUL rejection, private storage checks and synced atomic replacement apply. Metadata omits raw source paths. Draft text may contain sensitive data. Clearing does not securely erase prior bytes. There is no automatic pruning, aggregate quota or guarantee that the most recent edits reached disk before a crash.
 
 Run `cargo test --locked --offline checkpoint` for disposable storage, writer contention, isolation, stale revisions and process restart checks covering both draft types.
+
+## Workspace consent model
+
+`glimpse::consent` is an offline, in-memory library. It starts denied and exposes no IPC, persistence or provider operations. The desktop preflight remains unchanged. Consent alone cannot establish account access, eligibility or billing.
+
+A future native caller must verify the active workspace and file, then supply the current workspace grant ID, provider, matching capability and trusted exact destination to `Scope::new`. The library compares opaque strings byte for byte. It cannot verify filesystem grants or approve endpoints. Call `set_scope` on each scope transition, including a fresh grant when reopening the same folder. Clear it with `None` on loss of scope. A cancelled folder picker leaves the current scope intact.
+
+Only explicit approval should pass a pending review to `grant` with the freshly verified scope. Dismissal drops the review. Each grant creates a distinct generation. Scope changes and `revoke` invalidate pending reviews and leases, even after returning to identical settings. Cancelling one lease leaves other requests alone. Serialize scope changes with authorization checks and recheck `valid` before dispatch and before accepting a result. Cancellation cannot recall data already sent.
+
+Run `cargo test --locked --offline --lib consent::tests` for isolated consent checks.

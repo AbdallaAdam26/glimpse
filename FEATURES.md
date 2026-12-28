@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Consent scope](apps/desktop/src-tauri/src/consent.rs) models revocable, session-only permission for a workspace grant, provider, capability and destination. Seven offline tests passed. No grant command or live dispatch is enabled.
+
 - [x] [Review source](apps/desktop/tests/explanation-preflight.test.mjs) reveals the complete normalized block and saved state only on request. Local warnings flag up to ten possible sensitive values and can miss others. Build and 24 focused JS checks passed with mocked IPC.
 
 - [x] [Review AI access](docs/PROVIDERS.md) checks the active workspace and reports local provider policy and the selected block size. No source leaves the app, and live authorization and inference remain unavailable. Desktop build, strict Clippy, 331 Rust tests and 25 JS checks with mocked IPC passed.
