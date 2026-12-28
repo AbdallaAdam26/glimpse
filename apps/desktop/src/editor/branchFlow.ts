@@ -3,8 +3,20 @@ import { isFunction, type Enclosing, type Node } from './enclosing'
 
 type Exit = { kind: 'return' | 'throw'; label: string; line: number }
 export type BranchFlow = {
+  form?: 'conditional'
   guards: Array<{ condition: string; line: number; exit: Exit }>
   fallback: Exit
+}
+
+export function conditionalFlow(doc: Text, test: Node, yes: Node, no: Node): BranchFlow {
+  const source = (node: Node) => doc.sliceString(node.from, node.to)
+  const line = (node: Node) => doc.lineAt(node.from).number
+  const result = (node: Node): Exit => ({ kind: 'return', label: source(node), line: line(node) })
+  return {
+    form: 'conditional',
+    guards: [{ condition: source(test), line: line(test), exit: result(yes) }],
+    fallback: result(no),
+  }
 }
 
 const unsupported = new Set([

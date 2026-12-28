@@ -1,6 +1,33 @@
 import assert from 'node:assert/strict'
 
 export async function conditionalSummaryChecks(t, page, { open, summary, jump, click }) {
+  const flow = () => page.evaluate(() => contexts.at(-1)?.branchFlow)
+
+  await t.test('ternary flow preserves exact single-line branch expressions and excludes adjacent source', async () => {
+    await open('function pick(ok) { return ok ? get( a,b ) : (fallback()); } function other() {}', 'pick.js')
+    assert.deepEqual(await flow(), {
+      form: 'conditional',
+      guards: [{ condition: 'ok', line: 1, exit: { kind: 'return', label: 'get( a,b )', line: 1 } }],
+      fallback: { kind: 'return', label: '(fallback())', line: 1 },
+    })
+  })
+
+  await t.test('folded ternary flow uses test and operand lines independently of the return anchor', async () => {
+    await open(['function pick(state: State) {', '  return (', '    (!state.ready)', '      ?',
+      '        start(', '          state.id', '        )', '      : "café"', '  );', '}'].join('\r\n'), 'pick.ts', 2)
+    const expected = {
+      form: 'conditional',
+      guards: [{ condition: '(!state.ready)', line: 3,
+        exit: { kind: 'return', label: 'start(\n          state.id\n        )', line: 5 } }],
+      fallback: { kind: 'return', label: '"café"', line: 8 },
+    }
+    assert.equal((await summary()).line, 2)
+    assert.deepEqual(await flow(), expected)
+    assert.ok(await page.evaluate(() => foldCount() > 0))
+    await click('Source')
+    assert.deepEqual(await flow(), expected)
+  })
+
   await t.test('conditional returns cite the return and concise arrows cite the condition through folds', async () => {
     await open([
       'function run(ready) {', '  return ready ? start() : fallback()', '}',
@@ -27,8 +54,20 @@ export async function conditionalSummaryChecks(t, page, { open, summary, jump, c
       view.dispatch({ changes: { from, insert: '\n  !' } })
     })
     assert.deepEqual(await summary(), { line: 3, text: 'Returns api.get() when ok is falsy and false otherwise.' })
+    assert.deepEqual(await flow(), {
+      form: 'conditional',
+      guards: [{ condition: '!ok', line: 3, exit: { kind: 'return', label: 'api.get()', line: 3 } }],
+      fallback: { kind: 'return', label: 'false', line: 3 },
+    })
     await click('Undo')
     assert.deepEqual(await summary(), initial)
+    assert.deepEqual(await flow(), {
+      form: 'conditional',
+      guards: [{ condition: 'ok', line: 2, exit: { kind: 'return', label: 'api.get()', line: 2 } }],
+      fallback: { kind: 'return', label: 'false', line: 2 },
+    })
+    await page.evaluate(() => view.dispatch({ changes: { from: view.state.doc.length - 5, to: view.state.doc.length } }))
+    assert.equal(await flow(), undefined)
   })
 
   await t.test('conditional summaries omit nested, indirect, unsafe and incomplete expressions', async () => {
@@ -43,6 +82,7 @@ export async function conditionalSummaryChecks(t, page, { open, summary, jump, c
     ]) {
       await open('function choose() { return ' + expression + ' }')
       assert.equal(await summary(), undefined, expression)
+      assert.equal(await flow(), undefined, expression)
     }
   })
 }

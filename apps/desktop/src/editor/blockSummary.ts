@@ -1,5 +1,6 @@
 import type { Text } from '@codemirror/state'
 import { isFunction, type Enclosing, type Node } from './enclosing'
+import type { BranchFlow } from './branchFlow'
 import { conditionalSummary } from './conditionalSummary'
 import { multiGuardSummary } from './multiGuardSummary'
 import { exitText, guardTest, resultText, simpleName } from './insightSyntax'
@@ -103,7 +104,7 @@ function behavior(doc: Text, first: Node, next?: Node) {
 type Sentence = { text: string, line: number }
 
 export function blockSummary(doc: Text, block: Enclosing, rangesPartial = false):
-  { summary: Sentence, comparison?: Sentence } | undefined {
+  { summary: Sentence, comparison?: Sentence, branchFlow?: BranchFlow } | undefined {
   const kind = supported(block)
   if (!kind) return
   const { body } = block
@@ -111,8 +112,7 @@ export function blockSummary(doc: Text, block: Enclosing, rangesPartial = false)
   if (kind === 'conditional') {
     if (rangesPartial || statements && (statements.length !== 1 || statements[0].name !== 'ReturnStatement')) return
     const expression = statements ? statements[0].getChild('Expression') : body
-    const summary = expression && conditionalSummary(doc, expression, statements?.[0])
-    return summary ? { summary } : undefined
+    return expression ? conditionalSummary(doc, expression, statements?.[0]) : undefined
   }
   if (!rangesPartial && statements && statements.length >= 3) {
     const multiple = multiGuardSummary(doc, statements)

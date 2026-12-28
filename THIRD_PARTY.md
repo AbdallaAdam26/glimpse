@@ -395,3 +395,5 @@ Conditional summaries reuse the Lezer syntax tree and existing expression helper
 Source review actions reuse editor navigation and local warning classification.
 
 The conservative catalog checks reference [OpenCode model lists](https://opencode.ai/docs/console/api/models/#inference-model-lists) and [Go privacy](https://opencode.ai/docs/console/go/#privacy).
+
+Conditional diagrams reuse existing Lezer parser and Glimpse flow components.

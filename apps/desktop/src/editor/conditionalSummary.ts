@@ -1,4 +1,5 @@
 import type { Text } from '@codemirror/state'
+import { conditionalFlow } from './branchFlow'
 import type { Node } from './enclosing'
 import { conditionText, simpleName, simpleValue } from './insightSyntax'
 
@@ -45,5 +46,8 @@ export function conditionalSummary(doc: Text, expression: Node, statement?: Node
   if (!condition || !left || !right) return
   const text = 'Returns ' + left + ' when ' + condition + ' and ' + right + ' otherwise.'
   if (text.length > 120 || /[\r\n\u2028\u2029]/.test(text)) return
-  return { text, line: doc.lineAt(statement?.from ?? node.from).number }
+  return {
+    summary: { text, line: doc.lineAt(statement?.from ?? node.from).number },
+    branchFlow: conditionalFlow(doc, test, yes, no),
+  }
 }
