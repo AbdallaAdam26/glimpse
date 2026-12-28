@@ -8,9 +8,10 @@ import { previewGaps } from './preview'
 export type Level = 1 | 2 | 3 | 4
 const functions = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunction', 'MethodDeclaration', 'Property'])
 
-export function readingLevel(state: EditorState, level: Level) {
+export function readingLevel(state: EditorState, level: Level, reveal?: number) {
   const effects: StateEffect<unknown>[] = []
   const fold = (from: number, to: number) => {
+    if (reveal !== undefined && from <= reveal && reveal <= to) return
     if (from < to) effects.push(foldEffect.of({ from, to }))
   }
   for (const iter = foldedRanges(state).iter(); iter.value; iter.next()) {
@@ -49,11 +50,11 @@ export function readingLevel(state: EditorState, level: Level) {
   return state.update({ effects, annotations: Transaction.addToHistory.of(false) })
 }
 
-export function changeLevel(view: EditorView, level: Level) {
+export function changeLevel(view: EditorView, level: Level, keepCaret = false) {
   const head = view.state.selection.main.head
   const coords = view.coordsAtPos(view.lineBlockAt(head).from)
   const row = coords ? coords.top - view.scrollDOM.getBoundingClientRect().top : -1
-  const transaction = readingLevel(view.state, level)
+  const transaction = readingLevel(view.state, level, keepCaret ? head : undefined)
   let scroll: StateEffect<unknown> = view.scrollSnapshot()
   if (row >= 0 && row < view.scrollDOM.clientHeight) {
     let anchor = head
@@ -63,7 +64,7 @@ export function changeLevel(view: EditorView, level: Level) {
   view.dispatch([transaction, transaction.state.update({ effects: scroll })])
 }
 
-export function finishReading(view: EditorView, level: Level) {
+export function finishReading(view: EditorView, level: Level, keepCaret = false) {
   const start = view.state
   if (level === 1 || level === 4 || syntaxTree(start).length === start.doc.length) return
 
@@ -71,7 +72,7 @@ export function finishReading(view: EditorView, level: Level) {
     const state = view.state
     if (state.doc !== start.doc || !state.selection.eq(start.selection) ||
         foldedRanges(state) !== foldedRanges(start)) return
-    if (ensureSyntaxTree(state, state.doc.length, 8)) changeLevel(view, level)
+    if (ensureSyntaxTree(state, state.doc.length, 8)) changeLevel(view, level, keepCaret)
     else pending = setTimeout(resume, 16)
   }
 

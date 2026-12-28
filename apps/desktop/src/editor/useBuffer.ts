@@ -15,7 +15,8 @@ import { lineEndings, serialize } from './endings'
 import { dispatchSafely, folding, reviewMessage } from './folds'
 import { focusExtension, updateFocus, type FocusDimming } from './focusDimming'
 import { displayExtensions, updateDisplay, type ReaderDisplay } from './readerDisplay'
-import { readingLevel, type Level } from './reading'
+import type { Level } from './reading'
+import { openingState, positionUpdates, type ReadingPosition } from './readingPosition'
 import type { NoteAnchor } from './noteAnchor'
 import type { OutlineItem } from './outline'
 import { outlineUpdates } from './outlineUpdates'
@@ -27,6 +28,8 @@ export type BufferProps = {
   onLocationChange?: (state: LocationState) => void
   onOutlineChange?: (items: OutlineItem[]) => void
   initialLevel?: Level
+  initialPosition?: ReadingPosition
+  onPositionChange?: (position: ReadingPosition) => void
   display?: ReaderDisplay
   focusDimming?: FocusDimming
   readOnly?: boolean
@@ -35,7 +38,8 @@ export type BufferProps = {
 }
 
 export function useBuffer({
-  initialText, path, display, focusDimming, readOnly = false, onChange, onLocationChange, onOutlineChange, onContextChange, onAnchorChange, initialLevel = 3,
+  initialText, path, display, focusDimming, readOnly = false, onChange, onLocationChange, onOutlineChange,
+  onContextChange, onAnchorChange, initialLevel = 3, initialPosition,
 }: BufferProps) {
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView | null>(null)
@@ -43,6 +47,7 @@ export function useBuffer({
   const notify = useRef(onChange)
   const publish = useRef(onOutlineChange)
   const [updates] = useState(() => outlineUpdates(items => publish.current?.(items)))
+  const [positions] = useState(positionUpdates)
   const caret = useRef(onAnchorChange)
   const [anchors] = useState(() => anchorUpdates(path, value => caret.current?.(value)))
   const report = useRef(onContextChange)
@@ -91,6 +96,7 @@ export function useBuffer({
             if (supported && publish.current) updates.refresh(update.state)
           }
           if (update.docChanged || update.selectionSet) {
+            positions.refresh(update.state)
             setReview(false)
             if (caret.current) anchors.refresh(update.state)
             if (supported && report.current) context.refresh(update.state)
@@ -102,7 +108,7 @@ export function useBuffer({
     })
     const view = new EditorView({
       parent: host.current!,
-      state: supported ? readingLevel(state, initialLevel).state : state,
+      ...openingState(state, supported ? initialLevel : 4, initialPosition),
       dispatchTransactions: dispatchSafely,
     })
     editor.current = view
@@ -153,5 +159,5 @@ export function useBuffer({
     return updates.cancel
   }, [outlineEnabled, supported, updates])
 
-  return { editor, host, review, supported }
+  return { editor, host, review, supported, positions }
 }

@@ -1,3 +1,4 @@
+import type { PinCommand } from '../pins/useWorkspacePins'
 import type { SourceMode } from '../useSourceMode'
 import { useState } from 'react'
 import type { Location } from '../folders/pickFolder'
@@ -9,6 +10,7 @@ import { Picker } from './Picker'
 import { QuickOpen } from './QuickOpen'
 
 type Props = {
+  pin?: PinCommand
   source: SourceMode
   workspace?: WorkspaceActions
   disabled: boolean

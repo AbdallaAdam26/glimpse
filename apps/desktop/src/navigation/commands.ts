@@ -1,4 +1,5 @@
 import type { Settings } from '../readerSettings'
+import type { PinCommand } from '../pins/useWorkspacePins'
 import type { SourceMode } from '../useSourceMode'
 import { isTauri } from '@tauri-apps/api/core'
 import type { EditorAction } from '../editor/editorActions'
@@ -19,6 +20,7 @@ export type WorkspaceActions = {
 export type FocusCommand = { mode: Settings['focusDimming']; toggle: () => void }
 
 type Commands = {
+  pin?: PinCommand
   source: SourceMode
   workspace?: WorkspaceActions
   open: () => void
@@ -47,6 +49,7 @@ export function commands(actions: Commands) {
     add('Browse folder…', 'Files', actions.browse, modifier === '⌘' ? '⇧⌘O' : 'Ctrl+Shift+O', 'open folder workspace')
     if (!source.readOnly && save) add('Save file', 'Files', save, modifier + 'S')
     if (workspace) {
+      if (actions.pin) add(actions.pin.pinned ? 'Unpin current file' : 'Pin current file', 'Files', actions.pin.toggle, undefined, 'workspace pins')
       add('Compare with Disk', 'Files', actions.compare, undefined, 'diff external changes')
       if (!source.readOnly) add('Save a Copy', 'Files', actions.copy, undefined, 'save as new file')
     }

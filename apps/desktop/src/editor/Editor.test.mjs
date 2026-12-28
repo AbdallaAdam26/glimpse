@@ -22,6 +22,7 @@ import { branchChecks } from './branchChecks.mjs'
 import { contextChecks } from './contextChecks.mjs'
 import { readingChecks } from './readingChecks.mjs'
 import { locationChecks } from './locationChecks.mjs'
+import { positionChecks } from './positionChecks.mjs'
 import { pythonChecks } from './pythonChecks.mjs'
 import { pythonContextChecks } from './pythonContextChecks.mjs'
 import { pythonFlowChecks } from './pythonFlowChecks.mjs'
@@ -82,11 +83,13 @@ test('desktop editor', async t => {
       import { findExport } from './exports'
       window.findExport = findExport
       const root = createRoot(document.body.appendChild(document.createElement('div')))
-      window.mount = ([initialText, path='sample.ts', key=1, withOutline=false, initialLevel, withContext=false, withAnchor=false, display, initialHit, readOnly, focusDimming]) => {
+      window.mount = ([initialText, path='sample.ts', key=1, withOutline=false, initialLevel, withContext=false, withAnchor=false, display, initialHit, readOnly, focusDimming, initialPosition, pinned=false]) => {
         window.lock = value => { readOnly = value; window.jump() }
         window.setDisplay = next => { display = next; window.jump() }
         window.setDimming = value => { focusDimming = value; window.jump() }
         window.locations = []
+        window.positions = []
+        window.pin = (enabled, next) => { pinned = enabled; initialPosition = next; window.jump() }
         window.contexts = []
         window.anchors = []
         window.searchResults = []
@@ -97,6 +100,7 @@ test('desktop editor', async t => {
           <Editor focusDimming={focusDimming} readOnly={readOnly} display={display} key={key} path={path} initialText={initialText} jumpTo={jumpTo} command={command} initialLevel={initialLevel}
             searchHit={searchHit} onSearchHitResult={(id, error) => searchResults.push([id, error ?? null])}
             restore={restore} onRestoreResult={(id, error) => restoreResults.push([id, error ?? null, changes.length])}
+            initialPosition={initialPosition} onPositionChange={pinned ? value => positions.push(value) : undefined}
             onLocationChange={value => locations.push(value)}
             onAnchorChange={enabled ? value => anchors.push(value) : undefined}
             onContextChange={withContext ? value => contexts.push(value) : undefined}
@@ -245,6 +249,7 @@ test('desktop editor', async t => {
   })
   await searchHitChecks(t, page, { mount, click, selection, key, sample })
   await locationChecks(t, page, { mount, key, click, selection, latest })
+  await positionChecks(t, page, { mount, click, key, sample, latest })
   await navigationChecks(t, page, { mount, click, latest, sample })
   await pythonChecks(t, page, { mount, click, key, latest, selection })
   await pythonContextChecks(t, page, mount)

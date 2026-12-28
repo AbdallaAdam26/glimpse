@@ -1,3 +1,4 @@
+mod pins;
 mod render;
 mod rules;
 mod scope;
@@ -14,6 +15,11 @@ pub enum Action {
 
 struct Page {
     listing: Listing,
+    position: Position,
+}
+
+#[derive(Default)]
+struct Position {
     selected: usize,
     top: usize,
 }
@@ -22,8 +28,7 @@ impl Page {
     fn new(listing: Listing) -> Self {
         Self {
             listing,
-            selected: 0,
-            top: 0,
+            position: Position::default(),
         }
     }
 }
@@ -34,6 +39,7 @@ pub struct Browser {
     trail: Vec<Entry>,
     parents: Vec<Page>,
     page: Page,
+    pins: pins::Pins,
     notice: Option<String>,
 }
 
@@ -47,12 +53,25 @@ impl Browser {
             trail: Vec::new(),
             parents: Vec::new(),
             page,
+            pins: pins::Pins::default(),
             notice: None,
         })
     }
 
+    fn position(&mut self) -> (&mut Position, usize) {
+        if self.pins.visible {
+            let count = self.pins.len();
+            (&mut self.pins.position, count)
+        } else {
+            (&mut self.page.position, self.page.listing.entries.len())
+        }
+    }
+
     fn enter(&mut self) -> io::Result<Action> {
-        let Some(entry) = self.page.listing.entries.get(self.page.selected) else {
+        if self.pins.visible {
+            return self.pins.open(&self.root);
+        }
+        let Some(entry) = self.page.listing.entries.get(self.page.position.selected) else {
             return Ok(Action::Stay);
         };
         if !entry.folder {
@@ -77,9 +96,21 @@ impl Browser {
 
     pub fn handle(&mut self, key: Key, rows: usize) -> Action {
         self.notice = None;
-        let last = self.page.listing.entries.len().saturating_sub(1);
-        let selected = &mut self.page.selected;
+        let pins = self.pins.visible;
+        let (position, count) = self.position();
+        let last = count.saturating_sub(1);
+        let selected = &mut position.selected;
         match key {
+            Key::Char('P') => self.pins.visible = !self.pins.visible,
+            Key::Char('p') => {
+                let entry = self.page.listing.entries.get(self.page.position.selected);
+                if let Err(err) = self.pins.toggle(&self.root, &self.trail, entry) {
+                    self.notice = Some(err.to_string());
+                }
+            }
+            Key::Char('q' | 'h') | Key::Left | Key::Backspace | Key::Escape if pins => {
+                self.pins.visible = false;
+            }
             Key::Quit | Key::Char('q' | 'Q') => return Action::Quit,
             Key::Down | Key::Char('j') => *selected = (*selected + 1).min(last),
             Key::Up | Key::Char('k') => *selected = selected.saturating_sub(1),
@@ -97,8 +128,9 @@ impl Browser {
                 Ok(action) => return action,
                 Err(err) => self.notice = Some(format!("Cannot open: {err}")),
             },
-            Key::Char('r') => match self.root.list(&self.trail) {
+            Key::Char('r') if !pins => match self.root.list(&self.trail) {
                 Ok(listing) => {
+                    let selected = &mut self.page.position.selected;
                     let old = self.page.listing.entries.get(*selected);
                     *selected = old
                         .and_then(|entry| listing.entries.iter().position(|e| e.name == entry.name))

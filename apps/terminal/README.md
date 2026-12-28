@@ -19,15 +19,25 @@ Pass a directory in an interactive Unix terminal to list its immediate children,
 | --- | --- |
 | Enter, → or l | Enter a directory or inspect a file |
 | ←, h, Backspace or Escape | Return to the parent, stopping at the chosen root |
+| p | Toggle a pin on the selected file. A leading `*` marks a pin |
+| P | Show pinned files from any folder, or close the list |
 | r | Reload the current listing and keep the selected name if available |
 | q | Return from a file to its folder selection, or quit from a folder |
-| Q | Quit from either view outside search |
+| Q | Quit from the folder, pinned list or reader outside search |
 
 Only the chosen directory and folders you enter are listed. The browser remembers each parent selection and scroll position. Listings are snapshots. Use `r` after external changes. A failed open keeps the listing usable. A directory argument in plain mode, with redirected input or output, or on a non-Unix platform reports an error.
 
 Folder browsing anchors access to the starting directory identity and opens each component with no-follow checks. It skips symlinks, multiply linked files, special files, non-UTF-8 names, dot entries and common generated folders such as `target`, `node_modules`, `dist`, `build` and `coverage`. On macOS the standard /tmp, /var and /etc aliases map to their physical locations under /private. Selected file identities and ignore rules are rechecked before displaying text. The browser does not provide a sandbox against concurrent filesystem mutation or mounted filesystems.
 
 The `ignore` crate matches local `.gitignore` then `.ignore` patterns in each directory, even outside repositories. Deeper matches take precedence. Rules outside the root, global Git configuration and repository exclude files are skipped. Unsafe or unreadable rule files and rule compilation errors prevent opening that directory. The active path allows at most 64 KiB of rules, 1,024 lines and 4 KiB per line. Listings stop at 1,024 visible entries or 8,192 inspected directory records and indicate truncation. Descent stops at 32 levels. There is no recursive scan or file watching.
+
+### Session pins
+
+Press `p` on a file, then `P` from any folder to see root-relative paths in pin order. Use the usual movement keys and Enter to inspect a pin. Press `q` in the reader to return to the folder and selection you came from. In the list, `p` removes the selected pin, and `P`, Escape, `q` or the parent keys dismiss the list. The list remembers its own selection.
+
+Pins last only until exit. The browser keeps up to 64 paths, their directory identities and one open file descriptor per pin to prevent file identity reuse. An unlinked file can therefore occupy disk space until unpinned or until exit. No file text is cached in pins or written to disk. Pinning checks access without reading source content. Text and size checks run when opening.
+
+Every open starts at the chosen root, rechecks the route, file identity and current exclusions, and reads fresh bytes. In-place edits are visible. Missing, replaced, linked or newly excluded files fail to open and stay listed for removal. After a replacement, remove the old pin, refresh the folder with `r` and pin the new file explicitly.
 
 ### Optional root exclusions
 
@@ -110,7 +120,7 @@ The Unix client saves the terminal settings, enters the alternate screen and res
 
 ## Verification
 
-Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies folder traversal, root exclusions, selection restoration, failed opens, manual folds, file switching, Python and stub views, density changes, caller selection and cancellation, local jumps, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
+Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies folder traversal, pinning, fresh reads, root exclusions, selection restoration, failed opens, manual folds, file switching, Python and stub views, density changes, caller selection and cancellation, local jumps, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
 
 ```sh
 cargo fmt --check

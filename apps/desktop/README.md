@@ -24,6 +24,14 @@ Press **⌘P** or **Ctrl+P** for **Quick Open**. If no folder is selected, choos
 
 In either picker, use ↑ and ↓ to move, Home and End to reach the first and last result, and Enter to select. Escape returns focus to the previous control. Opening a result checks for unsaved source and note drafts. Canceling the discard prompt or encountering an unreadable file preserves your work and search. Close and reopen Quick Open for a fresh listing.
 
+### Workspace pins
+
+Open a file from the selected workspace, then choose **Pin current file** in **⌘K** or **Ctrl+K**. A row appears below the file bar. Names include parent folders when needed. Tab to a pin, use ← and → or Home and End to move, and press Enter or Space to open it. Selecting the active pin returns focus to the editor. Choose **Unpin current file** in Commands or use the × beside any pin to remove it without closing the file.
+
+Up to 12 pins keep only workspace-relative paths and reading positions (one-based line, UTF-16 column and reading level). Switching reads the file from disk again and restores the position, bounded by the current text. An explicit search hit takes priority. There is one open buffer. Switching checks unsaved edits and note drafts, and cancellation or an inaccessible, stale or excluded target leaves the current work intact.
+
+Directly opened files cannot be pinned. Existing pins remain available while browsing the same workspace. Changing the workspace, reloading the window or quitting clears all pins. Nothing is persisted.
+
 ### Read-only exploration
 
 Editing starts enabled each time you launch Glimpse. From startup or an open file, press **⌘K** or **Ctrl+K** and choose **Enable read-only mode**. The lock follows every file you open and survives a webview reload in the same app session. To leave it, choose **Enable editing** in Commands or tab to **Read-only** and press Enter.

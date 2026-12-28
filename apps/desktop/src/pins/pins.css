@@ -1,0 +1,18 @@
+.pins {
+  display: flex;
+  flex: none;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding: 2px 10px;
+  border-bottom: 1px solid var(--line);
+  gap: 4px;
+  font-size: 12px;
+  user-select: none;
+}
+.pins > div { display: flex; align-items: center; flex: none; border-radius: 5px }
+.pins > div:has([aria-current]) { background: var(--panel) }
+.pins .action { color: var(--dim); outline-offset: -2px }
+.pins .pin-file { padding: 4px 6px 4px 9px }
+.pins .pin-file[aria-current] { color: var(--accent) }
+.pins .action:hover { color: var(--ink) }
+.pins .unpin { padding: 0 6px; font-size: 15px; height: 24px }

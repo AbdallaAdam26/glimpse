@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Workspace pins](apps/desktop/README.md#workspace-pins) retain up to 12 relative paths and reading positions during a session. Switching reloads the file through the usual discard checks. The production build and 273 desktop tests passed with mocked IPC. Multiple live buffers remain pending.
+
 - [x] [Python notes](apps/desktop/tests/python-notes.test.mjs) distinguish identical lines in different methods and still resolve earlier line-based anchors. [Clipboard tests](apps/desktop/tests/context-clipboard.test.mjs) check immediate activation and delayed validation for workspace excerpts. All 262 desktop and 128 native checks passed. Clipboard tests used Chromium mocks. Native WebKit remains unverified.
 
 - [x] [Focus dimming](apps/desktop/tests/focus-dimming.test.mjs) softens lines outside the active JS, TS or Python function. Choose Subtle or Medium in Reading or toggle in Commands. Off is the default. All 252 desktop checks and 126 native tests passed separately. Chromium used mocked IPC.
@@ -67,6 +69,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 - [ ] Verify native clipboard behavior. No source is sent to a provider.
 
 ## Terminal preview
+
+- [x] [Session pins](apps/terminal/README.md#session-pins) keep up to 64 file references while browsing. Use p to pin and P to list. Opening a pin rechecks file identity and exclusions. All 44 Rust tests and ten pseudo-terminal scenarios passed.
 
 - [x] [Incoming callers](apps/terminal/src/viewer/callers.rs) lists resolved same-file calls from recognized top-level functions with c. Select a site to jump and use u to return. All 37 Rust tests and nine pseudo-terminal scenarios passed.
 

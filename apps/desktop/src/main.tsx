@@ -11,6 +11,7 @@ import { RecoveryNotice } from './recovery/RecoveryNotice'
 import { Reading } from './Reading'
 import { useReaderSettings } from './useReaderSettings'
 import { useSourceMode } from './useSourceMode'
+import { useWorkspacePins } from './pins/useWorkspacePins'
 import { useFile } from './useFile'
 import { modifier } from './shortcuts'
 import './shell.css'
@@ -22,6 +23,9 @@ function App() {
   const source = useSourceMode()
   const { file, recovery, busy, dirty, pendingNotes, setNoteStatus, open, openWorkspaceFile, openMatch, save, change, error, dismiss, prompt } = useFile(source.readOnly)
   const [location, setLocation] = useState<Location>()
+  const workspaceFile = location && file?.workspaceId === location.id && file.relativePath
+    ? { id: location.id, relativePath: file.relativePath, openMatch } : undefined
+  const pins = useWorkspacePins(location?.id, workspaceFile?.relativePath, openWorkspaceFile, !!busy || pendingNotes)
   const [browsing, setBrowsing] = useState(false)
   function browse() {
     if (!busy && !pendingNotes) setBrowsing(true)
@@ -44,7 +48,7 @@ function App() {
 
   function actions(workspace?: WorkspaceActions) {
     const appearance = () => setAppearance(true)
-    const navigation = <Navigation source={source} workspace={workspace} compare={recovery.compare} copy={recovery.copy} disabled={!!busy || pendingNotes}
+    const navigation = <Navigation pin={pins.command} source={source} workspace={workspace} compare={recovery.compare} copy={recovery.copy} disabled={!!busy || pendingNotes}
       location={location} navigate={setLocation} openFile={openWorkspaceFile} openMatch={openMatch}
       open={open} save={save} dirty={dirty} browse={browse}
       focus={reader.focus} reading={() => trigger.current?.click()} appearance={appearance} />
@@ -71,8 +75,7 @@ function App() {
     {file ? <Suspense fallback={<span role="status">Loading editor…</span>}>
       <Workspace readOnly={source.readOnly} key={file.id} path={file.path} initialText={file.initialText}
         text={file.text} searchHit={file.searchHit} dirty={dirty} onNoteStatus={setNoteStatus}
-        workspaceFile={location && file.workspaceId === location.id && file.relativePath
-          ? { id: location.id, relativePath: file.relativePath, openMatch } : undefined}
+        workspaceFile={workspaceFile} pins={pins}
         onChange={change} busy={busy} settings={reader.settings}
         actions={actions}
       />
@@ -81,6 +84,10 @@ function App() {
       <h1>Glimpse</h1>
       {actions()}
     </main>}
+    {pins.error && <div className="notice" role="alert">
+      <span>{pins.error}</span>
+      <button className="action" onClick={pins.dismiss}>Dismiss</button>
+    </div>}
     {source.error && <div className="notice" role="alert">
       <span>{source.error}</span>
       <button className="action" onClick={source.dismiss}>Dismiss</button>

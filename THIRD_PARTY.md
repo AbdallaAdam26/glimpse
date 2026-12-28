@@ -95,3 +95,5 @@ Root exclusions reuse the [regex](https://github.com/rust-lang/regex) matcher in
 [Focus dimming](apps/desktop/src/editor/focusDimming.ts) uses CodeMirror view plugins, line decorations and Lezer syntax ranges. Preferences reuse the existing Serde implementation. No dependencies were added.
 
 [Python note anchors](apps/desktop/src/editor/noteSymbols.ts) use the existing CodeMirror and Lezer Python parser. [Excerpt copying](apps/desktop/src/context/preview/writeExcerpt.ts) uses the browser ClipboardItem, Blob and AbortSignal APIs. No new dependencies were added.
+
+[Desktop pins](apps/desktop/src/pins/useWorkspacePins.ts) use React and CodeMirror reading positions. [Terminal pins](apps/terminal/src/browser/pins.rs) reuse rustix and ignore for fresh scoped reads. No additional dependencies were introduced.
