@@ -1,4 +1,5 @@
 use super::{Entry, denied, ignore::Rules, platform, policy};
+use crate::files::Session;
 use same_file::Handle;
 use std::{fs::File, io, path::PathBuf, sync::Arc};
 
@@ -112,6 +113,16 @@ impl Root {
             return Err(denied());
         }
         Ok(file)
+    }
+
+    pub fn verified_active(&self, path: &str, session: &Session) -> io::Result<(String, Handle)> {
+        let active = session.active_identity(path)?;
+        let relative = self.relative(std::path::Path::new(path))?;
+        let (_, identity) = self.verified_file(&relative)?;
+        if &identity != active {
+            return Err(denied());
+        }
+        Ok((relative, identity))
     }
 
     pub fn verified_file(&self, relative: &str) -> io::Result<(PathBuf, Handle)> {

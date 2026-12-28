@@ -109,7 +109,7 @@ impl Session {
             .as_ref()
             .filter(|active| active.document.path == path)
             .map(|active| &active.identity)
-            .ok_or_else(|| Error::other("Import source is not the active document."))
+            .ok_or_else(|| Error::other("The requested path is not the active document."))
     }
 
     pub(crate) fn verify_active(&self, path: &str) -> io::Result<()> {

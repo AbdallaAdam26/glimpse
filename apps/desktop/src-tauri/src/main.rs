@@ -39,6 +39,7 @@ fn main() {
             workspace::commands::search_workspace,
             workspace::commands::open_workspace_file,
             workspace::commands::peek_workspace_file,
+            workspace::commands::read_context_attachment,
             workspace::commands::peek_workspace_import,
             workspace::commands::verify_workspace_import
         ])

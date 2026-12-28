@@ -59,7 +59,8 @@ export function ContextPanel({ workspaceFile: workspace, dirty, path, text, navi
           <code>{block.signature || block.name}</code>
         </button>
         <SourceInsights summary={block.summary} insights={block.insights} jump={jump} />
-        <ContextPreview key={block.revision + '-' + navigationId} block={block} text={text}
+        <ContextPreview key={[block.revision, navigationId, workspace?.id].join(':')} block={block} text={text}
+          workspace={workspace && { id: workspace.id, path, current: workspace.relativePath }}
           filename={path.split(/[\\/]/).at(-1) ?? ''} />
         {block.documentation && <p className="documentation">{block.documentation}</p>}
         {block.partial && <p className="partial" role="status">Partial context · Some details may be missing.</p>}

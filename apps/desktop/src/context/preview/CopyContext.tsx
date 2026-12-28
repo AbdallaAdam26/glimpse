@@ -1,7 +1,13 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { readAttachment, type Attachment } from './attachment'
 
-export function CopyContext({ source }: { source: string }) {
-  const [status, setStatus] = useState<'idle' | 'copying' | 'copied' | 'failed' | 'unavailable'>('idle')
+export function CopyContext({ source, attachment }: { source: string; attachment?: Attachment }) {
+  const active = useRef(true)
+  useLayoutEffect(() => {
+    active.current = true
+    return () => { active.current = false }
+  }, [])
+  const [status, setStatus] = useState<'idle' | 'stale' | 'copying' | 'copied' | 'failed' | 'unavailable'>('idle')
 
   async function copy() {
     if (status === 'copying') return
@@ -11,6 +17,14 @@ export function CopyContext({ source }: { source: string }) {
         return
       }
       setStatus('copying')
+      if (attachment) {
+        const current = await readAttachment(attachment.request).catch(() => undefined)
+        if (!active.current) return
+        if (current !== attachment.text) {
+          setStatus('stale')
+          return
+        }
+      }
       await navigator.clipboard.writeText(source)
       setStatus('copied')
     } catch {
@@ -24,6 +38,7 @@ export function CopyContext({ source }: { source: string }) {
     <div role="status">
       {status === 'copying' && 'Copying…'}
       {status === 'copied' && 'Selected source copied.'}
+      {status === 'stale' && 'Nothing copied. The attached file changed or is unavailable. Remove it and choose the excerpt again.'}
       {status === 'failed' && 'Clipboard write failed. Check clipboard access or copy the preview manually.'}
       {status === 'unavailable' && 'Clipboard unavailable. Select and copy the preview manually.'}
     </div>

@@ -140,6 +140,7 @@ These native commands are independent of the single-file picker. The frontend mu
 | `invoke("search_workspace", { id, query })` | Searches eligible disk text and returns `{ matches: Array<{ relativePath: string, line: number, column: number, preview: string }>, truncated: boolean, skipped: number }`. |
 | `invoke("open_workspace_file", { id, relativePath })` | Returns the same `{ path: string, text: string }` as `open_file`, with the same UTF-8, size, save and session history rules. Use the returned document path for save and history. |
 | `invoke("peek_workspace_file", { id, relativePath })` | Returns `{ relativePath: string, text: string }` for an eligible workspace file up to 512 KiB (524,288 bytes). The response contains only the requested relative path and the full disk text. |
+| `invoke("read_context_attachment", { id, path, relativePath })` | Returns `{ relativePath: string, text: string }` for another eligible workspace file up to 128 KiB (131,072 bytes). |
 | `invoke("peek_workspace_import", { id, fromPath, specifier })` | Resolves a relative JS/TS import from the active document. Returns `{ relativePath: string, text: string }` with the matched workspace-relative path and the complete disk text, subject to the same 512 KiB peek limit. |
 | `invoke("verify_workspace_import", { id, path, relativePath, specifier })` | Returns a boolean indicating whether the candidate importer’s relative specifier uniquely resolves to the active document in this workspace. |
 
@@ -149,9 +150,17 @@ A listing returns up to 200 visible children, with directories first and names s
 
 A peek uses the same root identity, path, ignore, name and link checks as a workspace open. Only UTF-8 text without NUL bytes is accepted. Oversized files reject the request without returning partial text. The ordinary editor limit remains 16 MiB. A peek reads from disk even for the active file. It leaves unsaved edits, the save grant, the last confirmed disk text and session history untouched. To edit a peeked file, open it explicitly.
 
-Listings and direct file peeks can overlap each other and a workspace file open. Import peeks hold the document session to keep the active file stable. Concurrent operations that require the session can return a busy error. While the native folder picker is visible, the current workspace stays available and another folder picker cannot open. A new selection waits for ordinary workspace reads. Quick Open releases the workspace lock before traversal and rejects results if the grant changes or the root is replaced.
+Listings and direct file peeks can overlap each other and a workspace file open. Attachment reads and import peeks hold the document session to keep the active file stable. Concurrent operations that require the session can return a busy error. While the native folder picker is visible, the current workspace stays available and another folder picker cannot open. A new selection waits for ordinary workspace reads. Quick Open releases the workspace lock before traversal and rejects results if the grant changes or the root is replaced.
 
 On macOS, a selected root under `/tmp`, `/var` or `/etc` may resolve to the corresponding `/private` directory only when the remaining path is identical. This exception applies only to the system prefix at selection. Links within a workspace remain excluded.
+
+### Manual F8 Preview attachments
+
+Pass the current workspace ID, the active document’s exact absolute `path` and a slash-separated workspace-relative `relativePath`. Both files must pass current workspace checks, including `.glimpseignore` and local `.gitignore` rules. The active file must still match its open identity. The target must be a different regular file. Links, same-file aliases, stale grants, invalid UTF-8, NUL bytes and oversized targets fail without partial text.
+
+The command returns the full target disk text with original line endings. The editor selects the requested lines locally. This is a snapshot with no file watching. Reading works during read-only exploration and leaves the active document, save grant, conflict baseline and history unchanged. Native code does not store attachments, copy to the clipboard or send data externally. Copying the preview remains an explicit user action.
+
+Run `cargo test --locked --offline workspace::tests::attachment` for disposable fixture checks.
 
 ### Quick Open
 

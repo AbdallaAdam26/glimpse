@@ -20,6 +20,7 @@ use std::{
     sync::Arc,
 };
 
+const ATTACHMENT_LIMIT: u64 = 128 * 1024;
 const PEEK_LIMIT: u64 = 512 * 1024;
 const MAX_ENTRIES: usize = 200;
 const MAX_EXAMINED: usize = 4096;
@@ -43,6 +44,15 @@ struct Entry {
 pub struct Peek {
     relative_path: String,
     text: String,
+}
+
+impl Peek {
+    fn read(relative: &str, identity: Handle, limit: u64) -> io::Result<Self> {
+        Ok(Self {
+            relative_path: relative.to_owned(),
+            text: read_text(identity.as_file(), limit)?,
+        })
+    }
 }
 
 #[derive(Default, Serialize)]
@@ -129,11 +139,27 @@ impl Workspace {
 
     fn peek(&self, id: &str, relative: &str) -> io::Result<Peek> {
         self.with_verified_file(id, relative, |_, identity| {
-            Ok(Peek {
-                relative_path: relative.to_owned(),
-                text: read_text(identity.as_file(), PEEK_LIMIT)?,
-            })
+            Peek::read(relative, identity, PEEK_LIMIT)
         })
+    }
+
+    fn attachment(
+        &self,
+        id: &str,
+        path: &str,
+        relative: &str,
+        session: &Session,
+    ) -> io::Result<Peek> {
+        let root = self.current(id)?;
+        let (source, active) = root.verified_active(path, session)?;
+        if relative == source {
+            return Err(denied());
+        }
+        let (_, target) = root.verified_file(relative)?;
+        if target == active {
+            return Err(denied());
+        }
+        Peek::read(relative, target, ATTACHMENT_LIMIT)
     }
 }
 

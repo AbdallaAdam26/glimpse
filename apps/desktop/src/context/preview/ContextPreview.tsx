@@ -1,11 +1,14 @@
-import { Fragment, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { isPython } from '../../editor/languages'
 import type { BlockContext } from '../../editor/blockContext'
 import { manifest, reasons, selection, type Entry } from './manifest'
+import type { Attachment, Workspace } from './attachment'
+import { WorkspaceExcerpt } from './WorkspaceExcerpt'
 import { CopyContext } from './CopyContext'
+import { SourceText } from './SourceText'
 import './preview.css'
 
-type Props = { block: BlockContext; text: string; filename: string }
+type Props = { block: BlockContext; text: string; filename: string; workspace?: Workspace }
 
 function RangeInfo({ entry }: { entry: Entry }) {
   const { line, endLine, label, bytes, kind } = entry
@@ -15,22 +18,16 @@ function RangeInfo({ entry }: { entry: Entry }) {
   </span>
 }
 
-function SourceText({ source }: { source: string }) {
-  const parts = source.split(/\r(?!\n)/)
-  return <pre tabIndex={0} aria-label="Selected source">
-    {parts.map((part, index) => <Fragment key={index}>
-      {index > 0 && <>{'\r'}<br /></>}{part}
-    </Fragment>)}
-  </pre>
-}
-
-function Preview({ block, text, filename }: Props) {
+function Preview({ block, text, filename, workspace }: Props) {
+  const [attachment, setAttachment] = useState<Attachment>()
   const ranges = useMemo(() => manifest(text, block, isPython(filename)), [text, block, filename])
   const [included, setIncluded] = useState(new Set<number>())
   const selected = useMemo(() => ranges && selection(ranges.entries, included), [ranges, included])
   if (!ranges || !selected) return <p role="alert">No verified block range for this revision. Check the source and select the block again.</p>
   const { entries, primary } = ranges
-  const key = [...included].join(',')
+  const key = [...included].join(',') + (attachment ? ':attached' : '')
+  const source = attachment ? selected.source + '\n\n' + attachment.range.source : selected.source
+  const bytes = selected.bytes + (attachment ? 2 + attachment.range.bytes : 0)
 
   function toggle(from: number) {
     const next = new Set(included)
@@ -42,7 +39,7 @@ function Preview({ block, text, filename }: Props) {
   return <>
     <div className="preview-file"><bdi>{filename}</bdi> · Revision {block.revision}</div>
     <div className="preview-range"><RangeInfo entry={primary} /></div>
-    <SourceText key={'source-' + key} source={selected.source} />
+    <SourceText label="Selected source" key={'source-' + key} source={source} />
     {entries.length > 1 && <div role="group" aria-label="Optional same-file ranges">
       {entries.map(entry => entry.kind !== 'block' &&
         <label key={entry.from} className="preview-range">
@@ -51,10 +48,11 @@ function Preview({ block, text, filename }: Props) {
         </label>)}
     </div>}
     {block.rangesPartial && <div className="partial">Partial range list · Some supporting source may be missing.</div>}
+    {workspace && <WorkspaceExcerpt workspace={workspace} item={attachment} change={setAttachment} />}
     <div className="preview-total" role="status">
-      {selected.bytes} UTF-8 bytes · {selected.omitted} optional {selected.omitted === 1 ? 'range' : 'ranges'} omitted
+      {bytes} UTF-8 bytes · {selected.omitted} optional {selected.omitted === 1 ? 'range' : 'ranges'} omitted
     </div>
-    <CopyContext key={key} source={selected.source} />
+    <CopyContext key={key} source={source} attachment={attachment} />
   </>
 }
 

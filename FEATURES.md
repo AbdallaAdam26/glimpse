@@ -59,6 +59,7 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 - [x] **Cmd/Ctrl+P** ranks workspace paths locally after a bounded, on-demand filename scan. Partial listings are marked. A disposable macOS workspace verified nested files, ignore rules and cancellation with unsaved changes. [Browser checks](apps/desktop/tests/quick-open.test.mjs) use simulated native calls.
 - [x] A disposable macOS app exercised command selection, block navigation, folding and return to editing with unchanged source.
 - [x] **F8 → Preview context** shows the complete selected block, including folded and unsaved lines. Same-file supporting ranges start excluded. [Chromium tests](apps/desktop/tests/context-preview.test.mjs) check explicit copying, invalidation and mixed line endings with a simulated clipboard.
+- [x] [Attach a workspace excerpt](apps/desktop/tests/context-attachments.test.mjs) to the local preview. Choose an inclusive line range from one other eligible file up to 128 KiB. Copying rechecks the attachment and stops on changes or exclusions. All 242 desktop checks and 123 native tests passed with mocked IPC and clipboard access in Chromium and isolated native files.
 - [ ] Verify native clipboard behavior. No source is sent to a provider.
 
 ## Terminal preview
