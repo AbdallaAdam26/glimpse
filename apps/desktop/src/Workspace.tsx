@@ -10,6 +10,8 @@ import { BlockSummary } from './context/BlockSummary'
 import { ContextPanel } from './ContextPanel'
 import { useBlockContext } from './useBlockContext'
 import type { SearchHit, WorkspaceFile } from './search/search'
+import { PinRow } from './pins/PinRow'
+import type { WorkspacePins } from './pins/useWorkspacePins'
 import { FileBar } from './navigation/FileBar'
 import type { Panel, WorkspaceActions } from './navigation/commands'
 import { useSessionHistory } from './history/useSessionHistory'
@@ -27,6 +29,7 @@ function focusEditor(workspace: HTMLElement | null) {
 }
 
 type Props = {
+  pins: WorkspacePins
   workspaceFile?: WorkspaceFile
   searchHit?: SearchHit
   path: string
@@ -41,8 +44,9 @@ type Props = {
   actions: (workspace: WorkspaceActions) => ReactNode
 }
 
-export default function Workspace({ readOnly, workspaceFile, searchHit, path, initialText, text, dirty, onNoteStatus, settings, onChange, busy, actions }: Props) {
+export default function Workspace({ pins, readOnly, workspaceFile, searchHit, path, initialText, text, dirty, onNoteStatus, settings, onChange, busy, actions }: Props) {
   const { defaultLevel, display, blockSummaries, focusDimming } = settings
+  const [initialPosition] = useState(() => searchHit ? undefined : pins.active?.read())
   const [initialLevel] = useState(defaultLevel)
   const [panel, setPanel] = useState<Panel | null>(null)
   const expanded = panel === 'outline'
@@ -102,11 +106,13 @@ export default function Workspace({ readOnly, workspaceFile, searchHit, path, in
     <FileBar path={path} panel={panel} panelKey={panelKey} toggle={toggle} actions={actions}
       busy={!!busy} noteStatus={notes.status} history={history.show}
       {...reader.actions} />
+    <PinRow pins={pins} focus={() => focusEditor(workspace.current)} />
     <main ref={mount} className="workspace" inert={busy === 'Opening'}
       onKeyDown={panelKey}>
       <Outline items={reader.items ?? []} expanded={expanded} jump={jump} />
       <div className="source-pane">
         <Editor readOnly={readOnly} {...reader.props} {...history.editor} initialText={initialText} path={path} onChange={change}
+          initialPosition={initialPosition} onPositionChange={pins.active?.remember}
           searchHit={searchHit} onSearchHitResult={onSearchHitResult}
           onAnchorChange={anchor.onAnchorChange}
           onContextChange={context.onContextChange}

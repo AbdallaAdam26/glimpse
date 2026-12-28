@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { EditorAction } from './editorActions'
 import { useEditorActions } from './useEditorActions'
 import { Toolbar, SymbolList } from './ReadingControls'
@@ -6,6 +6,7 @@ import { useBuffer, type BufferProps } from './useBuffer'
 import { restoreRevision, type RestoreRequest } from './restoreRevision'
 import { useSearchHit, type SearchHitProps } from './useSearchHit'
 import { reviewMessage } from './folds'
+import { validPosition } from './readingPosition'
 import './editor.css'
 
 type Props = BufferProps & SearchHitProps & {
@@ -20,9 +21,12 @@ export default function Editor(props: Props) {
 }
 
 function BufferView(props: Props) {
-  const { jumpTo, command, restore, initialLevel = 3 } = props
-  const { host, editor, review, supported } = useBuffer(props)
-  const { level, controls, act, open, jump, navigate, exit, selected, showSource } = useEditorActions(editor, supported, initialLevel)
+  const { jumpTo, command, restore, onPositionChange } = props
+  const [initialPosition] = useState(() => props.searchHit ? undefined : validPosition(props.initialPosition))
+  const initialLevel = initialPosition?.level ?? props.initialLevel ?? 3
+  const { host, editor, review, supported, positions } = useBuffer({ ...props, initialPosition, initialLevel })
+  const { level, controls, act, open, jump, navigate, exit, selected, showSource } =
+    useEditorActions(editor, supported, initialLevel, !!initialPosition)
   const lastRestore = useRef<number | undefined>(undefined)
   const lastJump = useRef<number | undefined>(undefined)
   const lastRequest = useRef<number | undefined>(undefined)
@@ -48,6 +52,10 @@ function BufferView(props: Props) {
   }, [restore?.requestId])
 
   useSearchHit(editor, jump, props)
+
+  useLayoutEffect(() => {
+    if (editor.current) return positions.listen(editor.current.state, level, onPositionChange)
+  }, [level, onPositionChange, positions])
 
   return (
     <div className="glimpse-editor" data-reading-level={level}>

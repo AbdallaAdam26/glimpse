@@ -7,13 +7,14 @@ import { jumpToLine, restoreLocation } from './navigation'
 
 type Command = (view: EditorView) => void
 
-export function useEditorActions(editor: RefObject<EditorView | null>, supported: boolean, initial: Level) {
+export function useEditorActions(editor: RefObject<EditorView | null>, supported: boolean, initial: Level, restoring: boolean) {
   const [level, setLevel] = useState<Level>(supported ? initial : 4)
   const [selected, setSelected] = useState<number>()
   const [blocks] = useState(blockNavigation)
   const visibleLevel = useRef<Level>(initial === 1 ? 4 : initial)
   const pending = useRef<{ command: Command, expand: boolean } | null>(null)
   const controls = useRef<HTMLDivElement>(null)
+  const mounted = useRef<EditorView | null>(null)
 
   function navigate(next = level) {
     controls.current?.querySelector<HTMLButtonElement>(`[data-level="${next}"]`)?.focus()
@@ -77,7 +78,11 @@ export function useEditorActions(editor: RefObject<EditorView | null>, supported
   }, [level])
 
   useLayoutEffect(() => {
-    if (editor.current) return finishReading(editor.current, level)
+    const view = editor.current
+    if (!view) return
+    const opening = mounted.current !== view
+    mounted.current = view
+    return finishReading(view, level, opening && restoring)
   }, [level])
 
   return {
