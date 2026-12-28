@@ -1,22 +1,29 @@
+mod authorization;
+
 use super::*;
 use serde_json::json;
 
 const ANSWER: &str = r#"{"requestId":"2-1-3-7","revision":9,"from":6,"to":10,"behavior":{"text":"Calls a function","from":6,"to":10},"strengths":[],"tradeoffs":[]}"#;
 
-fn completed(text: &str) -> (Consent, Pending<'static>) {
-    let (consent, lease) = granted(scope(WORKSPACE).unwrap());
-    let mut pending = start(current(&consent), lease).unwrap();
+fn completed(text: &str) -> (Review, Pending<'static>) {
+    let (review, lease) = granted(scope(WORKSPACE).unwrap());
+    let mut pending = start(current(&review), lease).unwrap();
+    feed(&mut pending, text, MODEL).unwrap();
+    (review, pending)
+}
+
+fn feed(pending: &mut Pending<'_>, text: &str, final_model: &str) -> Result<(), StreamError> {
     let part = json!({"type":"output_text","text":text});
     let message = json!({"type":"message","role":"assistant","id":"msg_1","status":"completed","content":[part]});
     let events = [
-        json!({"type":"response.created","response":{"id":"resp_1","object":"response","output":[],"status":"in_progress"}}),
+        json!({"type":"response.created","response":{"id":"resp_1","model":MODEL,"object":"response","output":[],"status":"in_progress"}}),
         json!({"type":"response.output_item.added","item":{"type":"message","role":"assistant","id":"msg_1","status":"in_progress","content":[]},"output_index":0}),
         json!({"type":"response.content_part.added","part":{"type":"output_text","text":""}}),
         json!({"type":"response.output_text.delta","delta":text}),
         json!({"type":"response.output_text.done","text":text}),
         json!({"type":"response.content_part.done","part":part}),
         json!({"type":"response.output_item.done","item":message,"output_index":0}),
-        json!({"type":"response.completed","response":{"id":"resp_1","object":"response","status":"completed","output":[message]}}),
+        json!({"type":"response.completed","response":{"id":"resp_1","model":final_model,"object":"response","status":"completed","output":[message]}}),
     ];
     for (i, mut event) in events.into_iter().enumerate() {
         event["sequence_number"] = json!(i);
@@ -25,31 +32,43 @@ fn completed(text: &str) -> (Consent, Pending<'static>) {
             event["output_index"] = json!(0);
             event["content_index"] = json!(0);
         }
-        pending
-            .push(format!("data: {event}\n\n").as_bytes())
-            .unwrap();
+        pending.push(format!("data: {event}\n\n").as_bytes())?;
     }
-    (consent, pending)
+    Ok(())
+}
+
+#[test]
+fn a_wrong_final_model_discards_an_otherwise_matching_answer() {
+    let (review, lease) = granted(scope(WORKSPACE).unwrap());
+    let mut pending = start(current(&review), lease).unwrap();
+    assert_eq!(
+        feed(&mut pending, ANSWER, "different-model"),
+        Err(StreamError::InvalidEvent)
+    );
+    assert_eq!(
+        pending.accept(current(&review), selection()),
+        Err(Error::Stream(StreamError::InvalidEvent))
+    );
 }
 
 #[test]
 fn escaped_request_id_matches_by_decoded_value() {
     let escaped = ANSWER.replace("2-1-3-7", r"2\u002d1-3-\u0037");
-    let (consent, pending) = completed(&escaped);
-    assert_eq!(pending.accept(current(&consent), selection()), Ok(escaped));
+    let (review, pending) = completed(&escaped);
+    assert_eq!(pending.accept(current(&review), selection()), Ok(escaped));
 }
 
 #[test]
 fn only_completed_matching_candidate_is_released() {
-    let (consent, pending) = completed(ANSWER);
+    let (review, pending) = completed(ANSWER);
     assert_eq!(
-        pending.accept(current(&consent), selection()).unwrap(),
+        pending.accept(current(&review), selection()).unwrap(),
         ANSWER
     );
-    let (consent, lease) = granted(scope(WORKSPACE).unwrap());
-    let pending = start(current(&consent), lease).unwrap();
+    let (review, lease) = granted(scope(WORKSPACE).unwrap());
+    let pending = start(current(&review), lease).unwrap();
     assert_eq!(
-        pending.accept(current(&consent), selection()),
+        pending.accept(current(&review), selection()),
         Err(Error::Stream(StreamError::Interrupted))
     );
     for wrong in [
@@ -61,9 +80,9 @@ fn only_completed_matching_candidate_is_released() {
         ANSWER.replace(":10", ":11"),
         ANSWER.replace(":9", ":9,\"revision\":9"),
     ] {
-        let (consent, pending) = completed(&wrong);
+        let (review, pending) = completed(&wrong);
         assert_eq!(
-            pending.accept(current(&consent), selection()),
+            pending.accept(current(&review), selection()),
             Err(Error::WrongCandidate)
         );
     }
@@ -101,9 +120,9 @@ fn selection_must_still_match_in_full() {
             ..selection()
         },
     ] {
-        let (consent, pending) = completed(ANSWER);
+        let (review, pending) = completed(ANSWER);
         assert_eq!(
-            pending.accept(current(&consent), stale),
+            pending.accept(current(&review), stale),
             Err(Error::StaleSelection)
         );
     }
@@ -112,37 +131,41 @@ fn selection_must_still_match_in_full() {
 #[test]
 fn cancellation_regrant_or_workspace_change_discard_completed_text() {
     let denied = Err(Error::Blocked(Block::ConsentRequired));
-    let (consent, mut pending) = completed(ANSWER);
+    let (review, mut pending) = completed(ANSWER);
     pending.cancel();
     assert_eq!(pending.push(b""), Err(StreamError::Cancelled));
-    assert_eq!(pending.accept(current(&consent), selection()), denied);
+    assert_eq!(pending.accept(current(&review), selection()), denied);
 
-    let (mut consent, pending) = completed(ANSWER);
-    consent.revoke();
+    let (mut review, pending) = completed(ANSWER);
+    review.consent.revoke();
     let target = scope(WORKSPACE).unwrap();
-    consent.set_scope(Some(target.clone()));
-    assert!(consent.grant(consent.review().unwrap(), &target));
-    let mut context = current(&consent);
+    review.consent.set_scope(Some(target.clone()));
+    assert!(
+        review
+            .consent
+            .grant(review.consent.review().unwrap(), &target)
+    );
+    let mut context = current(&review);
     context.access.workspace_consent = true;
     assert_eq!(pending.accept(context, selection()), denied);
 
-    let (consent, pending) = completed(ANSWER);
-    let mut context = current(&consent);
+    let (review, pending) = completed(ANSWER);
+    let mut context = current(&review);
     context.verified_workspace_id = "43";
     assert_eq!(pending.accept(context, selection()), denied);
 }
 
 #[test]
 fn acceptance_rechecks_plan_and_billing() {
-    let (consent, pending) = completed(ANSWER);
-    let mut context = current(&consent);
+    let (review, pending) = completed(ANSWER);
+    let mut context = current(&review);
     context.access.permission = PlanPermission::Revoked;
     assert_eq!(
         pending.accept(context, selection()),
         Err(Error::Blocked(Block::Revoked))
     );
-    let (consent, pending) = completed(ANSWER);
-    let mut context = current(&consent);
+    let (review, pending) = completed(ANSWER);
+    let mut context = current(&review);
     context.access.billing = Billing::CreditsPossible;
     assert_eq!(
         pending.accept(context, selection()),

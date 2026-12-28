@@ -407,3 +407,5 @@ Budget regressions use Rust standard library synchronization and the existing lo
 Python conditional analysis reuses the existing Lezer Python parser and shared branch-flow view.
 
 Retry handling reuses existing workspace checks and browser cancellation APIs.
+
+Model checks use the [Responses event reference](https://developers.openai.com/api/reference/resources/responses/streaming-events) and existing synthetic stream fixtures.

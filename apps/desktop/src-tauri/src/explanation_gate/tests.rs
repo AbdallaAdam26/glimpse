@@ -18,10 +18,20 @@ fn selection() -> Selection<'static> {
     }
 }
 
-fn current(consent: &Consent) -> Current<'_> {
+struct Review {
+    consent: Consent,
+    authorization: Authorization,
+}
+
+fn current(review: &Review) -> Current<'_> {
     Current {
         verified_workspace_id: WORKSPACE,
-        consent,
+        consent: &review.consent,
+        authorization: &review.authorization,
+        catalog: &[CatalogModel {
+            slug: MODEL,
+            visibility: "list",
+        }],
         policy: Policy::ChatGptSelectionOnly,
         access: Access {
             workspace_consent: false,
@@ -33,20 +43,24 @@ fn current(consent: &Consent) -> Current<'_> {
     }
 }
 
-fn granted(scope: Scope) -> (Consent, Lease) {
+fn granted(scope: Scope) -> (Review, Lease) {
     let mut consent = Consent::default();
     consent.set_scope(Some(scope.clone()));
     assert!(consent.grant(consent.review().unwrap(), &scope));
     let lease = consent.lease(&scope).unwrap();
-    (consent, lease)
+    let mut authorization = Authorization::default();
+    authorization.begin();
+    (
+        Review {
+            consent,
+            authorization,
+        },
+        lease,
+    )
 }
 
 fn start(current: Current<'_>, lease: Lease) -> Result<Pending<'static>, Error> {
-    let catalog = [CatalogModel {
-        slug: MODEL,
-        visibility: "list",
-    }];
-    let (request, pending) = prepare(current, lease, MODEL, &catalog, selection())?;
+    let (request, pending) = prepare(current, lease, MODEL, selection())?;
     assert_eq!(request.url(), "https://api.openai.com/v1/responses");
     assert_eq!(request.method(), "POST");
     Ok(pending)
@@ -69,17 +83,17 @@ fn boolean_cannot_authorize_other_scopes_or_cancelled_leases() {
             "https://api.openai.com/v1/responses/",
         ),
     ] {
-        let (consent, lease) = granted(wrong.unwrap());
-        let mut context = current(&consent);
+        let (review, lease) = granted(wrong.unwrap());
+        let mut context = current(&review);
         context.access.workspace_consent = true;
         assert_eq!(
             start(context, lease).err(),
             Some(Error::Blocked(Block::ConsentRequired))
         );
     }
-    let (consent, lease) = granted(scope(WORKSPACE).unwrap());
+    let (review, lease) = granted(scope(WORKSPACE).unwrap());
     lease.cancel();
-    let mut context = current(&consent);
+    let mut context = current(&review);
     context.access.workspace_consent = true;
     assert_eq!(
         start(context, lease).err(),
@@ -89,16 +103,25 @@ fn boolean_cannot_authorize_other_scopes_or_cancelled_leases() {
 
 #[test]
 fn lease_does_not_override_policy_or_provider_validation() {
-    let (consent, lease) = granted(scope(WORKSPACE).unwrap());
-    let mut context = current(&consent);
+    let (review, lease) = granted(scope(WORKSPACE).unwrap());
+    let mut context = current(&review);
     context.policy = Policy::default();
     assert_eq!(
         start(context, lease).err(),
         Some(Error::Blocked(Block::Disabled))
     );
-    let lease = consent.lease(&scope(WORKSPACE).unwrap()).unwrap();
+    let lease = review.consent.lease(&scope(WORKSPACE).unwrap()).unwrap();
     assert_eq!(
-        prepare(current(&consent), lease, MODEL, &[], selection()).err(),
+        prepare(
+            Current {
+                catalog: &[],
+                ..current(&review)
+            },
+            lease,
+            MODEL,
+            selection()
+        )
+        .err(),
         Some(Error::Preparation(PreparationError::UnsupportedModel))
     );
 }

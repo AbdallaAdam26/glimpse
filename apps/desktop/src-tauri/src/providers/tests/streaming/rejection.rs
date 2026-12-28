@@ -3,9 +3,13 @@ use super::*;
 fn reject(change: impl FnOnce(&mut Vec<Value>)) {
     let mut input = events(ANSWER);
     change(&mut input);
+    reject_wire(&wire(&input));
+}
+
+fn reject_wire(input: &str) {
     let mut stream = ResponseStream::default();
     assert_eq!(
-        stream.push(wire(&input).as_bytes()),
+        stream.push(input.as_bytes()),
         Err(StreamError::InvalidEvent)
     );
     assert_eq!(
@@ -13,6 +17,61 @@ fn reject(change: impl FnOnce(&mut Vec<Value>)) {
         Err(StreamError::InvalidEvent)
     );
     assert_eq!(stream.finish(), Err(StreamError::InvalidEvent));
+}
+
+#[test]
+fn requires_exact_model_on_every_response_snapshot() {
+    for index in [0, 1, 9] {
+        reject(|e| {
+            e[index]["response"]
+                .as_object_mut()
+                .unwrap()
+                .remove("model");
+        });
+        for model in [
+            Value::Null,
+            json!(1),
+            json!(""),
+            json!("unknown"),
+            json!("gpt-6.1-sol-latest"),
+            json!("GPT-6.1-SOL"),
+        ] {
+            reject(|e| e[index]["response"]["model"] = model);
+        }
+    }
+    reject(|e| {
+        for index in [0, 1, 9] {
+            e[index]["response"]["model"] = json!("unknown");
+        }
+    });
+}
+
+#[test]
+fn positional_snapshot_cannot_substitute_for_a_named_model_field() {
+    reject(|e| {
+        e[0]["response"] = json!([
+            "resp_test",
+            "response",
+            "gpt-6.1-sol",
+            "in_progress",
+            null,
+            null,
+            []
+        ]);
+    });
+}
+
+#[test]
+fn rejects_duplicate_model_fields_even_when_identical() {
+    let input = events(ANSWER);
+    let field = r#""model":"gpt-6.1-sol""#;
+    for index in [0, 1, 9] {
+        let event = input[index].to_string();
+        for extra in [field, r#""mod\u0065l":"unknown""#] {
+            let duplicate = event.replace(field, &format!("{field},{extra}"));
+            reject_wire(&wire(&input).replacen(&event, &duplicate, 1));
+        }
+    }
 }
 
 #[test]
