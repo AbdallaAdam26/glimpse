@@ -45,6 +45,9 @@ impl Viewer<'_> {
     }
 
     pub fn frame(&mut self, path: &str, width: usize, height: usize) -> String {
+        if let Some(palette) = &self.palette {
+            return palette.render(width, height, self.color);
+        }
         if self.help.open {
             use crate::help::Topic;
             let topic = match &self.callers {
@@ -64,7 +67,9 @@ impl Viewer<'_> {
             return self.help.frame(topic, width, height, self.color);
         }
         if let Some(picker) = &self.picker {
-            return picker.frame(width, height, self.color);
+            return picker.frame(width, height, self.color, "@", "jump", |line, name| {
+                format!("L{line}  {name}")
+            });
         }
         if let Some(callers) = &self.callers {
             return callers.frame(self, width, height);
@@ -90,11 +95,11 @@ impl Viewer<'_> {
                 )
             } else if let Some(r) = reading.filter(|r| r.level == 3) {
                 format!(
-                    " Glimpse   {level} ({}, -/+)   {path}   [read only]",
+                    " Glimpse   {level} ({}, -/+)   {path}   [read only]   Ctrl+K commands",
                     r.preview_lines
                 )
             } else {
-                format!(" Glimpse   {level}   {path}   [read only]")
+                format!(" Glimpse   {level}   {path}   [read only]   Ctrl+K commands")
             };
             crate::display::write_title(&mut out, &title, width, self.color);
         }

@@ -163,6 +163,12 @@ impl Topic {
                 }
             }
         };
+        if matches!(
+            self,
+            Self::Reader { .. } | Self::Folder | Self::Pins | Self::Isolation { .. }
+        ) {
+            lines.push(("Ctrl+K", "Command palette"));
+        }
         lines.push(("", "Exit"));
         if matches!(self, Self::Folder) {
             lines.push(("q", "Quit"));

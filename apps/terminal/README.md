@@ -11,6 +11,14 @@ cargo run --manifest-path apps/terminal/Cargo.toml -- --plain tests/fixtures/rea
 
 For paths named like options, use `--` before the filename, for example `cargo run --manifest-path apps/terminal/Cargo.toml -- -- --help`. To use the directory’s Rustup pin automatically, run `cargo run --locked -- <path>` inside `apps/terminal`. Rustup selects toolchains from your working directory. Each client has its own manifest and lockfile.
 
+## Command palette
+
+Press Ctrl+K in the interactive reader or folder browser to see actions for the current view and their shortcuts. Type part of an action name to filter by case-insensitive substring. The filter accepts up to 256 UTF-8 bytes. Backspace removes one grapheme. Use ↑/↓, Page Up/Down or Home/End to select. Enter activates the highlighted action and stays in the palette if there are no matches. Escape cancels without moving the selection or clearing a search. Printable keys including `q`, `?` and `r` type into the filter. Ctrl-C and Ctrl-D still quit.
+
+In a folder, try `guide`, `quick`, `filter`, `find` or `symbols`. Opening the palette starts no scan. Choosing an action goes through the usual folder checks and prompts. In the reader, try `search`, `line` or `help`. Indexed files add reading levels and file symbols. Select a function for context, insights, call paths and folding. Local definition and incoming caller actions require resolved links. Isolated functions and pinned files have smaller action lists.
+
+Ctrl+K leaves existing prompts, help and other overlays alone. Only built-in shortcuts can run. Filter text is never executed or saved. All original shortcuts remain available if the terminal intercepts Ctrl+K.
+
 ## Keyboard help
 
 Press `?` in the file reader, isolated function, folder browser, Reading guide, pinned list, function context, source insights, call paths or callers list. Help groups shortcuts for the current view. Function controls appear when the reader has a syntax index. A file opened from the browser shows how to get back to the folder.
@@ -276,7 +284,7 @@ The Unix client saves the terminal settings, enters the alternate screen and res
 
 ## Verification
 
-Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies contextual help, scrolling and dismissal, function context, source insights, two-hop call paths and call-site jumps, symbol filtering and jumps, syntax colors, `NO_COLOR`, folder traversal, Reading guide, Quick Open, Find in Files, Workspace Symbols, session resume across folders, pins and Quick Open, folder and pin filtering, pinning, direct and scoped reloads, root exclusions, selection restoration, failed opens, manual folds, isolated function reading and search, file switching, Python and stub views, Rust functions, impl methods and direct free-function calls, Preview line counts across files and reloads, density changes, caller selection and cancellation, local jumps, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
+Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies command palette filtering and dispatch, contextual help, scrolling and dismissal, function context, source insights, two-hop call paths and call-site jumps, symbol filtering and jumps, syntax colors, `NO_COLOR`, folder traversal, Reading guide, Quick Open, Find in Files, Workspace Symbols, session resume across folders, pins and Quick Open, folder and pin filtering, pinning, direct and scoped reloads, root exclusions, selection restoration, failed opens, manual folds, isolated function reading and search, file switching, Python and stub views, Rust functions, impl methods and direct free-function calls, Preview line counts across files and reloads, density changes, caller selection and cancellation, local jumps, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
 
 ```sh
 cargo fmt --check

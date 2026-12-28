@@ -1,3 +1,4 @@
+mod commands;
 mod filter;
 mod find;
 mod guide;
@@ -93,6 +94,7 @@ pub struct Browser {
     pins: pins::Pins,
     filter: Option<filter::Filter>,
     guide: Option<guide::Guide>,
+    palette: Option<crate::palette::Palette>,
     help: crate::help::Help,
     notice: Option<String>,
 }
@@ -110,6 +112,7 @@ impl Browser {
             pins: pins::Pins::default(),
             filter: None,
             guide: None,
+            palette: None,
             help: Default::default(),
             notice: None,
         })
@@ -153,6 +156,19 @@ impl Browser {
     }
 
     pub fn handle(&mut self, key: Key, rows: usize) -> Action {
+        let key = if self.palette.is_some() && key != Key::Quit {
+            let Some(action) = crate::palette::Palette::route(&mut self.palette, key, rows) else {
+                return Action::Stay;
+            };
+            action
+        } else if key == Key::Palette {
+            if !self.help.open && self.filter.is_none() && self.guide.is_none() {
+                self.palette = Some(self.commands());
+            }
+            return Action::Stay;
+        } else {
+            key
+        };
         if self.filter.is_none() && self.help.handle(&key, rows) {
             return Action::Stay;
         }
