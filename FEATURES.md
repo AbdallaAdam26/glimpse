@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Stream item validation](docs/PROVIDERS.md#offline-response-parsing) permits bounded metadata preceding a single answer while rejecting extra messages and tools. Twenty offline stream checks passed. Live compatibility remains unverified.
+
 - [x] [Omit flagged lines](apps/desktop/tests/context-omissions.test.mjs) replaces explicitly selected preview lines in the copied context only. Heuristic detection can miss sensitive values. Build and 19 focused JavaScript checks passed using mocked clipboard and native calls.
 
 - [x] [Offline stream parsing](docs/PROVIDERS.md#offline-response-parsing) rejects truncated, conflicting and canceled streams. All 42 native library tests passed. The output still requires validation against the source. No live requests were made.

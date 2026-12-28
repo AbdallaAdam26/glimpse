@@ -1,11 +1,15 @@
+use super::output::{Item, matches_snapshot};
 use super::{StreamError, events::Event};
 use StreamError::InvalidEvent;
+
+const MAX_REASONING_ITEMS: usize = 8;
 
 #[derive(Default, PartialEq)]
 enum Stage {
     #[default]
     Start,
     Created,
+    Reasoning(String),
     Message,
     Text,
     TextDone,
@@ -19,6 +23,7 @@ pub(super) struct Response {
     stage: Stage,
     sequence: Option<u64>,
     response_id: String,
+    reasoning_ids: Vec<String>,
     message_id: String,
     text: String,
     units: usize,
@@ -31,24 +36,27 @@ impl Response {
             return Err(InvalidEvent);
         }
         let e: Event = serde_json::from_str(data).map_err(|_| InvalidEvent)?;
+        let index = self.reasoning_ids.len() as u64;
         if name.is_some_and(|n| n != e.kind)
             || self
                 .sequence
                 .is_some_and(|n| n.checked_add(1) != Some(e.sequence_number))
             || !e.single_payload()
-            || e.output_index.is_some_and(|i| i != 0)
+            || e.output_index.is_some_and(|i| i != index)
             || e.content_index.is_some_and(|i| i != 0)
             || e.item_id.as_ref().is_some_and(|id| id != &self.message_id)
         {
             return Err(InvalidEvent);
         }
         self.sequence = Some(e.sequence_number);
-        let part = e.output_index == Some(0) && e.content_index == Some(0) && e.item_id.is_some();
+        let part =
+            e.output_index == Some(index) && e.content_index == Some(0) && e.item_id.is_some();
         self.stage = match (&self.stage, e.kind.as_str()) {
             (Start, "response.created") | (Created, "response.in_progress") => {
                 let r = e.response.ok_or(InvalidEvent)?;
                 if !r.valid()
                     || r.status != "in_progress"
+                    || !self.reasoning_ids.is_empty()
                     || !r.output.is_empty()
                     || (self.stage == Created && self.response_id != r.id)
                 {
@@ -57,13 +65,35 @@ impl Response {
                 self.response_id = r.id;
                 Created
             }
-            (Created, "response.output_item.added") if e.output_index == Some(0) => {
-                let m = e.item.ok_or(InvalidEvent)?;
-                if !m.assistant() || m.status != "in_progress" || !m.content.is_empty() {
-                    return Err(InvalidEvent);
+            (Created, "response.output_item.added") if e.output_index == Some(index) => {
+                match e.item.ok_or(InvalidEvent)? {
+                    Item::Reasoning(r)
+                        if r.valid("in_progress")
+                            && self.reasoning_ids.len() < MAX_REASONING_ITEMS
+                            && !self.reasoning_ids.contains(&r.id) =>
+                    {
+                        Reasoning(r.id)
+                    }
+                    Item::Message(m)
+                        if m.assistant()
+                            && m.status == "in_progress"
+                            && m.content.is_empty()
+                            && !self.reasoning_ids.contains(&m.id) =>
+                    {
+                        self.message_id = m.id;
+                        Message
+                    }
+                    _ => return Err(InvalidEvent),
                 }
-                self.message_id = m.id;
-                Message
+            }
+            (Reasoning(id), "response.output_item.done")
+                if e.output_index == Some(index)
+                    && e.item
+                        .as_ref()
+                        .is_some_and(|item| item.completed_reasoning(id)) =>
+            {
+                self.reasoning_ids.push(id.clone());
+                Created
             }
             (Message, "response.content_part.added")
                 if part && e.part.as_ref().is_some_and(|p| p.matches("")) =>
@@ -90,9 +120,9 @@ impl Response {
                 PartDone
             }
             (PartDone, "response.output_item.done")
-                if e.output_index == Some(0)
+                if e.output_index == Some(index)
                     && e.item
-                        .is_some_and(|m| m.completed(&self.message_id, &self.text)) =>
+                        .is_some_and(|m| m.completed_message(&self.message_id, &self.text)) =>
             {
                 MessageDone
             }
@@ -101,7 +131,12 @@ impl Response {
                 if !r.valid()
                     || r.status != "completed"
                     || r.id != self.response_id
-                    || !matches!(&r.output[..], [m] if m.completed(&self.message_id, &self.text))
+                    || !matches_snapshot(
+                        &r.output,
+                        &self.reasoning_ids,
+                        &self.message_id,
+                        &self.text,
+                    )
                 {
                     return Err(InvalidEvent);
                 }

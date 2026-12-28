@@ -1,6 +1,7 @@
 mod events;
 mod framing;
 mod lifecycle;
+mod output;
 
 use framing::Frame;
 use lifecycle::Response;
