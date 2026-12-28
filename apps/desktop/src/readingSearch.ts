@@ -15,6 +15,7 @@ const terms = {
   'Symbol breadcrumbs': 'trail path nested scope navigation file bar class function method',
   'Block summaries': 'summary function descriptions',
   'Summary placement': 'block summaries inline above declaration bottom line position',
+  'Peek insights': 'import imported definition explanation strengths trade-offs tradeoffs dependencies context f8',
   'Block treatment': 'minimal separators document plain bordered outlines indentation guides',
   'Focus dimming': 'dim inactive code subtle medium',
   'Auto-close pairs': 'auto close autoclose smart pairs brackets braces parentheses quotes',

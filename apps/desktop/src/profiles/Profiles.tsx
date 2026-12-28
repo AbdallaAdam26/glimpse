@@ -105,6 +105,7 @@ export function Profiles({ settings, save, status, close }: Props) {
               <br />Symbol breadcrumbs · {selected.settings.symbolBreadcrumbs ? 'On' : 'Off'}
               <br />Summary placement · {summaryPlacements[selected.settings.summaryPlacement]}
               {!selected.settings.blockSummaries && ' (summaries off)'}
+              <br />Peek insights · {selected.settings.peekInsights ? 'On' : 'Off'}
               <br />Block treatment · {blockTreatments[selected.settings.blockTreatment]}
               <br />Auto-close pairs · {selected.settings.smartPairs ? 'On' : 'Off'}
               <br />Tab widths · {tabSummary(selected.settings.display.tabWidths)}

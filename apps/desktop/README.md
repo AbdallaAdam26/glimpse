@@ -401,6 +401,10 @@ In Rust, open a workspace file named exactly `main.rs`, `lib.rs` or `mod.rs`. Wi
 
 Rust lookup is limited to simple ASCII identifiers and direct calls. A competing `helper/mod.rs` makes the target ambiguous. Nested modules, `#[path]`, globs, aliases, external crates and macros are unsupported. Other top-level declarations or incomplete syntax can prevent a match. Glimpse never runs a Rust build or indexes workspace callers for Rust. See [Rust sibling checks](src-tauri/README.md#rust-sibling-modules).
 
+With **Reading → Peek insights** enabled, Peek in both **Evidence** and **Diagram → Dependencies** can show a short explanation of the imported function. Expand **Strengths** or **Trade-offs** when available. Activate a sentence to highlight its supporting line inside the excerpt. The caller’s caret stays in place. The explanation uses only the verified source already loaded for Peek, with no further file reads. It describes the imported function’s syntax and makes no prediction about what happens at the call site.
+
+Peek flags partial analysis and omits links to shortened or hidden lines. If analysis is unavailable, the excerpt and **Open in reference** remain usable. Peek insights default to on independently of **Block summaries**. Reading settings and named and portable profiles store `peekInsights: false` only when disabled. **Reset** turns them back on.
+
 Each activation requests one module from disk. A match shows the workspace-relative path and a read-only excerpt with original line numbers. The preview flags omitted lines after the first 24 and marks lines shortened at 240 UTF-16 code units. Edits, folds, undo and session history stay in the original file. Changing blocks, editing or closing Context dismisses the preview and ignores late replies.
 
 Choose **Open in reference** below a matching definition to resolve the import again. The module must still resolve to the same relative path. Glimpse locates the definition in the fresh source, so the selection follows a declaration that moved within the file.

@@ -222,6 +222,7 @@ mod block_summaries;
 mod block_treatment;
 mod context_limit;
 mod focus_dimming;
+mod peek_insights;
 mod preview_lines;
 mod smart_pairs;
 mod symbol_breadcrumbs;
