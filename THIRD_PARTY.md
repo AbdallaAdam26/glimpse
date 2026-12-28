@@ -429,3 +429,5 @@ The same-file diagram previews reuse existing evidence controls and CodeMirror d
 Request cancellation uses the existing browser AbortController and React state. All resolver fixtures are synthetic.
 
 Return fallback summaries reuse existing Lezer syntax trees and conditional summary helpers, with original synthetic tests.
+
+Source review uses the existing TextEncoder byte measurement and normalized block snapshot. No new dependencies or external code.

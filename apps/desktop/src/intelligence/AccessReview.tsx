@@ -57,7 +57,7 @@ function SelectionReview({ selection, block, text, dirty, jump }: ReviewProps) {
     {warnings.length > 0 && <div className="selection-warning">Possible sensitive text. Provider explanations blocked.</div>}
     <ContextDisclosure block={block} text={text} className="source-review" label="Review source" region="Source review">
       <SourceReview warnings={warnings} source={selection.source} line={selection.line}
-        endLine={block.endLine} dirty={dirty} jump={jump} />
+        bytes={bytes} dirty={dirty} jump={jump} />
     </ContextDisclosure>
   </>
 }
