@@ -423,3 +423,5 @@ Evidence row preferences reuse existing React controls and Serde settings valida
 Source line previews use CodeMirror state fields, effects and decorations alongside React focus and pointer events. No additional dependencies or third-party code.
 
 The diagram and walkthrough interactions use existing React events and the editor’s CodeMirror line decoration. No external code or dependencies were added.
+
+The same-file diagram previews reuse existing evidence controls and CodeMirror decorations without new dependencies.

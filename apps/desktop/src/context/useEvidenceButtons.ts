@@ -3,13 +3,19 @@ import type { ReportLine } from './useEvidenceLine'
 
 export function useEvidenceButtons(report?: ReportLine, visibleCount?: number) {
   const active = useRef<HTMLButtonElement | null>(null)
+  useLayoutEffect(() => {
+    if (active.current && !active.current.isConnected) {
+      active.current = null
+      report?.(undefined)
+    }
+  })
   useLayoutEffect(() => () => {
     active.current = null
     report?.(undefined)
   }, [report, visibleCount])
 
   return (line: number, activate?: () => void) => {
-    if (!report) return {}
+    if (!report) return { onClick: activate }
     function show(event: SyntheticEvent<HTMLButtonElement>) {
       active.current = event.currentTarget
       report?.(line)

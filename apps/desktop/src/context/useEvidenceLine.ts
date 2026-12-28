@@ -19,7 +19,10 @@ export function useEvidenceLine(block: BlockContext | null, path: string, text: 
       }
       return report
     }
-    return { claim: reporter(), row: reporter(), walkthrough: reporter(), flow: reporter(), relationships: reporter() }
+    return {
+      claim: reporter(), row: reporter(), walkthrough: reporter(),
+      flow: reporter(), relationships: reporter(), callPath: reporter(), callers: reporter(),
+    }
   }, [block, block?.revision, path, text, workspace?.id, workspace?.relativePath])
 
   useLayoutEffect(() => {

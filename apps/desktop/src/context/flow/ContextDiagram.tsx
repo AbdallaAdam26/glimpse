@@ -14,7 +14,7 @@ import { BranchFlow } from './BranchFlow'
 import './flow.css'
 
 type Props = {
-  evidence?: Pick<EvidenceHandlers, 'flow' | 'relationships'>
+  evidence?: Pick<EvidenceHandlers, 'flow' | 'relationships' | 'callPath' | 'callers'>
   workspace?: WorkspaceFile
   block: BlockContext
   views: NonNullable<ReturnType<typeof diagramViews>>
@@ -43,10 +43,10 @@ export function ContextDiagram({ path, text, views, workspace, evidence, ...prop
   const view = selected?.block === props.block ? selected.view : initial
 
   function content() {
-    if (view === 'Callers') return <CallerMap {...props} incoming={views.incoming} />
+    if (view === 'Callers') return <CallerMap {...props} onEvidenceLine={evidence?.callers} incoming={views.incoming} />
     if (view === 'Dependencies' && workspace) return <Dependencies workspace={workspace} path={path}
       block={props.block} jump={props.jump} />
-    if (view === 'Call path') return <CallPath {...props} path={path} text={text} />
+    if (view === 'Call path') return <CallPath {...props} onEvidenceLine={evidence?.callPath} path={path} text={text} />
     if (view === 'Flow' && branches) return <BranchFlow onEvidenceLine={evidence?.flow}
       text={text} flow={branches} name={props.block.name} jump={props.jump}
       conditions={conditionLabels(props.block, branches.guards, path, text)} />
