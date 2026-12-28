@@ -5,7 +5,10 @@ use crate::{
     consent::{Consent, Lease, Scope},
     providers::{
         Capability, Provider, Selection,
-        go::{self, Block, BoundAccess, BoundUsage, MessageError, Policy, Session, SessionId},
+        go::{
+            self, Block, BoundAccess, BoundCatalog, BoundUsage, MessageError, Policy, Session,
+            SessionId,
+        },
     },
     reviewed_selection::ReviewedSelection,
 };
@@ -26,6 +29,7 @@ pub struct Current<'a> {
     pub session: &'a Session,
     pub access: &'a BoundAccess,
     pub usage: Option<&'a BoundUsage>,
+    pub catalog: Option<&'a BoundCatalog>,
 }
 
 impl Current<'_> {
@@ -34,23 +38,33 @@ impl Current<'_> {
         expected: &SessionId,
         lease: &Lease,
         now_ms: u64,
-    ) -> Result<(), Block> {
+    ) -> Result<(), Error> {
         let consent = scope(self.verified_workspace_id)
             .is_some_and(|current| self.consent.valid(lease, &current));
-        self.policy.check_bound_selection(
-            self.session,
-            expected,
-            self.access,
-            self.usage,
-            consent,
-            now_ms,
-        )
+        self.policy
+            .check_bound_selection(
+                self.session,
+                expected,
+                self.access,
+                self.usage,
+                consent,
+                now_ms,
+            )
+            .map_err(Error::Blocked)?;
+        if !self
+            .catalog
+            .is_some_and(|catalog| self.session.catalog_current(expected, catalog, now_ms))
+        {
+            return Err(Error::CatalogUnavailable);
+        }
+        Ok(())
     }
 }
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Error {
     Blocked(Block),
+    CatalogUnavailable,
     InvalidSelection,
     StaleSelection,
     Message(MessageError),
@@ -70,9 +84,7 @@ pub fn prepare<'a>(
     selection: Selection<'a>,
     now_ms: u64,
 ) -> Result<(String, Pending<'a>), Error> {
-    current
-        .check_selection(expected, &lease, now_ms)
-        .map_err(Error::Blocked)?;
+    current.check_selection(expected, &lease, now_ms)?;
     let body = go::prepare_body(&selection).ok_or(Error::InvalidSelection)?;
     let reviewed = ReviewedSelection::new(&selection);
     Ok((
@@ -98,9 +110,7 @@ impl Pending<'_> {
         http_status: u16,
         body: &[u8],
     ) -> Result<String, Error> {
-        current
-            .check_selection(&self.expected, &self.lease, now_ms)
-            .map_err(Error::Blocked)?;
+        current.check_selection(&self.expected, &self.lease, now_ms)?;
         if !self.reviewed.matches(&selection) {
             return Err(Error::StaleSelection);
         }

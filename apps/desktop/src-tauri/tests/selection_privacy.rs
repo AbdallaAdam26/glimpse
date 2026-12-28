@@ -117,6 +117,9 @@ fn go_rejects_sensitive_text_before_returning_a_request() {
     let usage = id
         .parse_usage(200, usage.to_string().as_bytes(), now)
         .unwrap();
+    let catalog = id
+        .parse_catalog(200, include_bytes!("fixtures/go_catalog.json"), now)
+        .unwrap();
     check(
         go_gate::scope(WORKSPACE).unwrap(),
         "messages",
@@ -129,6 +132,7 @@ fn go_rejects_sensitive_text_before_returning_a_request() {
                 session: &session,
                 access: &access,
                 usage: Some(&usage),
+                catalog: Some(&catalog),
             };
             go_gate::prepare(current, &id, lease, selection, now)
                 .map(|(body, _)| serde_json::from_str(&body).unwrap())

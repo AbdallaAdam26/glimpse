@@ -1,4 +1,5 @@
 mod authorization;
+mod availability;
 
 use super::*;
 use serde_json::Value;
