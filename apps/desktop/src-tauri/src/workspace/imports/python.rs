@@ -1,26 +1,6 @@
-use super::{PEEK_LIMIT, Root, ascii_identifier, denied, is_directory, policy};
-use crate::files::Session;
+use super::{Root, ascii_identifier, denied, is_directory, policy};
 use same_file::Handle;
 use std::io::{self, Error};
-
-pub(super) fn verify(
-    root: &Root,
-    path: &str,
-    importer: &str,
-    specifier: &str,
-    session: &Session,
-) -> io::Result<bool> {
-    if !importer.ends_with(".py") {
-        return Ok(false);
-    }
-    let (target, active) = root.verified_active(path, session)?;
-    let (_, caller) = root.verified_file(importer)?;
-    if caller == active || caller.as_file().metadata()?.len() > PEEK_LIMIT {
-        return Ok(false);
-    }
-    let (relative, resolved) = sibling(root, importer, &caller, specifier)?;
-    Ok(relative == target && resolved == active)
-}
 
 pub(super) fn sibling(
     root: &Root,

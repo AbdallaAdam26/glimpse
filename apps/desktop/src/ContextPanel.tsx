@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { isPython, supportsAnalysis, supportsContext } from './editor/languages'
-import { sourceExtension } from './editor/modulePaths'
+import { callerTarget } from './context/workspace/callerPaths'
 import { SinceLastSave } from './context/SinceLastSave'
 import { SourceEvidence } from './context/SourceEvidence'
 import type { BlockContext } from './editor/blockContext'
@@ -75,8 +75,7 @@ export function ContextPanel({ workspaceFile: workspace, original, path, text, n
         {block.documentation && <p className="documentation">{block.documentation}</p>}
         {block.partial && <p className="partial" role="status">Partial context · Some details may be missing.</p>}
         <Callers block={block} follow={follow} />
-        {workspace && !dirty && block.kind === 'function' &&
-          (path.endsWith('.py') || (sourceExtension.test(path) && /^export\b/.test(block.signature))) &&
+        {workspace && !dirty && block.kind === 'function' && callerTarget(path, block.signature) &&
           <WorkspaceCallers key={navigationId} {...workspace} path={path} text={text} block={block} />}
         {workspace && block.imports?.length ? <ImportPeek key={workspace.id} items={block.imports}
           workspace={workspace} path={path} /> : null}

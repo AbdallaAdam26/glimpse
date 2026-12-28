@@ -50,17 +50,21 @@ fn sibling_peek_batch_and_reference_share_the_active_grant() {
         assert!(p.session.source_read_only());
         assert!(p.session.list_history(&p.source).unwrap().is_empty());
         p.session.set_source_read_only(false);
-        p.session.save(&p.source, SOURCE, "updated".into()).unwrap();
+        p.session
+            .save(&p.source, SOURCE, format!("{SOURCE}\n"))
+            .unwrap();
         assert_eq!(p.peek(SPEC).unwrap().text, TARGET);
+        let target = p.root.join(&relative);
+        let target_path = target.to_str().unwrap();
+        assert!(
+            !p.workspace
+                .verify_import(&p.id, target_path, path, SPEC, &p.session)
+        );
         p.workspace.open(&p.id, &relative, &mut p.session).unwrap();
-        let target = p.root.join(relative);
-        assert!(!p.workspace.verify_import(
-            &p.id,
-            target.to_str().unwrap(),
-            path,
-            SPEC,
-            &p.session
-        ));
+        assert!(
+            p.workspace
+                .verify_import(&p.id, target_path, path, SPEC, &p.session)
+        );
     }
 }
 

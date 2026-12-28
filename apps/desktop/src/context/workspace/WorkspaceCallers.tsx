@@ -60,16 +60,17 @@ export function WorkspaceCallers({ id, path, relativePath, text, block, openMatc
     }
   }
 
-  const python = path.endsWith('.py')
+  const scope = path.endsWith('.rs') ? 'Sibling main.rs, lib.rs or mod.rs only'
+    : path.endsWith('.py') ? 'Sibling .py files only' : undefined
   return <div className="workspace-callers">
     <button ref={trigger} className="action" aria-expanded={!!state} aria-controls="workspace-calls"
-      title={python ? 'Check direct calls in sibling .py files' : undefined} onClick={toggle}>
+      title={scope} onClick={toggle}>
       {!state ? 'Find workspace callers' : 'pending' in state ? 'Cancel caller search' : 'Hide workspace callers'}
     </button>
     <div id="workspace-calls" role="region" aria-label="Workspace callers" hidden={!state}>
-      {state && 'pending' in state && <div role="status">{python ? 'Checking sibling .py imports on disk…' : 'Checking imports on disk…'}</div>}
+      {state && 'pending' in state && <div role="status">Checking imports on disk…{scope && ' · ' + scope}</div>}
       {state && 'error' in state && <p role="alert">{state.error}</p>}
-      {state && 'report' in state && <CallerResults python={python} id={id} report={state.report} openMatch={openMatch} />}
+      {state && 'report' in state && <CallerResults scope={scope} id={id} report={state.report} openMatch={openMatch} />}
     </div>
   </div>
 }

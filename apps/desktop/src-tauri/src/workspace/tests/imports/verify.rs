@@ -1,4 +1,5 @@
 mod python;
+mod rust;
 
 use super::*;
 
