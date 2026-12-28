@@ -24,7 +24,7 @@ export async function blockChangeChecks(t, page, mount) {
     await open(current, 'read()')
     assert.ok(await page.evaluate(() => foldCount() > 0))
     assert.deepEqual(await compare(original), {
-      added: [{ ...call('ping', 6), targetLine: 2 }, { kind: 'return', label: 'return 2', line: 7 }],
+      added: [{ ...call('ping', 6), targetLine: 2, targetOffset: 10 }, { kind: 'return', label: 'return 2', line: 7 }],
       removed: [call('drop', 5), { kind: 'return', label: 'return 1', line: 6 }],
     })
     assert.deepEqual(await compare('\r\n' + current), { added: [], removed: [] })

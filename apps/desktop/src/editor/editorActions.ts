@@ -17,7 +17,9 @@ export const commands = {
   selectNextOccurrence(view: EditorView) {
     selectNextOccurrence({
       state: view.state,
-      dispatch: tr => view.dispatch({ selection: tr.newSelection, effects: tr.effects, userEvent: 'select.search' }),
+      dispatch: tr => view.dispatch({
+        selection: tr.newSelection, effects: tr.effects, scrollIntoView: tr.scrollIntoView, userEvent: 'select.search',
+      }),
     })
   },
 }

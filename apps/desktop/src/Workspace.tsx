@@ -67,7 +67,7 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
     workspace.current = node
     focusEditor(node)
   }, [])
-  const [jumpTo, setJump] = useState<{ line: number; requestId: number }>()
+  const [jumpTo, setJump] = useState<{ line: number; requestId: number; offset?: number }>()
   const history = useSessionHistory(readOnly, () => focusEditor(workspace.current))
   const recovery = useRecoveryDraft(path, text, text !== original, readOnly || !!busy || history.open)
   const reader = useReaderNavigation(path, expanded)
@@ -80,8 +80,8 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
     if (!error && (expanded || annotating) && narrow()) setPanel(null)
   }
 
-  function jump(line: number) {
-    setJump(last => ({ line, requestId: (last?.requestId ?? 0) + 1 }))
+  function jump(line: number, offset?: number) {
+    setJump(last => ({ line, offset, requestId: (last?.requestId ?? 0) + 1 }))
     if ((expanded || annotating) && narrow()) setPanel(null)
   }
 

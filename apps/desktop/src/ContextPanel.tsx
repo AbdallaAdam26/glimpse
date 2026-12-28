@@ -25,7 +25,7 @@ type Props = {
   block: BlockContext | null
   close: () => void
   jump: (line: number) => void
-  follow: (target: number, origin: number) => void
+  follow: (target: number, origin: number, offset?: number) => void
   back?: () => void
 }
 

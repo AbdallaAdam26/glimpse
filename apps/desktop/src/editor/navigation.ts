@@ -16,10 +16,13 @@ function reveal(state: EditorState, selection: EditorSelection, scroll: StateEff
   return effects
 }
 
-export function jumpToLine(view: EditorView, line: number) {
+export function jumpToLine(view: EditorView, line: number, offset?: number) {
   const { doc } = view.state
   if (!Number.isInteger(line) || line < 1 || line > doc.lines) return
-  revealPosition(view, doc.line(line).from)
+  const row = doc.line(line)
+  if (offset !== undefined && (!Number.isInteger(offset) || offset < row.from || offset > row.to ||
+      (offset > row.from && offset < row.to && /[\uD800-\uDBFF][\uDC00-\uDFFF]/.test(doc.sliceString(offset - 1, offset + 1))))) return
+  revealPosition(view, offset ?? row.from)
   view.focus()
 }
 

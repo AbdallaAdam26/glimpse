@@ -11,6 +11,31 @@ export async function lineEditChecks(t, page, { mount, selection, sample }) {
   const focused = () => page.evaluate(() => view.hasFocus)
   const edits = ['toggleComment', 'moveLineUp', 'moveLineDown', 'copyLineUp', 'copyLineDown', 'indentMore', 'indentLess']
 
+  await t.test('select next occurrence scrolls to distant visible and folded matches', async () => {
+    const padding = 'const n = 0\n'.repeat(100)
+    const text = 'const token = 1\n' + padding + 'use(token)\n' + padding +
+      'function f() {\n  return token\n}\nfunction other() {\n  unrelated()\n}'
+    const style = await page.addStyleTag({ content: '.glimpse-editor { height: 200px }' })
+    try {
+      await mount(text, 'scroll.ts', ++id, false, 2)
+      await selectRanges([[6, 11]])
+      assert.equal(await folds(), 2)
+      for (const [index, offset] of [text.indexOf('token', 12), text.lastIndexOf('token')].entries()) {
+        await run('selectNextOccurrence')
+        assert.deepEqual((await positions()).at(-1), [offset, offset + 5])
+        assert.equal(await folds(), 2 - index)
+        await page.waitForFunction(offset => {
+          const match = view.coordsAtPos(offset)
+          const bounds = view.scrollDOM.getBoundingClientRect()
+          return match && match.top >= bounds.top && match.bottom <= bounds.bottom && view.scrollDOM.scrollTop > 0
+        }, offset)
+      }
+      assert.deepEqual(await page.evaluate(() => sourceState()), [text, 0, 0])
+    } finally {
+      await style.evaluate(node => node.remove())
+    }
+  })
+
   await t.test('palette line edits preserve CRLF, selection direction, focus and one-step undo', async () => {
     const original = 'a\r\n  bb\r\nc'
     const expected = {

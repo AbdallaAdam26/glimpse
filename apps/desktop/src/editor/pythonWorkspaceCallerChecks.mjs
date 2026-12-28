@@ -6,6 +6,14 @@ export async function pythonWorkspaceCallerChecks(t, page, target, scan) {
   const calls = text => scan(text, 'pkg/main.py')
   const site = (line, column, local = 'go') => ({ specifier: '.helpers', local, line, column })
 
+  await t.test('Python method calls skip class attributes but keep method and enclosing function shadows', async () => {
+    const text = [header, 'class Reader:', '    go = None', '    value = go()',
+      '    def read(self): return go()', '    def shadow(self, go): return go()',
+      '    def local(self):', '        go = other', '        return go()',
+      'def outer(go):', '    class Nested:', '        def read(self): return go()'].join('\n')
+    assert.deepEqual(await calls(text), { partial: false, calls: [site(5, 28)] })
+  })
+
   await t.test('Python caller targets require current unique undecorated module functions', async () => {
     const text = '# 🌿\r\nasync def run(\r    value\n):\n    return value'
     assert.equal(await target(text, path, 5), 'run')

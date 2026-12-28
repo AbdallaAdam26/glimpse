@@ -13,7 +13,7 @@ import './editor.css'
 type Props = BufferProps & SearchHitProps & {
   restore?: RestoreRequest
   onRestoreResult?: (requestId: number, error?: string) => void
-  jumpTo?: { line: number, requestId: number }
+  jumpTo?: { line: number, requestId: number, offset?: number }
   command?: { action: EditorAction, requestId: number }
 }
 
@@ -37,7 +37,7 @@ function BufferView(props: Props) {
   useLayoutEffect(() => {
     if (!jumpTo || lastJump.current === jumpTo.requestId) return
     lastJump.current = jumpTo.requestId
-    open(jumpTo.line)
+    open(jumpTo.line, jumpTo.offset)
   }, [jumpTo?.requestId])
 
   useLayoutEffect(() => {

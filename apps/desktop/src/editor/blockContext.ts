@@ -29,6 +29,7 @@ export type BlockContext = {
     label: string
     line: number
     targetLine?: number
+    targetOffset?: number
   }>
   partial: boolean
 }

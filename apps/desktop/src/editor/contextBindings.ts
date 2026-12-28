@@ -2,8 +2,8 @@ import type { Text } from '@codemirror/state'
 import { callerIndex } from './callers'
 import { initializer, isFunction, type Enclosing, type Node, type Tree } from './enclosing'
 
-type Binding = { targetLine: number, target: Node, imported?: never } |
-  { imported: Node, local: Node, targetLine?: never, target?: never }
+type Binding = { targetLine: number, targetOffset: number, target: Node, imported?: never } |
+  { imported: Node, local: Node, targetLine?: never, targetOffset?: never, target?: never }
 type Span = { from: number, to: number }
 
 function topLevel(node: Node) {
@@ -18,13 +18,13 @@ function definition(doc: Text, name: Node): Binding | undefined {
   if (imported?.name === 'ImportDeclaration') return { imported, local: name }
   if (!topLevel(parent)) return
   if (parent.name === 'FunctionDeclaration' && parent.getChild('Block')) {
-    return { targetLine: doc.lineAt(parent.from).number, target: parent }
+    return { targetLine: doc.lineAt(name.from).number, targetOffset: name.from, target: parent }
   }
   if (parent.name !== 'VariableDeclaration' || !parent.getChild('const')) return
   for (let next = name.nextSibling; next && next.name !== ','; next = next.nextSibling) {
     if (!next.type.is('Expression')) continue
     const fn = initializer(next)
-    if (fn) return { targetLine: doc.lineAt(name.from).number, target: fn }
+    if (fn) return { targetLine: doc.lineAt(name.from).number, targetOffset: name.from, target: fn }
   }
 }
 

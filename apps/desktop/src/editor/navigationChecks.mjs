@@ -12,6 +12,15 @@ export async function navigationChecks(t, page, { mount, click, latest, sample }
     folds: foldCount(),
   }))
 
+  await t.test('initial Preview finishes folding every eligible function beyond the initial parse budget', async () => {
+    const source = Array.from({ length: 500 }, (_, i) =>
+      'function read' + i + '() {\n  const a = 1\n  const b = 2\n  const c = 3\n  const hidden = 4\n  return hidden\n}\n').join('')
+    await mount(source, 'preview.ts', 8124, false, 3)
+    await page.waitForFunction(() => foldCount() === 500)
+    assert.equal(await page.evaluate(() => sourceState()[0]), source)
+    assert.equal(await latest(), undefined)
+  })
+
   await t.test('TypeScript declarations, methods, duplicate names and source ranges', async () => {
     await open([
       '// function fake() {}', 'export interface Shape {', '  area(): number', '}',

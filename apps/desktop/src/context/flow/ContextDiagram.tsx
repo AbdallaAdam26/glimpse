@@ -18,7 +18,7 @@ type Props = {
   path: string
   text: string
   jump: (line: number) => void
-  follow: (target: number, origin: number) => void
+  follow: (target: number, origin: number, offset?: number) => void
 }
 
 function conditionLabels(block: BlockContext, guards: NonNullable<BlockContext['branchFlow']>['guards'], path: string, text: string) {

@@ -7,20 +7,20 @@ import './diagram.css'
 type Props = {
   block: BlockContext
   jump: (line: number) => void
-  follow: (target: number, origin: number) => void
+  follow: (target: number, origin: number, offset?: number) => void
 }
 
 function Evidence({ block, jump, follow, relation }: Props & { relation?: Relationship }) {
   const sites = relation?.sites ?? [{ line: block.line, count: 1 }]
   return <>
     <code>{relation?.label ?? block.signature}</code>
-    {sites.map(({ line, count, targetLine }) => (
+    {sites.map(({ line, count, targetLine, targetOffset }) => (
       <div className="relation-actions" key={line}>
         <button type="button" className="action" onClick={() => jump(line)}
           aria-label={'Show source at line ' + line}>Source · L{line}{count > 1 && ' ×' + count}</button>
         {targetLine !== undefined && <button type="button" className="action"
           aria-label={`Go to definition at line ${targetLine} from line ${line}`}
-          onClick={() => follow(targetLine, line)}>Definition · L{targetLine}</button>}
+          onClick={() => follow(targetLine, line, targetOffset)}>Definition · L{targetLine}</button>}
       </div>
     ))}
   </>

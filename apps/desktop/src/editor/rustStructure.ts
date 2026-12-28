@@ -14,13 +14,15 @@ function invalidItems(tree: Tree) {
   const cached = errors.get(tree)
   if (cached) return cached
   const invalid = new Set<number>()
+  let errorCount = 0
+  const starts: number[] = []
   tree.iterate({
     enter(ref) {
-      if (!ref.type.isError) return
-      for (let node = ref.node.parent; node && node.name !== 'SourceFile'; node = node.parent) {
-        if (invalid.has(node.from)) break
-        invalid.add(node.from)
-      }
+      if (ref.type.isError) errorCount++
+      if (kinds.has(ref.name)) starts.push(errorCount)
+    },
+    leave(ref) {
+      if (kinds.has(ref.name) && starts.pop() !== errorCount) invalid.add(ref.from)
     },
   })
   errors.set(tree, invalid)

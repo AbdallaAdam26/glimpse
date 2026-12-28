@@ -16,6 +16,21 @@ export async function rustChecks(t, page, { mount, click, key, latest, selection
   const line = () => page.evaluate(() => view.state.doc.lineAt(view.state.selection.main.head).number)
   const item = (name, kind, line, endLine = line) => ({ name, kind, line, endLine })
 
+  await t.test('Rust call argument errors propagate across shared expression offsets and leave broken code visible', async () => {
+    const text = ['fn broken() {', '    broken_call(,);', '    keep_visible();', '}',
+      'fn valid() {', '    hide_valid();', '}'].join('\n')
+    await mount(text, 'broken.rs', 5730, true, 2)
+    assert.deepEqual(await outline(), [item('valid', 'function', 5, 7)])
+    assert.match(await content(), /broken_call\(,\);/)
+    assert.match(await content(), /keep_visible/)
+    assert.doesNotMatch(await content(), /hide_valid/)
+    await page.evaluate(() => {
+      const from = view.state.doc.toString().indexOf(',')
+      view.dispatch({ changes: { from, to: from + 1, insert: 'value' } })
+    })
+    assert.deepEqual(await outline(), [item('broken', 'function', 1, 4), item('valid', 'function', 5, 7)])
+  })
+
   await t.test('Rust outline, summary and preview use exact Unicode names, signatures and source lines', async () => {
     await mount(source, 'src/lib.rs', 5700, true, 1, true)
     assert.deepEqual(await outline(), [

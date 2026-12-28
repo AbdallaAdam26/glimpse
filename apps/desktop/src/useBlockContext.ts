@@ -1,7 +1,7 @@
 import { useLayoutEffect, useState } from 'react'
 import type { BlockContext } from './editor/blockContext'
 
-export function useBlockContext(enabled: boolean, jump: (line: number) => void) {
+export function useBlockContext(enabled: boolean, jump: (line: number, offset?: number) => void) {
   const [block, setBlock] = useState<BlockContext | null>(null)
   const [origins, setOrigins] = useState<number[]>([])
 
@@ -18,9 +18,9 @@ export function useBlockContext(enabled: boolean, jump: (line: number) => void) 
     clearBack()
   }
 
-  function follow(target: number, origin: number) {
+  function follow(target: number, origin: number, offset?: number) {
     setOrigins(lines => [...lines, origin])
-    jump(target)
+    jump(target, offset)
   }
 
   function evidence(line: number) {
