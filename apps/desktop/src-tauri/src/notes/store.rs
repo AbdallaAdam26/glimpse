@@ -13,7 +13,7 @@ use std::{
 use tempfile::NamedTempFile;
 
 const LIMIT: u64 = 6 * 1024 * 1024;
-const CONFLICT: &str = "Notes changed. Reload notes before saving.";
+const CONFLICT: &str = "Notes changed. Reload notes and try again.";
 const UNAVAILABLE: &str = "Notes storage unavailable.";
 
 #[derive(Default, Serialize, Deserialize)]
@@ -93,7 +93,14 @@ impl Store {
         })
     }
 
-    fn lock(&self) -> io::Result<File> {
+    pub(super) fn check_revision(&self, expected: &str) -> io::Result<()> {
+        if self.revision(&self.bytes()?) != expected {
+            return Err(Error::other(CONFLICT));
+        }
+        Ok(())
+    }
+
+    pub(super) fn lock(&self) -> io::Result<File> {
         check_directory(&self.dir).map_err(Error::other)?;
         let mut builder = fs::DirBuilder::new();
         #[cfg(unix)]
@@ -139,9 +146,7 @@ impl Store {
         staged.write_all(&bytes)?;
         staged.as_file().sync_all()?;
         verify()?;
-        if self.revision(&self.bytes()?) != current {
-            return Err(Error::other(CONFLICT));
-        }
+        self.check_revision(&current)?;
         staged
             .persist(self.dir.join(&self.name))
             .map_err(|_| Error::other(UNAVAILABLE))?;

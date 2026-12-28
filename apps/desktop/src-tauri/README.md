@@ -45,6 +45,16 @@ Revisions depend on both the file key and the stored bytes. A generation advance
 
 Run `cargo test --locked --offline notes` for disposable fixtures. The store uses [RustCrypto sha2](https://github.com/RustCrypto/hashes) 0.11.3 and [hex](https://github.com/KokaKiwi/rust-hex) 0.4.3, both available under MIT or Apache-2.0. Both were already in the dependency lockfile.
 
+### Export saved notes as Markdown
+
+Call `invoke("export_notes", { path, revision })` with the active document’s exact path and the revision returned by `load_notes` or `save_notes`. It resolves to `true` after creating the export or `false` when the native Save dialog is canceled. Other failures reject the call. An empty collection, invalid record, stale revision or inactive file fails before the dialog opens.
+
+Choose a new `.md` file in an existing folder. The suggested filename is `notes.md`. The command accepts neither a destination nor note content from the frontend. No session, workspace or notes lock is held during the dialog. Rust checks the active file identity and persisted revision again after selection and before publishing the staged file. A destination that already exists, even one created during export, is never replaced. Linked destinations and redirected parent directories are refused.
+
+The UTF-8 document lists saved notes in order with kind and original line number. Symbol, excerpt and body are literal Markdown code blocks with fences longer than any backtick run in the field. The export adds no source path, ID, fingerprint, revision, draft or document text. Text explicitly present in saved fields is preserved, including any paths a user wrote there. Glimpse performs no upload. The chosen folder may have its own sync policy.
+
+Run `cargo test --locked --offline export` for temporary-file tests with an injected dialog selection. The implementation reuses [rfd](https://github.com/PolyMeilex/rfd) for the native Save dialog and [tempfile](https://github.com/Stebalien/tempfile) for same-directory staging and no-overwrite publication.
+
 ## Reader preferences
 
 `invoke("load_reader_settings")` returns `{ defaultLevel: 3, fontSize: 14 }` when no preferences exist. Loading defaults creates no files. To save, use `invoke("save_reader_settings", { settings: { defaultLevel: 2, fontSize: 16 } })`. A successful save resolves with no value.

@@ -70,6 +70,12 @@ Place the caret on a nonblank line and choose **Notes** in the file bar or press
 
 Notes are stored independently of source and history. The local app data contains plaintext note bodies, symbols and single-line source excerpts of up to 240 Unicode code points, including excerpts captured from unsaved code. Saving a note does not insert or save source. Notes follow the file path across restarts. Renaming a file starts a separate collection. See [native notes storage](src-tauri/README.md#anchored-notes).
 
+### Export saved notes
+
+In **F9 → Notes**, choose **Export Markdown** and select a new `.md` file. The button appears once this file has saved notes. Export includes every saved entry, even when search hides some. It includes the original line numbers, symbols and saved source excerpts, which may contain private code. For a note being edited, only the last saved version is included. Drafts stay in the editor.
+
+Canceling leaves notes and drafts intact. Existing files are never replaced. If notes changed elsewhere, choose **Reload notes**, review the saved entries and retry. The app adds no source path and performs no upload. Check whether the destination folder syncs elsewhere. See the [native export contract](src-tauri/README.md#export-saved-notes-as-markdown).
+
 ## Block context
 
 Place the caret in a JavaScript or TypeScript function or method and choose **Context** in the file bar or press **F8**. The panel follows the caret. It shows the signature, source lines, attached documentation when available, and local syntax such as calls, guards, returns, throws, awaits and imports. These are source observations. They do not establish what runs at runtime. **Partial context** means some details may be missing.
