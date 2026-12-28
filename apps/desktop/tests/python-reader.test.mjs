@@ -27,7 +27,6 @@ async function open(t, path, text, locked = false) {
   await key('Control+o')
   await editor.waitFor()
   assert.ok((await scripts()).some(url => url.includes('editor/Editor.tsx')))
-  assert.equal(await page.locator('.block-summary').count(), 0)
   const picker = page.getByRole('dialog', { name: 'Go to Symbol' })
   const palette = page.getByRole('dialog', { name: 'Command palette' })
   async function command(name) {
@@ -61,8 +60,8 @@ test('Python outline and symbol search preserve final method scope, focus and lo
   assert.match(await active.innerText(), /def load/)
   await key('F8')
   const panel = page.getByRole('complementary', { name: 'Context' })
-  await panel.getByText(/unavailable for Python/).waitFor()
-  assert.doesNotMatch(await panel.innerText(), /Diagram|Peek|callers|JavaScript|TypeScript/)
+  await panel.getByRole('button', { name: 'Show load at line 2' }).waitFor()
+  assert.doesNotMatch(await panel.innerText(), /Peek|Find workspace callers|JavaScript|TypeScript/)
   assert.equal(await page.evaluate(() => document.body.scrollWidth), 360)
   await click('Close context')
   assert.deepEqual(await calls(), [['open_file', {}]])

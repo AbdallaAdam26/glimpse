@@ -1,4 +1,5 @@
 import { Fragment, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { isPython } from '../../editor/languages'
 import type { BlockContext } from '../../editor/blockContext'
 import { manifest, reasons, selection, type Entry } from './manifest'
 import { CopyContext } from './CopyContext'
@@ -24,7 +25,7 @@ function SourceText({ source }: { source: string }) {
 }
 
 function Preview({ block, text, filename }: Props) {
-  const ranges = useMemo(() => manifest(text, block), [text, block])
+  const ranges = useMemo(() => manifest(text, block, isPython(filename)), [text, block, filename])
   const [included, setIncluded] = useState(new Set<number>())
   const selected = useMemo(() => ranges && selection(ranges.entries, included), [ranges, included])
   if (!ranges || !selected) return <p role="alert">No verified block range for this revision. Check the source and select the block again.</p>

@@ -20,6 +20,7 @@ import { contextChecks } from './contextChecks.mjs'
 import { readingChecks } from './readingChecks.mjs'
 import { locationChecks } from './locationChecks.mjs'
 import { pythonChecks } from './pythonChecks.mjs'
+import { pythonContextChecks } from './pythonContextChecks.mjs'
 import { navigationChecks } from './navigationChecks.mjs'
 
 const sample = [
@@ -239,6 +240,7 @@ test('desktop editor', async t => {
   await locationChecks(t, page, { mount, key, click, selection, latest })
   await navigationChecks(t, page, { mount, click, latest, sample })
   await pythonChecks(t, page, { mount, click, key, latest, selection })
+  await pythonContextChecks(t, page, mount)
   await readingChecks(t, page, { mount, click, latest, sample, selection, key })
   await contextChecks(t, page, mount)
   await summaryChecks(t, page, { mount, click, selection })
