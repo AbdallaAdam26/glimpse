@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Selection privacy](apps/desktop/src-tauri/tests/selection_privacy.rs) blocks common literal credentials and private key headers before request creation. Detection is incomplete. Both native gates passed synthetic regressions.
+
 - [x] [Go access details](apps/desktop/src/intelligence/OpenCodeGoDetails.tsx) explain the disabled state and selection privacy. 21 browser checks passed.
 
 - [x] [Forwarded definitions](apps/desktop/tests/reexport-peek.test.mjs) support a single explicit same-name JS/TS re-export. 65 native import checks passed alongside browser fixtures.

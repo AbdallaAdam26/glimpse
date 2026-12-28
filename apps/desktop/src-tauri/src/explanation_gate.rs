@@ -62,17 +62,18 @@ pub fn prepare<'a>(
     selection: Selection<'a>,
 ) -> Result<(PreparedRequest, Pending<'a>), Error> {
     let requirements = current.authorize(&lease)?;
-    let pending = Pending {
-        lease,
-        reviewed: ReviewedSelection::new(&selection),
-        stream: ResponseStream::default(),
-    };
+    let reviewed = ReviewedSelection::new(&selection);
     let request = requirements
         .prepare(model, catalog, selection)
         .map_err(Error::Preparation)?;
     if request.url() != DESTINATION || request.method() != "POST" {
         return Err(Error::Scope);
     }
+    let pending = Pending {
+        lease,
+        reviewed,
+        stream: ResponseStream::default(),
+    };
     Ok((request, pending))
 }
 

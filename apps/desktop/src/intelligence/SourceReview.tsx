@@ -1,12 +1,11 @@
 import { useMemo } from 'react'
 import { SourceText } from '../context/preview/SourceText'
-import { sourceWarnings } from '../editor/sourceWarnings'
+import type { sourceWarnings } from '../editor/sourceWarnings'
 import './sourceReview.css'
 
-type Props = { source: string; line: number; endLine: number; dirty?: boolean }
+type Props = { warnings: ReturnType<typeof sourceWarnings>; source: string; line: number; endLine: number; dirty?: boolean }
 
-export function SourceReview({ source, line, endLine, dirty }: Props) {
-  const warnings = useMemo(() => sourceWarnings(source), [source])
+export function SourceReview({ warnings, source, line, endLine, dirty }: Props) {
   const numbers = useMemo(() =>
     Array.from({ length: endLine - line + 1 }, (_, index) => line + index).join('\n'), [line, endLine])
 

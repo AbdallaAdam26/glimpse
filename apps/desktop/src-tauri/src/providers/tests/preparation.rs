@@ -1,4 +1,5 @@
 use super::*;
+use crate::providers::go;
 use serde_json::{Value, json};
 
 const MODEL: &str = "gpt-6.1-sol";
@@ -228,4 +229,57 @@ fn a_single_unit_at_the_safe_integer_boundary_has_exact_bounds() {
     let claim = &fields["behavior"]["properties"];
     assert_eq!(claim["from"]["maximum"], max - 1);
     assert_eq!(claim["to"]["minimum"], max);
+}
+
+fn blocked_by_both(source: &str) {
+    invalid(selection(source));
+    assert!(go::prepare_body(&selection(source)).is_none());
+}
+
+#[test]
+fn both_providers_refuse_embedded_private_key_headers() {
+    for prefix in ["", "RSA ", "DSA ", "EC ", "OPENSSH ", "ENCRYPTED "] {
+        let header = ["-----BEGIN ", prefix, "PRIVATE KEY-----"].concat();
+        blocked_by_both(&format!("let example = 1;\n// {header}"));
+    }
+}
+
+#[test]
+fn both_providers_refuse_quoted_credentials_even_after_empty_values() {
+    for assignment in [
+        "settings.password = ",
+        "apiKey: string = ",
+        "'access-token': ",
+        "\"API_KEY\": ",
+        "ACCESS_TOKEN: &str = ",
+        "Password: str = ",
+        "accessToken\t=\t",
+    ] {
+        for quote in ['\'', '"', '`'] {
+            blocked_by_both(&format!("{assignment}{quote}\\{quote}fixture🌿{quote}"));
+        }
+    }
+    let empty = ["password=", "\"\";"].concat().repeat(9000);
+    blocked_by_both(&[&empty[..], "api-key=", "'fixture'"].concat());
+}
+
+#[test]
+fn both_providers_preserve_indirect_and_unrelated_source() {
+    let source = [
+        "password = getValue('fixture')",
+        "API_KEY = settings.value",
+        "accessToken = `${settings.token}`",
+        "password = '$PASSWORD'",
+        "apiKey = '$settings.key'",
+        "password = ''; apiKey: '  '",
+        "password === 'fixture'; passwordHint: 'fixture'",
+        "épassword = 'fixture'; my_api_key = 'fixture'",
+        "-----BEGIN PUBLIC KEY-----",
+    ]
+    .join("\n");
+    let chat = prepare(selection(&source)).unwrap();
+    let chat: Value = serde_json::from_str(chat.body()).unwrap();
+    let go: Value = serde_json::from_str(&go::prepare_body(&selection(&source)).unwrap()).unwrap();
+    assert_eq!(chat["input"][0]["content"], source);
+    assert_eq!(go["messages"][0]["content"], source);
 }

@@ -375,3 +375,5 @@ The native gate uses Glimpse session handles and the [documented authorization c
 Forwarded definitions reuse the existing Lezer parser and workspace resolution logic. No external code added.
 
 Go access copy follows the [documented provider decision](docs/OPENCODE-GO.md) and the [Go guide](https://opencode.ai/docs/console/go/).
+
+Native selection filtering follows the existing [editor warning heuristics](apps/desktop/src/editor/sourceWarnings.ts) with Rust regex. Test values are synthetic.

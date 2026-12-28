@@ -19,7 +19,7 @@ export type BlockExplanationProps = {
 
 export function BlockExplanation(props: BlockExplanationProps) {
   const { block, jump, expandTradeoffs, workspace } = props
-  const explanation = useExplanation(props)
+  const { snapshot, explanation } = useExplanation(props)
   const { evidence, handlers } = useEvidence(props)
   if (!block) return null
 
@@ -31,7 +31,7 @@ export function BlockExplanation(props: BlockExplanationProps) {
   const summary = block.summary && supported(block.summary) ? block.summary : undefined
   const insights = block.insights?.filter(supported)
   const local = summary || insights?.length
-  const review = workspace && <AccessReview id={workspace.id} relativePath={workspace.relativePath}
+  const review = workspace && snapshot && <AccessReview selection={snapshot} id={workspace.id} relativePath={workspace.relativePath}
     path={props.path} block={block} text={props.text} dirty={props.dirty} />
   if (!local && !explanation) return review ?? null
   const range = block.sourceRanges?.find(item => item.kind === 'block')
