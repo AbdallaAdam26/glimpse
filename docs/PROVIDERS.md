@@ -2,8 +2,8 @@
 
 **Local only.** Open **Review AI access** for a supported block in a workspace file to see its line range, UTF-8 size with LF line endings and the direct subscription options in this build. Opening the review grants no permissions, connects no accounts and sends no source to a provider.
 
-- **ChatGPT · Disabled** — Glimpse keeps subscription use off by default. This status says nothing about your account or remaining allowance.
-- **Claude and OpenCode · Unsupported** — Glimpse has no direct subscription route for these providers.
+- **ChatGPT and OpenCode Go · Disabled** — Glimpse keeps subscription use off by default. This status says nothing about your account or remaining allowance.
+- **Claude and OpenCode ACP · Unsupported** — Glimpse has no direct subscription route through these options.
 - **Unable to verify AI access** — The local check failed or returned an unexpected result. Access stays blocked.
 
 ## How the local review works
@@ -18,11 +18,23 @@ The [desktop library](../apps/desktop/src-tauri/src/lib.rs) exposes [`glimpse::p
 | --- | --- | --- |
 | ChatGPT | OpenAI documents [optional plan permission for open-source and locally hosted apps](https://developers.openai.com/siwc/token-sharing-open-source). Paid or remotely hosted distribution requires separate review. [Account and workspace rules](https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites) distinguish supported open-source tools, available across ChatGPT plans, from commercial integrations. | Direct HTTP Responses is a candidate for the local MIT desktop app. Never infer eligibility from plan name, installation or identity. The grant gives no access to chat history. |
 | Claude | [Anthropic’s terms and credential rules](https://code.claude.com/docs/en/legal-and-compliance) direct app developers to a user API key or supported cloud provider such as Bedrock or Foundry. End users can separately sign in to unmodified Claude Code under Anthropic’s conditions, including retaining its authentication options. | No embedded Claude.ai login, forwarding subscription credentials or running Claude Code. API and cloud usage would need separate spending controls. |
-| OpenCode | [ACP](https://opencode.ai/docs/acp/) runs `opencode acp` as a local child over JSON-RPC on stdin/stdout and loads directory configuration. [Provider setup](https://opencode.ai/docs/providers/) includes ChatGPT sign-in and API keys. [Go](https://opencode.ai/docs/go/) can draw on a workspace balance beyond allowance when enabled. | ACP identifies a transport. A successful login cannot guarantee the upstream destination or included billing. Glimpse does not start OpenCode or use its configuration. |
+| OpenCode ACP | [ACP](https://opencode.ai/docs/acp/) runs `opencode acp` as a local child over JSON-RPC on stdin/stdout and loads directory configuration. [Provider setup](https://opencode.ai/docs/providers/) includes ChatGPT sign-in and API keys. | ACP identifies a transport. A successful login cannot guarantee the upstream destination or included billing. Glimpse does not start OpenCode or use its configuration. |
+| OpenCode Go | [Go](https://opencode.ai/docs/console/go/) supports a direct subscription route with shared usage limits and optional paid overflow. | [Go route decision](OPENCODE-GO.md). Offline eligibility checks only. |
 
 **Billing blocker.** OpenAI allows eligible requests to consume personal or workspace credits under account controls. The reviewed [preview contract](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations) provides no documented per-request switch guaranteeing included allowance only. Leave billing unknown or mark credits possible until an enforceable guarantee exists. A usage estimate, remaining quota, app cap or user assertion cannot establish that guarantee. No live dispatch is authorized.
 
-## Offline request preparation
+## OpenCode Go offline eligibility
+
+`Provider::OpenCodeGo` maps to `Capability::GoPlanPreview`. The [Go policy](../apps/desktop/src-tauri/src/providers/go/mod.rs) defaults to disabled. Only its `SelectionOnly` mode checks Go eligibility. ChatGPT’s `ChatGptSelectionOnly` rejects Go even with a fully eligible ChatGPT grant.
+
+1. [`go::Usage::parse`](../apps/desktop/src-tauri/src/providers/go/usage.rs) takes an HTTP status, response bytes and the original observation time in Unix milliseconds. It makes no request. The [Go usage contract](https://opencode.ai/docs/console/go/#usage) supplies `usage.rolling`, `weekly` and `monthly`. Glimpse requires HTTP 200, all three meters, `status: "ok"`, integer `percent` from 0 through 99 and future `resetsAt` values. Failed refreshes must discard any previous snapshot.
+2. `go::Policy::check_selection` takes the provider, independently supplied access facts, optional parsed usage and current Unix milliseconds. It rejects missing workspace consent, missing [Models → Request permission](https://opencode.ai/docs/console/api/), unconfirmed subscription coverage, unapproved [privacy settings](https://opencode.ai/docs/console/go/#privacy) and any uncertainty about balance fallback. Core must bind consent and evidence to the same workspace, account, destination and selection.
+
+Glimpse limits the body to 4 KiB, rejects unexpected fields and accepts UTC timestamps ending in `Z` with whole seconds or three fractional digits. A snapshot expires at the earliest meter reset or 60 seconds after observation, whichever comes first. A clock reading before observation also blocks the check. These are local safeguards.
+
+**Billing remains unverified.** [Use balance](https://opencode.ai/docs/console/go/#usage-beyond-limits) can consume paid funds and starts enabled on Go Teams. Fresh meters cannot establish `BalanceFallback::Prevented` or reserve capacity. A successful offline check returns only `Ok(())`. No Go request, credential access, tool call or fallback is enabled.
+
+## ChatGPT offline request preparation
 
 The [selection policy](../apps/desktop/src-tauri/src/providers/policy.rs) requires explicit opt-in, [workspace consent](INTELLIGENCE.md#access-and-spending), a verified identity, separate plan permission, current eligibility and guaranteed included billing. Unknown, revoked, ineligible or exhausted access blocks the request. There is no fallback to API keys, credits, another model or another provider.
 

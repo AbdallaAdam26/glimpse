@@ -1,4 +1,5 @@
 mod chatgpt;
+pub mod go;
 mod policy;
 mod request;
 mod schema;

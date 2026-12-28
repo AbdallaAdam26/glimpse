@@ -339,3 +339,5 @@ The offline selection test uses a synthetic Unicode fixture and existing Serde J
 OpenCode Go status uses the [Go decision record](docs/OPENCODE-GO.md) and existing workspace policy. No external code added.
 
 Fallback observations reuse the existing Lezer syntax tree and CodeMirror document. No external code added.
+
+The offline meter parser follows the [OpenCode Go usage contract](https://opencode.ai/docs/console/go/#usage). Glimpse uses its own test fixtures and freshness policy.
