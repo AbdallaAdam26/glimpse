@@ -298,6 +298,38 @@ def reload_file(master, path):
     send(master, b"q")
 
 
+def find_files(master, root):
+    def frame(key, marker):
+        if key:
+            send(master, key)
+        return until(master, marker).rsplit(b"\x1b[2J", 1)[-1]
+
+    folder = b"p pin/unpin"
+    assert b"Ctrl+F" in frame(b"", folder)
+    frame(b"\r", folder)
+    before = frame(b"j", folder)
+    assert b"\x1b[7m second" in before
+    frame(b"\x06", b"Find in Files")
+    prompt = frame(b"Needle", "/Needle▏".encode())
+    assert b"Enter search" in prompt and b"reader.py" not in prompt
+    assert frame(b"\x1b", folder) == before
+    frame(b"\x06Needle", "/Needle▏".encode())
+    results = frame(b"\r", b"1/2")
+    assert b"Partial" in results and b"src/reader.py:4" in results
+    assert b"hidden" not in results
+    (root / "other").write_text("changed")
+    frame(b"\r", b"Match changed")
+    assert b"src/reader.py:4" in frame(b"\x1b[B", b"2/2")
+    resize(master, 3, 24)
+    assert b"Partial" in frame(b"", b"\x1b[3;1H")
+    resize(master, 7, 100)
+    frame(b"", b"\x1b[7;1H")
+    opened = frame(b"\r", b"n next")
+    assert b"3 Preview" in opened and b"4/5 " in opened and b"message = 'Needle'" in opened
+    assert frame(b"q", folder) == before
+    send(master, b"q")
+
+
 def quick_open(master, root):
     def frame(key, marker):
         if key:
@@ -462,6 +494,8 @@ def exercise(source, action):
             python_reader(master, source.suffix == ".pyi")
         elif action == "reload":
             reload_file(master, source)
+        elif action == "find":
+            find_files(master, source)
         elif action == "quick":
             quick_open(master, source)
         elif action == "help":
@@ -622,6 +656,21 @@ with tempfile.TemporaryDirectory() as directory:
     exercise(source, "folding")
     assert source.read_bytes() == fixture.read_bytes()
     print("manual folding passed, terminal restored and fixture copy unchanged")
+
+    find = Path(directory) / "find"
+    (find / "here").mkdir(parents=True)
+    (find / "src").mkdir()
+    (find / "here/first").write_text("needle")
+    (find / "here/second").write_text("second")
+    (find / "other").write_text("Needle")
+    (find / "hidden").write_text("Needle")
+    (find / ".glimpseignore").write_text("hidden")
+    (find / "binary").write_bytes(b"Needle\x00")
+    reader = "def test():\n    a = 1\n    b = 2\n    message = 'Needle'\n    return message\n"
+    (find / "src/reader.py").write_text(reader)
+    exercise(find, "find")
+    assert (find / "src/reader.py").read_text() == reader
+    print("Find in Files, partial results, stale match, hidden line and return passed, terminal restored")
 
     quick = Path(directory) / "quick"
     for name in ("here/first", "here/second", "other/find.py", "other/next.py"):

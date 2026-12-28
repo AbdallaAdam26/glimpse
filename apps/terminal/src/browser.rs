@@ -1,4 +1,5 @@
 mod filter;
+mod find;
 mod pins;
 mod quick;
 mod render;
@@ -20,6 +21,7 @@ pub enum Action {
 
 pub struct Source {
     pub label: String,
+    pub hit: Option<(usize, usize, String)>,
     trail: Vec<Entry>,
     entry: Entry,
     _identity: std::fs::File,
@@ -27,10 +29,22 @@ pub struct Source {
 
 impl Source {
     fn open(root: &Root, trail: &[Entry], entry: &Entry, label: &str) -> io::Result<Action> {
-        let (file, text) = root.read(trail, entry)?;
-        Ok(Action::View(
+        let (source, text) = Self::read(root, trail, entry, label, |_| Ok(()))?;
+        Ok(Action::View(source, text))
+    }
+
+    fn read(
+        root: &Root,
+        trail: &[Entry],
+        entry: &Entry,
+        label: &str,
+        reserve: impl FnOnce(u64) -> io::Result<()>,
+    ) -> io::Result<(Self, String)> {
+        let (file, text) = root.read_with(trail, entry, reserve)?;
+        Ok((
             Self {
                 label: label.into(),
+                hit: None,
                 trail: trail.to_vec(),
                 entry: entry.clone(),
                 _identity: file,
@@ -145,6 +159,10 @@ impl Browser {
             )
         {
             return self.filter_key(key);
+        }
+        if key == Key::FindFiles && self.filter.is_none() && !self.pins.visible {
+            self.filter = Some(filter::Filter::find());
+            return Action::Stay;
         }
         if key == Key::QuickOpen && self.filter.is_none() && !self.pins.visible {
             match quick::Quick::scan(&self.root) {
