@@ -165,6 +165,14 @@ Choose **Diagram** to see direct calls and imports grouped by relationship. Sele
 
 Context and Outline share the available space. Opening either closes the other. On narrow windows Context sits below the editor. The panel starts closed, uses the editor’s local parser and makes no model requests.
 
+### Since last save
+
+With unsaved source edits, choose **F8 → Since last save** to compare the active block’s source evidence with the version opened or last saved successfully. This local comparison runs only when expanded. It uses the editor’s saved text, so external changes on disk are outside this view.
+
+**Added · Current** links to lines in the live editor. **Removed · Saved** shows line numbers from the saved version for reference only. Each group shows up to six rows and reports any omissions. Evidence is matched by kind and label, including repeated occurrences. Moving a line alone does not count as a change. Edits outside the tracked evidence may leave both groups empty.
+
+If a block cannot be matched reliably or the parser cannot verify both versions, the comparison reports that it is unavailable. Editing, switching blocks or saving closes the comparison. Escape inside it returns focus to **Since last save**.
+
 ### Trace early exits
 
 In **F8 → Diagram**, choose **Flow** for a supported JavaScript, TypeScript or Python function or method. Flow shows simple chains of up to four conditions with a direct exit on each Yes branch and a final fallback. **Relationships** returns to the call diagram.

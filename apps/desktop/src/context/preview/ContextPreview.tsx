@@ -1,4 +1,5 @@
-import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
+import { ContextDisclosure } from '../ContextDisclosure'
 import { isPython } from '../../editor/languages'
 import type { BlockContext } from '../../editor/blockContext'
 import { manifest, reasons, selection, type Entry } from './manifest'
@@ -53,27 +54,8 @@ function Preview({ block, text, filename, workspace }: Props) {
 }
 
 export function ContextPreview(props: Props) {
-  const [snapshot, setSnapshot] = useState<Props>()
-  const open = snapshot?.block === props.block && snapshot.text === props.text
-  const trigger = useRef<HTMLButtonElement>(null)
-  const id = useId()
-
-  useLayoutEffect(() => {
-    if (open) trigger.current?.scrollIntoView({ block: 'start' })
-  }, [open])
-
-  return <div className="context-preview" onKeyDown={event => {
-    if (open && event.key === 'Escape' && !event.nativeEvent.isComposing) {
-      event.stopPropagation()
-      event.preventDefault()
-      setSnapshot(undefined)
-      trigger.current?.focus()
-    }
-  }}>
-    <button ref={trigger} className="action preview-toggle" aria-expanded={open} aria-controls={id}
-      onClick={() => setSnapshot(open ? undefined : props)}>{open ? 'Close preview' : 'Preview context'}</button>
-    <div id={id} role="region" aria-label="Context preview" hidden={!open}>
-      {open && <Preview {...props} />}
-    </div>
-  </div>
+  return <ContextDisclosure className="context-preview" block={props.block} text={props.text}
+    label="Preview context" closeLabel="Close preview" region="Context preview">
+    <Preview {...props} />
+  </ContextDisclosure>
 }

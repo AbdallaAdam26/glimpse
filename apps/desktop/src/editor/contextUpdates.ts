@@ -1,10 +1,17 @@
 import { ensureSyntaxTree } from '@codemirror/language'
-import type { EditorState } from '@codemirror/state'
+import type { EditorState, Text } from '@codemirror/state'
 import { blockContext, type BlockContext } from './blockContext'
 import { contextBindings, type Bindings } from './contextBindings'
 import { pythonTree } from './pythonStructure'
 import { pythonAt, pythonContext } from './pythonContext'
 import { enclosing } from './enclosing'
+
+const snapshots = new WeakMap<BlockContext, { path: string, doc: Text, revision: number }>()
+
+export function matchesSnapshot(block: BlockContext, path: string, doc: Text) {
+  const saved = snapshots.get(block)
+  return !saved || (saved.path === path && saved.revision === block.revision && saved.doc.eq(doc))
+}
 
 export function contextUpdates(path: string, publish: (value: BlockContext | null) => void) {
   const stub = /\.pyi$/i.test(path)
@@ -25,6 +32,10 @@ export function contextUpdates(path: string, publish: (value: BlockContext | nul
 
   function refresh(state: EditorState) {
     clearTimeout(pending)
+    function report(block: BlockContext | null) {
+      if (block) snapshots.set(block, { path, doc: state.doc, revision })
+      publish(block)
+    }
     function read() {
       const tree = ensureSyntaxTree(state, state.doc.length, 6)
       if (!tree) {
@@ -36,7 +47,7 @@ export function contextUpdates(path: string, publish: (value: BlockContext | nul
         const fn = pythonAt(tree, state.doc, head)
         if (!fn || last?.from !== fn.from || last.to !== fn.to) {
           last = fn && { from: fn.from, to: fn.to }
-          publish(fn ? pythonContext(state.doc, fn, revision, tree, stub) : null)
+          report(fn ? pythonContext(state.doc, fn, revision, tree, stub) : null)
         }
         return true
       }
@@ -47,7 +58,7 @@ export function contextUpdates(path: string, publish: (value: BlockContext | nul
       } else if (last?.from !== current.fn.from || last?.to !== current.fn.to) {
         bindings ??= contextBindings(state.doc, tree)
         last = { from: current.fn.from, to: current.fn.to }
-        publish(blockContext(state.doc, current, bindings, revision))
+        report(blockContext(state.doc, current, bindings, revision))
       }
       return true
     }

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { isPython } from './editor/languages'
 import { sourceExtension } from './editor/modulePaths'
+import { SinceLastSave } from './context/SinceLastSave'
 import { SourceEvidence } from './context/SourceEvidence'
 import type { BlockContext } from './editor/blockContext'
 import { ContextDiagram } from './context/flow/ContextDiagram'
@@ -15,7 +16,7 @@ import './context/insights.css'
 
 type Props = {
   workspaceFile?: WorkspaceFile
-  dirty: boolean
+  original: string
   path: string
   text: string
   navigationId: number
@@ -30,8 +31,9 @@ function range(start: number, end: number) {
   return start === end ? 'L' + start : 'L' + start + '–' + end
 }
 
-export function ContextPanel({ workspaceFile: workspace, dirty, path, text, navigationId, block, close, jump, follow, back }: Props) {
+export function ContextPanel({ workspaceFile: workspace, original, path, text, navigationId, block, close, jump, follow, back }: Props) {
   const [diagram, setDiagram] = useState(false)
+  const dirty = text !== original
   const workspaceFile = sourceExtension.test(path) ? workspace : undefined
   const python = isPython(path)
   const hasDiagram = block && (!python || block.branchFlow?.guards.length || block.facts.some(fact => fact.kind === 'call'))
@@ -59,6 +61,7 @@ export function ContextPanel({ workspaceFile: workspace, dirty, path, text, navi
           <code>{block.signature || block.name}</code>
         </button>
         <SourceInsights summary={block.summary} insights={block.insights} jump={jump} />
+        {dirty && <SinceLastSave path={path} original={original} current={text} block={block} jump={jump} />}
         <ContextPreview key={[block.revision, navigationId, workspace?.id].join(':')} block={block} text={text}
           workspace={workspace && { id: workspace.id, path, current: workspace.relativePath }}
           filename={path.split(/[\\/]/).at(-1) ?? ''} />

@@ -38,15 +38,15 @@ type Props = {
   initialText: string
   startEditing?: boolean
   text: string
+  original: string
   readOnly: boolean
-  dirty: boolean
   onNoteStatus: (status: NoteStatus) => void
   onChange: (text: string) => void
   busy: 'Creating' | 'Opening' | 'Saving' | 'Copying' | null
   actions: (workspace: WorkspaceActions) => ReactNode
 }
 
-export default function Workspace({ pins, readOnly, workspaceFile, searchHit, path, initialText, startEditing, text, dirty, onNoteStatus, onChange, busy, actions }: Props) {
+export default function Workspace({ pins, readOnly, workspaceFile, searchHit, path, initialText, startEditing, text, original, onNoteStatus, onChange, busy, actions }: Props) {
   const { settings } = useReaderPreferences()
   const { defaultLevel, display, blockSummaries, focusDimming } = settings
   const [initialPosition] = useState(() => searchHit ? undefined : pins.active?.read())
@@ -134,7 +134,7 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
         reference.open(destination)
         if (narrow()) setPanel(null)
       }}>
-        {inspecting ? <ContextPanel workspaceFile={workspaceFile} dirty={dirty} path={path} text={text} block={context.block}
+        {inspecting ? <ContextPanel workspaceFile={workspaceFile} original={original} path={path} text={text} block={context.block}
           navigationId={reader.travels + (searchHit?.requestId ?? 0) + (jumpTo?.requestId ?? 0)} close={() => toggle('context')}
           jump={context.evidence} follow={context.follow} back={context.back} /> : <aside id="context" hidden />}
       </OpenReference>
@@ -147,6 +147,6 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
       <button className="action" onClick={() => setMiss(undefined)}>Dismiss</button>
     </div>}
     {reader.picking && <SymbolPicker items={reader.items} jump={jump} close={reader.close} />}
-    {history.open && <History path={path} buffer={text} dirty={dirty} controls={history.dialog} />}
+    {history.open && <History path={path} buffer={text} dirty={text !== original} controls={history.dialog} />}
   </>
 }
