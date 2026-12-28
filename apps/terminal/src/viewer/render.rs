@@ -20,9 +20,7 @@ impl Viewer<'_> {
         } else if !self.query.is_empty() {
             format!("/{}   n next   N previous   Esc clear", self.query)
         } else if self.reading.is_some() {
-            format!(
-                "{exit}   f fold/unfold   1–4 view   [ ] symbol   d definition   u back   / search"
-            )
+            format!("{exit}  c callers  f fold/unfold  1–4 view  [ ] jump  d def  u back  / find")
         } else {
             format!("{exit}   / search   hjkl scroll   g/G first/last   Space/b page")
         };
@@ -30,6 +28,9 @@ impl Viewer<'_> {
     }
 
     pub fn frame(&mut self, path: &str, width: usize, height: usize) -> String {
+        if let Some(callers) = &self.callers {
+            return callers.frame(self, width, height);
+        }
         let rows = height.saturating_sub(2).max(1);
         let selected = self.position();
         let count = self.visible_count();

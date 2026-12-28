@@ -59,6 +59,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Terminal preview
 
+- [x] [Incoming callers](apps/terminal/src/viewer/callers.rs) lists resolved same-file calls from recognized top-level functions with c. Select a site to jump and use u to return. All 37 Rust tests and nine pseudo-terminal scenarios passed.
+
 - [x] [Python reading](apps/terminal/README.md#reading-javascript-typescript-and-python) covers top-level functions in .py and .pyi files, four levels and manual folds. Direct definition jumps are limited to unambiguous supported calls. All 32 Rust tests and eight pseudo-terminal scenarios passed.
 
 - [x] [Read-only terminal client](apps/terminal/README.md) opens a file using the same Rust text checks as the desktop. Scroll, pan and search on Unix or print numbered source with `--plain`. A macOS pseudo-terminal verified resizing, control escaping and restoration after quit, interrupt and termination.

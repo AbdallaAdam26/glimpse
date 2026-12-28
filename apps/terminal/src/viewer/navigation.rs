@@ -1,5 +1,17 @@
 use super::{Viewer, escape};
+use crate::language::Call;
 use unicode_width::UnicodeWidthStr;
+
+pub(super) enum Back<'a> {
+    Call(Call<'a>),
+    Origin {
+        row: usize,
+        raw: bool,
+        offset: usize,
+        left: usize,
+        hit: Option<(usize, usize)>,
+    },
+}
 
 impl Viewer<'_> {
     pub(super) fn position(&self) -> usize {
@@ -79,21 +91,35 @@ impl Viewer<'_> {
                     reading.notice = Some("No unique local call here");
                     return;
                 };
-                if reading.back.len() == 64 {
-                    reading.back.pop_front();
-                }
-                reading.back.push_back(call);
+                reading.remember(Back::Call(call));
                 self.row = target - 1;
                 reading.unfold_destination(self.row);
                 reading.project(count, None);
             }
-            'u' => {
-                let Some(call) = reading.back.pop_back() else {
+            'u' => match reading.back.pop_back() {
+                None => {
                     reading.notice = Some("No earlier call");
                     return;
-                };
-                self.reveal(call.line - 1, call.column, call.name.len());
-            }
+                }
+                Some(Back::Call(call)) => self.reveal(call.line - 1, call.column, call.name.len()),
+                Some(Back::Origin {
+                    row,
+                    raw,
+                    offset,
+                    left,
+                    hit,
+                }) => {
+                    if raw {
+                        reading.unfold_destination(row);
+                    }
+                    reading.project(count, raw.then_some(row));
+                    self.row = row;
+                    self.top = self.position().saturating_sub(offset);
+                    self.left = left;
+                    self.hit = hit;
+                    return;
+                }
+            },
             _ => return,
         }
         self.left = 0;

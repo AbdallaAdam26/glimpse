@@ -1,3 +1,4 @@
+mod callers;
 mod folds;
 mod navigation;
 mod reading;
@@ -11,6 +12,7 @@ pub struct Viewer<'a> {
     text: &'a str,
     pub from_folder: bool,
     reading: Option<Reading<'a>>,
+    callers: Option<callers::Callers<'a>>,
     starts: Vec<u32>,
     row: usize,
     top: usize,
@@ -33,6 +35,7 @@ impl<'a> Viewer<'a> {
             crate::language::parse(path, text).map(|index| Reading::new(index, starts.len()));
         Self {
             reading,
+            callers: None,
             text,
             from_folder: false,
             starts,
@@ -85,6 +88,9 @@ impl<'a> Viewer<'a> {
         if key == Key::Quit {
             return false;
         }
+        if self.callers.is_some() {
+            return self.handle_callers(key, page);
+        }
         if let Some(draft) = self.draft.as_mut() {
             match key {
                 Key::Escape => self.draft = None,
@@ -100,6 +106,10 @@ impl<'a> Viewer<'a> {
                 Key::Char(c) if !c.is_control() && draft.len() < 1024 => draft.push(c),
                 _ => {}
             }
+            return true;
+        }
+        if key == Key::Char('c') {
+            self.show_callers();
             return true;
         }
         if !matches!(key, Key::Ignore | Key::Char('1'..='4')) {

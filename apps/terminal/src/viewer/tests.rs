@@ -166,3 +166,5 @@ fn outline_actions_follow_visible_heading_instead_of_hidden_global_call() {
 }
 
 mod folds;
+
+mod callers;
