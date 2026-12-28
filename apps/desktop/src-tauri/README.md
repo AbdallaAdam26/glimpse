@@ -292,6 +292,50 @@ The portable file is plaintext UTF-8 JSON with a case-insensitive `.json` extens
 
 The same path checks as portable reading profiles apply. Import requires a regular singly linked file and checks its identity again after reading. Export syncs a staged file in the selected directory and publishes it without overwriting. The theme contains only appearance settings. No source, profile, local path or account data is added and Glimpse performs no upload. Run `cargo test --locked --offline portable` for isolated tests with injected picker results.
 
+### VS Code theme subset
+
+`invoke("import_vscode_theme")` takes no arguments. A native picker selects one local file. Cancel resolves to `null`. Success returns exactly `{ colors: Partial<Colors>, styles: Styles, skipped: number }`. The two sparse maps contain only surface and code colors and code styles respectively. No mode, diagram fields or file metadata are returned. The caller chooses which draft to update. Import never applies settings, writes files, executes code or follows includes, schema links or external token files.
+
+The portable reader requires a regular, singly linked UTF-8 file with a case-insensitive `.json` extension and rechecks its identity after reading. The 256 KiB limit includes whitespace. The root must be a strict JSON object. Comments, trailing commas, duplicate keys at any depth and files without any usable color or style reject the import. Colors must be exactly `#RRGGBB` with ASCII hex digits in either case. Short forms and alpha channels are unsupported.
+
+For each surface the first valid workbench entry in the listed order wins, independent of JSON object order.
+
+| Glimpse key | VS Code `colors` keys in priority order |
+| --- | --- |
+| `bg` | `editor.background` |
+| `panel` | `sideBar.background`, `panel.background` |
+| `ink` | `editor.foreground`, `foreground` |
+| `dim` | `descriptionForeground`, `editorLineNumber.foreground` |
+| `line` | `panel.border`, `sideBar.border`, `editorGroup.border` |
+| `accent` | `focusBorder`, `textLink.foreground`, `button.background`, `editorCursor.foreground` |
+| `selection` | `editor.selectionBackground`, `selection.background` |
+
+A `tokenColors` rule takes a `scope` string or an array of strings. Each may list comma-separated scopes. Surrounding whitespace is trimmed. Matching is case-sensitive and accepts the scope itself or a dotted descendant, with the most specific mapping taking priority. Each segment may contain ASCII letters, digits, hyphens and underscores. Wildcards, parent selectors and exclusions are unsupported.
+
+| Glimpse key | TextMate scopes |
+| --- | --- |
+| `keyword` | `keyword`, `storage.modifier` |
+| `function` | `entity.name.function`, `entity.name.method`, `support.function`, `variable.function` |
+| `variable` | `variable` |
+| `property` | `variable.other.property`, `variable.other.object-property`, `support.type.property-name`, `support.variable.property`, `meta.object-literal.key`, `entity.other.attribute-name`, `entity.name.property` |
+| `type` | `entity.name.type`, `entity.name.class`, `entity.name.struct`, `entity.name.enum`, `entity.name.interface`, `support.type`, `support.class`, `storage.type` |
+| `string` | `string` |
+| `number` | `constant.numeric` |
+| `comment` | `comment` |
+| `operator` | `keyword.operator` |
+| `constant` | `constant`, `support.constant`, `variable.other.constant`, `entity.name.constant` |
+
+Rules apply in array order. The last usable `settings.foreground` and `settings.fontStyle` win independently for each mapped key. The style is always `{ bold: boolean, italic: boolean }`. Styles accept whitespace-separated `bold` and `italic`. An empty or whitespace-only string clears both flags. Mixed styles keep recognized words. Unsupported words alone leave the previous style intact.
+
+`skipped` counts the following entries.
+
+- Each unknown or invalid workbench color counts once. Valid lower-priority alternatives do not count.
+- Each malformed, unsupported or partially supported TextMate rule counts once, regardless of how many scopes, settings or style words were dropped. Usable parts still apply. Missing or empty scopes or settings count as an unsupported rule.
+- Each `semanticTokenColors` entry counts once. A present `include` counts once. A wrong container type for `colors`, `tokenColors` or `semanticTokenColors` counts once per section, including a string reference to a token file.
+- Other top-level fields and rule metadata outside `scope` and `settings` are ignored without counting, including names, `type`, `$schema` and `semanticHighlighting`.
+
+Run `cargo test --locked --offline settings::appearance::vscode` for disposable picker and mapping tests.
+
 ## On-demand workspace navigation
 
 These native commands are independent of the single-file picker. The frontend must handle unsaved edits before opening another document.

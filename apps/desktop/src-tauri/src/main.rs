@@ -52,6 +52,7 @@ fn main() {
             commands::load_appearance,
             commands::save_appearance,
             settings::appearance::portable::import_appearance,
+            settings::appearance::vscode::import_vscode_theme,
             settings::appearance::portable::export_appearance,
             workspace::commands::open_workspace,
             workspace::commands::list_workspace,

@@ -27,8 +27,10 @@ export const palettes: Record<Theme, Colors> = {
   },
 }
 
+export const surfaceKeys = ['bg', 'panel', 'ink', 'dim', 'line', 'accent', 'selection'] as const
+
 export const groups = [
-  ['Surface', ['bg', 'panel', 'ink', 'dim', 'line', 'accent', 'selection']],
+  ['Surface', surfaceKeys],
   ['Code', codeKeys],
   ['Diagram', ['diagramBg', 'nodeBg', 'nodeLabel', 'connector', 'activePath']],
 ] as const
@@ -44,7 +46,7 @@ export const labels: Colors = {
 export const fields = Object.keys(midnight) as Field[]
 export const hex = (value: unknown) => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)
 
-function record(value: unknown): value is Record<string, unknown> {
+export function record(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value)
 }
 

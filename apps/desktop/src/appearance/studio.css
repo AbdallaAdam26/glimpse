@@ -50,7 +50,16 @@
   margin-top: 16px;
 }
 .studio-mode [aria-pressed=true] { color: var(--accent); background: var(--line); font-weight: 650 }
-.studio .studio-base { color: var(--dim); margin: 7px 0 14px; font-size: 12px }
+.studio .studio-base {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  color: var(--dim);
+  margin: 4px 0 9px;
+  font-size: 12px;
+}
+.studio-base button { color: var(--accent); padding: 5px 4px }
 .studio input[type=search], .studio input[type=text] {
   background: var(--bg);
   border: 1px solid var(--line);
@@ -102,7 +111,7 @@
   #appearance[open] { flex-direction: column }
   .studio { width: 100%; height: 62dvh; padding: 8px 16px; border: none; border-top: 1px solid var(--line) }
   .studio-mode { margin-top: 4px }
-  .studio .studio-base { margin: 4px 0 }
+  .studio .studio-base { margin: 1px 0 }
   .palette-fields { margin-top: 2px; flex-basis: 64px }
   .studio-notices { max-height: 3.8em }
   .studio footer { padding-top: 6px; gap: 4px }
