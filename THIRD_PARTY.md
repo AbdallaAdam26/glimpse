@@ -435,3 +435,5 @@ Source review uses the existing TextEncoder byte measurement and normalized bloc
 Python fallback summaries reuse the existing Lezer parser and Python expression helpers with original fixtures.
 
 Shortcut matching uses existing Glimpse command metadata and JavaScript string operations. No third-party code was added.
+
+Entry suggestions use existing verified workspace reads, Serde and original local ranking rules. No external implementation or additional dependencies.

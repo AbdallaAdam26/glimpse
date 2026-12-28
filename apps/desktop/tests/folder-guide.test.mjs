@@ -165,3 +165,64 @@ test('short windows keep directory navigation available and coordinate the guide
   await browser.getByText('index.ts').waitFor()
   assert.deepEqual(errors, [])
 })
+
+test('a verified package main takes the entry slot and opens through the usual workspace action', async t => {
+  const { page, key, steps, filter, editor, calls, errors } = await setup(t)
+  const relativePath = 'src/runtime/bootstrap.js'
+  await page.evaluate(path => {
+    window.guide.paths.push('package.json', 'index.js', path)
+    window.guide.packageMain = path
+  }, relativePath)
+  await key('Control+Shift+o')
+  await steps.getByText('From package.json · main', { exact: true }).waitFor()
+  assert.deepEqual(await steps.locator('bdi').allTextContents(), ['README.md', relativePath, 'src/middleware.ts'])
+  assert.ok(await filter.evaluate(el => el === document.activeElement))
+  await steps.nth(1).press('Enter')
+  await editor.waitFor()
+  assert.equal(await editor.innerText(), 'loaded')
+  const id = 'opaque-42'
+  assert.deepEqual(await calls(), [
+    ['open_workspace', {}], ['list_workspace', { id, relativePath: '' }],
+    ['workspace_overview', { id }], ['open_workspace_file', { id, relativePath }],
+  ])
+  assert.deepEqual(errors, [])
+})
+
+test('absent, malformed and unmatched package entries retain filename hints without exposing manifest data', async t => {
+  const { page, key, click, guide, steps, requests, errors } = await setup(t)
+  await key('Control+Shift+o')
+  await steps.getByText('src/main.ts').waitFor()
+  const invalid = [{ main: 'bootstrap.js', extra: 'manifest-only' }, 'missing.js', 'bootstrap', '../bootstrap.js', '././bootstrap.js', 'Bootstrap.js']
+  for (const [index, packageMain] of invalid.entries()) {
+    const hint = 'src' + index + '/main.ts'
+    await page.evaluate(({ hint, packageMain }) => {
+      window.guide = { paths: ['package.json', 'bootstrap.js', hint], packageMain, readme: null, skipped: 0, truncated: false }
+    }, { hint, packageMain })
+    await click('Refresh')
+    await steps.getByText(hint, { exact: true }).waitFor()
+    assert.deepEqual(await steps.locator('bdi').allTextContents(), [hint])
+    assert.match(await guide.innerText(), /Hint · Possible entry point/)
+    assert.doesNotMatch(await guide.innerText(), /package\.json|manifest-only|bootstrap/i)
+  }
+  assert.equal((await requests('workspace_overview')).length, invalid.length + 1)
+  assert.deepEqual(await requests('open_workspace_file'), [])
+  assert.deepEqual(errors, [])
+})
+
+test('a single leading dot slash is accepted only with a root manifest in the overview', async t => {
+  const { page, key, click, steps, requests, errors } = await setup(t)
+  await page.evaluate(() => {
+    window.guide = {
+      paths: ['main.js', 'bootstrap.js', 'nested/package.json'], packageMain: './bootstrap.js',
+      readme: null, skipped: 0, truncated: false,
+    }
+  })
+  await key('Control+Shift+o')
+  await steps.getByText('main.js', { exact: true }).waitFor()
+  await page.evaluate(() => window.guide.paths.push('package.json'))
+  await click('Refresh')
+  await steps.getByText('From package.json · main', { exact: true }).waitFor()
+  assert.deepEqual(await steps.locator('bdi').allTextContents(), ['bootstrap.js'])
+  assert.deepEqual(await requests('open_workspace_file'), [])
+  assert.deepEqual(errors, [])
+})

@@ -399,7 +399,7 @@ These native commands are independent of the single-file picker. The frontend mu
 | --- | --- |
 | `invoke("open_workspace")` | Opens the native directory picker. Returns `{ name: string, id: string }` or `null` on cancel. Selection does not enumerate the tree. |
 | `invoke("list_workspace", { id, relativePath: "" })` | Lists the selected root. Pass a returned directory’s `relativePath` to list just that directory. Returns `{ entries: Array<{ name: string, relativePath: string, directory: boolean }>, truncated: boolean }`. |
-| `invoke("workspace_overview", { id })` | Returns `{ paths: string[], readme: { relativePath: string, text: string } \| null, truncated: boolean, skipped: number }` for the current folder guide. |
+| `invoke("workspace_overview", { id })` | Returns `{ paths: string[], readme: { relativePath: string, text: string } \| null, packageMain?: string, truncated: boolean, skipped: number }` for the current folder guide. |
 | `invoke("load_workspace_pins", { id })` | Returns the saved pin list and opaque revision for the currently granted workspace. A missing record returns an empty list without creating anything. |
 | `invoke("save_workspace_pins", { id, revision, pins })` | Replaces the ordered list and returns the new revision and eligible pins. Pass `pins: []` to clear saved paths and positions. |
 | `invoke("workspace_files", { id })` | Explicitly enumerates eligible files below the current root. Returns `{ files: string[], truncated: boolean }` with sorted, slash-separated relative paths. |
@@ -473,7 +473,11 @@ Run `cargo test --locked --offline workspace::pins` for disposable fixture check
 
 Request `workspace_overview` for the folder browser root only. Direct file opens bypass it. The command shares the Quick Open scan slot, traversal limits and exclusions, including both ignore files, with a smaller cap of 1,024 sorted workspace-relative file paths. A stale grant or replaced root rejects the request. The scan leaves the active document and history untouched and builds no persistent index.
 
-Only the first eligible root name in the returned paths is considered, in order of preference `README.md`, `README.txt`, then `README` (exact spelling). The command verifies the file before and after reading. Treat the returned UTF-8 text as untrusted plain text. A missing README yields `null`. An unreadable, replaced, oversized (over 64 KiB), invalid UTF-8 or NUL-containing README yields `null` and adds one to `skipped`. No partial text is returned. Apart from ignore rules, no other file contents are read.
+Only the first eligible root name in the returned paths is considered, in order of preference `README.md`, `README.txt`, then `README` (exact spelling). The command verifies the file before and after reading. Treat the returned UTF-8 text as untrusted plain text. A missing README yields `null`. An unreadable, replaced, oversized (over 64 KiB), invalid UTF-8 or NUL-containing README yields `null` and adds one to `skipped`. No partial text is returned.
+
+If the scan includes the exact root `package.json`, the guide also reads up to 64 KiB of verified UTF-8 manifest text, checking identity and exclusions before and after reading. An unreadable, replaced, oversized, invalid UTF-8 or NUL-containing manifest adds one to `skipped`. The optional `packageMain` hint requires a JSON object with a single top-level string `main`. After removing at most one leading `./`, the value must exactly match a scanned path that still passes workspace file checks. Absolute paths, traversal, backslashes, links and excluded files are ineligible. Missing, malformed or unusable hints leave the field absent and filename suggestions available.
+
+No manifest text or other manifest fields are returned. The guide never resolves modules, guesses extensions, executes scripts or reads a destination’s contents to verify the hint. Apart from the root README, root manifest and ignore rules, no file contents are read.
 
 `truncated` means a traversal limit stopped the scan, so even a root README can be absent from the snapshot. `skipped` also counts directory iteration errors and unreadable subtrees. Policy exclusions do not add to this count. Open suggested paths through the usual workspace checks.
 

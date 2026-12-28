@@ -55,13 +55,14 @@ function introduction(text: string) {
   return prose(paragraph)
 }
 
+const maxPathLength = 512
 const excluded = /^(?:node_modules|bower_components|vendors?|third[-_]?party|deps|pods|dist|build|out|target|coverage|generated|__generated__|gen|cache|tmp|venv|env|__pycache__|examples?|samples?|fixtures?|__fixtures__|mocks?|__mocks__|docs?|benchmarks?)$/i
 const source = /^(.+)\.(?:[cm]?[jt]s|[jt]sx|py|go|rs|rb|java|kt|swift|cs|c|cpp|php)$/i
 const entries = ['main', '__main__', 'index', 'cli', 'app']
 const features = ['middleware', 'router', 'routes', 'handler', 'handlers', 'auth', 'session']
 
-function suggestion(path: string, readme?: string) {
-  if (!path || path.length > 512 || unsafe.test(path) || /[\\:<>]/.test(path)) return
+function suggestion(path: string, readme?: string, main?: string) {
+  if (!path || path.length > maxPathLength || unsafe.test(path) || /[\\:<>]/.test(path)) return
   const parts = path.split('/')
   if (parts.length > 64 || parts.some(p => !p || p.startsWith('.') || p.trim() !== p || p.endsWith('.'))) return
   const name = parts.pop()!.toLowerCase()
@@ -75,16 +76,23 @@ function suggestion(path: string, readme?: string) {
     return { slot: 2, rank: 1000 + depth, reason: 'Hint · Test filename' }
   }
   if (parts.some(p => /^(?:tests?|__tests__|specs?)$/i.test(p))) return
+  if (path === main && /\.(?:[cm]?[jt]s|[jt]sx)$/.test(name) &&
+      /^[\p{L}\p{M}\p{N}_$./-]+$/u.test(path) &&
+      !/(?:^|[./_-])(?:tests?|specs?|e2e|vendors?|generated|bundle|min)(?:[./_-]|$)/i.test(path)) {
+    return { slot: 1, rank: -1, reason: 'From package.json · main' }
+  }
   const entry = entries.indexOf(stem)
   if (entry >= 0) return { slot: 1, rank: depth * 10 + entry, reason: 'Hint · Possible entry point' }
   const feature = features.indexOf(stem)
   if (feature >= 0) return { slot: 2, rank: feature * 100 + depth, reason: 'Hint · Named ' + stem }
 }
 
-export function readingGuide(paths: string[], readme: Readme | null): Guide {
+export function readingGuide(paths: string[], readme: Readme | null, packageMain?: string): Guide {
+  const main = typeof packageMain === 'string' && packageMain.length <= maxPathLength + 2 && paths.includes('package.json')
+    ? packageMain.replace(/^\.\//, '') : undefined
   const best: Array<Step & { rank: number }> = []
   for (const relativePath of paths) {
-    const hint = suggestion(relativePath, readme?.relativePath)
+    const hint = suggestion(relativePath, readme?.relativePath, main)
     if (!hint) continue
     const current = best[hint.slot]
     if (!current || hint.rank < current.rank || hint.rank === current.rank && relativePath < current.relativePath) {
