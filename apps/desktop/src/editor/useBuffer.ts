@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
-import { readingLanguage, supportsReading } from './languages'
+import { readingLanguage, supportsAnalysis, supportsReading } from './languages'
 import { bracketMatching, foldGutter, foldKeymap } from '@codemirror/language'
 import { search, searchKeymap } from '@codemirror/search'
 import { EditorState } from '@codemirror/state'
@@ -59,6 +59,7 @@ export function useBuffer({
   const [context] = useState(() => contextUpdates(path, value => report.current?.(value)))
   const [review, setReview] = useState(false)
   const supported = supportsReading(path)
+  const analysis = supportsAnalysis(path)
 
   useLayoutEffect(() => {
     location.current = onLocationChange
@@ -76,7 +77,7 @@ export function useBuffer({
         EditorState.allowMultipleSelections.of(true),
         supported ? [
           readingLanguage(path), focusExtension(focusDimming),
-          /\.(?:pyi|d\.[cm]?ts)$/i.test(path) ? [] : [referenceHighlights, definitionPeek, referenceNavigation],
+          !analysis || /\.(?:pyi|d\.[cm]?ts)$/i.test(path) ? [] : [referenceHighlights, definitionPeek, referenceNavigation],
           syntaxColors, bracketMatching(), folding, foldGutter(),
         ] : plainTextMetrics,
         search({ top: true }), replacementReview,
@@ -96,7 +97,7 @@ export function useBuffer({
             if (before.canBack !== after.canBack || before.canForward !== after.canForward) location.current(after)
           }
           if (update.docChanged) {
-            if (supported) context.changed()
+            if (analysis) context.changed()
             notify.current(serialize(update.state))
             if (supported && publish.current) updates.refresh(update.state)
           }
@@ -104,7 +105,7 @@ export function useBuffer({
             positions.refresh(update.state)
             setReview(false)
             if (caret.current) anchors.refresh(update.state)
-            if (supported && report.current) context.refresh(update.state)
+            if (analysis && report.current) context.refresh(update.state)
           }
           if (update.state.field(replacementReview)) setReview(false)
           else if (update.transactions.some(tr => tr.effects.some(effect =>
@@ -153,10 +154,10 @@ export function useBuffer({
   const contextEnabled = !!onContextChange
   useLayoutEffect(() => {
     if (!contextEnabled) return
-    if (supported) context.refresh(editor.current!.state)
+    if (analysis) context.refresh(editor.current!.state)
     else report.current?.(null)
     return context.cancel
-  }, [contextEnabled, supported, context])
+  }, [contextEnabled, analysis, context])
 
   const outlineEnabled = !!onOutlineChange
   useLayoutEffect(() => {

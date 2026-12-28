@@ -77,6 +77,7 @@ export async function workspaceSymbolChecks(t, page, mount) {
     }
     assert.deepEqual(await search('', 'read'), none)
     assert.equal(await search(text, 'read', 'app.txt'), null)
+    assert.equal(await search('fn read() {}', 'read', 'src/lib.rs'), null)
     assert.equal(await search(text + ' function bad(', 'read'), null)
     assert.equal(await search('def read(): pass\ndef bad(', 'read', 'a.py'), null)
     assert.equal(await search(text + ' '.repeat(256000), 'read'), null)

@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { supportsReading } from '../editor/languages'
+import { supportsAnalysis, supportsReading } from '../editor/languages'
 import type { EditorAction } from '../editor/editorActions'
 import type { OutlineItem } from '../editor/outline'
 
 export function useReaderNavigation(path: string, expanded: boolean) {
   const supported = supportsReading(path)
+  const canInspect = supportsAnalysis(path)
   const [locations, setLocations] = useState({ canBack: false, canForward: false })
   const [command, setCommand] = useState<{ action: EditorAction; requestId: number }>()
   const [travels, setTravels] = useState(0)
@@ -22,9 +23,9 @@ export function useReaderNavigation(path: string, expanded: boolean) {
   }
 
   return {
-    actions: { editor, ...locations, symbols: supported ? symbols : undefined },
+    actions: { editor, canInspect, ...locations, symbols: supported ? symbols : undefined },
     props: { command, onLocationChange: setLocations, onOutlineChange: expanded || picking ? setItems : undefined },
-    supported, travels, picking, items, close: () => setPicking(false),
+    travels, picking, items, close: () => setPicking(false),
     invalidate: () => setItems(undefined),
   }
 }

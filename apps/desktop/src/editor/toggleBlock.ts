@@ -1,3 +1,5 @@
+import { rustRegion } from './rustReading'
+import { rustTree } from './rustLanguage'
 import { foldable, foldEffect, foldedRanges, foldNodeProp, syntaxTree, unfoldEffect } from '@codemirror/language'
 import { type EditorState, Transaction } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
@@ -12,6 +14,7 @@ function region(state: EditorState, head: number): Span | null {
   const tree = syntaxTree(state)
   if (pythonTree(tree)) return pythonRegion(state, head) ?? foldable(state, line.from, line.to)
   let node: Node | null = tree.resolveInner(pos, pos === line.to ? -1 : 1)
+  if (rustTree(tree)) return rustRegion(state, node) ?? foldable(state, line.from, line.to)
   for (; node && node.name !== 'Script'; node = node.parent) {
     const fold = node.type.prop(foldNodeProp)
     if (fold && !node.lastChild?.type.isError) {

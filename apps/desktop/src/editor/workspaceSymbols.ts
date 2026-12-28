@@ -1,5 +1,5 @@
 import type { Node } from './enclosing'
-import { readingLanguage, supportsReading } from './languages'
+import { readingLanguage, supportsAnalysis } from './languages'
 import { visitSymbols } from './outline'
 import { parseSource } from './parseModule'
 import { validQuery } from './textTarget'
@@ -15,7 +15,7 @@ function declaredName(node: Node, kind: string, name: string) {
 }
 
 export function workspaceSymbols(path: string, text: string, query: string): Result | null {
-  if (typeof path !== 'string' || !supportsReading(path) || !validQuery(query) || query.includes('\0')) return null
+  if (typeof path !== 'string' || !supportsAnalysis(path) || !validQuery(query) || query.includes('\0')) return null
   const matches: Match[] = []
   if (text === '') return { matches, truncated: false }
   const language = readingLanguage(path)

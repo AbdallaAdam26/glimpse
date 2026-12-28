@@ -4,7 +4,7 @@ import { pythonSentence } from './pythonReading'
 import { EditorView } from '@codemirror/view'
 
 function firstSentence(comment: string) {
-  const text = comment.startsWith('///') ? comment.slice(3) : comment.slice(3, -2)
+  const text = comment.startsWith('///') ? comment.slice(3).replace(/\n\s*\/\/\//g, '\n') : comment.slice(3, -2)
   const prose = text.split('\n')
     .map(line => line.replace(/^\s*\*?\s?/, '').trim())
     .join(' ').trim().replace(/^@(?:description|summary)\s+/, '').split(/(?:^|\s)@\w/)[0].trim()

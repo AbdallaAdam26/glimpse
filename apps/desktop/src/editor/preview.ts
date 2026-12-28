@@ -28,8 +28,12 @@ export function previewGaps(doc: Text, body: Node) {
       operation ??= line
     }
   }
+  return lineGaps(doc, first, last, [guard, operation, result, ...lines])
+}
+
+export function lineGaps(doc: Text, first: number, last: number, candidates: (number | undefined)[]) {
   const keep = new Set<number>()
-  for (const line of [guard, operation, result, ...lines]) {
+  for (const line of candidates) {
     if (line) keep.add(line)
     if (keep.size === 3) break
   }

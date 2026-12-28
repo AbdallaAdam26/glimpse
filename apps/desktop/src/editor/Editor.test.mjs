@@ -37,6 +37,7 @@ import { readingChecks } from './readingChecks.mjs'
 import { locationChecks } from './locationChecks.mjs'
 import { positionChecks } from './positionChecks.mjs'
 import { pythonChecks } from './pythonChecks.mjs'
+import { rustChecks } from './rustChecks.mjs'
 import { pythonContextChecks } from './pythonContextChecks.mjs'
 import { pythonFlowChecks } from './pythonFlowChecks.mjs'
 import { navigationChecks } from './navigationChecks.mjs'
@@ -273,6 +274,7 @@ test('desktop editor', async t => {
   await positionChecks(t, page, { mount, click, key, sample, latest })
   await navigationChecks(t, page, { mount, click, latest, sample })
   await pythonChecks(t, page, { mount, click, key, latest, selection })
+  await rustChecks(t, page, { mount, click, key, latest, selection })
   await pythonContextChecks(t, page, mount)
   await pythonFlowChecks(t, page, mount, click)
   await readingChecks(t, page, { mount, click, latest, sample, selection, key })
