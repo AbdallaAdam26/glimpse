@@ -3,6 +3,8 @@ import { useNoteCaret } from './notes/useNoteCaret'
 import type { NoteStatus } from './notes/model'
 import { useNotes } from './notes/useNotes'
 import type { ReaderDisplay } from './editor/readerDisplay'
+import Editor from './editor/Editor'
+import { sourceExtension } from './editor/modulePaths'
 import type { Level } from './editor/reading'
 import { SymbolPicker } from './navigation/SymbolPicker'
 import { useReaderNavigation } from './navigation/useReaderNavigation'
@@ -17,7 +19,6 @@ import { History } from './History'
 import { Outline } from './Outline'
 import './workspace.css'
 
-const Editor = lazy(() => import('./editor/Editor'))
 const Notes = lazy(() => import('./notes/Notes'))
 const narrow = () => matchMedia('(max-width: 760px)').matches
 
@@ -44,7 +45,7 @@ type Props = {
   actions: (workspace: WorkspaceActions) => ReactNode
 }
 
-export function Workspace({ readOnly, workspaceFile, searchHit, path, initialText, text, dirty, onNoteStatus, defaultLevel, display, blockSummaries, onChange, busy, actions }: Props) {
+export default function Workspace({ readOnly, workspaceFile, searchHit, path, initialText, text, dirty, onNoteStatus, defaultLevel, display, blockSummaries, onChange, busy, actions }: Props) {
   const [initialLevel] = useState(defaultLevel)
   const [panel, setPanel] = useState<Panel | null>(null)
   const expanded = panel === 'outline'
@@ -73,8 +74,9 @@ export function Workspace({ readOnly, workspaceFile, searchHit, path, initialTex
     if ((expanded || annotating) && narrow()) setPanel(null)
   }
 
-  const summarize = blockSummaries && reader.supported
-  const context = useBlockContext(inspecting || summarize, jump)
+  const supportsContext = sourceExtension.test(path)
+  const summarize = blockSummaries && supportsContext
+  const context = useBlockContext(supportsContext && (inspecting || blockSummaries), jump)
 
   function change(value: string) {
     reader.invalidate()
@@ -104,26 +106,24 @@ export function Workspace({ readOnly, workspaceFile, searchHit, path, initialTex
     <FileBar path={path} panel={panel} panelKey={panelKey} toggle={toggle} actions={actions}
       busy={!!busy} noteStatus={notes.status} history={history.show}
       {...reader.actions} />
-    <Suspense fallback={<span role="status">Loading editor…</span>}>
-      <main ref={mount} className="workspace" inert={busy === 'Opening'}
-        onKeyDown={panelKey}>
-        <Outline items={reader.items ?? []} expanded={expanded} jump={jump} />
-        <div className="source-pane">
-          <Editor readOnly={readOnly} {...reader.props} {...history.editor} initialText={initialText} path={path} onChange={change}
-            searchHit={searchHit} onSearchHitResult={onSearchHitResult}
-            onAnchorChange={anchor.onAnchorChange}
-            onContextChange={context.onContextChange}
-            initialLevel={initialLevel} display={display} jumpTo={jumpTo} />
-          {summarize && !inspecting && <BlockSummary summary={context.block?.summary} open={() => toggle('context')} />}
-        </div>
-        {inspecting ? <ContextPanel workspaceFile={workspaceFile} dirty={dirty} path={path} text={text} block={context.block}
-          navigationId={reader.travels + (searchHit?.requestId ?? 0) + (jumpTo?.requestId ?? 0)} close={() => toggle('context')}
-          jump={context.evidence} follow={context.follow} back={context.back} /> : <aside id="context" hidden />}
-        {annotating ? <Suspense fallback={<span role="status">Loading notes…</span>}>
-          <Notes store={notes} caret={anchor.caret} text={text} jump={jump} close={() => toggle('notes')} />
-        </Suspense> : <aside id="notes" hidden />}
-      </main>
-    </Suspense>
+    <main ref={mount} className="workspace" inert={busy === 'Opening'}
+      onKeyDown={panelKey}>
+      <Outline items={reader.items ?? []} expanded={expanded} jump={jump} />
+      <div className="source-pane">
+        <Editor readOnly={readOnly} {...reader.props} {...history.editor} initialText={initialText} path={path} onChange={change}
+          searchHit={searchHit} onSearchHitResult={onSearchHitResult}
+          onAnchorChange={anchor.onAnchorChange}
+          onContextChange={context.onContextChange}
+          initialLevel={initialLevel} display={display} jumpTo={jumpTo} />
+        {summarize && !inspecting && <BlockSummary summary={context.block?.summary} open={() => toggle('context')} />}
+      </div>
+      {inspecting ? <ContextPanel workspaceFile={workspaceFile} dirty={dirty} path={path} text={text} block={context.block}
+        navigationId={reader.travels + (searchHit?.requestId ?? 0) + (jumpTo?.requestId ?? 0)} close={() => toggle('context')}
+        jump={context.evidence} follow={context.follow} back={context.back} /> : <aside id="context" hidden />}
+      {annotating ? <Suspense fallback={<span role="status">Loading notes…</span>}>
+        <Notes store={notes} caret={anchor.caret} text={text} jump={jump} close={() => toggle('notes')} />
+      </Suspense> : <aside id="notes" hidden />}
+    </main>
     {miss && miss.requestId === searchHit?.requestId && <div className="notice" role="alert">
       <span>{miss.error}</span>
       <button className="action" onClick={() => setMiss(undefined)}>Dismiss</button>

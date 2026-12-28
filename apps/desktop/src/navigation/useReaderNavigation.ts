@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { supportsReading } from '../editor/languages'
 import type { EditorAction } from '../editor/editorActions'
 import type { OutlineItem } from '../editor/outline'
 
@@ -8,7 +9,6 @@ export function useReaderNavigation(path: string, expanded: boolean) {
   const [travels, setTravels] = useState(0)
   const [picking, setPicking] = useState(false)
   const [items, setItems] = useState<OutlineItem[]>()
-  const supported = /\.(?:[cm]?[jt]s|[jt]sx)$/i.test(path)
 
   function editor(action: EditorAction) {
     if (action === 'back' || action === 'forward') setTravels(count => count + 1)
@@ -21,9 +21,9 @@ export function useReaderNavigation(path: string, expanded: boolean) {
   }
 
   return {
-    actions: { editor, ...locations, symbols: supported ? symbols : undefined },
+    actions: { editor, ...locations, symbols: supportsReading(path) ? symbols : undefined },
     props: { command, onLocationChange: setLocations, onOutlineChange: expanded || picking ? setItems : undefined },
-    supported, travels, picking, items, close: () => setPicking(false),
+    travels, picking, items, close: () => setPicking(false),
     invalidate: () => setItems(undefined),
   }
 }

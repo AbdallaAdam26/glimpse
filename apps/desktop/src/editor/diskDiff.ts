@@ -1,7 +1,7 @@
 import { getChunks, getOriginalDoc, unifiedMergeView } from '@codemirror/merge'
 import { EditorState } from '@codemirror/state'
 import { EditorView, lineNumbers } from '@codemirror/view'
-import { javascript } from '@codemirror/lang-javascript'
+import { readingLanguage, supportsReading } from './languages'
 import { syntaxColors } from './syntaxColors'
 
 type Comparison = { original: string; current: string; marked: boolean }
@@ -38,7 +38,7 @@ export function enableExpansion(view: EditorView) {
 export function prepareComparison(path: string, disk: string, buffer: string) {
   const data = prepareText(disk, buffer)
   if (typeof data === 'string') return data
-  const syntax = !data.marked && /\.[cm]?[jt]sx?$/i.test(path) && data.current.length < 80_000
+  const syntax = !data.marked && supportsReading(path) && data.current.length < 80_000
   const state = EditorState.create({
     doc: data.current,
     extensions: [
@@ -50,7 +50,7 @@ export function prepareComparison(path: string, disk: string, buffer: string) {
         'aria-label': 'Read-only comparison. Minus lines are on disk. Plus lines are in the editor.',
       }),
       EditorView.lineWrapping, lineNumbers(),
-      syntax ? [javascript({ typescript: /tsx?$/i.test(path), jsx: /x$/i.test(path) }), syntaxColors] : [],
+      syntax ? [readingLanguage(path), syntaxColors] : [],
       unifiedMergeView({
         original: data.original, mergeControls: false, gutter: false,
         collapseUnchanged: { margin: 3, minSize: 5 },

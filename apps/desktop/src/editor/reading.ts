@@ -1,6 +1,8 @@
 import { ensureSyntaxTree, foldedRanges, foldEffect, syntaxTree, unfoldEffect } from '@codemirror/language'
 import { type EditorState, type StateEffect, Transaction } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
+import { pythonTree } from './pythonStructure'
+import { pythonReading } from './pythonReading'
 import { previewGaps } from './preview'
 
 export type Level = 1 | 2 | 3 | 4
@@ -16,7 +18,8 @@ export function readingLevel(state: EditorState, level: Level) {
   }
   if (level === 2 || level === 3) {
     const tree = ensureSyntaxTree(state, state.doc.length, 12) ?? syntaxTree(state)
-    tree.iterate({
+    if (pythonTree(tree)) pythonReading(state.doc, tree, level, fold)
+    else tree.iterate({
       enter(ref) {
         if (ref.name === 'BlockComment' || ref.name === 'LineComment') {
           const marker = state.sliceDoc(ref.from, ref.from + 3)

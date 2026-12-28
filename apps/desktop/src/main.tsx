@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties } from 'react'
+import { lazy, Suspense, useRef, useState, type CSSProperties } from 'react'
 import { createRoot } from 'react-dom/client'
 import folio from '../../../brand/silver-folio.svg'
 import { Navigation } from './navigation/Navigation'
@@ -13,9 +13,10 @@ import { useReaderSettings } from './useReaderSettings'
 import { useSourceMode } from './useSourceMode'
 import { useFile } from './useFile'
 import { modifier } from './shortcuts'
-import { Workspace } from './Workspace'
 import './shell.css'
 import './folders/folders.css'
+
+const Workspace = lazy(() => import('./Workspace'))
 
 function App() {
   const source = useSourceMode()
@@ -67,14 +68,16 @@ function App() {
   }
 
   return <div className="shell" style={style}>
-    {file ? <Workspace readOnly={source.readOnly} key={file.id} path={file.path} initialText={file.initialText}
-      text={file.text} searchHit={file.searchHit} dirty={dirty} onNoteStatus={setNoteStatus}
-      workspaceFile={location && file.workspaceId === location.id && file.relativePath
-        ? { id: location.id, relativePath: file.relativePath, openMatch } : undefined}
-      onChange={change} busy={busy} defaultLevel={reader.settings.defaultLevel} display={reader.settings.display}
-      blockSummaries={reader.settings.blockSummaries}
-      actions={actions}
-    /> : <main className="start">
+    {file ? <Suspense fallback={<span role="status">Loading editor…</span>}>
+      <Workspace readOnly={source.readOnly} key={file.id} path={file.path} initialText={file.initialText}
+        text={file.text} searchHit={file.searchHit} dirty={dirty} onNoteStatus={setNoteStatus}
+        workspaceFile={location && file.workspaceId === location.id && file.relativePath
+          ? { id: location.id, relativePath: file.relativePath, openMatch } : undefined}
+        onChange={change} busy={busy} defaultLevel={reader.settings.defaultLevel} display={reader.settings.display}
+        blockSummaries={reader.settings.blockSummaries}
+        actions={actions}
+      />
+    </Suspense> : <main className="start">
       <img src={folio} width="84" height="84" alt="" />
       <h1>Glimpse</h1>
       {actions()}

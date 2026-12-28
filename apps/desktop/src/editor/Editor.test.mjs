@@ -19,6 +19,7 @@ import { branchChecks } from './branchChecks.mjs'
 import { contextChecks } from './contextChecks.mjs'
 import { readingChecks } from './readingChecks.mjs'
 import { locationChecks } from './locationChecks.mjs'
+import { pythonChecks } from './pythonChecks.mjs'
 import { navigationChecks } from './navigationChecks.mjs'
 
 const sample = [
@@ -62,6 +63,8 @@ test('desktop editor', async t => {
         const diagram = createRoot(host)
         flushSync(() => diagram.render(<BlockDiagram block={block} jump={() => {}} follow={() => {}} />))
       }
+      import { supportsReading } from './languages'
+      window.supportsReading = supportsReading
       import { sliceSource } from './sourceRanges'
       window.sliceSource = sliceSource
       import { resolveAnchor } from './noteAnchor'
@@ -235,6 +238,7 @@ test('desktop editor', async t => {
   await searchHitChecks(t, page, { mount, click, selection, key, sample })
   await locationChecks(t, page, { mount, key, click, selection, latest })
   await navigationChecks(t, page, { mount, click, latest, sample })
+  await pythonChecks(t, page, { mount, click, key, latest, selection })
   await readingChecks(t, page, { mount, click, latest, sample, selection, key })
   await contextChecks(t, page, mount)
   await summaryChecks(t, page, { mount, click, selection })

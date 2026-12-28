@@ -1,4 +1,6 @@
-import { codeFolding, unfoldEffect } from '@codemirror/language'
+import { codeFolding, syntaxTree, unfoldEffect } from '@codemirror/language'
+import { pythonTree } from './pythonStructure'
+import { pythonSentence } from './pythonReading'
 import { EditorView } from '@codemirror/view'
 
 function firstSentence(comment: string) {
@@ -23,10 +25,13 @@ export const placeholders = codeFolding({
     const first = state.doc.lineAt(from)
     const last = state.doc.lineAt(to)
     const marker = state.sliceDoc(from, from + 3)
+    const python = pythonTree(syntaxTree(state))
     const doc = marker === '///' || (marker === '/**' && state.sliceDoc(to - 2, to) === '*/')
     return {
       size: to - from,
-      sentence: doc ? firstSentence(state.sliceDoc(from, to)) : '',
+      sentence: python
+        ? (to - from <= 2048 ? pythonSentence(state.sliceDoc(from, to)) : '')
+        : doc ? firstSentence(state.sliceDoc(from, to)) : '',
       start: first.number, lines: last.number - first.number,
       after: from === first.to || state.sliceDoc(from, first.to).trim() === '',
       before: to !== last.to && !state.sliceDoc(last.from, to).trim(),

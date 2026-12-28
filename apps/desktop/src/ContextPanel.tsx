@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { isPython } from './editor/languages'
 import type { BlockContext } from './editor/blockContext'
 import { ContextDiagram } from './context/flow/ContextDiagram'
 import { ContextPreview } from './context/preview/ContextPreview'
@@ -43,7 +44,8 @@ export function ContextPanel({ workspaceFile, dirty, path, text, navigationId, b
       </button>}
       <button className="action" aria-label="Close context" onClick={close} autoFocus>Close</button>
     </header>
-    {!block ? <p role="status">Place the caret in a JavaScript or TypeScript function or method.</p>
+    {isPython(path) ? <p role="status">Block context is unavailable for Python. Use Outline or Go to Symbol to browse classes, methods and functions.</p>
+      : !block ? <p role="status">Place the caret in a JavaScript or TypeScript function or method.</p>
       : diagram ? <ContextDiagram key={[block.revision, block.line, block.endLine, block.name].join(':')}
           block={block} jump={jump} follow={follow} />
       : <section key={block.line + '-' + block.name} aria-label={block.name}>
