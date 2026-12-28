@@ -1,3 +1,5 @@
+mod python;
+
 use super::{
     PEEK_LIMIT, Peek, Workspace, denied, platform, policy,
     scope::{Directory, Root},
@@ -21,6 +23,9 @@ impl Workspace {
         session: &Session,
     ) -> io::Result<Peek> {
         let root = self.current(id)?;
+        if from_path.ends_with(".py") {
+            return python::peek(root, from_path, specifier, session);
+        }
         let source = active_module(root, from_path, session)?;
         let target = resolve(root, &source, specifier)?;
         self.peek(id, &target)
@@ -37,6 +42,9 @@ impl Workspace {
         let Ok(root) = self.current(id) else {
             return false;
         };
+        if path.ends_with(".py") {
+            return python::verify(root, path, importer, specifier, session).unwrap_or(false);
+        }
         let Ok(target) = active_module(root, path, session) else {
             return false;
         };

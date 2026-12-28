@@ -1,11 +1,12 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import type { WorkspaceFile } from '../search/search'
 import { ReferenceLink } from '../reference/ReferenceLink'
 import { readDefinition, relativeSource, type SymbolImport } from './peek'
 import './peek.css'
 
 type Props = {
   items: SymbolImport[]
-  workspaceId: string
+  workspace: WorkspaceFile
   path: string
 }
 
@@ -34,7 +35,7 @@ function Preview({ item, result, failed }: Peek) {
   </div>
 }
 
-export function ImportPeek({ items, workspaceId, path }: Props) {
+export function ImportPeek({ items, workspace, path }: Props) {
   const [peek, setPeek] = useState<Peek>()
   const selected = useRef<HTMLButtonElement>(null)
   useLayoutEffect(() => {
@@ -45,7 +46,7 @@ export function ImportPeek({ items, workspaceId, path }: Props) {
     }
   }, [peek?.item])
   const active = useRef<AbortController | null>(null)
-  useLayoutEffect(() => () => active.current?.abort(), [items, workspaceId, path])
+  useLayoutEffect(() => () => active.current?.abort(), [items, workspace.id, path])
 
   async function toggle(item: SymbolImport) {
     active.current?.abort()
@@ -57,18 +58,18 @@ export function ImportPeek({ items, workspaceId, path }: Props) {
     active.current = request
     setPeek({ item })
     try {
-      const result = await readDefinition(workspaceId, path, item, request.signal)
+      const result = await readDefinition(workspace, path, item, request.signal)
       if (!request.signal.aborted) setPeek({ item, result })
     } catch {
       if (!request.signal.aborted) setPeek({ item, failed: true })
     }
   }
 
-  const imports = items.filter(relativeSource)
+  const imports = items.filter(item => relativeSource(path, item.specifier))
   if (!imports.length) return null
   return <div className="import-peek" role="group" aria-label="Peek at imported definitions">
     <div className="peek-actions">
-      <span>Peek</span>
+      <span>{path.endsWith('.py') ? 'Peek · Sibling .py only' : 'Peek'}</span>
       {imports.map(item => <button key={item.local} className="action"
         ref={peek?.item === item ? selected : undefined}
         aria-expanded={peek?.item === item} aria-label={'Peek ' + item.local}

@@ -250,4 +250,5 @@ fn absent_ignored_directory_does_not_mask_a_permitted_sibling_file() {
     assert_eq!(p.peek("./helper").unwrap().text, "value");
 }
 
+mod python;
 mod verify;

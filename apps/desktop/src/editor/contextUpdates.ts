@@ -47,7 +47,7 @@ export function contextUpdates(path: string, publish: (value: BlockContext | nul
         const fn = pythonAt(tree, state.doc, head)
         if (!fn || last?.from !== fn.from || last.to !== fn.to) {
           last = fn && { from: fn.from, to: fn.to }
-          report(fn ? pythonContext(state.doc, fn, revision, tree, stub) : null)
+          report(fn ? pythonContext(state.doc, fn, revision, tree, stub, path) : null)
         }
         return true
       }

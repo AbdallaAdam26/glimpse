@@ -1,13 +1,19 @@
+mod python;
+
 use super::*;
 
 const CALLER: &str = "src/main.ts";
 
 impl Project {
     fn target(relative: &str) -> Self {
+        Self::target_with_text(relative, "export function value() {}")
+    }
+
+    fn target_with_text(relative: &str, text: &str) -> Self {
         let mut project = Self::new();
         let target = project.root.join(relative);
         fs::create_dir_all(target.parent().unwrap()).unwrap();
-        fs::write(&target, "export function value() {}").unwrap();
+        fs::write(&target, text).unwrap();
         project
             .workspace
             .open(&project.id, relative, &mut project.session)

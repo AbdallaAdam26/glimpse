@@ -204,7 +204,7 @@ These native commands are independent of the single-file picker. The frontend mu
 | `invoke("peek_workspace_file", { id, relativePath })` | Returns `{ relativePath: string, text: string }` for an eligible workspace file up to 512 KiB (524,288 bytes). The response contains only the requested relative path and the full disk text. |
 | `invoke("read_workspace_reference", { id, path, relativePath })` | Returns `{ relativePath: string, text: string }` for a different eligible workspace file up to 512 KiB (524,288 bytes). |
 | `invoke("read_context_attachment", { id, path, relativePath })` | Returns `{ relativePath: string, text: string }` for another eligible workspace file up to 128 KiB (131,072 bytes). |
-| `invoke("peek_workspace_import", { id, fromPath, specifier })` | Resolves a relative JS/TS import from the active document. Returns `{ relativePath: string, text: string }` with the matched workspace-relative path and the complete disk text, subject to the same 512 KiB peek limit. |
+| `invoke("peek_workspace_import", { id, fromPath, specifier })` | Looks up a relative JS/TS import or Python sibling module from the active document. Returns `{ relativePath: string, text: string }` with the matched workspace-relative path and the complete disk text, subject to the same 512 KiB peek limit. |
 | `invoke("verify_workspace_import", { id, path, relativePath, specifier })` | Returns a boolean indicating whether the candidate importer’s relative specifier uniquely resolves to the active document in this workspace. |
 
 Only the latest successful selection grants workspace access. Treat its ID as an opaque session value. A canceled or failed selection preserves the previous grant. A replaced root requires reselection. Selecting a directory, listing it or failing to open a document leaves the active file and its history alone. Nothing records the workspace on disk.
@@ -266,17 +266,31 @@ Run `cargo test --locked --offline workspace_symbol`, `cargo test --locked --off
 
 Pass the current workspace ID, the exact absolute `path` returned for the active file as `fromPath`, and the unquoted string from a static import as `specifier`. For example, from `src/screens/home.tsx`, `../format` can resolve to `src/format.ts`. The editor identifies static import literals. Rust validates the path and resolves it without parsing the active buffer, executing code or reading package configuration.
 
-Both source and target must pass the workspace checks. The source file must still have the active document’s identity. A leading `./` or `../` is required. Parent steps may not cross the root, even temporarily. Links and ignored directories cannot be used as shortcuts through `..`. Bare packages, absolute paths, URL schemes, encoded paths, queries and fragments are rejected.
+Both source and target must pass the workspace checks. The source file must still have the active document’s identity. Peeking grants no save access and leaves the active buffer, conflict baseline and history untouched.
 
-Explicit files use `.js`, `.jsx`, `.mjs`, `.cjs`, `.ts`, `.tsx`, `.mts` or `.cts` without extension substitution. For an extensionless name, the resolver checks those eight suffixes on the name and on an optional directory’s `index`. A trailing slash requests only index candidates. No directory scan occurs. More than one match rejects the request, including a file alongside a matching directory index. Only the unique target’s contents are read. Peeking grants no save access and leaves the active buffer, conflict baseline and history untouched.
+#### Python sibling modules
+
+For an active `.py` file, pass exactly one dot followed by an ASCII identifier matching `[A-Za-z_][A-Za-z0-9_]*`. For example, `from .helpers import foo as bar` in `src/main.py` uses `specifier: ".helpers"` and can return only `src/helpers.py`. The editor identifies the import, direct use and unique definition. Native code checks the active path and reads the complete eligible sibling from disk, up to 512 KiB. The returned `relativePath` can be passed to `read_workspace_reference`, which rechecks access.
+
+A same-name folder such as `src/helpers/` makes the lookup ambiguous, even when empty or ignored. Links, excluded files, self-imports, parent steps, dotted module chains, paths and explicit extensions are refused. There is no fallback to stubs or package initializers. This is a source lookup only. It does not run Python, inspect the Python environment or predict runtime imports.
+
+#### JavaScript and TypeScript
+
+A leading `./` or `../` is required. Parent steps may not cross the root, even temporarily. Links and ignored directories cannot be used as shortcuts through `..`. Bare packages, absolute paths, URL schemes, encoded paths, queries and fragments are rejected.
+
+Explicit files use `.js`, `.jsx`, `.mjs`, `.cjs`, `.ts`, `.tsx`, `.mts` or `.cts` without extension substitution. For an extensionless name, the resolver checks those eight suffixes on the name and on an optional directory’s `index`. A trailing slash requests only index candidates. No directory scan occurs. More than one match rejects the request, including a file alongside a matching directory index. Only the unique target’s contents are read.
 
 ### Verify workspace callers
 
 Pass the active **target** document’s exact absolute `path`, the candidate **importer** as a workspace-relative `relativePath`, the current workspace `id` and the unquoted relative `specifier` from the importer. For example, with `src/helper.ts` active, a candidate at `ui/view.tsx` can reference it using `../src/helper`. Resolution starts in `ui` and uses the same bounded extension and index checks as import peeks.
 
-Only `true` verifies the path relationship. Both paths must be distinct eligible JS/TS files. Rust checks the active document’s identity, the importer’s 512 KiB peek limit, workspace scope, links and current ignore rules. Missing or ambiguous matches, a stale workspace ID, a replaced target or an inactive path return `false`. A busy session or unavailable workspace lock can reject the invocation. Neither outcome authorizes showing a caller.
+For Python, both files must be distinct eligible `.py` siblings. With `src/helpers.py` active, a candidate `src/main.py` containing `from .helpers import foo as bar` uses `relativePath: "src/main.py"` and `specifier: ".helpers"`. The same single-dot identifier and folder ambiguity checks apply as for Python peeks. The resolved relative path and file identity must both match the active target. A same-named module elsewhere in the workspace cannot match.
 
-The editor identifies direct named exports and candidate calls from text. Verification uses file metadata and scoped ignore rules without rereading source, parsing code or retaining results. It cannot detect edits made in place since the candidate was peeked. The command leaves the active document, save baseline and history unchanged. Run `cargo test --locked --offline workspace::tests::imports` to exercise both directions with temporary workspaces.
+Only `true` verifies the path relationship. JS/TS verification still requires two distinct eligible JS/TS files. Rust checks the active document’s identity, the importer’s 512 KiB peek limit, workspace scope, links and current ignore rules. Missing or ambiguous matches, a stale workspace ID, a replaced target or an inactive path return `false`. A busy session or unavailable workspace lock can reject the invocation. Neither outcome authorizes showing a caller.
+
+The editor identifies direct named exports and candidate calls from text. For Python it checks the saved target for a unique plain top-level function and the importer for a direct call through a single-name module-level import, optionally aliased. Native verification makes no claim about runtime binding and never executes Python.
+
+Verification uses file metadata and scoped ignore rules without rereading source, parsing code or retaining results. It cannot detect edits made in place since the candidate was peeked. The command leaves the active document, save baseline and history unchanged. Run `cargo test --locked --offline workspace::tests::imports` to exercise both directions with temporary workspaces.
 
 ### Scope and filtering
 
