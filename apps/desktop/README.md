@@ -196,7 +196,7 @@ Open a `.rs` file directly, through **Folder** or with **Quick Open**. Use **Out
 
 Press **F8** in a Rust function or `impl` method with a complete body. Context follows the current buffer, including unsaved edits and folded lines. Select the signature, a summary, an insight or an evidence row to jump to its source. Evidence can include direct calls, early-return guards, explicit returns and `.await`. **Diagram** links direct calls to their call sites and offers [Flow](#trace-early-exits) for supported early returns.
 
-**Preview context** includes the declaration’s attributes and full body. Attached Rust doc comments are optional and start unchecked. The signature jumps to the declaration line even when attributes start earlier.
+**Preview context** includes the declaration’s attributes and full body. Attached Rust doc comments and [same-file definitions](#preview-local-context) are optional and start unchecked. The signature jumps to the declaration line even when attributes start earlier.
 
 For direct calls between top-level free functions in the same Rust file, **Definition** jumps to a unique declaration and **Callers in this file** lists up to 12 distinct call lines. In **Diagram → Relationships**, select a call for its definition or choose an incoming caller below the diagram. **Back** returns to the previous location. These links use the live buffer, including folded code and unsaved edits. [F12, Alt+F12 and Shift+F12](#preview-a-local-function) also work in read-only mode.
 
@@ -332,7 +332,11 @@ Results reflect disk snapshots and can become stale. **Cancel caller search** st
 
 In **F8 → Context**, choose **Preview context** under the signature. The preview includes the complete selected block from the current buffer, including unsaved changes and folded lines. It shows the file name, editor revision, one-based line numbers, UTF-8 byte counts and zero-based UTF-16 offsets. Offsets count each line ending as one character and exclude the end position.
 
-In JavaScript and TypeScript, use Tab and Space to include attached documentation, referenced imports or local definitions. All optional ranges start unchecked. An import adds its declaration only. The preview reports unchecked ranges and flags incomplete range lists. If the editor cannot verify a complete block, copying is unavailable.
+In JavaScript and TypeScript, use Tab and Space to include attached documentation, referenced imports or local definitions. An import adds its declaration only.
+
+In Rust, **Local definition** offers a same-file free function called directly by the selected function. Repeated calls share one checkbox. Selecting a helper includes its exact declaration and body, without its preceding doc comments or further callees. Recursive calls never add a second copy of the selected function. The [Rust linking limits](#rust-source) apply.
+
+All optional ranges start unchecked. Editing the buffer or switching blocks closes the preview and clears the selection. The preview reports unchecked ranges and flags incomplete range lists. If the editor cannot verify a complete block, copying is unavailable.
 
 For a file opened from the current workspace, choose **Attach workspace excerpt…** to search that folder’s file list. Select another eligible UTF-8 text file (up to 128 KiB on disk), enter the first and last line numbers (one-based, inclusive) and review the excerpt. Press Enter or choose **Include excerpt** to append it. Escape cancels the picker or range form. Only one excerpt can be attached. **Remove excerpt** clears it. Closing the preview, editing the buffer or changing blocks, files or workspaces also clears it. Attachments are local and never saved.
 

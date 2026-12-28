@@ -213,3 +213,5 @@ The [desktop Rust reader](apps/desktop/src/editor/rustLanguage.ts) uses [@codemi
 [Rust path analysis](apps/desktop/src/editor/rustPathSource.ts) uses Glimpse’s existing local resolver and the installed Lezer Rust parser. No new dependencies.
 
 [Terminal call trees](apps/terminal/src/viewer/callers/paths.rs) use Glimpse’s local syntax indexes and existing Tree-sitter grammars. Tree traversal and keyboard navigation introduce no new dependencies.
+
+[Rust supporting ranges](apps/desktop/src/editor/rustRanges.ts) reuse the existing CodeMirror and Lezer Rust syntax trees. Glimpse handles range validation and opt-in selection. No added dependencies.
