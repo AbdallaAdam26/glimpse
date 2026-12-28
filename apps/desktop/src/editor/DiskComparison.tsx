@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { EditorView } from '@codemirror/view'
 import { comparisonLabels, enableExpansion, prepareComparison, type Baseline } from './diskDiff'
 import { revealChange } from './changeNavigation'
@@ -35,7 +35,8 @@ export function DiskComparison({ path, disk, buffer, baseline = 'disk' }: Props)
     setIndex(next)
   }
 
-  return <section className="disk-comparison" data-baseline={baseline} aria-label={labels.region}>
+  return <section className="disk-comparison" data-baseline={baseline} aria-label={labels.region}
+    style={{ '--comparison-label': JSON.stringify(labels.legend) } as CSSProperties}>
     <div className="disk-legend">
       <strong className="disk-old">− {labels.legend}</strong>
       <strong className="disk-new">+ In editor</strong>

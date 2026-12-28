@@ -61,64 +61,48 @@ export async function diskChecks(t, page) {
       assert.equal(await page.getByText(/Too large for inline comparison/).count(), 1)
     }
   })
-  await t.test('checkpoint comparison relabels the same read-only diff including accessible minus cues', async () => {
-    const saved = '🌿\r\ne\u0301\rthird\n'
-    const buffer = '🍂\nsecond\nthird\n'
-    await compare(saved, buffer)
-    const legend = page.locator('.disk-old')
-    const cue = () => old.first().evaluate(el => getComputedStyle(el, '::before').content)
-    assert.equal(await legend.innerText(), '− On disk')
-    assert.match(await cue(), /On disk/)
-    await compare(saved, buffer, 'checkpoint')
-    const region = page.getByRole('region', { name: 'Read-only checkpoint differences' })
-    assert.equal(await legend.innerText(), '− Checkpoint')
-    assert.match(await cue(), /Checkpoint/)
-    assert.doesNotMatch(await region.innerText(), /on disk/i)
-    assert.match((await old.allTextContents()).join(''), /🌿⟨CRLF⟩e\u0301⟨CR⟩/)
-    const content = region.getByLabel(/Minus lines are in the checkpoint. Plus lines are in the editor/)
-    assert.equal(await content.getAttribute('aria-readonly'), 'true')
-    await content.focus()
-    await page.keyboard.insertText('x')
-    await page.keyboard.press('Backspace')
-    assert.deepEqual(await page.evaluate(() => {
-      diff.dispatch({ changes: { from: 0, insert: 'x' } })
-      return [diff.state.readOnly, diff.contentDOM.isContentEditable, diff.state.doc.toString()]
-    }), [true, false, buffer.replaceAll('\n', '⟨LF⟩\n')])
-    await compare(saved, buffer, 'disk')
-    assert.equal(await legend.innerText(), '− On disk')
-    assert.match(await cue(), /On disk/)
-    assert.equal(await page.getByLabel(/Minus lines are on disk/).count(), 1)
-  })
+  const local = [['checkpoint', 'Checkpoint'], ['recovery', 'Recovery draft'], ['revision', 'Local revision']]
+  for (const [baseline, label] of local) {
+    const name = label.toLowerCase()
+    await t.test(name + ' replaces previous labels and remains read-only with mixed endings', async () => {
+      const saved = '🌿\r\ne\u0301\rthird\n'
+      const buffer = '🍂\nsecond\nthird\n'
+      const legend = page.locator('.disk-old')
+      const cue = () => old.first().evaluate(el => getComputedStyle(el, '::before').content)
+      await compare(saved, buffer)
+      assert.equal(await legend.innerText(), '− On disk')
+      assert.match(await cue(), /On disk/)
+      if (baseline !== 'checkpoint') await compare(saved, buffer, 'checkpoint')
+      await compare(saved, buffer, baseline)
+      const region = page.getByRole('region', { name: 'Read-only ' + name + ' differences' })
+      assert.equal(await region.locator('.disk-old').innerText(), '− ' + label)
+      assert.equal(await region.locator('.disk-new').innerText(), '+ In editor')
+      assert.match(await cue(), new RegExp(label))
+      assert.doesNotMatch(await region.innerText(), /on disk/i)
+      if (baseline !== 'checkpoint') assert.doesNotMatch(await region.innerText(), /checkpoint/i)
+      assert.match((await old.allTextContents()).join(''), /🌿⟨CRLF⟩e\u0301⟨CR⟩/)
+      const content = region.getByLabel('Read-only comparison. Minus lines are in the ' + name + '. Plus lines are in the editor.')
+      assert.equal(await content.getAttribute('aria-readonly'), 'true')
+      assert.equal(await region.locator('.cm-chunkButtons').count(), 0)
+      await content.focus()
+      await page.keyboard.insertText('x')
+      await page.keyboard.press('Backspace')
+      assert.deepEqual(await page.evaluate(() => {
+        diff.dispatch({ changes: { from: 0, insert: 'x' } })
+        return [diff.state.readOnly, diff.contentDOM.isContentEditable, diff.state.doc.toString()]
+      }), [true, false, buffer.replaceAll('\n', '⟨LF⟩\n')])
+      await compare(saved, buffer, 'disk')
+      assert.equal(await region.count(), 0)
+      assert.equal(await legend.innerText(), '− On disk')
+      assert.match(await cue(), /On disk/)
+      assert.equal(await page.getByLabel(/Minus lines are on disk/).count(), 1)
+    })
+  }
 
-  await t.test('recovery drafts replace checkpoint labels and remain read-only with mixed endings', async () => {
-    const draft = '🌿\r\nsecond\rthird\n'
-    const buffer = '🍂\nsecond\nthird\n'
-    await compare(draft, buffer, 'checkpoint')
-    await compare(draft, buffer, 'recovery')
-    const region = page.getByRole('region', { name: 'Read-only recovery draft differences' })
-    assert.equal(await region.locator('.disk-old').innerText(), '− Recovery draft')
-    assert.equal(await region.locator('.disk-new').innerText(), '+ In editor')
-    assert.doesNotMatch(await region.innerText(), /checkpoint|on disk/i)
-    assert.match(await old.first().evaluate(el => getComputedStyle(el, '::before').content), /Recovery draft/)
-    assert.match((await old.allTextContents()).join(''), /🌿⟨CRLF⟩second⟨CR⟩/)
-    const content = region.getByLabel('Read-only comparison. Minus lines are in the recovery draft. Plus lines are in the editor.')
-    assert.equal(await content.getAttribute('aria-readonly'), 'true')
-    assert.equal(await region.locator('.cm-chunkButtons').count(), 0)
-    await content.focus()
-    await page.keyboard.insertText('x')
-    await page.keyboard.press('Backspace')
-    assert.deepEqual(await page.evaluate(() => {
-      diff.dispatch({ changes: { from: 0, insert: 'x' } })
-      return [diff.state.readOnly, diff.contentDOM.isContentEditable, diff.state.doc.toString()]
-    }), [true, false, buffer.replaceAll('\n', '⟨LF⟩\n')])
-    await compare(draft, buffer)
-    assert.equal(await region.count(), 0)
-    assert.equal(await page.getByLabel(/Minus lines are on disk/).count(), 1)
-  })
-
-  await t.test('empty, identical and oversized checkpoint and recovery states identify the correct baseline', async () => {
+  await t.test('empty, identical and oversized comparisons identify the correct local baseline', async () => {
     const status = page.getByRole('status')
-    for (const [baseline, name] of [['checkpoint', 'checkpoint'], ['recovery', 'recovery draft']]) {
+    for (const [baseline, label] of local) {
+      const name = label.toLowerCase()
       await compare('', '🌿', baseline)
       assert.equal(await current.innerText(), '🌿')
       await compare('🌿', '', baseline)

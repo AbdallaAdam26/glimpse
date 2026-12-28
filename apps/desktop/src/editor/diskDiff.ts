@@ -7,17 +7,28 @@ import { changeNavigation } from './changeNavigation'
 
 type Comparison = { original: string; current: string; marked: boolean }
 
+function localLabels(legend: string) {
+  const name = legend.toLowerCase()
+  return {
+    legend, name, region: `Read-only ${name} differences`, location: `in the ${name}`,
+    versions: `The ${name} and editor buffer can each`,
+  }
+}
+
 export const comparisonLabels = {
-  disk: { legend: 'On disk', name: 'file on disk', region: 'Read-only differences' },
-  checkpoint: { legend: 'Checkpoint', name: 'checkpoint', region: 'Read-only checkpoint differences' },
-  recovery: { legend: 'Recovery draft', name: 'recovery draft', region: 'Read-only recovery draft differences' },
+  disk: {
+    legend: 'On disk', name: 'file on disk', region: 'Read-only differences',
+    location: 'on disk', versions: 'Each version can',
+  },
+  checkpoint: localLabels('Checkpoint'),
+  recovery: localLabels('Recovery draft'),
+  revision: localLabels('Local revision'),
 }
 
 export type Baseline = keyof typeof comparisonLabels
 
 function prepareText(disk: string, buffer: string, baseline: Baseline): Comparison | string {
-  const { name } = comparisonLabels[baseline]
-  const versions = baseline === 'disk' ? 'Each version can' : `The ${name} and editor buffer can each`
+  const { name, versions } = comparisonLabels[baseline]
   const limitMessage = `Too large for inline comparison. ${versions} contain up to 300,000 UTF-16 units, 10,000 lines and 10,000 units per line.`
   if (disk.length > 300_000 || buffer.length > 300_000) return limitMessage
   if (disk === buffer) return `The current buffer matches the ${name}.`
@@ -46,7 +57,7 @@ export function enableExpansion(view: EditorView) {
 }
 
 export function prepareComparison(path: string, disk: string, buffer: string, baseline: Baseline = 'disk') {
-  const location = baseline === 'disk' ? 'on disk' : `in the ${comparisonLabels[baseline].name}`
+  const { location } = comparisonLabels[baseline]
   const data = prepareText(disk, buffer, baseline)
   if (typeof data === 'string') return data
   const syntax = !data.marked && supportsReading(path) && data.current.length < 80_000
