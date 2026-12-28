@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { BlockContext } from '../../editor/blockContext'
 import { sliceSource } from '../../editor/sourceRanges'
 import { BlockDiagram } from '../../editor/diagram/BlockDiagram'
+import type { EvidenceHandlers } from '../useEvidenceLine'
 import { Callers } from '../Callers'
 import type { WorkspaceFile } from '../../search/search'
 import { Dependencies } from './Dependencies'
@@ -13,6 +14,7 @@ import { BranchFlow } from './BranchFlow'
 import './flow.css'
 
 type Props = {
+  evidence?: Pick<EvidenceHandlers, 'flow' | 'relationships'>
   workspace?: WorkspaceFile
   block: BlockContext
   views: NonNullable<ReturnType<typeof diagramViews>>
@@ -35,7 +37,7 @@ function conditionLabels(block: BlockContext, guards: NonNullable<BlockContext['
   })
 }
 
-export function ContextDiagram({ path, text, views, workspace, ...props }: Props) {
+export function ContextDiagram({ path, text, views, workspace, evidence, ...props }: Props) {
   const { branches, choices, initial } = views
   const [selected, show] = useState<{ block: BlockContext; view: string }>()
   const view = selected?.block === props.block ? selected.view : initial
@@ -45,9 +47,10 @@ export function ContextDiagram({ path, text, views, workspace, ...props }: Props
     if (view === 'Dependencies' && workspace) return <Dependencies workspace={workspace} path={path}
       block={props.block} jump={props.jump} />
     if (view === 'Call path') return <CallPath {...props} path={path} text={text} />
-    if (view === 'Flow' && branches) return <BranchFlow text={text} flow={branches} name={props.block.name} jump={props.jump}
+    if (view === 'Flow' && branches) return <BranchFlow onEvidenceLine={evidence?.flow}
+      text={text} flow={branches} name={props.block.name} jump={props.jump}
       conditions={conditionLabels(props.block, branches.guards, path, text)} />
-    const relationships = <BlockDiagram {...props} />
+    const relationships = <BlockDiagram {...props} onEvidenceLine={evidence?.relationships} />
     if (!props.block.callers?.length || !(isPython(path) || isRust(path))) return relationships
     return <div className="relationships-with-callers">
       {relationships}

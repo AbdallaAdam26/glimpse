@@ -1,26 +1,33 @@
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { BlockContext } from '../blockContext'
+import { useRelationshipEvidence } from './useRelationshipEvidence'
 import { Connections } from './Connections'
 import { relationships, type Relationship } from './relationships'
 import './diagram.css'
 
 type Props = {
   block: BlockContext
+  onEvidenceLine?: (line: number | undefined) => void
   jump: (line: number) => void
   follow: (target: number, origin: number, offset?: number) => void
 }
 
-function Evidence({ block, jump, follow, relation }: Props & { relation?: Relationship }) {
+function Evidence({ block, jump, follow, relation, preview }: Props & {
+  relation?: Relationship
+  preview: ReturnType<typeof useRelationshipEvidence>
+}) {
   const sites = relation?.sites ?? [{ line: block.line, count: 1 }]
   return <>
     <code>{relation?.label ?? block.signature}</code>
     {sites.map(({ line, count, targetLine, targetOffset }) => (
       <div className="relation-actions" key={line}>
-        <button type="button" className="action" onClick={() => jump(line)}
+        <button type="button" className="action" {...preview.button(line)}
+          onClick={() => { preview.clear(); jump(line) }}
           aria-label={'Show source at line ' + line}>Source · L{line}{count > 1 && ' ×' + count}</button>
         {targetLine !== undefined && <button type="button" className="action"
           aria-label={`Go to definition at line ${targetLine} from line ${line}`}
-          onClick={() => follow(targetLine, line, targetOffset)}>Definition · L{targetLine}</button>}
+          {...preview.button(targetLine)}
+          onClick={() => { preview.clear(); follow(targetLine, line, targetOffset) }}>Definition · L{targetLine}</button>}
       </div>
     ))}
   </>
@@ -28,6 +35,7 @@ function Evidence({ block, jump, follow, relation }: Props & { relation?: Relati
 
 export function BlockDiagram(props: Props) {
   const { block } = props
+  const preview = useRelationshipEvidence(block, props.onEvidenceLine)
   const nodes = relationships(block)
   const [choice, select] = useState<{ block: BlockContext, index: number } | null>(null)
   const selected = choice?.block === block ? choice.index : null
@@ -56,6 +64,7 @@ export function BlockDiagram(props: Props) {
       event.preventDefault()
       event.stopPropagation()
       buttons[selected].focus()
+      preview.clear()
       select(null)
       return
     }
@@ -73,8 +82,9 @@ export function BlockDiagram(props: Props) {
   function item(index: number, relation?: Relationship) {
     const { label, kind, count } = relation ?? { label: block.name, kind: block.kind, count: 1 }
     const expanded = selected === index
+    const line = !relation ? block.line : relation.sites.length === 1 ? relation.sites[0].line : undefined
     return <div key={index} className="relation-item">
-      <button type="button" className="relation-node" aria-expanded={expanded}
+      <button type="button" className="relation-node" aria-expanded={expanded} {...preview.button(line)}
         aria-controls={expanded ? details : undefined}
         aria-label={`${kind} ${label}${count > 1 ? ', ' + count + ' occurrences' : ''}`}
         title={label} onClick={() => select(expanded ? null : { block, index })}>
@@ -82,7 +92,7 @@ export function BlockDiagram(props: Props) {
         <span dir="auto">{label}</span>
       </button>
       {expanded && <div id={details} className="relation-details" role="region" aria-label={'Evidence for ' + label}>
-        <Evidence {...props} relation={relation} />
+        <Evidence {...props} preview={preview} relation={relation} />
       </div>}
     </div>
   }

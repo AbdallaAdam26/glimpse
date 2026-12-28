@@ -5,7 +5,7 @@ import { SinceLastSave } from './context/SinceLastSave'
 import { BlockSteps, type Steps } from './context/BlockSteps'
 import { ContextFrame } from './context/ContextFrame'
 import { DiagramSize } from './context/flow/DiagramSize'
-import type { ReportLine } from './context/useEvidenceLine'
+import type { EvidenceHandlers } from './context/useEvidenceLine'
 import { SourceEvidence } from './context/SourceEvidence'
 import type { BlockContext } from './editor/blockContext'
 import type { diagramViews } from './context/flow/diagramViews'
@@ -25,7 +25,7 @@ type Props = {
   original: string
   path: string
   text: string
-  evidence: { claim: ReportLine; row: ReportLine }
+  evidence: EvidenceHandlers
   steps: Steps
   navigationId: number
   block: BlockContext | null
@@ -87,7 +87,7 @@ export function ContextPanel({ workspaceFile: workspace, original, path, text, e
     {!block ? <p role="status">Place the caret in a {language} function or method.</p>
       : views && diagram ? <div className="context-views"
           key={[workspace?.id, path, block.revision, block.line, block.endLine, block.name].join(':')}>
-          <ContextDiagram views={views} workspace={workspace}
+          <ContextDiagram evidence={enlarged ? undefined : evidence} views={views} workspace={workspace}
             block={block} path={path} text={text} jump={jump} follow={follow} />
         </div>
       : <section ref={section} key={block.line + '-' + block.name} aria-label={block.name}>
@@ -112,7 +112,7 @@ export function ContextPanel({ workspaceFile: workspace, original, path, text, e
           <WorkspaceCallers key={navigationId} {...workspace} path={path} text={text} block={block} />}
         {workspace && block.imports?.length ? <ImportPeek key={workspace.id} items={block.imports}
           workspace={workspace} path={path} /> : null}
-        <BlockWalkthrough block={block} path={path} text={text} jump={jump} resume={resume}
+        <BlockWalkthrough onEvidenceLine={evidence.walkthrough} block={block} path={path} text={text} jump={jump} resume={resume}
           workspace={workspace && { id: workspace.id, relativePath: workspace.relativePath }} />
         <SourceEvidence key={[block.revision, block.sourceRanges?.find(range => range.kind === 'block')?.from].join(':')}
           onEvidenceLine={evidence.row} facts={block.facts} language={language} jump={jump} follow={follow} />

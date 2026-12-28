@@ -22,6 +22,7 @@ import { smartPairChecks } from './smartPairChecks.mjs'
 import { tabWidthChecks } from './tabWidthChecks.mjs'
 import { displayChecks } from './displayChecks.mjs'
 import { blockTreatmentChecks } from './blockTreatmentChecks.mjs'
+import { relationshipChecks } from './diagram/relationshipChecks.mjs'
 import { evidenceLineChecks } from './evidenceLineChecks.mjs'
 import { focusChecks } from './focusChecks.mjs'
 import { referenceHighlightChecks } from './referenceHighlightChecks.mjs'
@@ -142,11 +143,14 @@ test('desktop editor', async t => {
         window.diff = content && EditorView.findFromDOM(content)
       }
       import { BlockDiagram } from './diagram/BlockDiagram'
-      window.showDiagram = block => {
+      window.showDiagram = (block, props = {}) => {
         const host = document.body.appendChild(document.createElement('div'))
         host.id = 'context'
         const diagram = createRoot(host)
-        flushSync(() => diagram.render(<BlockDiagram block={block} jump={() => {}} follow={() => {}} />))
+        window.renderDiagram = value => flushSync(() => diagram.render(
+          <BlockDiagram block={value} jump={() => {}} follow={() => {}} {...props} />))
+        window.closeDiagram = () => { diagram.unmount(); host.remove() }
+        renderDiagram(block)
       }
       import { supportsReading, supportsContext, supportsAnalysis } from './languages'
       window.supportsContext = supportsContext
@@ -426,6 +430,7 @@ test('desktop editor', async t => {
   await tabWidthChecks(t, page, { mount, click, sample })
   await displayChecks(t, page, { mount, click, sample, selection, key })
   await blockTreatmentChecks(t, page, { mount, key, selection, click })
+  await relationshipChecks(t, page, { mount, key })
   await evidenceLineChecks(t, page, { mount, key })
   await focusChecks(t, page, { mount, click, selection, key, latest })
   await referenceHighlightChecks(t, page, { mount, click, selection, key })

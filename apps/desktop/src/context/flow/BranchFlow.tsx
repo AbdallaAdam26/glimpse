@@ -1,18 +1,22 @@
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { BlockContext } from '../../editor/blockContext'
+import type { ReportLine } from '../useEvidenceLine'
+import { useEvidenceButtons } from '../useEvidenceButtons'
 import { diagramKeys } from './diagramKeys'
 import { BranchDetails } from './BranchDetails'
 import { Route } from './Route'
 
 type Props = {
   flow: NonNullable<BlockContext['branchFlow']>
+  onEvidenceLine?: ReportLine
   conditions: string[]
   text: string
   name: string
   jump: (line: number) => void
 }
 
-export function BranchFlow({ flow: { form, guards, fallback }, conditions, text, name, jump }: Props) {
+export function BranchFlow({ flow: { form, guards, fallback }, conditions, text, name, jump, onEvidenceLine }: Props) {
+  const preview = useEvidenceButtons(onEvidenceLine)
   const conditional = form === 'conditional'
   const id = useId()
   const details = id + '-details'
@@ -56,7 +60,7 @@ export function BranchFlow({ flow: { form, guards, fallback }, conditions, text,
     const decision = index < last && index % 2 === 0
     const open = expanded === index
     return <div className={decision ? 'flow-condition' : 'flow-exit'} data-current={index === target}>
-      <button id={id + index} className="flow-node" aria-expanded={open}
+      <button {...preview(line)} id={id + index} className="flow-node" aria-expanded={open}
         aria-controls={open ? details : undefined} aria-describedby={open ? details + '-reason' : undefined}
         aria-label={label + (label.endsWith(':') ? ' line ' : ', line ') + line}
         onClick={() => {

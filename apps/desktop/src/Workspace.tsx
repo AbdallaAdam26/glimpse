@@ -102,10 +102,10 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, search
   const context = useBlockContext(inspecting || showSummary || (canInspect && checkingDiagram), jump)
   const views = (inspecting || checkingDiagram) && context.block
     ? diagramViews(path, context.block, !!workspaceFile, view === 'directDiagram') : undefined
-  const evidence = useEvidenceLine(inspecting && !(diagram && views) ? context.block : null, path, text, workspaceFile)
   const diagramKey = [jumpTo?.requestId, searchHit?.requestId, reader.props.command?.requestId,
     reference.request?.requestId, workspaceFile?.id].join(':')
   const fullDiagram = expandedAt === diagramKey && diagram && !!views && !history.open
+  const evidence = useEvidenceLine(inspecting && !fullDiagram ? context.block : null, path, text, workspaceFile)
   useLayoutEffect(() => {
     if (expandedAt === undefined || fullDiagram) return
     setExpandedAt(undefined)
