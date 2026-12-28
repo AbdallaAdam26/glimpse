@@ -42,6 +42,9 @@ impl Workspace {
         let Ok(root) = self.current(id) else {
             return false;
         };
+        if path.ends_with(".py") {
+            return python::verify(root, path, importer, specifier, session).unwrap_or(false);
+        }
         let Ok(target) = active_module(root, path, session) else {
             return false;
         };

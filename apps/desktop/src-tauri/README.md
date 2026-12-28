@@ -284,9 +284,13 @@ Explicit files use `.js`, `.jsx`, `.mjs`, `.cjs`, `.ts`, `.tsx`, `.mts` or `.cts
 
 Pass the active **target** document’s exact absolute `path`, the candidate **importer** as a workspace-relative `relativePath`, the current workspace `id` and the unquoted relative `specifier` from the importer. For example, with `src/helper.ts` active, a candidate at `ui/view.tsx` can reference it using `../src/helper`. Resolution starts in `ui` and uses the same bounded extension and index checks as import peeks.
 
-Only `true` verifies the path relationship. Both paths must be distinct eligible JS/TS files. Rust checks the active document’s identity, the importer’s 512 KiB peek limit, workspace scope, links and current ignore rules. Missing or ambiguous matches, a stale workspace ID, a replaced target or an inactive path return `false`. A busy session or unavailable workspace lock can reject the invocation. Neither outcome authorizes showing a caller.
+For Python, both files must be distinct eligible `.py` siblings. With `src/helpers.py` active, a candidate `src/main.py` containing `from .helpers import foo as bar` uses `relativePath: "src/main.py"` and `specifier: ".helpers"`. The same single-dot identifier and folder ambiguity checks apply as for Python peeks. The resolved relative path and file identity must both match the active target. A same-named module elsewhere in the workspace cannot match.
 
-The editor identifies direct named exports and candidate calls from text. Verification uses file metadata and scoped ignore rules without rereading source, parsing code or retaining results. It cannot detect edits made in place since the candidate was peeked. The command leaves the active document, save baseline and history unchanged. Run `cargo test --locked --offline workspace::tests::imports` to exercise both directions with temporary workspaces.
+Only `true` verifies the path relationship. JS/TS verification still requires two distinct eligible JS/TS files. Rust checks the active document’s identity, the importer’s 512 KiB peek limit, workspace scope, links and current ignore rules. Missing or ambiguous matches, a stale workspace ID, a replaced target or an inactive path return `false`. A busy session or unavailable workspace lock can reject the invocation. Neither outcome authorizes showing a caller.
+
+The editor identifies direct named exports and candidate calls from text. For Python it checks the saved target for a unique plain top-level function and the importer for a direct call through a single-name module-level import, optionally aliased. Native verification makes no claim about runtime binding and never executes Python.
+
+Verification uses file metadata and scoped ignore rules without rereading source, parsing code or retaining results. It cannot detect edits made in place since the candidate was peeked. The command leaves the active document, save baseline and history unchanged. Run `cargo test --locked --offline workspace::tests::imports` to exercise both directions with temporary workspaces.
 
 ### Scope and filtering
 
