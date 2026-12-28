@@ -76,6 +76,36 @@ def folding(master):
     os.write(master, b"q")
 
 
+def python_reader(master, stub):
+    def frame(key, line, expected, hidden=None):
+        if key:
+            os.write(master, key)
+        screen = until(master, f" {line}/21 ".encode()).rsplit(b"\x1b[2J", 1)[-1].decode()
+        assert expected in screen, (key, screen)
+        assert not hidden or hidden not in screen, (key, screen)
+
+    frame(b"", 1, "3 Preview", "message = prefix")
+    frame(b"1", 1, "fetch  L1–9", "method")
+    frame(b"]", 11, "format_label  L11–12")
+    frame(b"]", 18, "outer  L18–21", "inner")
+    frame(b"[", 11, "format_label")
+    frame(b"[", 1, "fetch")
+    frame(b"2", 1, '@trace("read") @checked async def fetch(', "label = name.strip")
+    frame(b"4", 1, "4 Source")
+    frame(b"j", 2, "@checked")
+    frame(b"f", 1, "▸ L1–9  fetch", "label = name.strip")
+    frame(b"/message = prefix\r", 8, "message = prefix + label", "▸ L1–9")
+    frame(b"j", 9, "return format_label(message)")
+    if stub:
+        frame(b"d", 9, "return format_label(message)")
+    else:
+        frame(b"d", 11, "def format_label(value: str)")
+        frame(b"u", 9, "return format_label(message)")
+    frame(b"f", 1, "▸ L1–9  fetch")
+    frame(b"f", 1, '@trace("read")', "▸ L1–9")
+    os.write(master, b"q")
+
+
 def browse(master):
     def frame(key, marker, expected):
         if key:
@@ -121,7 +151,9 @@ def exercise(source, action):
             env={**os.environ, "TERM": "xterm-256color"},
         ) as child:
             try:
-                if action == "folder":
+                if action == "python":
+                    python_reader(master, source.suffix == ".pyi")
+                elif action == "folder":
                     browse(master)
                 elif action == "folding":
                     folding(master)
@@ -189,6 +221,14 @@ with tempfile.TemporaryDirectory() as directory:
     exercise(source, "folding")
     assert source.read_bytes() == fixture.read_bytes()
     print("manual folding passed, terminal restored and fixture copy unchanged")
+
+    sample = (Path(__file__).parent / "fixtures/reader.py").read_bytes()
+    for suffix in (".py", ".pyi"):
+        python_source = Path(directory) / ("reader" + suffix)
+        python_source.write_bytes(sample)
+        exercise(python_source, "python")
+        assert python_source.read_bytes() == sample
+        print(f"{suffix} reading passed, terminal restored and source unchanged")
 
     root = Path(directory) / "folder"
     src = root / "src"

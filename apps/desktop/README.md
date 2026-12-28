@@ -18,7 +18,7 @@ Open a local file with **⌘O** on macOS or **Ctrl+O** elsewhere. Edit and save 
 
 ## Commands and Quick Open
 
-Press **⌘K** on macOS or **Ctrl+K** elsewhere, or choose **Commands** at startup or the **›_** button in the file bar. Type part of an action, category or shortcut. The palette offers file and folder actions, Reading settings and Appearance. With a file open, it also offers Find, Undo, Redo, Notes and session history. Save appears for unsaved source. JavaScript and TypeScript files add reading levels, block navigation, folds, Outline and Context.
+Press **⌘K** on macOS or **Ctrl+K** elsewhere, or choose **Commands** at startup or the **›_** button in the file bar. Type part of an action, category or shortcut. The palette offers file and folder actions, Reading settings and Appearance. With a file open, it also offers Find, Undo, Redo, Notes and session history. Save appears for unsaved source. JavaScript, TypeScript and Python files add reading levels, block navigation, folds and Outline. JavaScript and TypeScript also support block Context.
 
 Press **⌘P** or **Ctrl+P** for **Quick Open**. If no folder is selected, choose one in the native picker. Each opening requests one bounded list of relative paths. Typing searches that list locally. Exact filenames and paths rank first, followed by prefixes, substrings, words and letters in order. **Partial results** means the scan hit a limit. Use **Folder** to browse a specific directory. There is no background index. See [native Quick Open limits](src-tauri/README.md#quick-open).
 
@@ -42,7 +42,7 @@ A result for the current workspace ID and relative path uses the open buffer and
 
 ### Go to Symbol and return to a location
 
-In a JavaScript or TypeScript file, press **⇧⌘P** or **Ctrl+Shift+P**, or choose **Go to Symbol** from Commands. The picker reads the current buffer, including unsaved changes. Search by declaration name, kind or enclosing scope. Exact names come first. Nested entries show their enclosing names where line ranges distinguish them. Use ↑ and ↓, then Enter to focus the declaration line. Escape returns to the previous control. Declarations on the same line share a jump target.
+In a JavaScript, TypeScript or Python file, press **⇧⌘P** or **Ctrl+Shift+P**, or choose **Go to Symbol** from Commands. The picker reads the current buffer, including unsaved changes. Search by declaration name, kind or enclosing scope. Exact names come first. Nested entries show their enclosing names where line ranges distinguish them. Use ↑ and ↓, then Enter to focus the declaration line. Escape returns to the previous control. Declarations on the same line share a jump target.
 
 Use **Alt+←** and **Alt+→** (Option on macOS) or **Go Back** and **Go Forward** in Commands to revisit locations after symbol and source jumps. Commands appear when a destination is available. A new jump clears forward history. Editing source or opening another file clears the location history. Context’s own **Back** still returns to the call or reference. Jumping leaves note drafts intact.
 
@@ -74,7 +74,7 @@ Select a sentence or press **F8** to open Context. Choose the full sentence ther
 
 If settings arrive after a file opens, its current level and edits stay in place. Missing or unreadable preferences use the defaults. If saving fails, the changes still work for this session. Reopen Reading and choose **Retry save** to try again. See [local settings storage](src-tauri/README.md#reader-preferences).
 
-In JavaScript or TypeScript, use the numbered controls to change the current view. Press **F6** in the editor to focus the controls, then press **1** through **4**. With the reading controls focused, use **J** or **K** to move between blocks and **Space** to toggle the current fold. Escape returns to editing. Numbers typed in the editor remain ordinary text.
+In JavaScript, TypeScript or Python, use the numbered controls to change the current view. Press **F6** in the editor to focus the controls, then press **1** through **4**. With the reading controls focused, use **J** or **K** to move between blocks and **Space** to toggle the current fold. Escape returns to editing. Numbers typed in the editor remain ordinary text.
 
 | Level | View |
 | --- | --- |
@@ -84,6 +84,12 @@ In JavaScript or TypeScript, use the numbered controls to change the current vie
 | 4 · Source | Show full code. |
 
 The **Outline** button in the file bar toggles a separate sidebar. It starts closed. Select a symbol to focus its declaration. On narrow windows the sidebar closes after a jump.
+
+### Python source and stubs
+
+Open a Python source file (`.py`) or type stub (`.pyi`) to use syntax highlighting, all four reading levels and folding. **Outline** and **Go to Symbol** list classes, functions and methods. Search by a qualified name such as `Reader.load` to find a method in its class. Use **F6** then **J** or **K** to move between declarations. Navigation and folding also work in read-only mode.
+
+Python reading uses [CodeMirror’s Python language package](https://github.com/codemirror/lang-python) and the [Lezer Python parser](https://www.npmjs.com/package/@lezer/python) locally. It does not run the file or require a Python interpreter. Level 2 folds bodies to show signatures. The separate block summary line, F8 analysis, import previews and caller lookup are available only for JavaScript and TypeScript.
 
 ## Appearance
 

@@ -1,4 +1,5 @@
 import type { syntaxTree } from '@codemirror/language'
+import { pythonTree, visitPython } from './pythonStructure'
 import type { Text } from '@codemirror/state'
 
 export type OutlineItem = { name: string, kind: string, line: number, endLine: number }
@@ -69,6 +70,7 @@ export function visitSymbols(doc: Text, tree: Tree, visit: (item: OutlineItem, f
     }, from, to)
   }
 
+  if (pythonTree(tree)) return visitPython(doc, tree, (name, kind, from, to) => add(name, kind, from, to))
   tree.iterate({
     enter(ref) {
       const kind = declarations.get(ref.name)

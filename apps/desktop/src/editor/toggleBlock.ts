@@ -1,6 +1,7 @@
 import { foldable, foldEffect, foldedRanges, foldNodeProp, syntaxTree, unfoldEffect } from '@codemirror/language'
 import { type EditorState, Transaction } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
+import { pythonRegion, pythonTree } from './pythonStructure'
 import { enclosing, type Node } from './enclosing'
 
 type Span = { from: number, to: number }
@@ -9,6 +10,7 @@ function region(state: EditorState, head: number): Span | null {
   const line = state.doc.lineAt(head)
   const pos = Math.max(head, line.from + line.text.search(/\S/))
   const tree = syntaxTree(state)
+  if (pythonTree(tree)) return pythonRegion(state, head) ?? foldable(state, line.from, line.to)
   let node: Node | null = tree.resolveInner(pos, pos === line.to ? -1 : 1)
   for (; node && node.name !== 'Script'; node = node.parent) {
     const fold = node.type.prop(foldNodeProp)

@@ -91,3 +91,30 @@ fn plain_and_piped_directory_requests_never_list_files() {
         assert!(!error.contains("unlisted"));
     }
 }
+
+#[test]
+fn python_plain_and_piped_output_keep_every_physical_line() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = include_str!("fixtures/reader.py");
+    let expected: String = source
+        .lines()
+        .enumerate()
+        .map(|(i, line)| format!("{:>6}  {line}\n", i + 1))
+        .collect();
+    for name in ["reader.py", "reader.pyi"] {
+        let path = dir.path().join(name);
+        fs::write(&path, source).unwrap();
+        for result in [
+            run(&path),
+            Command::new(env!("CARGO_BIN_EXE_glimpse-terminal"))
+                .arg("--plain")
+                .arg(&path)
+                .output()
+                .unwrap(),
+        ] {
+            assert!(result.status.success());
+            assert!(result.stderr.is_empty());
+            assert_eq!(result.stdout, expected.as_bytes());
+        }
+    }
+}

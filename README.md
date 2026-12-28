@@ -18,7 +18,7 @@ cargo run --locked --manifest-path apps/terminal/Cargo.toml -- tests/fixtures/re
 
 Pass a directory such as `tests/fixtures/reader` to browse. Press **Enter** to open a file and **q** to return to the same selection.
 
-For JavaScript and TypeScript, press **1–4** to change reading levels, **[** or **]** to move between symbols, **f** to fold or expand a function, **d** to follow a direct call and **u** to return. Press **/** to search, **n** to find the next matching line and **q** to quit. The read-only viewer supports interactive Unix terminals. Redirected streams and other platforms get numbered plain text. Both clients use the same [Rust source reader](crates/core/README.md).
+For JavaScript, TypeScript and Python, press **1–4** to change reading levels, **[** or **]** to move between symbols, **f** to fold or expand a function, **d** to follow a direct call and **u** to return. Press **/** to search, **n** to find the next matching line and **q** to quit. The read-only viewer supports interactive Unix terminals. Redirected streams and other platforms get numbered plain text. Both clients use the same [Rust source reader](crates/core/README.md).
 
 ## Try the editor
 

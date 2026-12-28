@@ -1,4 +1,5 @@
 import type { OutlineItem } from '../editor/outline'
+import { scopedSymbols } from './symbolScopes'
 import { Picker } from './Picker'
 import type { Choice } from './rank'
 
@@ -9,13 +10,9 @@ type Props = {
 }
 
 function symbols(items: OutlineItem[], jump: Props['jump']): Choice[] {
-  const parents: OutlineItem[] = []
-  return items.map((item, index) => {
+  return scopedSymbols(items).map(({ item, scope }, index) => {
     const { name, kind, line, endLine } = item
-    while (parents.length && parents.at(-1)!.endLine <= endLine) parents.pop()
-    const scope = parents.map(parent => parent.name)
     const detail = [kind, ...scope].join(' · ')
-    if (endLine > line) parents.push(item)
     return {
       id: String(index), title: name, detail,
       keywords: [...scope, name].join('.'),

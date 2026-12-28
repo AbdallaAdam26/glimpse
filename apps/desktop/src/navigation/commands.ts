@@ -1,5 +1,6 @@
 import type { SourceMode } from '../useSourceMode'
 import { isTauri } from '@tauri-apps/api/core'
+import { sourceExtension } from '../editor/modulePaths'
 import type { EditorAction } from '../editor/editorActions'
 import { modifier } from '../shortcuts'
 import type { Choice } from './rank'
@@ -65,7 +66,7 @@ export function commands(actions: Commands) {
   if (canForward) add('Go Forward', 'Editor', () => editor('forward'), 'Alt+→', 'next location')
   if (symbols) {
     add('Go to Symbol', 'Editor', symbols, modifier === '⌘' ? '⇧⌘P' : 'Ctrl+Shift+P', 'declarations in file')
-    add('Toggle block context', 'Panels', () => toggle('context'), 'F8', 'diagram evidence imports')
+    if (sourceExtension.test(workspace.path)) add('Toggle block context', 'Panels', () => toggle('context'), 'F8', 'diagram evidence imports')
     add('Toggle outline sidebar', 'Panels', () => toggle('outline'), undefined, 'symbols')
     add('Next block', 'Editor', () => editor('nextBlock'), 'F6 J')
     add('Previous block', 'Editor', () => editor('previousBlock'), 'F6 K')
