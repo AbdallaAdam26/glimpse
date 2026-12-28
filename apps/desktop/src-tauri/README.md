@@ -260,6 +260,8 @@ These native commands are independent of the single-file picker. The frontend mu
 | `invoke("open_workspace")` | Opens the native directory picker. Returns `{ name: string, id: string }` or `null` on cancel. Selection does not enumerate the tree. |
 | `invoke("list_workspace", { id, relativePath: "" })` | Lists the selected root. Pass a returned directory’s `relativePath` to list just that directory. Returns `{ entries: Array<{ name: string, relativePath: string, directory: boolean }>, truncated: boolean }`. |
 | `invoke("workspace_overview", { id })` | Returns `{ paths: string[], readme: { relativePath: string, text: string } \| null, truncated: boolean, skipped: number }` for the current folder guide. |
+| `invoke("load_workspace_pins", { id })` | Returns the saved pin list and opaque revision for the currently granted workspace. A missing record returns an empty list without creating anything. |
+| `invoke("save_workspace_pins", { id, revision, pins })` | Replaces the ordered list and returns the new revision and eligible pins. Pass `pins: []` to clear saved paths and positions. |
 | `invoke("workspace_files", { id })` | Explicitly enumerates eligible files below the current root. Returns `{ files: string[], truncated: boolean }` with sorted, slash-separated relative paths. |
 | `invoke("search_workspace", { id, query })` | Searches eligible disk text and returns `{ matches: Array<{ relativePath: string, line: number, column: number, preview: string }>, truncated: boolean, skipped: number }`. |
 | `invoke("workspace_symbol_candidates", { id, query })` | Returns eligible disk snapshots containing the literal query as `{ files: Array<{ relativePath: string, text: string }>, truncated: boolean, skipped: number }`. |
@@ -270,7 +272,7 @@ These native commands are independent of the single-file picker. The frontend mu
 | `invoke("peek_workspace_import", { id, fromPath, specifier })` | Looks up a relative JS/TS import or Python sibling module from the active document. Returns `{ relativePath: string, text: string }` with the matched workspace-relative path and the complete disk text, subject to the same 512 KiB peek limit. |
 | `invoke("verify_workspace_import", { id, path, relativePath, specifier })` | Returns a boolean indicating whether the candidate importer’s relative specifier uniquely resolves to the active document in this workspace. |
 
-Only the latest successful selection grants workspace access. Treat its ID as an opaque session value. A canceled or failed selection preserves the previous grant. A replaced root requires reselection. Selecting a directory, listing it or failing to open a document leaves the active file and its history alone. Nothing records the workspace on disk.
+Only the latest successful selection grants workspace access. Treat its ID as an opaque session value. A canceled or failed selection preserves the previous grant. A replaced root requires reselection. Selecting a directory, listing it or failing to open a document leaves the active file and its history alone. Selecting a workspace does not persist the grant or create saved pins.
 
 A listing returns up to 200 visible children, with directories first and names sorted within each group. It stops at an extra visible child or after examining 4,096 names if more remain. In either case `truncated` is true. The subset depends on filesystem order. This single-directory listing never recurses or builds an index. An eligible direct request can still open a file beyond the returned subset.
 
@@ -291,6 +293,28 @@ Each request returns an independent disk snapshot with original line endings. Re
 Use the same arguments and scope as a reference read. The editor selects the requested lines locally from the full attachment text. Native code does not store attachments, copy to the clipboard or send data externally. Copying the preview remains an explicit user action.
 
 Run `cargo test --locked --offline workspace::tests::attachment` for disposable fixture checks covering both commands.
+
+### Optional saved workspace pins
+
+Use the two pin commands only for explicit user actions. Both return the same shape.
+
+```ts
+type Pin = {
+  path: string
+  position?: { line: number, column: number, level: 1 | 2 | 3 | 4 }
+}
+type Snapshot = { revision: string, pins: Pin[] }
+```
+
+Use the current workspace ID and at most 12 unique slash-separated workspace-relative file paths. Omit `position` if unknown. If present, all three fields are required. Line and UTF-16 column are one-based positive JavaScript safe integers. A tab counts as one code unit. Positions are hints and can drift as a file changes. The native commands do not read source text to check coordinates. Invalid shapes, extra fields, duplicate paths, absolute paths, traversal, control characters and names blocked by the workspace policy reject the request.
+
+Both commands recheck the root and each path against the current workspace rules. Missing, inaccessible, linked, excluded, nonregular and over-16-MiB files are omitted. A load never rewrites the saved list. A save persists only the returned subset, which can be empty. A stale ID or replaced workspace root rejects the request. Pins follow relative names across ordinary file replacements. No pin grants access, opens a document, changes session history or triggers a background save. Use the normal guarded workspace open to select a file and check its text eligibility.
+
+Load before saving and pass the last returned revision. Clearing keeps a generation marker to reject stale writes. A per-workspace advisory lock coordinates writers. The app syncs a staged file and checks the root, retained paths and previous revision before atomic replacement. On a conflict, keep session pins and reload for review. A change in file eligibility alone can change the returned subset without changing the stored revision.
+
+Tauri’s app-local data directory contains a private `.workspace-pins-v1` directory outside the workspace. Its 128 KiB JSON records are keyed by a SHA-256 digest of the canonical root path and filesystem directory identity. Moving the workspace or changing its filesystem identity can leave an earlier record inaccessible. Each record contains a hashed key, generation, plaintext relative filenames and optional positions. Filenames can be sensitive. No source, absolute path, workspace grant or credential field is saved. Clearing does not securely erase earlier bytes. Unix checks owner and group/other permissions. Windows uses inherited app-data permissions.
+
+Run `cargo test --locked --offline workspace::pins` for disposable fixture checks.
 
 ### Folder overview
 

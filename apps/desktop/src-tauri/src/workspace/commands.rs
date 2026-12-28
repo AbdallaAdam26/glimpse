@@ -3,6 +3,7 @@ pub mod active;
 use super::{
     Listing, Peek, Root, Selection, Workspace,
     overview::{self, Overview},
+    pins::{self, Snapshot},
     scan::{self, Files},
     search::{self, Results},
     symbols::{self, Candidates},
@@ -110,6 +111,37 @@ pub async fn list_workspace(
         workspace.read()?.list(&id, &relative_path)
     })
     .await
+}
+
+async fn workspace_pins(
+    app: AppHandle,
+    id: String,
+    update: Option<(String, serde_json::Value)>,
+) -> Result<Snapshot, String> {
+    run(app, move |state, app| {
+        let data = app
+            .path()
+            .app_local_data_dir()
+            .map_err(|_| io::Error::other("Local pin storage unavailable."))?;
+        let workspace = state.read()?;
+        pins::access(&workspace, &id, &data, update)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn load_workspace_pins(app: AppHandle, id: String) -> Result<Snapshot, String> {
+    workspace_pins(app, id, None).await
+}
+
+#[tauri::command]
+pub async fn save_workspace_pins(
+    app: AppHandle,
+    id: String,
+    revision: String,
+    pins: serde_json::Value,
+) -> Result<Snapshot, String> {
+    workspace_pins(app, id, Some((revision, pins))).await
 }
 
 #[tauri::command]

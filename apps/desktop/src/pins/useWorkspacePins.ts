@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReadingPosition } from '../editor/readingPosition'
+import { pinLimit as limit, type Pin } from './pinSnapshot'
 
-const limit = 12
-
-function pin(path: string) {
-  let position: ReadingPosition | undefined
+function pin(path: string, position?: ReadingPosition, skipInitial = false) {
   return {
     path,
     read: () => position,
     remember({ line, column, level }: ReadingPosition) {
-      position = { line, column, level }
+      if (skipInitial) skipInitial = false
+      else position = { line, column, level }
     },
   }
 }
@@ -22,9 +21,11 @@ export type WorkspacePins = ReturnType<typeof useWorkspacePins>
 export function useWorkspacePins(id: string | undefined, path: string | undefined, open: Open, disabled: boolean) {
   const opening = useRef(false)
   const [session, setSession] = useState<Session>({ id, items: [] })
+  const [managing, manage] = useState(false)
   const [error, setError] = useState('')
   useEffect(() => setError(''), [path])
   if (session.id !== id) {
+    manage(false)
     setSession({ id, items: [] })
     setError('')
   }
@@ -44,6 +45,19 @@ export function useWorkspacePins(id: string | undefined, path: string | undefine
     setError('')
   }
 
+  function restore(pins: Pin[]) {
+    const restored = pins.map(item => pin(item.path, item.position, !active && item.path === path && !!item.position))
+    setSession(current => current.id === id ? { id, items: restored } : current)
+    setError('')
+  }
+
+  function snapshot(): Pin[] {
+    return items.map(item => {
+      const position = item.read()
+      return position ? { path: item.path, position } : { path: item.path }
+    })
+  }
+
   async function select(target: string) {
     if (!id || disabled || opening.current || target === path) return
     opening.current = true
@@ -60,6 +74,8 @@ export function useWorkspacePins(id: string | undefined, path: string | undefine
   return {
     paths: items.map(item => item.path), active, disabled, select, remove, error,
     dismiss: () => setError(''),
+    manage: id && !disabled ? () => manage(true) : undefined,
+    manager: managing && id ? { id, snapshot, restore, close: () => manage(false) } : undefined,
     command: path ? { pinned: !!active, toggle } : undefined,
   }
 }

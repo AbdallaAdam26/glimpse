@@ -23,6 +23,7 @@ export type FocusCommand = { mode: Settings['focusDimming']; toggle: () => void 
 type Commands = {
   inReference?: boolean
   pin?: PinCommand
+  managePins?: () => void
   source: SourceMode
   workspace?: WorkspaceActions
   create: () => void
@@ -54,6 +55,7 @@ export function commands(actions: Commands) {
     if (!source.readOnly && !actions.inReference) add('New File', 'Files', actions.create, modifier + 'N', 'create empty')
     add('Open file…', 'Files', actions.open, modifier + 'O')
     add('Browse folder…', 'Files', actions.browse, modifier === '⌘' ? '⇧⌘O' : 'Ctrl+Shift+O', 'open folder workspace')
+    if (actions.managePins) add('Manage workspace pins', 'Files', actions.managePins, undefined, 'saved snapshot restore forget')
     if (workspace?.reference) add('Open reference file', 'Files', workspace.reference, undefined, 'split read-only workspace')
     if (!actions.inReference && !source.readOnly && save) add('Save file', 'Files', save, modifier + 'S')
     if (workspace && !actions.inReference) {

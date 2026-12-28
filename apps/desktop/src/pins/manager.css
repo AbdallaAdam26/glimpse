@@ -1,0 +1,34 @@
+.shell dialog.pin-manager {
+  box-sizing: border-box;
+  width: 540px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  padding: 16px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.pin-manager header, .pin-lists h3 { display: flex; justify-content: space-between; align-items: center; gap: 8px }
+.shell .pin-manager h2 { margin: 0 }
+.pin-manager > p, .pin-lists p { color: var(--dim); margin: 6px 0 12px; font-size: 12px }
+.pin-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px }
+.pin-lists h3 { font-size: 13px; margin: 0; padding: 6px 0; border-bottom: 1px solid var(--line) }
+.pin-lists h3 span, .pin-lists small { color: var(--dim); font-size: 11px; font-weight: 400 }
+.pin-lists ol { list-style: none; padding: 0; margin: 0; max-height: min(34dvh, 260px); overflow: auto }
+.pin-lists li { padding: 6px 0 }
+.pin-lists small { display: block; font-variant-numeric: tabular-nums }
+.pin-manager .choices { flex-wrap: wrap }
+.pin-manager .danger { margin-right: auto }
+.pin-manager > .choices button:last-child { color: var(--accent); background: var(--line) }
+.pin-manager > [role=alert] { color: var(--warning) }
+.pin-manager > [role=status] { color: var(--ink) }
+.pin-manager :is(ol, p):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+@media (max-width: 460px) {
+  .pin-lists { grid-template-columns: minmax(0, 1fr); gap: 6px }
+  .pin-lists ol { max-height: 21dvh }
+  .pin-manager .action { padding: 5px 6px; font-size: 12px }
+}
+@media (max-height: 480px) {
+  .shell dialog.pin-manager { padding-block: 10px }
+  .pin-manager > p, .pin-lists p { margin: 4px 0 8px; line-height: 1.4 }
+  .pin-lists h3, .pin-lists li { padding-block: 4px }
+}

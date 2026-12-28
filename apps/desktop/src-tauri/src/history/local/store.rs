@@ -8,24 +8,12 @@ use crate::{
 };
 use sha2::{Digest, Sha256};
 use std::{
-    fs,
     io::{self, Error, ErrorKind, Read},
     path::{Path, PathBuf},
 };
 
 const RECORD_LIMIT: u64 = (MAX_BYTES * 6 + 2048) as u64;
 const CONFLICT: &str = "Local revisions changed. Reload the list before trying again.";
-
-fn private(_meta: &fs::Metadata) -> io::Result<()> {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::MetadataExt;
-        if _meta.uid() != rustix::process::geteuid().as_raw() || _meta.mode() & 0o077 != 0 {
-            return Err(Error::other("Local revision storage must be private."));
-        }
-    }
-    Ok(())
-}
 
 pub(super) struct Store<'a> {
     session: &'a Session,
@@ -62,7 +50,7 @@ impl<'a> Store<'a> {
         }
         records::check_location(&self.dir, self.path, self.workspace)?;
         match self.dir.symlink_metadata() {
-            Ok(meta) => private(&meta),
+            Ok(meta) => records::private(&meta),
             Err(err) if err.kind() == ErrorKind::NotFound => Ok(()),
             Err(err) => Err(err),
         }
@@ -81,7 +69,7 @@ impl<'a> Store<'a> {
         let Some(file) = existing(&self.dir, &self.name).map_err(Error::other)? else {
             return Ok(Vec::new());
         };
-        private(&file.metadata()?)?;
+        records::private(&file.metadata()?)?;
         let mut bytes = Vec::new();
         file.take(RECORD_LIMIT + 1).read_to_end(&mut bytes)?;
         if bytes.len() as u64 > RECORD_LIMIT || !bytes.trim_ascii_start().starts_with(b"{") {
@@ -133,7 +121,7 @@ impl<'a> Store<'a> {
         self.verify()?;
         let lock =
             records::lock_record(&self.dir, &self.name, "Local revision update in progress.")?;
-        private(&lock.metadata()?)?;
+        records::private(&lock.metadata()?)?;
         let result = self.commit(expected, change);
         let _ = lock.unlock();
         result

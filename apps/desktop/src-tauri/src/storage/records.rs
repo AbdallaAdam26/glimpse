@@ -6,6 +6,17 @@ use std::{
 };
 use tempfile::NamedTempFile;
 
+pub(crate) fn private(_meta: &fs::Metadata) -> io::Result<()> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        if _meta.uid() != rustix::process::geteuid().as_raw() || _meta.mode() & 0o077 != 0 {
+            return Err(Error::other("Local record storage must be private."));
+        }
+    }
+    Ok(())
+}
+
 pub(crate) fn check_location(dir: &Path, path: &str, workspace: Option<&Path>) -> io::Result<()> {
     check_directory(dir).map_err(Error::other)?;
     let parent = dir

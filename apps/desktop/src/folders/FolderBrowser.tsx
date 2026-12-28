@@ -4,12 +4,13 @@ import { Directory, type Entry } from './Directory'
 
 type Props = {
   location?: Location
+  managePins?: () => void
   navigate: (location: Location) => void
   openFile: (id: string, relativePath: string) => Promise<boolean>
   close: () => void
 }
 
-export function FolderBrowser({ location, navigate, openFile, close }: Props) {
+export function FolderBrowser({ location, managePins, navigate, openFile, close }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const restore = useRef<HTMLElement | null>(null)
   const [pending, setPending] = useState('')
@@ -86,6 +87,8 @@ export function FolderBrowser({ location, navigate, openFile, close }: Props) {
     }}>
     <header>
       <h2 id="folders-title">Browse folder</h2>
+      {managePins && <button className="action folder-pins" disabled={!!pending} aria-haspopup="dialog"
+        aria-label="Manage workspace pins" onClick={managePins}>Pins</button>}
       <button className="action" disabled={!!pending} onClick={choose}>
         {location ? 'Change folder…' : 'Choose folder…'}
       </button>

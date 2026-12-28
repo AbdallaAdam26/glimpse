@@ -16,3 +16,5 @@
 .pins .pin-file[aria-current] { color: var(--accent) }
 .pins .action:hover { color: var(--ink) }
 .pins .unpin { padding: 0 6px; font-size: 15px; height: 24px }
+.pins .manage-pins { flex: none; margin-left: auto; padding: 4px 8px }
+.shell > .pins + .start { position: relative }

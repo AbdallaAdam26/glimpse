@@ -11,6 +11,8 @@ import { RecoveryNotice } from './recovery/RecoveryNotice'
 import { Reading } from './Reading'
 import { ReaderPreferences, useReaderSettings } from './useReaderSettings'
 import { useSourceMode } from './useSourceMode'
+import { PinManager } from './pins/PinManager'
+import { PinRow } from './pins/PinRow'
 import { useWorkspacePins } from './pins/useWorkspacePins'
 import { useFile } from './useFile'
 import { modifier } from './shortcuts'
@@ -48,7 +50,7 @@ function App() {
 
   function actions(workspace?: WorkspaceActions) {
     const appearance = () => setAppearance(true)
-    const navigation = <Navigation pin={pins.command} source={source} workspace={workspace} check={disk.check} compare={recovery.compare} copy={recovery.copy} disabled={!!busy || pendingNotes}
+    const navigation = <Navigation managePins={pins.manage} pin={pins.command} source={source} workspace={workspace} check={disk.check} compare={recovery.compare} copy={recovery.copy} disabled={!!busy || pendingNotes}
       location={location} navigate={setLocation} openFile={openWorkspaceFile} openMatch={openMatch}
       open={open} create={create} save={save} dirty={dirty} browse={browse}
       focus={reader.focus} reading={() => trigger.current?.click()} appearance={appearance} />
@@ -72,6 +74,7 @@ function App() {
   }
 
   return <div className="shell" style={style} inert={busy === 'Creating'}>
+    {!file && <PinRow pins={pins} focus={() => trigger.current?.focus()} />}
     {file ? <Suspense fallback={<span role="status">Loading editor…</span>}>
       <ReaderPreferences value={reader}>
         <Workspace readOnly={source.readOnly} key={file.id} path={file.path} initialText={file.initialText} startEditing={file.startEditing}
@@ -99,8 +102,9 @@ function App() {
     </div>}
     {file && <RecoveryNotice disk={disk} recovery={recovery} busy={!!busy} />}
     {file && recovery.comparing && <CompareDialog key={'compare-' + file.id} path={file.path} buffer={file.text} recovery={recovery} />}
-    {browsing && <FolderBrowser location={location} navigate={setLocation}
+    {browsing && <FolderBrowser managePins={pins.manage} location={location} navigate={setLocation}
       openFile={openWorkspaceFile} close={() => setBrowsing(false)} />}
+    {pins.manager && location && <PinManager key={location.id} {...pins.manager} name={location.trail[0].name} />}
     <Appearance open={appearance} sample={!file} close={() => setAppearance(false)} />
     {prompt}
   </div>

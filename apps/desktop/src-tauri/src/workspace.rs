@@ -2,6 +2,7 @@ pub mod commands;
 mod ignore;
 mod imports;
 mod overview;
+mod pins;
 #[cfg_attr(unix, path = "workspace/unix.rs")]
 #[cfg_attr(windows, path = "workspace/windows.rs")]
 mod platform;

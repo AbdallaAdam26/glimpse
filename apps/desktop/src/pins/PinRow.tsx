@@ -50,5 +50,7 @@ export function PinRow({ pins, focus }: { pins: WorkspacePins; focus: () => void
           }}>×</button>
       </div>
     })}
+    <button className="action manage-pins" disabled={disabled} aria-haspopup="dialog"
+      onClick={pins.manage}>Manage pins</button>
   </nav>
 }

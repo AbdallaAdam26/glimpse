@@ -4,7 +4,6 @@ use glimpse_core::check_text;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
-    fs,
     io::{self, Error, ErrorKind, Read},
     path::{Path, PathBuf},
     time::{SystemTime, UNIX_EPOCH},
@@ -17,17 +16,6 @@ const CONFLICT: &str = "Local draft changed. Reload and review it before trying 
 
 fn invalid() -> Error {
     Error::other("Invalid local draft record.")
-}
-
-fn private(_metadata: &fs::Metadata) -> io::Result<()> {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::MetadataExt;
-        if _metadata.uid() != rustix::process::geteuid().as_raw() || _metadata.mode() & 0o077 != 0 {
-            return Err(Error::other("Local draft storage must be private."));
-        }
-    }
-    Ok(())
 }
 
 #[derive(Serialize, Deserialize)]
@@ -64,7 +52,7 @@ impl Store {
         });
         records::check_location(&dir, path, workspace)?;
         match dir.symlink_metadata() {
-            Ok(meta) => private(&meta)?,
+            Ok(meta) => records::private(&meta)?,
             Err(err) if err.kind() == ErrorKind::NotFound => (),
             Err(err) => return Err(err),
         }
@@ -94,7 +82,7 @@ impl Store {
         let Some(file) = existing(&self.dir, &self.name).map_err(Error::other)? else {
             return Ok(Vec::new());
         };
-        private(&file.metadata()?)?;
+        records::private(&file.metadata()?)?;
         let mut bytes = Vec::new();
         file.take(RECORD_LIMIT + 1).read_to_end(&mut bytes)?;
         if bytes.len() as u64 > RECORD_LIMIT || !bytes.trim_ascii_start().starts_with(b"{") {
@@ -149,8 +137,8 @@ impl Store {
                 records::lock_record(&self.dir, &self.name, "Recovery update in progress.")
             }
         }?;
-        private(&self.dir.symlink_metadata()?)?;
-        private(&lock.metadata()?)?;
+        records::private(&self.dir.symlink_metadata()?)?;
+        records::private(&lock.metadata()?)?;
         let (revision, mut record) = self.read()?;
         if expected != revision {
             return Err(Error::other(CONFLICT));
@@ -172,7 +160,7 @@ impl Store {
         let bytes = serde_json::to_vec(&record)?;
         records::replace(&self.dir, &self.name, &bytes, || {
             verify()?;
-            private(&self.dir.symlink_metadata()?)?;
+            records::private(&self.dir.symlink_metadata()?)?;
             if self.revision(&self.bytes()?) != revision {
                 return Err(Error::other(CONFLICT));
             }
