@@ -18,9 +18,15 @@ export type BlockExplanationProps = {
   resolve?: ResolveExplanation
 }
 
+const messages = {
+  pending: 'Requesting explanation…',
+  unavailable: 'Explanation unavailable.',
+  cancelled: 'Explanation cancelled.',
+}
+
 export function BlockExplanation(props: BlockExplanationProps) {
   const { block, jump, expandTradeoffs, workspace } = props
-  const { snapshot, explanation, status, retry } = useExplanation(props)
+  const { snapshot, explanation, status, action } = useExplanation(props)
   const { evidence, handlers } = useEvidence(props)
   if (!block) return null
 
@@ -49,9 +55,12 @@ export function BlockExplanation(props: BlockExplanationProps) {
         onEvidence={range && !block.partial && !block.rangesPartial ? handlers.local : undefined} />
       <div aria-live="polite" aria-atomic="true">{evidence?.owner === 'local' && preview}</div>
     </div>}
-    {status && <div className="explanation-status">
-      <small role="status">{status === 'pending' ? 'Requesting explanation…' : 'Explanation unavailable.'}</small>
-      {retry && <button type="button" className="action" onClick={retry}>Retry</button>}
+    {status && <div className="explanation-status" tabIndex={-1}>
+      <small role="status">{messages[status]}</small>
+      {action && <button key={status} type="button" className="action" onClick={event => {
+        if (event.currentTarget === document.activeElement) event.currentTarget.parentElement?.focus({ preventScroll: true })
+        action()
+      }}>{status === 'pending' ? 'Cancel' : 'Retry'}</button>}
     </div>}
     {explanation && <details className="insights" onToggle={event => {
       if (!event.currentTarget.open) handlers.provider(undefined)

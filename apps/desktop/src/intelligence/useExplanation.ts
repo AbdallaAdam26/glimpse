@@ -25,7 +25,11 @@ export function useExplanation({ block, path, text, resolve, workspace }: BlockE
   const selection = useMemo(() => snapshot && resolve ? {
     snapshot, resolve, id: workspace?.id, relativePath: workspace?.relativePath,
   } : undefined, [snapshot, resolve, workspace?.id, workspace?.relativePath])
-  const [result, setResult] = useState<{ selection: typeof selection; outcome: Outcome; retry?: () => void }>()
+  const [result, setResult] = useState<{
+    selection: typeof selection
+    outcome: Outcome | 'cancelled'
+    action?: () => void
+  }>()
 
   useLayoutEffect(() => {
     setResult(undefined)
@@ -49,9 +53,15 @@ export function useExplanation({ block, path, text, resolve, workspace }: BlockE
             next.from !== previous.from || next.to !== previous.to || next.line !== previous.line) return
         start(next)
       }
+      const cancel = () => {
+        if (active !== controller || controller.signal.aborted) return
+        controller.abort()
+        if (active === controller) setResult({ selection, outcome: 'cancelled', action: retry })
+      }
       void requestExplanation(current, selection.resolve, controller, outcome => {
         if (active !== controller) return
-        setResult(outcome ? { selection, outcome, retry: outcome === 'unavailable' ? retry : undefined } : undefined)
+        const action = outcome === 'pending' ? cancel : outcome === 'unavailable' ? retry : undefined
+        setResult(outcome ? { selection, outcome, action } : undefined)
       })
     }
 
@@ -64,10 +74,11 @@ export function useExplanation({ block, path, text, resolve, workspace }: BlockE
     }
   }, [selection])
 
-  const outcome = result?.selection === selection ? result?.outcome : undefined
+  const current = result?.selection === selection ? result : undefined
+  const outcome = current?.outcome
   return {
     snapshot,
-    retry: outcome === 'unavailable' ? result?.retry : undefined,
+    action: current?.action,
     explanation: typeof outcome === 'object' ? outcome : undefined,
     status: typeof outcome === 'string' ? outcome : undefined,
   }

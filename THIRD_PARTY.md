@@ -425,3 +425,5 @@ Source line previews use CodeMirror state fields, effects and decorations alongs
 The diagram and walkthrough interactions use existing React events and the editor’s CodeMirror line decoration. No external code or dependencies were added.
 
 The same-file diagram previews reuse existing evidence controls and CodeMirror decorations without new dependencies.
+
+Request cancellation uses the existing browser AbortController and React state. All resolver fixtures are synthetic.
