@@ -431,3 +431,5 @@ Request cancellation uses the existing browser AbortController and React state. 
 Return fallback summaries reuse existing Lezer syntax trees and conditional summary helpers, with original synthetic tests.
 
 Source review uses the existing TextEncoder byte measurement and normalized block snapshot. No new dependencies or external code.
+
+Python fallback summaries reuse the existing Lezer parser and Python expression helpers with original fixtures.
