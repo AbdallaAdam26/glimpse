@@ -1,3 +1,4 @@
+import { callerExcerpts } from './callerSites'
 import { pythonImports } from './pythonImports'
 import { pythonCallIndex } from './pythonCalls'
 import type { Text } from '@codemirror/state'
@@ -78,7 +79,7 @@ export function pythonContext(doc: Text, fn: Node, revision: number, tree: Tree,
     ...(summary ? { summary } : {}),
     ...flow,
     ...sequence,
-    ...(incoming ? { callers: incoming.callers } : {}),
+    ...(incoming ? { callers: callerExcerpts(doc, incoming) } : {}),
     ...(links ? { imports: links.imports } : {}),
     ...ranges,
   }

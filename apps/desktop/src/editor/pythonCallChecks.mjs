@@ -26,8 +26,8 @@ export async function pythonCallChecks(t, page, mount, at) {
     const target = await at(10)
     assert.deepEqual(targets(target), [call(13)])
     assert.deepEqual(target.callers, [
-      { name: 'start', line: 2 }, { name: 'load', line: 5 },
-      { name: 'inner', line: 8 }, { name: 'read', line: 13 },
+      { name: 'start', line: 2, excerpt: source[1].trim() }, { name: 'load', line: 5, excerpt: source[4].trim() },
+      { name: 'inner', line: 8, excerpt: source[7].trim() }, { name: 'read', line: 13, excerpt: source[12].trim() },
     ])
     assert.ok(await page.evaluate(() => foldCount() > 0))
     assert.deepEqual(await at(1), block)
@@ -46,7 +46,7 @@ export async function pythonCallChecks(t, page, mount, at) {
       'alias = read', 'def via_alias(): return alias(4)', caller,
     ].flatMap(text => text.split('\n'))
     const target = await open(lines)
-    assert.deepEqual(target.callers, [{ name: 'run', line: lines.length }])
+    assert.deepEqual(target.callers, [{ name: 'run', line: lines.length, excerpt: caller }])
     for (const [i, text] of lines.entries()) {
       if (i && i < lines.length - 1 && text.trimStart().startsWith('def ')) {
         assert.deepEqual(targets(await at(i + 1)), [], text)
@@ -88,7 +88,7 @@ export async function pythonCallChecks(t, page, mount, at) {
     assert.deepEqual(await at(3), { ...run, revision: 2 })
     await page.evaluate(() => view.dispatch({ changes: { from: 0, insert: '\n' } }))
     assert.equal(targets(await at(4))[0].targetLine, 2)
-    assert.deepEqual((await at(2)).callers, [{ name: 'run', line: 4 }])
+    assert.deepEqual((await at(2)).callers, [{ name: 'run', line: 4, excerpt: source[2] }])
   })
 
   await t.test('Python caller output caps at twelve distinct sites and large files omit links', async () => {
@@ -96,7 +96,7 @@ export async function pythonCallChecks(t, page, mount, at) {
     const target = await open([definition, ...many])
     assert.equal(target.partial, true)
     assert.equal(target.callers.length, 12)
-    assert.deepEqual(target.callers.at(-1), { name: 'use11', line: 13 })
+    assert.deepEqual(target.callers.at(-1), { name: 'use11', line: 13, excerpt: many[11] })
     assert.equal(targets(await at(15))[0].targetLine, 1)
     const large = await open([definition, caller, '#' + 'a'.repeat(256000)])
     assert.equal(large.callers, undefined)

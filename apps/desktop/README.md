@@ -348,6 +348,14 @@ With unsaved JavaScript, TypeScript, Python or Rust edits, choose **F8 → Since
 
 If a block cannot be matched reliably or the parser cannot verify both versions, the comparison reports that it is unavailable. Editing, switching blocks or saving closes the comparison. Escape inside it returns focus to **Since last save**.
 
+### Inspect incoming calls
+
+In **F8 → Diagram**, choose **Callers** to see verified direct calls to the active declaration in this file. When Callers is the only diagram, it opens directly. A function can have callers even if it makes no calls itself. The map uses the live JavaScript, TypeScript, Python or Rust buffer, including unsaved changes. It does not search the workspace or read other files.
+
+Arrows point from call sites to the declaration. Use the arrow keys, Home or End to move between nodes. Click or press Enter or Space to inspect a line excerpt without moving the editor caret. Escape closes the details and returns focus to the node. Choose **Show source** to reveal a call, including inside a fold, then **Back** to return to the declaration.
+
+The map shows up to 12 distinct caller names and line pairs in source order. Calls by the same caller on one line share a node. Calls on different lines stay separate. An ellipsis marks a shortened excerpt. **Partial map** means the available evidence may be incomplete. Editing or switching blocks clears the selection.
+
 ### Follow a call path
 
 Choose **F8 → Diagram → Call path** on a block with calls in JavaScript, TypeScript or Python source. In [Rust](#rust-source), the option appears only when a top-level free function has a direct call linked to a local definition. Both hops use the same conservative Rust lookup. Glimpse checks the current buffer on demand, including unsaved edits and folded code. The tree follows verified calls to definitions in this file up to two calls deep. It never opens other files or runs the code.
@@ -370,7 +378,7 @@ In **F8 → Diagram**, choose **Flow** for a supported JavaScript, TypeScript, P
 
 Python Flow shows `if` and `elif` predicates with their original `return` or `raise` statements, including a final exit after the guards or in an `else` branch. When a supported Python block has no calls, Diagram opens directly in Flow. Type stubs (`.pyi`), complex blocks and incomplete code omit Flow. JavaScript and TypeScript keep their parenthesized conditions and `return` or `throw` labels.
 
-Rust Flow shows up to four top-level `if` guards that each return immediately, followed by an explicit return or a simple final expression. The diagram keeps the original predicates and exit text, including semicolons. A final expression appears as written. Without direct calls, **Diagram** opens Flow alone. With direct calls, switch between **Relationships** and **Flow**. A resolved local call also makes [Call path](#follow-a-call-path) available. More complex branches, intervening statements and partial blocks omit Flow.
+Rust Flow shows up to four top-level `if` guards that each return immediately, followed by an explicit return or a simple final expression. The diagram keeps the original predicates and exit text, including semicolons. A final expression appears as written. Without outgoing calls, **Diagram** opens Flow first. With direct calls, switch between **Relationships** and **Flow**. A resolved local call also makes [Call path](#follow-a-call-path) available. More complex branches, intervening statements and partial blocks omit Flow.
 
 Choose **Yes** to trace a condition’s exit or **No** to continue to the next condition or fallback. Choosing a later branch includes the preceding No routes. The diagram reflects the current source, including unsaved edits. It never runs the code. Use Tab or the arrow keys to move between controls.
 

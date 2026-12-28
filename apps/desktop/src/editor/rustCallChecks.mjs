@@ -27,7 +27,9 @@ export async function rustCallChecks(t, page, { mount, key, click }) {
     await open(text, 2, true)
     assert.deepEqual((await current()).facts, Array(2).fill({ kind: 'call', label: 'café', line: 2, targetLine: 4 }))
     const target = await at(4, 8)
-    assert.deepEqual(target.callers, [{ name: 'run', line: 2 }, { name: 'other', line: 8 }])
+    assert.deepEqual(target.callers, [
+      { name: 'run', line: 2, excerpt: lines[1].trim() }, { name: 'other', line: 8, excerpt: lines[7].trim() },
+    ])
     const position = line => lines.slice(0, line - 1).join('\n').length + 1 + lines[line - 1].indexOf('café')
     assert.equal(await page.evaluate(() => foldCount()), 3)
     await key('Shift+F12')
@@ -61,7 +63,7 @@ export async function rustCallChecks(t, page, { mount, key, click }) {
       'mod inner { fn local() { read(); } }',
     ]
     await open([definition, ...unsafe, caller].join('\n'))
-    assert.deepEqual((await current()).callers, [{ name: 'run', line: unsafe.length + 2 }])
+    assert.deepEqual((await current()).callers, [{ name: 'run', line: unsafe.length + 2, excerpt: caller }])
     for (const [i, line] of unsafe.entries()) {
       const block = await at(i + 2, line.lastIndexOf('read'))
       assert.ok(!block?.facts.some(fact => fact.targetLine), line)
@@ -109,7 +111,7 @@ export async function rustCallChecks(t, page, { mount, key, click }) {
     assert.equal((await current()).facts[0].targetLine, 1)
     await page.evaluate(() => view.dispatch({ changes: { from: 0, insert: '\n' } }))
     assert.equal((await current()).facts[0].targetLine, 2)
-    assert.deepEqual((await at(2)).callers, [{ name: 'run', line: 3 }])
+    assert.deepEqual((await at(2)).callers, [{ name: 'run', line: 3, excerpt: caller }])
     await page.evaluate(() => select([[4, 8]]))
     assert.equal(await page.locator('.glimpse-reference-highlight').count(), 1)
   })
@@ -120,7 +122,7 @@ export async function rustCallChecks(t, page, { mount, key, click }) {
     const block = await current()
     assert.equal(block.facts[0].targetLine, 1)
     assert.equal(block.callers.length, 12)
-    assert.deepEqual(block.callers[0], { name: 'read', line: 1 })
+    assert.deepEqual(block.callers[0], { name: 'read', line: 1, excerpt: 'fn read() { read(); }' })
     assert.equal(block.partial, true)
     await open([definition, 'fn run() { ' + 'read();'.repeat(129) + ' }'].join('\n'))
     await at(1, 3)

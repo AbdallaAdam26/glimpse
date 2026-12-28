@@ -1,9 +1,7 @@
 import type { Text } from '@codemirror/state'
-import type { BlockContext } from './blockContext'
+import { addCaller, type CallerSites } from './callerSites'
 import type { Node, Tree } from './enclosing'
 import { pythonNames } from './pythonBindings'
-
-type Incoming = { callers: NonNullable<BlockContext['callers']>; partial: boolean }
 
 function implementation(fn: Node) {
   const body = fn.getChild('Body')
@@ -47,7 +45,7 @@ export function pythonCallIndex(doc: Text, tree: Tree) {
   if (!sites) return
   const targets = new Map<number, number>()
   const definitions = new Map<number, Map<string, Node>>()
-  const incoming = new Map<number, Incoming>()
+  const incoming = new Map<number, CallerSites>()
   for (const { name, node, owner } of sites.references) {
     if (!owner) continue
     const target = sites.definitions.get(name)!
@@ -59,11 +57,8 @@ export function pythonCallIndex(doc: Text, tree: Tree) {
     }
     const id = owner.getChild('VariableName')
     if (!id || id.to - id.from > 100) continue
-    const entry: Incoming = incoming.get(target.fn.from) ?? { callers: [], partial: false }
-    const line = doc.lineAt(node.from).number
-    if (entry.callers.at(-1)?.line === line) continue
-    if (entry.callers.length === 12) entry.partial = true
-    else entry.callers.push({ name: doc.sliceString(id.from, id.to), line })
+    const entry: CallerSites = incoming.get(target.fn.from) ?? { callers: [], partial: false }
+    addCaller(entry, doc, doc.sliceString(id.from, id.to), node.from)
     incoming.set(target.fn.from, entry)
   }
   return { targets, incoming, definitions }

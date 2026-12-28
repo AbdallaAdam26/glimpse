@@ -295,3 +295,5 @@ The sequential copy fix uses the existing AbortSignal and Clipboard APIs. No thi
 [Search path filtering](apps/desktop/src/editor/searchPath.ts) uses existing workspace traversal and native Rust and JavaScript substring operations. No third-party code added.
 
 [Symbol kinds](apps/desktop/src/editor/symbolFilter.ts) group existing Glimpse outline labels. Path matching reuses the local workspace scanner. No dependencies or external code added.
+
+[Caller map](apps/desktop/src/context/flow/CallerMap.tsx) uses Glimpse local caller analysis, React and SVG. No additional packages or external source code.

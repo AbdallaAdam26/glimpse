@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Incoming call map](apps/desktop/tests/caller-map.test.mjs) shows up to twelve distinct same-file caller sites, including unsaved excerpts, for JS/TS, Python and Rust. Desktop build, 22 browser checks with mocked IPC and 33 focused editor checks passed.
+
 - [x] [Workspace symbol filters](apps/desktop/tests/workspace-symbol-filters.test.mjs) narrow candidates by path and declarations by kind before the result cap. Build, 144 native workspace tests and 14 focused browser tests with mocked IPC passed.
 
 - [x] [Path contains](apps/desktop/tests/search-path.test.mjs) narrows Find in Files using a case-sensitive literal substring before candidate and content limits. Traversal limits still apply. Desktop build, 141 native workspace tests and 20 JS checks including mocked shell IPC passed.
