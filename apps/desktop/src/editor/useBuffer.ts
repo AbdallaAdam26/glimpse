@@ -1,7 +1,8 @@
+import { readingKeymap } from './readingProgress'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { readingLanguage, supportsContext, supportsReading } from './languages'
-import { bracketMatching, foldGutter, foldKeymap } from '@codemirror/language'
+import { bracketMatching, foldGutter } from '@codemirror/language'
 import { search, searchKeymap } from '@codemirror/search'
 import { EditorState } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
@@ -102,7 +103,7 @@ export function useBuffer({
           syntaxColors, bracketMatching(), folding, foldGutter(), summaryField,
         ] : plainTextMetrics,
         pairExtension(path, smartPairs), search({ top: true }), replacementReview, commandFeedback,
-        keymap.of([...searchKeymap, ...historyKeymap, ...foldKeymap, ...defaultKeymap, indentWithTab]),
+        keymap.of([...searchKeymap, ...historyKeymap, ...readingKeymap, ...defaultKeymap, indentWithTab]),
         EditorView.contentAttributes.of({ 'aria-label': path, spellcheck: 'false' }),
         EditorView.domEventObservers({
           focus(_, view) {

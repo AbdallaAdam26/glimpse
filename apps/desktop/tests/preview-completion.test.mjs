@@ -63,13 +63,17 @@ test('initial Preview finishes folding all 200 functions beyond the first parse'
   assert.deepEqual(errors, [])
 })
 
-test('background parsing preserves a fold opened by the reader during initial Preview', async t => {
+test('initial Preview leaves the first function open and folds all 199 remaining functions', async t => {
   const { page, editor, status, errors } = await openPartial(t, true)
   assert.ok(await page.evaluate(() => window.afterOpen.folds === window.initial.folds - 1))
-  await page.waitForFunction(size => window.progress().parsed === size, functions.length)
+  await page.waitForFunction(size => {
+    const { parsed, folds } = window.progress()
+    return parsed === size && folds >= 199
+  }, functions.length)
   const remaining = await page.evaluate(() => window.foldLines())
   t.diagnostic('After parsing with the first fold opened: ' + remaining.length + ' folds')
-  assert.ok(!remaining.includes(3))
+  assert.equal(remaining.length, 199)
+  assert.deepEqual(remaining, Array.from({ length: 199 }, (_, i) => 7 * (i + 1) + 3))
   assert.equal((await editor.locator('.cm-line').nth(3).innerText()).trim(), 'x += 3')
   await status('Saved')
   assert.deepEqual(errors, [])

@@ -78,7 +78,14 @@ test('desktop editor', async t => {
       import { createRoot } from 'react-dom/client'
       import { flushSync } from 'react-dom'
       import { EditorView } from '@codemirror/view'
-      import { foldedRanges } from '@codemirror/language'
+      import { foldedRanges, foldEffect, unfoldEffect, syntaxTree } from '@codemirror/language'
+      window.parsed = () => syntaxTree(view.state).length === view.state.doc.length
+      window.setFold = (from, to, open = false) => view.dispatch({ effects: (open ? unfoldEffect : foldEffect).of({from, to}) })
+      window.foldOffsets = () => {
+        const offsets = []
+        for (const it = foldedRanges(view.state).iter(); it.value; it.next()) offsets.push([it.from, it.to])
+        return offsets
+      }
       import { replaceNext, replaceAll } from '@codemirror/search'
       import { undo, redo, undoDepth, redoDepth } from '@codemirror/commands'
       import { revisionEndings, serialize } from './endings'

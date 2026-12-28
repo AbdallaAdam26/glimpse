@@ -10,7 +10,9 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
-- [x] [Exact definition jumps](apps/desktop/tests/definition-offset.test.mjs) distinguish same-line declarations. Corrected Python method lookup, Rust error propagation and occurrence scrolling. Desktop build and 386 editor and browser tests passed with mocked IPC. Initial preview reaches 200 functions when untouched. Manual unfolding still interrupts completion.
+- [x] [Preview completion](apps/desktop/tests/preview-completion.test.mjs) preserves manual folds while finishing large files. The 200-function fixture retained 199 folds after opening one, up from 13 before the fix. Desktop build and 380 editor and browser checks passed with mocked IPC.
+
+- [x] [Exact definition jumps](apps/desktop/tests/definition-offset.test.mjs) distinguish same-line declarations. Corrected Python method lookup, Rust error propagation and occurrence scrolling. Desktop build and 386 editor and browser tests passed with mocked IPC. Initial preview reaches 200 functions when untouched.
 
 - [x] [Peek insights](apps/desktop/tests/peek-insights.test.mjs) show evidence from verified imported functions. Production build, formatting, 274 native tests and 395 serial editor and browser checks passed with mocked IPC. A concurrent run returned null for one bounded analysis fixture.
 

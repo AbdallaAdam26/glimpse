@@ -60,10 +60,10 @@ function preview(doc: Text, body: Node, fold: Fold, limit: PreviewLines) {
   for (const gap of lineGaps(doc, first, last, [guard, operation, result, ...lines], limit)) fold(gap.from, gap.to)
 }
 
-export function rustReading(doc: Text, tree: Tree, level: 2 | 3, fold: Fold, limit: PreviewLines) {
+export function rustReading(doc: Text, tree: Tree, level: 2 | 3, fold: Fold, limit: PreviewLines, parsed = 0) {
   let covered = 0
   visitRust(doc, tree, (_, _kind, from, to, item) => {
-    if (from < covered) return
+    if (to <= parsed || from < covered) return
     documentation(doc, item, fold)
     const body = itemBody(item)
     if (!body || body.firstChild?.name !== '{' || body.lastChild?.name !== '}') return
