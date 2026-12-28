@@ -660,3 +660,13 @@ Before dispatch, `reserve` requires a positive, enforceable upper bound. The cal
 Settle once against the original task, day and month. `Cost::Reported` records actual usage and releases unused capacity. Use reported zero only for confirmed zero cost. `Cost::Unknown` or dropping an unsettled reservation charges the full bound as an estimate, including cancellation with uncertain billing. Settlement is final. A report above the bound records the full amount, returns `BoundExceeded` and blocks further reservations across the ledger. Other pending work can still settle. Use `usage` to inspect the three totals separately.
 
 This model keeps task and period totals in memory until the ledger is dropped. It cannot coordinate independent ledgers or processes, recover after restart, or enforce external prices. It has no clock, persistence, IPC, credentials, provider calls, subscription fallback or dispatch. Run `cargo test --locked --offline --lib budget::tests` for focused offline checks.
+
+## Offline selection explanation gate
+
+`glimpse::explanation_gate` combines consent and provider policy for one ChatGPT selection. `scope` binds a verified workspace grant ID to ChatGPT, `DirectPlanPreview` and exactly `https://api.openai.com/v1/responses`. At preparation and acceptance the caller must supply the freshly verified workspace ID, current consent, policy and access facts. The gate replaces the supplied workspace consent flag with the result of checking the original lease. Default policy remains disabled.
+
+`prepare` consumes one lease, checks policy, delegates selection and catalog validation to the provider and checks the prepared POST destination. The request body contains private selection text. Keep it local and never log it. The accompanying `Pending` borrows the original source and request ID. Feed synthetic stream bytes through `push`. Cancel or drop pending work on invalidation, including a selection change that later returns to the same text.
+
+At clean end of input, `accept` consumes the pending request. It rechecks consent and policy, compares the complete current selection including source, first line, request ID, revision and UTF-16 range, and checks the completed candidate's request ID, revision and range. The returned candidate still requires editor evidence and schema validation before display. The caller owns workspace and file verification, unique request IDs, and coordination of current state with cancellation and result use.
+
+There is no IPC, transport, account lookup, persistence, billing fallback or dispatch. Run `cargo test --locked --offline --lib explanation_gate::tests` for synthetic cases.

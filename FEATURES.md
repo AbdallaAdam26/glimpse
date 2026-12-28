@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Selection authorization](apps/desktop/src-tauri/src/explanation_gate.rs) checks a scoped lease, current access and exact source at preparation and acceptance. Six offline gate checks and all 55 library tests passed. No live dispatch.
+
 - [x] [Stream item validation](docs/PROVIDERS.md#offline-response-parsing) permits bounded metadata preceding a single answer while rejecting extra messages and tools. Twenty offline stream checks passed. Live compatibility remains unverified.
 
 - [x] [Omit flagged lines](apps/desktop/tests/context-omissions.test.mjs) replaces explicitly selected preview lines in the copied context only. Heuristic detection can miss sensitive values. Build and 19 focused JavaScript checks passed using mocked clipboard and native calls.

@@ -323,3 +323,5 @@ The [stream parser](apps/desktop/src-tauri/src/providers/stream/mod.rs) follows 
 [Preview omissions](apps/desktop/src/editor/contextOmissions.ts) reuse Glimpse’s local warning detector. No external sources or dependencies added.
 
 Stream item handling follows [OpenAI streaming events](https://developers.openai.com/api/reference/resources/responses/streaming-events) using existing Serde types. No external code copied.
+
+Selection authorization combines the existing Glimpse consent, provider and stream modules. No additional libraries or external code.
