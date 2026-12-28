@@ -1,34 +1,31 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { readAttachment, type Attachment } from './attachment'
+import type { Attachment } from './attachment'
+import { StaleExcerpt, writeExcerpt } from './writeExcerpt'
 
 export function CopyContext({ source, attachment }: { source: string; attachment?: Attachment }) {
-  const active = useRef(true)
-  useLayoutEffect(() => {
-    active.current = true
-    return () => { active.current = false }
-  }, [])
+  const pending = useRef<AbortController | null>(null)
+  useLayoutEffect(() => () => pending.current?.abort(), [])
   const [status, setStatus] = useState<'idle' | 'stale' | 'copying' | 'copied' | 'failed' | 'unavailable'>('idle')
 
   async function copy() {
-    if (status === 'copying') return
+    if (pending.current) return
+    const controller = new AbortController()
+    pending.current = controller
     try {
-      if (!navigator.clipboard?.writeText) {
+      const clipboard = navigator.clipboard
+      if (attachment ? !clipboard?.write || typeof ClipboardItem !== 'function' : !clipboard?.writeText) {
         setStatus('unavailable')
         return
       }
       setStatus('copying')
-      if (attachment) {
-        const current = await readAttachment(attachment.request).catch(() => undefined)
-        if (!active.current) return
-        if (current !== attachment.text) {
-          setStatus('stale')
-          return
-        }
-      }
-      await navigator.clipboard.writeText(source)
-      setStatus('copied')
-    } catch {
-      setStatus('failed')
+      if (attachment) await writeExcerpt(source, attachment, controller.signal)
+      else await clipboard.writeText(source)
+      if (!controller.signal.aborted) setStatus('copied')
+    } catch (error) {
+      if (!controller.signal.aborted) setStatus(error instanceof StaleExcerpt ? 'stale' : 'failed')
+    } finally {
+      controller.abort()
+      pending.current = null
     }
   }
 

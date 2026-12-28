@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Python notes](apps/desktop/tests/python-notes.test.mjs) distinguish identical lines in different methods and still resolve earlier line-based anchors. [Clipboard tests](apps/desktop/tests/context-clipboard.test.mjs) check immediate activation and delayed validation for workspace excerpts. All 262 desktop and 128 native checks passed. Clipboard tests used Chromium mocks. Native WebKit remains unverified.
+
 - [x] [Focus dimming](apps/desktop/tests/focus-dimming.test.mjs) softens lines outside the active JS, TS or Python function. Choose Subtle or Medium in Reading or toggle in Commands. Off is the default. All 252 desktop checks and 126 native tests passed separately. Chromium used mocked IPC.
 
 - [x] [Optional root exclusions](apps/desktop/src-tauri/README.md#optional-root-exclusions) apply .glimpseignore patterns to desktop workspace lookups and Unix terminal folder browsing. Standalone file opens remain separate. All 117 native tests, 40 terminal tests and nine pseudo-terminal scenarios passed. Advanced glob behavior can differ between clients.
