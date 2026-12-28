@@ -397,3 +397,5 @@ Source review actions reuse editor navigation and local warning classification.
 The conservative catalog checks reference [OpenCode model lists](https://opencode.ai/docs/console/api/models/#inference-model-lists) and [Go privacy](https://opencode.ai/docs/console/go/#privacy).
 
 Conditional diagrams reuse existing Lezer parser and Glimpse flow components.
+
+Resolver status uses existing Glimpse validation, browser timers and AbortController.

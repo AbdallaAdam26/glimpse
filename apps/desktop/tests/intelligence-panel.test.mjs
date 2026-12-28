@@ -89,6 +89,7 @@ test('replacing the resolver for the same snapshot cancels the old call and reje
   })
   assert.deepEqual(await page.evaluate(() => requests.map(r => r.signal.aborted)), [true, false])
   assert.doesNotMatch(await page.locator('#context').textContent(), /Replayed|Cancelled|Provider explanation/)
+  assert.equal(await page.getByRole('status').count(), 0)
 })
 
 test('the editor byte limit gates resolver metadata while source stays local', async t => {
