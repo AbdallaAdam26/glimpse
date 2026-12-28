@@ -1,4 +1,6 @@
 #context .block-explanation { margin-block: 10px }
+#context .explanation-status { display: flex; align-items: center; flex-wrap: wrap }
+#context .explanation-status .action { color: var(--accent); font-size: 12px }
 #context .block-explanation > div > small {
   margin-inline: 6px;
   color: var(--dim);

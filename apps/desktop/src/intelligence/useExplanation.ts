@@ -2,13 +2,12 @@ import { useLayoutEffect, useMemo, useState } from 'react'
 import { explanationSource } from '../editor/explanationSource'
 import { sourceWarnings } from '../editor/sourceWarnings'
 import type { BlockExplanationProps } from './BlockExplanation'
-import { readExplanation, type Explanation, type ExplanationTarget } from './explanation'
+import { matchesWorkspace } from './accessWorkspace'
+import { requestExplanation, type Outcome } from './requestExplanation'
 
-export type ResolveExplanation = (target: ExplanationTarget, signal: AbortSignal) => Promise<string>
+export type { ResolveExplanation } from './requestExplanation'
 
 const settleMs = 400
-const timeoutMs = 15_000
-type Outcome = 'pending' | 'unavailable' | Explanation
 
 function reviewSelection({ path, text, block }: Pick<BlockExplanationProps, 'path' | 'text' | 'block'>) {
   const snapshot = block && explanationSource(path, text, block)
@@ -20,55 +19,55 @@ function reviewSelection({ path, text, block }: Pick<BlockExplanationProps, 'pat
 export type ReviewedSelection = NonNullable<ReturnType<typeof reviewSelection>>
 
 export function useExplanation({ block, path, text, resolve, workspace }: BlockExplanationProps) {
-  const needed = !!resolve || !!workspace
+  const needed = workspace ? matchesWorkspace(path, workspace) : !!resolve
   const snapshot = useMemo(() => needed ? reviewSelection({ block, path, text }) : undefined,
     [needed, block, block?.revision, path, text])
-  const selection = useMemo(() => snapshot && resolve ? { snapshot, resolve } : undefined,
-    [snapshot, resolve, workspace?.id, workspace?.relativePath])
-  const [result, setResult] = useState<{ selection: typeof selection; outcome: Outcome }>()
+  const selection = useMemo(() => snapshot && resolve ? {
+    snapshot, resolve, id: workspace?.id, relativePath: workspace?.relativePath,
+  } : undefined, [snapshot, resolve, workspace?.id, workspace?.relativePath])
+  const [result, setResult] = useState<{ selection: typeof selection; outcome: Outcome; retry?: () => void }>()
 
   useLayoutEffect(() => {
     setResult(undefined)
     if (!selection) return
-    const { snapshot, resolve } = selection
-    const controller = new AbortController()
-    const { signal } = controller
+    let active: AbortController | undefined
 
-    async function read() {
-      if (signal.aborted || snapshot.warnings().length) return
-      const { source, line, revision, from, to } = snapshot
-      const target = Object.freeze({
-        requestId: crypto.getRandomValues(new Uint32Array(4)).join('-'),
-        revision, from, to,
-      })
-      timer = window.setTimeout(() => {
+    const start = (current: ReviewedSelection) => {
+      if (current.warnings().length) return
+      const controller = new AbortController()
+      active = controller
+      const retry = () => {
+        if (active !== controller) return
+        active = undefined
         controller.abort()
-        setResult({ selection, outcome: 'unavailable' })
-      }, timeoutMs)
-      try {
-        const request = resolve(target, signal)
-        if (!signal.aborted) setResult({ selection, outcome: 'pending' })
-        const response = await request
-        if (signal.aborted) return
-        const reply = readExplanation(response, target, source, line)
-        setResult(reply === 'stale' ? undefined : { selection, outcome: reply ?? 'unavailable' })
-      } catch {
-        if (!signal.aborted) setResult({ selection, outcome: 'unavailable' })
-      } finally {
-        clearTimeout(timer)
+        setResult(undefined)
+        if (workspace?.id !== selection.id || workspace?.relativePath !== selection.relativePath ||
+            (workspace && !matchesWorkspace(path, workspace))) return
+        const next = reviewSelection({ block, path, text })
+        const previous = selection.snapshot
+        if (!next || next.revision !== previous.revision || next.source !== previous.source ||
+            next.from !== previous.from || next.to !== previous.to || next.line !== previous.line) return
+        start(next)
       }
+      void requestExplanation(current, selection.resolve, controller, outcome => {
+        if (active !== controller) return
+        setResult(outcome ? { selection, outcome, retry: outcome === 'unavailable' ? retry : undefined } : undefined)
+      })
     }
 
-    let timer = window.setTimeout(read, settleMs)
+    const timer = window.setTimeout(() => start(selection.snapshot), settleMs)
     return () => {
       clearTimeout(timer)
-      controller.abort()
+      const previous = active
+      active = undefined
+      previous?.abort()
     }
   }, [selection])
 
   const outcome = result?.selection === selection ? result?.outcome : undefined
   return {
     snapshot,
+    retry: outcome === 'unavailable' ? result?.retry : undefined,
     explanation: typeof outcome === 'object' ? outcome : undefined,
     status: typeof outcome === 'string' ? outcome : undefined,
   }
