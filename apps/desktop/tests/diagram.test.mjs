@@ -24,6 +24,7 @@ test('diagram is opt-in and keeps each direct call site and definition origin', 
   await key('F8')
   const list = context.getByRole('list', { name: 'Source evidence' })
   await list.waitFor()
+  await click('Show 2 more')
   assert.equal(await list.getByRole('button', { name: /^call lookup/ }).count(), 3)
   await click('Diagram')
   const diagram = context.getByRole('region', { name: 'Direct relationships for read' })

@@ -31,6 +31,7 @@ test('folded Rust method previews exact attributes and optional docs and jumps t
   assert.match(await active.innerText(), /pub async fn read/)
   await click('guard if empty(), line 7')
   assert.match(await active.innerText(), /if empty/)
+  await click('Show 1 more')
   await click('.await, line 8')
   assert.match(await active.innerText(), /return fetch/)
   assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth && document.body.scrollWidth <= innerWidth))

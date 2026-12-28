@@ -84,7 +84,8 @@ export function ContextPanel({ workspaceFile: workspace, original, path, text, n
         {workspace && block.imports?.length ? <ImportPeek key={workspace.id} items={block.imports}
           workspace={workspace} path={path} /> : null}
         <BlockWalkthrough block={block} path={path} text={text} jump={jump} />
-        <SourceEvidence facts={block.facts} language={language} jump={jump} follow={follow} />
+        <SourceEvidence key={[block.revision, block.sourceRanges?.find(range => range.kind === 'block')?.from].join(':')}
+          facts={block.facts} language={language} jump={jump} follow={follow} />
       </section>}
   </ContextFrame>
 }
