@@ -33,8 +33,8 @@ export function diagramViews(path: string, block: BlockContext, workspace: boole
   if (dependencies) choices.push('Dependencies')
   if (incoming.sites.length) choices.push('Callers')
   if (!choices.length) return
-  const initial = flowFirst && branches ? 'Flow' : choices[0]
   const relationships = calls || block.facts.some(item => item.kind === 'import')
+  const initial = branches && (flowFirst || !relationships) ? 'Flow' : choices[0]
   const direct = initial === 'Relationships' && !relationships
     ? choices.find(choice => choice !== 'Relationships' && choice !== 'Dependencies')
     : initial

@@ -406,7 +406,9 @@ Editing, switching blocks or changing folders dismisses the map. To refresh a ch
 
 In **F8 → Diagram**, choose **Flow** for a supported JavaScript, TypeScript, Python or Rust function or method. Flow shows simple chains of up to four conditions with a direct exit on each Yes branch and a final fallback. **Relationships** returns to the call diagram.
 
-Python Flow shows `if` and `elif` predicates with their original `return` or `raise` statements, including a final exit after the guards or in an `else` branch. When a supported Python block has no calls, Diagram opens directly in Flow. Type stubs (`.pyi`), complex blocks and incomplete code omit Flow. JavaScript and TypeScript keep their parenthesized conditions and `return` or `throw` labels.
+Python Flow shows `if` and `elif` predicates with their original `return` or `raise` statements, including a final exit after the guards or in an `else` branch. When a supported Python block has no calls, Diagram opens directly in Flow. Type stubs (`.pyi`), complex blocks and incomplete code omit Flow. JavaScript and TypeScript guards keep their parenthesized conditions and `return` or `throw` labels.
+
+For a simple JavaScript or TypeScript ternary such as `return condition ? first : second`, Flow shows the condition and both expressions as written. This also works for concise arrow functions. **Yes** selects the first expression for a truthy condition. **No** selects the second for a falsy condition. Diagram opens directly in Flow when there are no call or import relationships. Nested ternaries and incomplete expressions omit Flow.
 
 Rust Flow shows up to four top-level `if` guards that each return immediately, followed by an explicit return or a simple final expression. The diagram keeps the original predicates and exit text, including semicolons. A final expression appears as written. Without outgoing calls, **Diagram** opens Flow first. With direct calls, switch between **Relationships** and **Flow**. A resolved local call also makes [Call path](#follow-a-call-path) available. More complex branches, intervening statements and partial blocks omit Flow.
 

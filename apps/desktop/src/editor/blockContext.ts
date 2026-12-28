@@ -80,9 +80,9 @@ export function blockContext(doc: Text, block: Enclosing, bindings: Bindings, re
   const insights = evidence.partial ? [] : sourceInsights(doc, block, bindings, evidence.calls)
   partial ||= incoming.partial || references.partial
   const complete = !partial && !bindings.invalid
-  const flow = complete && branchFlow(doc, block)
   const ranges = contextRanges(doc, block, label, comment, bindings, references)
   const description = complete ? blockSummary(doc, block, ranges.rangesPartial) : undefined
+  const flow = description?.branchFlow ?? (complete && branchFlow(doc, block))
   if (description?.comparison) insights.push({ kind: 'behavior', ...description.comparison })
   const result: BlockContext = {
     ...(flow ? { branchFlow: flow } : {}),

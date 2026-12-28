@@ -23,6 +23,7 @@ type Props = {
 }
 
 function conditionLabels(block: BlockContext, guards: NonNullable<BlockContext['branchFlow']>['guards'], path: string, text: string) {
+  if (block.branchFlow?.form === 'conditional') return guards.map(({ condition }) => condition)
   if (isRust(path)) return guards.map(({ condition }) => 'if ' + condition)
   if (!isPython(path)) return guards.map(({ condition }) => 'if (' + condition + ')')
   const range = block.sourceRanges?.find(item => item.kind === 'block')
