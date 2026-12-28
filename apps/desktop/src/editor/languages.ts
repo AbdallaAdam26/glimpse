@@ -7,16 +7,24 @@ export function isPython(path: string) {
   return /\.pyi?$/i.test(path)
 }
 
+function isRust(path: string) {
+  return /\.rs$/i.test(path)
+}
+
 export function supportsAnalysis(path: string): boolean {
   return sourceExtension.test(path) || isPython(path)
 }
 
 export function supportsReading(path: string): boolean {
-  return supportsAnalysis(path) || /\.rs$/i.test(path)
+  return supportsAnalysis(path) || isRust(path)
+}
+
+export function supportsContext(path: string): boolean {
+  return supportsAnalysis(path) || isRust(path)
 }
 
 export function readingLanguage(path: string) {
-  if (/\.rs$/i.test(path)) return rustReader
+  if (isRust(path)) return rustReader
   return isPython(path) ? pythonReader : javascript({
     typescript: /\.[cm]?tsx?$/i.test(path), jsx: /\.[jt]sx$/i.test(path),
   })

@@ -24,7 +24,7 @@ Glimpse creates an empty standalone file and focuses it at **4 · Source** so yo
 
 ## Commands and Quick Open
 
-Press **⌘K** on macOS or **Ctrl+K** elsewhere, or choose **Commands** at startup or the **›_** button in the file bar. Type part of an action, category or shortcut. The palette offers file and folder actions, Reading settings and Appearance. With a file open, it also offers Find, Undo, Redo, Notes and session history. Save appears for unsaved source. JavaScript, TypeScript, Python and Rust files add reading levels, block navigation, folds and Outline. JavaScript, TypeScript and Python also support block Context.
+Press **⌘K** on macOS or **Ctrl+K** elsewhere, or choose **Commands** at startup or the **›_** button in the file bar. Type part of an action, category or shortcut. The palette offers file and folder actions, Reading settings and Appearance. With a file open, it also offers Find, Undo, Redo, Notes and session history. Save appears for unsaved source. JavaScript, TypeScript, Python and Rust files add reading levels, block navigation, folds, Outline and block Context.
 
 Press **⌘P** or **Ctrl+P** for **Quick Open**. If no folder is selected, choose one in the native picker. Each opening requests one bounded list of relative paths. Typing searches that list locally. Exact filenames and paths rank first, followed by prefixes, substrings, words and letters in order. **Partial results** means the scan hit a limit. Use **Folder** to browse a specific directory. There is no background index. See [native Quick Open limits](src-tauri/README.md#quick-open).
 
@@ -138,7 +138,7 @@ Display preferences update the open editor immediately and keep your current rea
 - **Wrap long lines** fits code to the available width without adding line breaks.
 - **Highlight active line** shades the line containing the caret.
 - **Focus dimming** softens code outside the function or method containing the caret in JavaScript, TypeScript and Python. Choose **Subtle** or **Medium**, even with summaries off or in read-only mode. Selections, search and controls stay clear. Use **⌘K** or **Ctrl+K** → **Toggle focus dimming** to switch it off and back on at the last strength used this session (initially Subtle). The default **Off** omits `focusDimming` from saved preferences.
-- **Block summaries** shows a single sentence below the code for supported JavaScript, TypeScript and Python blocks. It follows the caret and uses the current syntax, including folded code and unsaved edits. When a block has no summary, the line stays blank so the code stays in place. Narrow windows hide this line while Notes is open to leave more room for code.
+- **Block summaries** shows a single sentence below the code for supported JavaScript, TypeScript, Python and Rust blocks. It follows the caret and uses the current syntax, including folded code and unsaved edits. When a block has no summary, the line stays blank so the code stays in place. Narrow windows hide this line while Notes is open to leave more room for code.
 
 Select a sentence or press **F8** to open Context. Choose the full sentence there to jump to its supporting line. Turning off block summaries hides the reading line and keeps Context available on demand. Summary text stays local. The preference defaults to on, and only the off setting adds `blockSummaries: false` to the saved preferences.
 
@@ -177,7 +177,11 @@ At 12 profiles, delete one before importing. If the list changes during an impor
 
 Open a `.rs` file directly, through **Folder** or with **Quick Open**. Use **Outline** or **Go to Symbol** (⇧⌘P or Ctrl+Shift+P) to jump to declarations in the current buffer, including unsaved changes. Press **F6** to switch reading levels, move between blocks with **J** and **K**, or toggle a fold with **Space**. These controls also work in read-only mode.
 
-**Summary** folds function bodies and supported data declarations. **Preview** shows selected lines from longer bodies. **Source** reveals the full text. Use **Find Workspace Symbols** (⌘T or Ctrl+T) to search saved Rust declarations across a folder. A match inside a raw identifier selects the entire name, including `r#`. Rust files have no F8 Context, block summaries or import navigation.
+**Summary** folds function bodies and supported data declarations. **Preview** shows selected lines from longer bodies. **Source** reveals the full text. Use **Find Workspace Symbols** (⌘T or Ctrl+T) to search saved Rust declarations across a folder. A match inside a raw identifier selects the entire name, including `r#`.
+
+Press **F8** in a Rust function or `impl` method with a complete body. Context follows the current buffer, including unsaved edits and folded lines. Select the signature, a summary, an insight or an evidence row to jump to its source. Evidence can include direct calls, early-return guards, explicit returns and `.await`. **Diagram** appears for direct calls and links to their call sites.
+
+**Preview context** includes the declaration’s attributes and full body. Attached Rust doc comments are optional and start unchecked. The signature jumps to the declaration line even when attributes start earlier. Rust Context does not expand macros, resolve imports or callers, follow call paths or compare evidence since the last save.
 
 Syntax highlighting and reading use [@codemirror/lang-rust 6.0.2](https://github.com/codemirror/lang-rust) and [@lezer/rust 1.0.3](https://www.npmjs.com/package/@lezer/rust/v/1.0.3), both MIT-licensed. Reading a file does not compile or run it.
 
@@ -226,7 +230,7 @@ Canceling leaves notes and drafts intact. Existing files are never replaced. If 
 
 ## Block context
 
-Place the caret in a JavaScript, TypeScript or Python function or method and choose **Context** in the file bar or press **F8**. The panel follows the caret. It shows the signature, source lines, attached documentation when available, and local syntax such as calls, guards, returns, throws, awaits and imports. These are source observations. They do not establish what runs at runtime. **Partial context** means some details may be missing.
+Place the caret in a JavaScript, TypeScript, Python or Rust function or method and choose **Context** in the file bar or press **F8**. The panel follows the caret. It shows the signature, source lines, attached documentation when available, and local syntax such as calls, guards, returns, throws, awaits and imports. These are source observations. They do not establish what runs at runtime. **Partial context** means some details may be missing.
 
 When local analysis identifies behavior, it appears below the signature. Expand **Strengths** or **Trade-offs** to inspect additional observations. Each observation links to the source line that supports it. Groups without observations stay hidden.
 
@@ -242,7 +246,7 @@ Context and Outline share the available space. Opening either closes the other. 
 
 ### Since last save
 
-With unsaved source edits, choose **F8 → Since last save** to compare the active block’s source evidence with the version opened or last saved successfully. This local comparison runs only when expanded. It uses the editor’s saved text, so external changes on disk are outside this view.
+With unsaved JavaScript, TypeScript or Python edits, choose **F8 → Since last save** to compare the active block’s source evidence with the version opened or last saved successfully. This local comparison runs only when expanded. It uses the editor’s saved text, so external changes on disk are outside this view.
 
 **Added · Current** links to lines in the live editor. **Removed · Saved** shows line numbers from the saved version for reference only. Each group shows up to six rows and reports any omissions. Evidence is matched by kind and label, including repeated occurrences. Moving a line alone does not count as a change. Edits outside the tracked evidence may leave both groups empty.
 

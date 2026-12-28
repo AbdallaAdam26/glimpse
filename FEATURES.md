@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Rust block Context](apps/desktop/tests/rust-context.test.mjs) follows the current function or impl method, including unsaved edits. F8 links documentation, syntax evidence, summaries, strengths, trade-offs and direct call diagrams to source lines. Static analysis skips macro expansion and runtime call resolution. Build, 501 desktop checks with simulated native IPC and a focused 266-check rerun passed.
+
 - [x] [Local storage locks](apps/desktop/src-tauri/src/storage/records.rs) release at the end of each operation even if a child process retains a duplicate descriptor. Verified the regression on Unix and ran 220 native tests with default parallelism and 16 threads. Windows remains unverified.
 
 - [x] [Rust workspace symbols](apps/desktop/tests/rust-workspace-symbols.test.mjs) find saved declarations and methods across the chosen folder. Matches preserve raw identifiers and UTF-16 coordinates. Stale targets require a fresh search. Production build, six workspace browser workflows with simulated IPC and six native scanner tests passed.

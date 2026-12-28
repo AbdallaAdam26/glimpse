@@ -149,9 +149,9 @@ test('decorator ranges require a Python signature on the declared line', async t
     const block = { line: 3, endLine: 4, signature: 'def read():', sourceRanges: [range] }
     return [
       manifest(text, block),
-      manifest(text, { ...block, line: 2 }, true),
-      manifest(text, { ...block, signature: 'def changed():' }, true),
-      manifest(text.replace('@cache', 'secret'), block, true),
+      manifest(text, { ...block, line: 2 }, 'reader.py'),
+      manifest(text, { ...block, signature: 'def changed():' }, 'reader.py'),
+      manifest(text.replace('@cache', 'secret'), block, 'reader.py'),
     ]
   })
   assert.ok(rejected.every(result => result === null))

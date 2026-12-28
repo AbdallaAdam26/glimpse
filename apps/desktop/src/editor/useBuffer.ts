@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
-import { readingLanguage, supportsAnalysis, supportsReading } from './languages'
+import { readingLanguage, supportsAnalysis, supportsContext, supportsReading } from './languages'
 import { bracketMatching, foldGutter, foldKeymap } from '@codemirror/language'
 import { search, searchKeymap } from '@codemirror/search'
 import { EditorState } from '@codemirror/state'
@@ -60,6 +60,7 @@ export function useBuffer({
   const [review, setReview] = useState(false)
   const supported = supportsReading(path)
   const analysis = supportsAnalysis(path)
+  const contextSupported = supportsContext(path)
 
   useLayoutEffect(() => {
     location.current = onLocationChange
@@ -97,7 +98,7 @@ export function useBuffer({
             if (before.canBack !== after.canBack || before.canForward !== after.canForward) location.current(after)
           }
           if (update.docChanged) {
-            if (analysis) context.changed()
+            if (contextSupported) context.changed()
             notify.current(serialize(update.state))
             if (supported && publish.current) updates.refresh(update.state)
           }
@@ -105,7 +106,7 @@ export function useBuffer({
             positions.refresh(update.state)
             setReview(false)
             if (caret.current) anchors.refresh(update.state)
-            if (analysis && report.current) context.refresh(update.state)
+            if (contextSupported && report.current) context.refresh(update.state)
           }
           if (update.state.field(replacementReview)) setReview(false)
           else if (update.transactions.some(tr => tr.effects.some(effect =>
@@ -154,10 +155,10 @@ export function useBuffer({
   const contextEnabled = !!onContextChange
   useLayoutEffect(() => {
     if (!contextEnabled) return
-    if (analysis) context.refresh(editor.current!.state)
+    if (contextSupported) context.refresh(editor.current!.state)
     else report.current?.(null)
     return context.cancel
-  }, [contextEnabled, analysis, context])
+  }, [contextEnabled, contextSupported, context])
 
   const outlineEnabled = !!onOutlineChange
   useLayoutEffect(() => {

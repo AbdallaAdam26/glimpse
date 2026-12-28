@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { supportsAnalysis, supportsReading } from '../editor/languages'
+import { supportsContext, supportsReading } from '../editor/languages'
 import type { EditorAction } from '../editor/editorActions'
 import type { OutlineItem } from '../editor/outline'
 
 export function useReaderNavigation(path: string, expanded: boolean) {
   const supported = supportsReading(path)
-  const canInspect = supportsAnalysis(path)
+  const canInspect = supportsContext(path)
   const [locations, setLocations] = useState({ canBack: false, canForward: false })
   const [command, setCommand] = useState<{ action: EditorAction; requestId: number }>()
   const [travels, setTravels] = useState(0)

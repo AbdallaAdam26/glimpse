@@ -25,17 +25,11 @@ const rust = [
   '}',
 ].join('\n')
 
-test('Rust current-file symbols and sidebar jumps work without Context or workspace requests', async t => {
+test('Rust current-file symbols and sidebar jumps work with Context and no workspace requests', async t => {
   const { page, key, click, editor, active, command, picker, calls, errors } = await openReader(t, path, rust)
   await page.getByRole('group', { name: 'Reading level' }).waitFor()
-  assert.equal(await page.locator('.block-summary').count(), 0)
-  assert.equal(await page.getByRole('button', { name: 'Context' }).count(), 0)
-  await key('F8')
-  assert.equal(await page.getByRole('complementary', { name: 'Context' }).count(), 0)
-  await key('Control+k')
-  const palette = page.getByRole('dialog', { name: 'Command palette' })
-  await palette.getByRole('combobox').fill('Toggle block context')
-  await palette.getByText('No matches').waitFor()
+  await command('Toggle block context')
+  await page.getByText(/Place the caret in a Rust function or method/).waitFor()
   await key('Escape')
   await click('Outline')
   const sidebar = page.getByRole('navigation', { name: 'Outline' })

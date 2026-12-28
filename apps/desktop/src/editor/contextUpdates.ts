@@ -4,6 +4,9 @@ import { blockContext, type BlockContext } from './blockContext'
 import { contextBindings, type Bindings } from './contextBindings'
 import { pythonTree } from './pythonStructure'
 import { pythonAt, pythonContext, pythonNavigation } from './pythonContext'
+import { rustTree } from './rustLanguage'
+import { rustAt, rustContext } from './rustContext'
+import { supportsContext } from './languages'
 import { enclosing } from './enclosing'
 
 const snapshots = new WeakMap<BlockContext, { path: string, doc: Text, revision: number }>()
@@ -33,6 +36,7 @@ export function contextUpdates(path: string, publish: (value: BlockContext | nul
 
   function refresh(state: EditorState) {
     clearTimeout(pending)
+    if (!supportsContext(path)) return publish(null)
     function report(block: BlockContext | null) {
       if (block) snapshots.set(block, { path, doc: state.doc, revision })
       publish(block)
@@ -44,6 +48,14 @@ export function contextUpdates(path: string, publish: (value: BlockContext | nul
         return false
       }
       const head = state.selection.main.head
+      if (rustTree(tree)) {
+        const fn = rustAt(tree, state.doc, head)
+        if (!fn || last?.from !== fn.from || last.to !== fn.to) {
+          last = fn && { from: fn.from, to: fn.to }
+          report(fn ? rustContext(state.doc, fn, revision) : null)
+        }
+        return true
+      }
       if (pythonTree(tree)) {
         const fn = pythonAt(tree, state.doc, head)
         if (!fn || last?.from !== fn.from || last.to !== fn.to) {

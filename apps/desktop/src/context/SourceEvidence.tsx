@@ -2,19 +2,21 @@ import type { BlockContext } from '../editor/blockContext'
 
 type Props = {
   facts: BlockContext['facts']
-  python: boolean
+  language: 'Python' | 'Rust' | 'JavaScript or TypeScript'
   jump: (line: number) => void
   follow: (target: number, origin: number) => void
 }
 
-export function SourceEvidence({ facts, python, jump, follow }: Props) {
+export function SourceEvidence({ facts, language, jump, follow }: Props) {
   if (!facts.length) return null
+  const python = language === 'Python'
+  const rust = language === 'Rust'
   return <ol aria-label="Source evidence">
     {facts.map(({ kind, label, line, targetLine }, index) => {
       const prefix = python && kind === 'throw' ? 'raise' : kind
-      const keyword = python && (prefix === 'raise' || prefix === 'return' || prefix === 'await')
+      const keyword = (python && (prefix === 'raise' || prefix === 'await')) || ((python || rust) && prefix === 'return')
       const code = keyword && label.startsWith(prefix + ' ') ? label.slice(prefix.length + 1) : label
-      const showKind = kind !== 'import' && !(keyword && label === prefix)
+      const showKind = kind !== 'import' && !(rust && kind === 'await') && !(keyword && label === prefix)
       return <li key={index}>
         <button className="action evidence" onClick={() => jump(line)}
           aria-label={(showKind ? prefix + ' ' + code : code) + ', line ' + line}>

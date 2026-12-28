@@ -4,7 +4,7 @@ import { sliceSource } from '../../editor/sourceRanges'
 import { BlockDiagram } from '../../editor/diagram/BlockDiagram'
 import { Callers } from '../Callers'
 import { CallPath } from './CallPath'
-import { isPython } from '../../editor/languages'
+import { isPython, supportsAnalysis } from '../../editor/languages'
 import { BranchFlow } from './BranchFlow'
 import './flow.css'
 
@@ -43,9 +43,10 @@ function conditionLabels(block: BlockContext, guards: NonNullable<BlockContext['
 export function ContextDiagram({ path, text, ...props }: Props) {
   const python = isPython(path)
   const calls = props.block.facts.some(item => item.kind === 'call')
-  const branches = supported(props.block)
+  const analysis = supportsAnalysis(path)
+  const branches = analysis ? supported(props.block) : undefined
   const choices = ['Relationships']
-  if (calls && !/\.pyi$/i.test(path)) choices.push('Call path')
+  if (analysis && calls && !/\.pyi$/i.test(path)) choices.push('Call path')
   if (branches) choices.push('Flow')
   const [view, show] = useState(python && !calls && branches ? 'Flow' : 'Relationships')
 

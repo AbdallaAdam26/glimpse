@@ -7,8 +7,7 @@ import { pythonFacts } from './pythonFacts'
 import { bodyRange, docstring, pythonErrors } from './pythonStructure'
 import { pythonFlow } from './pythonFlow'
 import { pythonSummary } from './pythonSummary'
-
-const maxLength = 128_000
+import { completeBlock, maxBlockLength } from './completeBlock'
 
 export function pythonAt(tree: Tree, doc: Text, head: number) {
   const line = doc.lineAt(head)
@@ -18,7 +17,7 @@ export function pythonAt(tree: Tree, doc: Text, head: number) {
   for (let depth = 0; node && depth < 128; node = node.parent, depth++) {
     if (node.name === 'ClassDefinition' || node.name === 'LambdaExpression') return
     if (node.name === 'DecoratedStatement') {
-      if (node.to - node.from > maxLength) return
+      if (node.to - node.from > maxBlockLength) return
       return node.getChild('FunctionDefinition') ?? undefined
     }
     if (node.name === 'FunctionDefinition') {
@@ -28,25 +27,6 @@ export function pythonAt(tree: Tree, doc: Text, head: number) {
   }
 }
 
-function complete(root: Node) {
-  if (root.to - root.from > maxLength) return false
-  const cursor = root.cursor()
-  let depth = 0
-  for (let count = 0; count < 25_000; count++) {
-    if (cursor.type.isError) return false
-    if (cursor.firstChild()) {
-      if (++depth > 128) return false
-      continue
-    }
-    while (depth && !cursor.nextSibling()) {
-      cursor.parent()
-      depth--
-    }
-    if (!depth) return true
-  }
-  return false
-}
-
 export function pythonNavigation(doc: Text, tree: Tree, path: string) {
   return { calls: pythonCallIndex(doc, tree), imports: pythonImports(doc, tree, path) }
 }
@@ -54,7 +34,7 @@ export function pythonNavigation(doc: Text, tree: Tree, path: string) {
 export function pythonContext(doc: Text, fn: Node, revision: number, tree: Tree, stub: boolean,
   navigation = stub ? undefined : pythonNavigation(doc, tree, '')): BlockContext | null {
   const root = fn.parent?.name === 'DecoratedStatement' ? fn.parent : fn
-  if (!complete(root)) return null
+  if (!completeBlock(root)) return null
   const identifier = fn.getChild('VariableName')
   const body = fn.getChild('Body')
   if (!identifier || !body) return null
