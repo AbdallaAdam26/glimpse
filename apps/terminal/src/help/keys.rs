@@ -2,6 +2,7 @@ pub enum Topic {
     Reader { indexed: bool, nested: bool },
     Isolation { nested: bool },
     Folder,
+    Guide,
     Pins,
     Calls { context: bool },
     Paths,
@@ -78,6 +79,7 @@ impl Topic {
                     ("Enter / → / l", "Open file or folder"),
                     ("← / h / Esc", "Parent folder (Backspace)"),
                     ("/", "Filter current names"),
+                    ("i", "Reading guide for the root"),
                     ("Ctrl+P", "Quick Open across root"),
                     ("Ctrl+F", "Find in Files, Enter searches"),
                     ("Ctrl+T", "Workspace Symbols, Enter searches"),
@@ -88,6 +90,16 @@ impl Topic {
                 ]);
                 lines.extend_from_slice(MOVE);
                 "Folder help"
+            }
+            Self::Guide => {
+                lines.extend([
+                    ("", "Reading guide"),
+                    ("↑ ↓ or k j", "Select a suggested file"),
+                    ("Enter", "Open the selected file"),
+                    ("i / Esc / q", "Back to folder"),
+                    ("Partial", "Scan or README limited"),
+                ]);
+                "Reading guide help"
             }
             Self::Pins => {
                 lines.extend([

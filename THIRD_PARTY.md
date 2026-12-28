@@ -223,3 +223,5 @@ The [desktop Rust reader](apps/desktop/src/editor/rustLanguage.ts) uses [@codemi
 [Python definition ranges](apps/desktop/src/editor/pythonRanges.ts) use existing CodeMirror and Lezer Python syntax trees and Glimpse local call resolution. No new dependencies.
 
 [Python async insights](apps/desktop/src/editor/pythonAwaitInsights.ts) use the existing Python parser and local Glimpse call index. The explanation follows the Rust reader’s existing wording.
+
+[Terminal Reading guide](apps/terminal/src/browser/guide.rs) uses Glimpse’s own desktop guide heuristics, terminal Quick Open eligibility checks and existing Rust utilities. No new dependencies.

@@ -7,7 +7,9 @@ impl Browser {
     pub fn frame(&mut self, width: usize, height: usize) -> String {
         if self.help.open {
             use crate::help::Topic;
-            let topic = if self.pins.visible {
+            let topic = if self.guide.is_some() {
+                Topic::Guide
+            } else if self.pins.visible {
                 Topic::Pins
             } else {
                 Topic::Folder
@@ -15,6 +17,9 @@ impl Browser {
             return self
                 .help
                 .frame(topic, width, height, crate::display::color_enabled());
+        }
+        if let Some(guide) = &self.guide {
+            return guide.frame(width, height, self.notice.as_deref());
         }
         let title_info = self.filter.as_ref().and_then(|f| f.title());
         let pending = self.filter.as_ref().is_some_and(|f| f.pending());
@@ -143,7 +148,7 @@ impl Browser {
                 )
             } else {
                 format!(
-                    " {counter}   Enter open  ? help  Ctrl+P paths  Ctrl+F find  Ctrl+T symbols  / filter  p pin/unpin   P pins   h parent   r refresh   q quit"
+                    " {counter}   Enter open  i guide  ? help  Ctrl+P Ctrl+F Ctrl+T  / filter  p pin/unpin   P pins   h parent   r refresh   q quit"
                 )
             };
             write!(

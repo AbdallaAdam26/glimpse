@@ -1,5 +1,6 @@
 mod filter;
 mod find;
+mod guide;
 mod pins;
 mod quick;
 mod render;
@@ -91,6 +92,7 @@ pub struct Browser {
     page: Page,
     pins: pins::Pins,
     filter: Option<filter::Filter>,
+    guide: Option<guide::Guide>,
     help: crate::help::Help,
     notice: Option<String>,
 }
@@ -107,6 +109,7 @@ impl Browser {
             page,
             pins: pins::Pins::default(),
             filter: None,
+            guide: None,
             help: Default::default(),
             notice: None,
         })
@@ -154,6 +157,9 @@ impl Browser {
             return Action::Stay;
         }
         self.notice = None;
+        if self.guide.is_some() {
+            return self.guide_key(key);
+        }
         if self.filter.is_some()
             && matches!(
                 key,
@@ -161,6 +167,13 @@ impl Browser {
             )
         {
             return self.filter_key(key);
+        }
+        if key == Key::Char('i') && !self.pins.visible && self.filter.is_none() {
+            match guide::Guide::load(&self.root) {
+                Ok(guide) => self.guide = Some(guide),
+                Err(err) => self.notice = Some(format!("Cannot scan: {err}")),
+            }
+            return Action::Stay;
         }
         if matches!(key, Key::FindFiles | Key::FindSymbols)
             && self.filter.is_none()

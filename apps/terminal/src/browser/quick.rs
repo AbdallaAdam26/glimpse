@@ -108,6 +108,11 @@ impl Quick {
         &self.files[index].path
     }
 
+    pub fn hold(&self, root: &Root, index: usize) -> io::Result<std::fs::File> {
+        let file = &self.files[index];
+        root.open_file(&file.trail, &file.entry)
+    }
+
     pub fn read(
         &self,
         root: &Root,
