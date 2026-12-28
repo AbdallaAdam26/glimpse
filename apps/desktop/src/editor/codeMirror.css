@@ -93,3 +93,8 @@
 .glimpse-buffer .cm-editor.cm-focused .cm-scroller .cm-selectionLayer .cm-selectionBackground {
   background: var(--selection, #304663);
 }
+
+@media (forced-colors: none) {
+  .glimpse-buffer .cm-line.glimpse-dim-subtle:not(:has(button)) { opacity: .91; }
+  .glimpse-buffer .cm-line.glimpse-dim-medium:not(:has(button)) { opacity: .82; }
+}

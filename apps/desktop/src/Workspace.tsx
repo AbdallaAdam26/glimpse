@@ -2,9 +2,8 @@ import { lazy, Suspense, useCallback, useRef, useState, type KeyboardEvent, type
 import { useNoteCaret } from './notes/useNoteCaret'
 import type { NoteStatus } from './notes/model'
 import { useNotes } from './notes/useNotes'
-import type { ReaderDisplay } from './editor/readerDisplay'
+import type { Settings } from './readerSettings'
 import Editor from './editor/Editor'
-import type { Level } from './editor/reading'
 import { SymbolPicker } from './navigation/SymbolPicker'
 import { useReaderNavigation } from './navigation/useReaderNavigation'
 import { BlockSummary } from './context/BlockSummary'
@@ -36,15 +35,14 @@ type Props = {
   readOnly: boolean
   dirty: boolean
   onNoteStatus: (status: NoteStatus) => void
-  defaultLevel: Level
-  blockSummaries: boolean
-  display: ReaderDisplay
+  settings: Settings
   onChange: (text: string) => void
   busy: 'Opening' | 'Saving' | 'Copying' | null
   actions: (workspace: WorkspaceActions) => ReactNode
 }
 
-export default function Workspace({ readOnly, workspaceFile, searchHit, path, initialText, text, dirty, onNoteStatus, defaultLevel, display, blockSummaries, onChange, busy, actions }: Props) {
+export default function Workspace({ readOnly, workspaceFile, searchHit, path, initialText, text, dirty, onNoteStatus, settings, onChange, busy, actions }: Props) {
+  const { defaultLevel, display, blockSummaries, focusDimming } = settings
   const [initialLevel] = useState(defaultLevel)
   const [panel, setPanel] = useState<Panel | null>(null)
   const expanded = panel === 'outline'
@@ -112,7 +110,7 @@ export default function Workspace({ readOnly, workspaceFile, searchHit, path, in
           searchHit={searchHit} onSearchHitResult={onSearchHitResult}
           onAnchorChange={anchor.onAnchorChange}
           onContextChange={context.onContextChange}
-          initialLevel={initialLevel} display={display} jumpTo={jumpTo} />
+          initialLevel={initialLevel} display={display} focusDimming={focusDimming} jumpTo={jumpTo} />
         {summarize && !inspecting && <BlockSummary summary={context.block?.summary} open={() => toggle('context')} />}
       </div>
       {inspecting ? <ContextPanel workspaceFile={workspaceFile} dirty={dirty} path={path} text={text} block={context.block}

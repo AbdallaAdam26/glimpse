@@ -219,3 +219,4 @@ fn duplicate_display_keys_on_disk_are_rejected() {
 }
 
 mod block_summaries;
+mod focus_dimming;

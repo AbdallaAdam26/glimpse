@@ -1,11 +1,11 @@
 import { useRef, type Ref } from 'react'
 import type { Level } from './editor/reading'
 import { DisplayControls } from './DisplayControls'
-import { defaults, sizes } from './readerSettings'
+import { defaults, sizes, type Settings } from './readerSettings'
 import type { useReaderSettings } from './useReaderSettings'
 import './reading.css'
 
-type Props = ReturnType<typeof useReaderSettings> & { appearance: () => void; trigger: Ref<HTMLButtonElement> }
+type Props = Omit<ReturnType<typeof useReaderSettings>, 'focus'> & { appearance: () => void; trigger: Ref<HTMLButtonElement> }
 
 export function Reading({ settings, status, save, appearance, trigger }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -45,6 +45,14 @@ export function Reading({ settings, status, save, appearance, trigger }: Props) 
         <label>Block summaries
           <input type="checkbox" checked={settings.blockSummaries}
             onChange={event => save({ ...settings, blockSummaries: event.target.checked })} />
+        </label>
+        <label>Focus dimming
+          <select value={settings.focusDimming}
+            onChange={event => save({ ...settings, focusDimming: event.target.value as Settings['focusDimming'] })}>
+            <option value="off">Off</option>
+            <option value="subtle">Subtle</option>
+            <option value="medium">Medium</option>
+          </select>
         </label>
         {status === 'fallback' && <p role="status">Couldn’t load preferences. Using defaults.</p>}
         {status === 'failed' && <p id="settings-error" role="alert">Couldn’t save settings. Changes apply only to this session.

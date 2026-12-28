@@ -7,7 +7,35 @@ use serde::{Deserialize, Serialize};
 use std::path::Path;
 
 const FILE: &str = "reader-settings.json";
-const INVALID: &str = "Expected integer reading level 1–4, integer font size 12–24, optional valid display preferences and optional boolean blockSummaries.";
+const INVALID: &str = "Expected integer reading level 1–4, integer font size 12–24, optional display preferences, optional boolean blockSummaries and optional focusDimming (off, subtle or medium).";
+
+#[derive(Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase", try_from = "String")]
+enum FocusDimming {
+    #[default]
+    Off,
+    Subtle,
+    Medium,
+}
+
+impl FocusDimming {
+    fn is_off(&self) -> bool {
+        matches!(self, Self::Off)
+    }
+}
+
+impl TryFrom<String> for FocusDimming {
+    type Error = &'static str;
+
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        match value.as_str() {
+            "off" => Ok(Self::Off),
+            "subtle" => Ok(Self::Subtle),
+            "medium" => Ok(Self::Medium),
+            _ => Err(INVALID),
+        }
+    }
+}
 
 fn summaries_enabled_by_default() -> bool {
     true
@@ -33,6 +61,8 @@ pub struct ReaderSettings {
         skip_serializing_if = "is_true"
     )]
     block_summaries: bool,
+    #[serde(default, skip_serializing_if = "FocusDimming::is_off")]
+    focus_dimming: FocusDimming,
 }
 
 impl Default for ReaderSettings {
@@ -42,6 +72,7 @@ impl Default for ReaderSettings {
             font_size: 14,
             display: ReaderDisplay::default(),
             block_summaries: summaries_enabled_by_default(),
+            focus_dimming: FocusDimming::default(),
         }
     }
 }

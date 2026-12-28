@@ -1,3 +1,4 @@
+import type { Settings } from '../readerSettings'
 import type { SourceMode } from '../useSourceMode'
 import { isTauri } from '@tauri-apps/api/core'
 import type { EditorAction } from '../editor/editorActions'
@@ -15,6 +16,8 @@ export type WorkspaceActions = {
   editor: (action: EditorAction) => void
 }
 
+export type FocusCommand = { mode: Settings['focusDimming']; toggle: () => void }
+
 type Commands = {
   source: SourceMode
   workspace?: WorkspaceActions
@@ -25,6 +28,7 @@ type Commands = {
   save?: () => void
   quick: () => void
   search: () => void
+  focus: FocusCommand
   reading: () => void
   appearance: () => void
 }
@@ -52,6 +56,7 @@ export function commands(actions: Commands) {
     }
   }
   add('Reading settings', 'Settings', actions.reading, undefined, 'font text size default level')
+  add('Toggle focus dimming', 'Reading · ' + actions.focus.mode, actions.focus.toggle, undefined, 'settings function method')
   add('Appearance', 'Settings', actions.appearance, undefined, 'theme colors dark light system')
   if (!workspace) return list
 

@@ -2,7 +2,7 @@ import type { SourceMode } from '../useSourceMode'
 import { useState } from 'react'
 import type { Location } from '../folders/pickFolder'
 import { modifier, useFileShortcuts } from '../shortcuts'
-import { commands, type WorkspaceActions } from './commands'
+import { commands, type FocusCommand, type WorkspaceActions } from './commands'
 import { FindInFiles } from '../search/FindInFiles'
 import type { OpenMatch } from '../search/search'
 import { Picker } from './Picker'
@@ -22,6 +22,7 @@ type Props = {
   browse: () => void
   compare: () => void
   copy: () => void
+  focus: FocusCommand
   reading: () => void
   appearance: () => void
 }

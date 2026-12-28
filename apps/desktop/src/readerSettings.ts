@@ -1,12 +1,20 @@
+import type { FocusDimming } from './editor/focusDimming'
 import type { ReaderDisplay } from './editor/readerDisplay'
 import type { Level } from './editor/reading'
 
-export type Settings = { defaultLevel: Level; fontSize: number; display: ReaderDisplay; blockSummaries: boolean }
+export type Settings = {
+  defaultLevel: Level
+  fontSize: number
+  display: ReaderDisplay
+  blockSummaries: boolean
+  focusDimming: FocusDimming
+}
 
 export const defaults: Settings = {
   defaultLevel: 3,
   fontSize: 14,
   blockSummaries: true,
+  focusDimming: 'off',
   display: { wrap: false, lineNumbers: 'absolute', activeLine: true, whitespace: 'off' },
 }
 
@@ -26,15 +34,22 @@ export function readSettings(value: unknown): Settings | undefined {
   const { defaultLevel, fontSize } = value
   if (defaultLevel !== 1 && defaultLevel !== 2 && defaultLevel !== 3 && defaultLevel !== 4) return
   if (typeof fontSize !== 'number' || !sizes.includes(fontSize)) return
-  if (Object.keys(value).some(key => !['defaultLevel', 'fontSize', 'display', 'blockSummaries'].includes(key))) return
+  if (Object.keys(value).some(key => !['defaultLevel', 'fontSize', 'display', 'blockSummaries', 'focusDimming'].includes(key))) return
   const blockSummaries = 'blockSummaries' in value ? value.blockSummaries : defaults.blockSummaries
   if (typeof blockSummaries !== 'boolean') return
+  const focusDimming = 'focusDimming' in value ? value.focusDimming : defaults.focusDimming
+  if (focusDimming !== 'off' && focusDimming !== 'subtle' && focusDimming !== 'medium') return
   const display = 'display' in value ? value.display : defaults.display
-  if (validDisplay(display)) return { defaultLevel, fontSize, display, blockSummaries }
+  if (validDisplay(display)) return { defaultLevel, fontSize, display, blockSummaries, focusDimming }
 }
 
-export function storedSettings({ defaultLevel, fontSize, display, blockSummaries }: Settings) {
-  const base = blockSummaries ? { defaultLevel, fontSize } : { defaultLevel, fontSize, blockSummaries }
+export function storedSettings({ defaultLevel, fontSize, display, blockSummaries, focusDimming }: Settings) {
+  const base = {
+    defaultLevel,
+    fontSize,
+    ...(!blockSummaries && { blockSummaries }),
+    ...(focusDimming !== 'off' && { focusDimming }),
+  }
   const standard = defaults.display
   if (display.wrap === standard.wrap && display.lineNumbers === standard.lineNumbers &&
       display.activeLine === standard.activeLine && display.whitespace === standard.whitespace) {
