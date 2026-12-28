@@ -311,7 +311,9 @@ Python Flow shows `if` and `elif` predicates with their original `return` or `ra
 
 Rust Flow shows up to four top-level `if` guards that each return immediately, followed by an explicit return or a simple final expression. The diagram keeps the original predicates and exit text, including semicolons. A final expression appears as written. Without direct calls, **Diagram** opens Flow alone. With direct calls, switch between **Relationships** and **Flow**. A resolved local call also makes [Call path](#follow-a-call-path) available. More complex branches, intervening statements and partial blocks omit Flow.
 
-Choose **Yes** to trace a condition’s exit or **No** to continue to the next condition or fallback. Choosing a later branch includes the preceding No routes. The diagram reflects the current source, including unsaved edits. It never runs the code. Select a condition or exit and choose **Show source** to jump to its line. Use Tab or the arrow keys to move between controls, Enter or Space to activate, and Escape to clear the trace before closing Context. Changing blocks or editing resets the diagram selection.
+Choose **Yes** to trace a condition’s exit or **No** to continue to the next condition or fallback. Choosing a later branch includes the preceding No routes. The diagram reflects the current source, including unsaved edits. It never runs the code. Use Tab or the arrow keys to move between controls.
+
+Select a condition or exit by click, Enter or Space to see its route and an excerpt of the linked line without moving the caret. Lines longer than 160 UTF-16 units are marked as shortened. **Show source** jumps to the full line. Escape closes the details, clears the trace and returns focus to the node. Editing or changing blocks clears the selection.
 
 ### Find workspace callers
 

@@ -89,3 +89,13 @@
   .flow-tree { margin-top: 12px; --route-height: 52px }
   .flow-node { min-height: 38px; padding: 7px 12px }
 }
+.branch-details { margin: 8px 4px 6px; line-height: 1.45 }
+#context .branch-details p { margin: 0 0 5px }
+#context .branch-details code {
+  display: block;
+  font: var(--glimpse-font-size, 14px)/1.45 var(--glimpse-code-font, ui-monospace, monospace);
+  white-space: break-spaces;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+}
+.branch-details small { display: block; color: var(--dim); font-size: 11px }

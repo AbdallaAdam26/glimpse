@@ -127,6 +127,7 @@ test('decorated methods keep elif syntax and mixed line endings aligned with evi
   await click('Diagram')
   await click('No · value is None, to line 6')
   await click('elif value < 0: line 6')
+  assert.equal(await page.locator('.branch-details code').textContent(), '        elif value < 0:')
   await click('Show source at line 6')
   assert.match(await editor.locator('.cm-activeLine').innerText(), /elif value < 0:/)
   await click('No · value < 0, to line 9')

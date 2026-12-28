@@ -215,3 +215,5 @@ The [desktop Rust reader](apps/desktop/src/editor/rustLanguage.ts) uses [@codemi
 [Terminal call trees](apps/terminal/src/viewer/callers/paths.rs) use Glimpse’s local syntax indexes and existing Tree-sitter grammars. Tree traversal and keyboard navigation introduce no new dependencies.
 
 [Rust supporting ranges](apps/desktop/src/editor/rustRanges.ts) reuse the existing CodeMirror and Lezer Rust syntax trees. Glimpse handles range validation and opt-in selection. No added dependencies.
+
+[Branch details](apps/desktop/src/context/flow/BranchDetails.tsx) use existing local branch metadata and React. Glimpse generates the explanations and excerpts without a model or external assets.
