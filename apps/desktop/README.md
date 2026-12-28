@@ -348,7 +348,9 @@ From the primary editor, press **Cmd/Ctrl+K** and choose **Open block diagram** 
 
 In **F8**, choose **Diagram** to see direct calls and imports grouped by relationship. Select a node with the mouse or arrow keys and press Enter or Space to inspect its locations. **Source** jumps to the occurrence. **Definition** is available for resolved local targets. Choose **Evidence** to return to the list. The diagram describes references, without assuming execution order.
 
-Context and Outline share the available space. Opening either closes the other. On narrow windows Context sits below the editor. The panel starts closed, uses the editor’s local parser and makes no model requests.
+Context and Outline share the available space. Opening either closes the other. The panel starts closed, uses the editor’s local parser and makes no model requests.
+
+Drag the Context divider or tab to **Resize Context** and use ← or →. In narrow windows Context sits below the editor and ↑ or ↓ moves the divider. Hold Shift for smaller steps. Home and End move to the limits. Double-click the divider or press Enter to reset. Evidence and Diagram share the size until Context closes.
 
 ### Isolate a block
 
