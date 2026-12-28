@@ -1,0 +1,87 @@
+mod display;
+#[cfg(unix)]
+mod input;
+#[cfg(unix)]
+mod terminal;
+#[cfg(unix)]
+mod viewer;
+
+use glimpse_core::{SOURCE_LIMIT, read_text};
+use std::{
+    env,
+    fs::File,
+    io::{self, Write},
+    path::Path,
+    process::ExitCode,
+};
+
+const USAGE: &str = "Usage: glimpse-terminal [--plain] [--] <path>";
+
+fn open(path: &Path) -> io::Result<String> {
+    let path = path.canonicalize()?;
+    if !path.is_file() {
+        return Err(io::Error::other("Expected a regular file."));
+    }
+    #[cfg(unix)]
+    let file = {
+        use rustix::fs::{Mode, OFlags, open};
+        File::from(open(
+            path,
+            OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK,
+            Mode::empty(),
+        )?)
+    };
+    #[cfg(not(unix))]
+    let file = File::open(path)?;
+    read_text(&file, SOURCE_LIMIT)
+}
+
+fn run() -> io::Result<()> {
+    let mut args = env::args_os().skip(1).peekable();
+    if args.next_if(|s| s == "--help" || s == "-h").is_some() {
+        return writeln!(
+            io::stdout(),
+            "{USAGE}\nArrows or hjkl to scroll, / to search, n/N to repeat, q to quit."
+        );
+    }
+    let plain = args.next_if(|s| s == "--plain").is_some();
+    args.next_if(|s| s == "--");
+    let Some(arg) = args.next().filter(|_| args.next().is_none()) else {
+        return Err(io::Error::other(USAGE));
+    };
+    let path = Path::new(&arg);
+    let text = open(path).map_err(|err| io::Error::other(format!("{}: {err}", path.display())))?;
+    #[cfg(unix)]
+    {
+        use std::io::IsTerminal;
+        if !plain
+            && io::stdin().is_terminal()
+            && io::stdout().is_terminal()
+            && env::var_os("TERM").is_none_or(|term| term != "dumb")
+        {
+            return terminal::run(&path.to_string_lossy(), &text);
+        }
+    }
+    #[cfg(not(unix))]
+    let _ = plain;
+    let mut out = io::BufWriter::new(io::stdout().lock());
+    for (index, line) in text.lines().enumerate() {
+        writeln!(out, "{:>6}  {}", index + 1, display::escape(line))?;
+    }
+    out.flush()
+}
+
+fn main() -> ExitCode {
+    match run() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(err) if err.kind() == io::ErrorKind::BrokenPipe => ExitCode::SUCCESS,
+        Err(err) => {
+            let _ = writeln!(
+                io::stderr(),
+                "glimpse: {}",
+                display::escape(&err.to_string())
+            );
+            ExitCode::FAILURE
+        }
+    }
+}

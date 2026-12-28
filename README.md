@@ -2,11 +2,21 @@
 
 Explore a codebase at different levels of detail, from a one-sentence description of a function to the exact lines behind it.
 
-**Desktop preview** · [Run Glimpse](apps/desktop/README.md) · [Feature tracker](FEATURES.md) · [Third-party credits](THIRD_PARTY.md)
+**Preview** · [Desktop](apps/desktop/README.md) · [Terminal](apps/terminal/README.md) · [Feature tracker](FEATURES.md) · [Third-party credits](THIRD_PARTY.md)
 
 Open a source file, fold a function to skim it, search across hidden lines and edit the original text. Glimpse asks you to reveal a folded range before changing it. The desktop preview uses React, CodeMirror 6 and Tauri 2.
 
-The HTML studies below explore explanations with sample data. Live model integrations, the terminal client and Git tools remain on the roadmap.
+Open [the same sample](tests/fixtures/reader/session.ts) in the desktop reader and press **F8** inside `requireAuth` to follow its call to `validateSession`. The desktop analyzes source locally. The HTML studies below use sample data. Live model integrations and Git tools remain on the roadmap.
+
+## Read a file in the terminal
+
+With Rust 1.96.0 installed, run this from the repository root.
+
+```sh
+cargo run --locked --manifest-path apps/terminal/Cargo.toml -- tests/fixtures/reader/session.ts
+```
+
+Press **/** to search, **n** to find the next matching line and **q** to quit. The read-only viewer supports interactive Unix terminals. Redirected streams and other platforms get numbered plain text. Both clients use the same [Rust source reader](crates/core/README.md).
 
 ## Try the editor
 

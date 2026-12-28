@@ -8,7 +8,8 @@ mod policy;
 mod scan;
 mod scope;
 
-use crate::files::{Document, Session, read_text};
+use crate::files::{Document, Session};
+use glimpse_core::read_text;
 use same_file::Handle;
 use scope::Root;
 use serde::Serialize;
@@ -141,7 +142,7 @@ impl Workspace {
         self.with_verified_file(id, relative, |_, identity| {
             Ok(Peek {
                 relative_path: relative.to_owned(),
-                text: read_text(&identity, PEEK_LIMIT)?,
+                text: read_text(identity.as_file(), PEEK_LIMIT)?,
             })
         })
     }

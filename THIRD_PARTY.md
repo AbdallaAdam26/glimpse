@@ -47,3 +47,7 @@ The [command palette](apps/desktop/src/navigation/Navigation.tsx) and [file rank
 The [context preview](apps/desktop/src/context/preview/manifest.ts) uses the existing CodeMirror and Lezer source ranges, browser TextEncoder and Clipboard APIs. No external service or new dependency is involved.
 
 [Markdown notes export](apps/desktop/src-tauri/src/notes/export.rs) uses rfd for destination selection, same-file for document identity and tempfile for writes that refuse to replace existing files. The Markdown formatter is original Glimpse code.
+
+## Terminal reader
+
+The [terminal client](apps/terminal/README.md#dependencies) uses [rustix](https://github.com/bytecodealliance/rustix) for Unix terminal controls, [signal-hook](https://github.com/vorner/signal-hook) for termination handling, [unicode-segmentation](https://github.com/unicode-rs/unicode-segmentation) and [unicode-width](https://github.com/unicode-rs/unicode-width) for grapheme and display boundaries, and [tempfile](https://github.com/Stebalien/tempfile) for isolated tests. The linked dependency table records versions and license choices. The shared TypeScript reading fixture is original to Glimpse.
