@@ -178,6 +178,7 @@ mod context;
 mod insights;
 mod isolation;
 mod line_prompt;
+mod palette;
 mod paths;
 mod picker;
 mod preview;

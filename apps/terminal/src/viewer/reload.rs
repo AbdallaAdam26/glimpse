@@ -17,6 +17,7 @@ impl Viewer<'_> {
         *key == Key::Char('r')
             && self.isolation.is_none()
             && !self.help.open
+            && self.palette.is_none()
             && self.picker.is_none()
             && self.callers.is_none()
             && self.draft.is_none()

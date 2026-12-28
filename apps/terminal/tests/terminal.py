@@ -682,6 +682,56 @@ def quick_open(master, root):
     send(master, b"q")
 
 
+def command_palette(master):
+    def frame(key, marker):
+        if key:
+            send(master, key)
+        return until(master, marker).rsplit(b"\x1b[2J", 1)[-1]
+
+    def palette(query):
+        return frame(b"\x0b" + query, b"Commands > " + query + "▏".encode())
+
+    folder = b"p pin/unpin"
+    assert b"Ctrl+K" in frame(b"", folder)
+    before = frame(b"j", folder)
+    assert b"session.ts" in before
+    assert b"Reading guide" in palette(b"GuIdE")
+    assert frame(b"\x1b", folder) == before
+    palette(b"guide")
+    frame(b"\r", b"Reading guide")
+    assert frame(b"\x1b", folder) == before
+    assert b"Find in Files" in palette(b"find")
+    frame(b"\r", b"Enter search")
+    frame(b"\x1b", folder)
+    palette(b"selected file")
+    assert b"3 Preview" in frame(b"\r", b"q folder")
+    assert b"Outline" in palette(b"outli")
+    assert b"1 Outline" in frame(b"\r", b"q folder")
+    palette(b"search")
+    frame(b"\r", "/▏".encode())
+    prior = frame(b"const expiry\r", b"n next")
+    assert b"10/19 " in prior
+    assert b"No matches" in palette(b"qQ?r!")
+    frame(b"\r", b"No matches")
+    assert frame(b"\x1b", b"n next") == prior
+    assert b"Next match" in palette(b"match")
+    frame(b"\x1b[B", b"2/2")
+    resize(master, 3, 20)
+    assert b"Previous match" in frame(b"", b"\x1b[3;1H")
+    resize(master, 7, 100)
+    frame(b"", b"2/2")
+    assert frame(b"\x1b", b"n next") == prior
+    palette(b"context")
+    frame(b"\r", b"validateSession")
+    frame(b"\x1b", b"n next")
+    palette(b"help")
+    frame(b"\r", b"Reader help")
+    frame(b"\x1b", b"n next")
+    assert frame(b"q", folder) == before
+    palette(b"")
+    send(master, b"\x04")
+
+
 def help_views(master):
     def frame(key, marker, expected):
         if key:
@@ -835,6 +885,8 @@ def exercise(source, action):
             workspace_symbols(master, source)
         elif action == "quick":
             quick_open(master, source)
+        elif action == "palette":
+            command_palette(master)
         elif action == "help":
             help_views(master)
         elif action == "pins":
@@ -1111,6 +1163,9 @@ with tempfile.TemporaryDirectory() as directory:
     guide.mkdir()
     (guide / "a.txt").write_text("first")
     (guide / "session.ts").write_bytes(fixture.read_bytes())
+    exercise(guide, "palette")
+    assert (guide / "session.ts").read_bytes() == fixture.read_bytes()
+    print("Command palette, prompt routing, resize, cancellation and terminal restoration passed")
     exercise(guide, "help")
     assert (guide / "session.ts").read_bytes() == fixture.read_bytes()
     print("reader, folder and pin help, prompts, scrolling and return passed, terminal restored")

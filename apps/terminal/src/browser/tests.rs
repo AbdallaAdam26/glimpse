@@ -9,6 +9,7 @@ mod filter;
 mod find;
 mod glimpseignore;
 mod help;
+mod palette;
 mod pins;
 mod quick;
 mod reload;

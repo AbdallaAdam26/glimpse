@@ -1,4 +1,5 @@
 mod callers;
+mod commands;
 mod folds;
 mod history;
 mod isolation;
@@ -33,6 +34,7 @@ pub struct Viewer<'a> {
     draft: Option<String>,
     line_prompt: Option<line_prompt::LinePrompt>,
     back: VecDeque<history::Back<'a>>,
+    palette: Option<crate::palette::Palette>,
     help: crate::help::Help,
     notice: Option<String>,
     missing: bool,
@@ -67,6 +69,7 @@ impl<'a> Viewer<'a> {
             draft: None,
             line_prompt: None,
             back: VecDeque::new(),
+            palette: None,
             help: Default::default(),
             notice: None,
             missing: false,
@@ -137,6 +140,24 @@ impl<'a> Viewer<'a> {
         if key == Key::Quit {
             return false;
         }
+        let key = if self.palette.is_some() {
+            let Some(action) = crate::palette::Palette::route(&mut self.palette, key, page) else {
+                return true;
+            };
+            action
+        } else if key == Key::Palette {
+            if !self.help.open
+                && self.picker.is_none()
+                && self.draft.is_none()
+                && self.line_prompt.is_none()
+                && self.callers.is_none()
+            {
+                self.palette = Some(self.commands());
+            }
+            return true;
+        } else {
+            key
+        };
         if self.picker.is_some() {
             self.handle_picker(key, page);
             return true;

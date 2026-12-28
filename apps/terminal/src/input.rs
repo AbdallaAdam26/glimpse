@@ -1,6 +1,6 @@
 use std::io;
 
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Key {
     Char(char),
     Escape,
@@ -14,6 +14,7 @@ pub enum Key {
     PageDown,
     Home,
     End,
+    Palette,
     QuickOpen,
     FindFiles,
     FindSymbols,
@@ -67,6 +68,7 @@ pub fn read() -> io::Result<Option<Key>> {
     Ok(Some(match first {
         3 | 4 => Key::Quit,
         6 => Key::FindFiles,
+        11 => Key::Palette,
         16 => Key::QuickOpen,
         20 => Key::FindSymbols,
         27 => escape()?,

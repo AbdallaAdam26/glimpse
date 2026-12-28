@@ -235,3 +235,5 @@ The [desktop Rust reader](apps/desktop/src/editor/rustLanguage.ts) uses [@codemi
 [Block treatments](apps/desktop/src/editor/blockTreatment.ts) reuse CodeMirror line decorations, Lezer syntax trees and Glimpse theme variables. The native preference uses the existing Serde implementation. No new dependencies.
 
 [Selection copying](apps/desktop/src/editor/copySelection.ts) uses existing CodeMirror fold ranges, Glimpse line-ending serialization and the browser Clipboard API. No new dependencies.
+
+[Terminal commands](apps/terminal/src/viewer/commands.rs) reuse Glimpse’s keyboard handlers and menu rendering. Actions are selected from a fixed list. No new dependencies.

@@ -5,6 +5,9 @@ use unicode_width::UnicodeWidthStr;
 
 impl Browser {
     pub fn frame(&mut self, width: usize, height: usize) -> String {
+        if let Some(palette) = &self.palette {
+            return palette.render(width, height, crate::display::color_enabled());
+        }
         if self.help.open {
             use crate::help::Topic;
             let topic = if self.guide.is_some() {
@@ -144,11 +147,11 @@ impl Browser {
                 format!(" ? help   {counter}   Enter open")
             } else if pins {
                 format!(
-                    " {counter}   Enter open   ? help   / filter   p unpin   P/Esc back   Q quit"
+                    " {counter}   Enter open   ? help   Ctrl+K   / filter   p unpin   P/Esc back   Q quit"
                 )
             } else {
                 format!(
-                    " {counter}   Enter open  i guide  ? help  Ctrl+P Ctrl+F Ctrl+T  / filter  p pin/unpin   P pins   h parent   r refresh   q quit"
+                    " {counter}   Enter open  i guide  ? help  Ctrl+K Ctrl+P Ctrl+F Ctrl+T  / filter  p pin/unpin   P pins   h parent   r refresh   q quit"
                 )
             };
             write!(
