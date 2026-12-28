@@ -1,3 +1,5 @@
+pub(super) const MODEL: &str = "gpt-6.1-sol";
+
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum PlanPermission {
     #[default]

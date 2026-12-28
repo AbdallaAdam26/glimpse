@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [ChatGPT authorization checks](apps/desktop/src-tauri/src/explanation_gate/tests/candidate/authorization.rs) reject changed authorization and model mismatches. Verified 120 library tests and three integration tests offline.
+
 - [x] [Manual retry](apps/desktop/tests/intelligence-retry.test.mjs) revalidates the active block after resolver failures. Tested offline only.
 
 - [x] [Python conditional returns](apps/desktop/tests/python-conditional-flow.test.mjs) support summaries and keyboard traces. 479 browser editor checks passed.

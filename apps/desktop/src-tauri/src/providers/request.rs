@@ -1,7 +1,5 @@
-use super::{ResponsesRequirements, Selection, schema};
+use super::{ResponsesRequirements, Selection, chatgpt::MODEL, schema};
 use serde_json::json;
-
-const MODEL: &str = "gpt-6.1-sol";
 
 pub struct CatalogModel<'a> {
     pub slug: &'a str,
@@ -52,7 +50,7 @@ impl ResponsesRequirements {
             return Err(PreparationError::InvalidSelection);
         }
         let body = json!({
-            "model": model,
+            "model": MODEL,
             "store": false,
             "stream": true,
             "instructions": schema::INSTRUCTIONS,

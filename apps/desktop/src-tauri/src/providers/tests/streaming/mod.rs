@@ -10,7 +10,7 @@ const ANSWER: &str = r#"{"requestId":"1-2-3-4","revision":1,"from":0,"to":4,"beh
 fn events(text: &str) -> Vec<Value> {
     let part = json!({"type":"output_text","text":text,"annotations":[]});
     let message = json!({"id":"msg_test","type":"message","role":"assistant","status":"completed","content":[part]});
-    let start = json!({"id":"resp_test","object":"response","status":"in_progress","output":[]});
+    let start = json!({"id":"resp_test","object":"response","model":"gpt-6.1-sol","status":"in_progress","output":[]});
     let split = text.char_indices().nth(5).map_or(0, |(i, _)| i);
     let mut events = vec![
         json!({"type":"response.created","response":start}),
@@ -25,7 +25,7 @@ fn events(text: &str) -> Vec<Value> {
         json!({"type":"response.content_part.done","part":part}),
         json!({"type":"response.output_item.done","output_index":0,"item":message}),
         json!({"type":"response.completed","response":{
-            "id":"resp_test","object":"response","status":"completed","error":null,
+            "id":"resp_test","object":"response","model":"gpt-6.1-sol","status":"completed","error":null,
             "incomplete_details":null,"output":[message]
         }}),
     ];

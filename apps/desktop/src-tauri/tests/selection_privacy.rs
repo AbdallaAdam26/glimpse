@@ -72,12 +72,21 @@ fn check<E: Debug + Eq>(
 
 #[test]
 fn chatgpt_rejects_sensitive_text_before_returning_a_request() {
+    let model = "gpt-6.1-sol";
+    let catalog = [CatalogModel {
+        slug: model,
+        visibility: "list",
+    }];
+    let mut authorization = explanation_gate::Authorization::default();
+    authorization.begin();
     check(
         explanation_gate::scope(WORKSPACE).unwrap(),
         "input",
         explanation_gate::Error::Preparation(PreparationError::InvalidSelection),
         |consent, lease, selection| {
             let current = explanation_gate::Current {
+                authorization: &authorization,
+                catalog: &catalog,
                 verified_workspace_id: WORKSPACE,
                 consent,
                 policy: Policy::ChatGptSelectionOnly,
@@ -89,12 +98,7 @@ fn chatgpt_rejects_sensitive_text_before_returning_a_request() {
                     ..Access::default()
                 },
             };
-            let model = "gpt-6.1-sol";
-            let catalog = [CatalogModel {
-                slug: model,
-                visibility: "list",
-            }];
-            explanation_gate::prepare(current, lease, model, &catalog, selection)
+            explanation_gate::prepare(current, lease, model, selection)
                 .map(|(request, _)| serde_json::from_str(request.body()).unwrap())
         },
     );

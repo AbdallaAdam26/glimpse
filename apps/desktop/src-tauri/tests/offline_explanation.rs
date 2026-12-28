@@ -1,6 +1,6 @@
 use glimpse::{
     consent::Consent,
-    explanation_gate::{Current, Error, prepare, scope},
+    explanation_gate::{Authorization, Current, Error, prepare, scope},
     providers::{
         Access, Billing, CatalogModel, Eligibility, Identity, PlanPermission, Policy, Selection,
     },
@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 fn response(id: &str, answer: &str) -> String {
     let part = json!({"type":"output_text","text":answer});
     let mut item = json!({"id":"msg_local","type":"message","role":"assistant","status":"in_progress","content":[]});
-    let mut snapshot = json!({"id":id,"object":"response","status":"in_progress","output":[]});
+    let mut snapshot = json!({"id":id,"model":"gpt-6.1-sol","object":"response","status":"in_progress","output":[]});
     let mut events = vec![
         json!({"type":"response.created","response":snapshot}),
         json!({"type":"response.output_item.added","output_index":0,"item":item}),
@@ -65,7 +65,16 @@ fn only_the_latest_reviewed_selection_releases_an_explanation() {
     assert!(consent.lease(&target).is_none());
     assert!(consent.grant(consent.review().unwrap(), &target));
 
+    let model = "gpt-6.1-sol";
+    let catalog = [CatalogModel {
+        slug: model,
+        visibility: "list",
+    }];
+    let mut authorization = Authorization::default();
+    authorization.begin();
     let current = || Current {
+        authorization: &authorization,
+        catalog: &catalog,
         verified_workspace_id: workspace,
         consent: &consent,
         policy: Policy::ChatGptSelectionOnly,
@@ -78,13 +87,8 @@ fn only_the_latest_reviewed_selection_releases_an_explanation() {
         },
     };
     let start = |id| {
-        let model = "gpt-6.1-sol";
-        let catalog = [CatalogModel {
-            slug: model,
-            visibility: "list",
-        }];
         let lease = consent.lease(&target).unwrap();
-        let (request, pending) = prepare(current(), lease, model, &catalog, selection(id)).unwrap();
+        let (request, pending) = prepare(current(), lease, model, selection(id)).unwrap();
         let body: Value = serde_json::from_str(request.body()).unwrap();
         assert_eq!(body["input"], json!([{"role":"user","content":source}]));
         assert_eq!(body["store"], false);

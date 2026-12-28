@@ -1,4 +1,5 @@
 use super::output::Item;
+use crate::providers::chatgpt::MODEL;
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -38,11 +39,18 @@ impl Event {
 #[derive(Deserialize)]
 pub(super) struct Snapshot {
     pub id: String,
-    pub object: String,
+    #[serde(flatten)]
+    metadata: ResponseMetadata,
     pub status: String,
     pub error: Option<Value>,
     pub incomplete_details: Option<Value>,
     pub output: Vec<Item>,
+}
+
+#[derive(Deserialize)]
+struct ResponseMetadata {
+    object: String,
+    model: String,
 }
 
 #[derive(Deserialize)]
@@ -91,7 +99,8 @@ impl Message {
 impl Snapshot {
     pub fn valid(&self) -> bool {
         valid_id(&self.id)
-            && self.object == "response"
+            && self.metadata.object == "response"
+            && self.metadata.model == MODEL
             && self.error.is_none()
             && self.incomplete_details.is_none()
     }
