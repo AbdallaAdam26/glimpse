@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
-import { sourceExtension } from '../../editor/modulePaths'
+import { callerCandidate } from './callerPaths'
 import { importedCalls } from '../../editor/workspaceCallers'
 import type { Match, Results } from '../../search/search'
 
@@ -33,6 +33,7 @@ async function verify(target: Target, relativePath: string, text: string, export
   const rows = calls.length ? text.split(/\r\n?|\n/) : []
   const sites: Site[] = []
   for (const { specifier, local, line, column } of calls) {
+    if (!callerCandidate(target.relativePath, relativePath, specifier)) continue
     if (!verified.has(specifier)) {
       let resolves = false
       try {
@@ -60,8 +61,7 @@ export async function scan(target: Target, exported: string, signal: AbortSignal
   const omissions = new Set<string>()
   if (truncated) omissions.add('Search limit reached')
   if (skipped) omissions.add(skipped + (skipped === 1 ? ' entry skipped' : ' entries skipped'))
-  const paths = new Set(matches.map(match => match.relativePath).filter(path =>
-    path !== target.relativePath && sourceExtension.test(path) && !/\.d\.[cm]?ts$/i.test(path)))
+  const paths = new Set(matches.map(match => match.relativePath).filter(path => callerCandidate(target.relativePath, path)))
   const groups: Group[] = []
   let remaining = budget
   let checked = 0

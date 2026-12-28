@@ -11,6 +11,8 @@ export function simplePythonName(name: string) {
 function role(name: Node, generators: Map<number, boolean>, active?: Node) {
   let child = name
   let binding = false
+  let assignmentExpression = false
+  let scope: Node | undefined
   let depth = 0
   let read = !!active && name.from >= active.from && name.to <= active.to
   for (let parent = name.parent; parent; child = parent, parent = parent.parent) {
@@ -19,17 +21,23 @@ function role(name: Node, generators: Map<number, boolean>, active?: Node) {
     if (kind === 'ScopeStatement') return 'binding'
     if (kind === 'FunctionDefinition' || kind === 'ClassDefinition') {
       if (child === name) binding = true
-      else if (!active || active.from < parent.from || active.to > parent.to) return
-      else if (child.name !== 'Body') read = false
+      else {
+        if (assignmentExpression && !scope && child.name !== 'Body') return 'binding'
+        scope ??= parent
+        if (child.name !== 'Body' || active?.name !== 'Script' &&
+            (!active || active.from < parent.from || active.to > parent.to)) read = false
+      }
     }
-    if (kind === 'LambdaExpression' || kind.endsWith('ComprehensionExpression')) read = false
+    if (kind === 'LambdaExpression') return assignmentExpression && child.name === 'ParamList' ? 'binding' : undefined
+    if (kind.endsWith('ComprehensionExpression')) read = false
     if (kind === 'TypeDef' || kind === 'Decorator' || kind.endsWith('Pattern')) read = false
     if (read && kind === 'ArgList') {
       if (!generators.has(parent.from)) generators.set(parent.from, !!parent.getChild('for'))
       if (generators.get(parent.from) || child === name && child.nextSibling?.name === 'AssignOp') read = false
     }
     if (kind === 'ImportStatement' || kind === 'TypeParam' || kind === 'CapturePattern') binding = true
-    if (kind === 'ParamList' && child === name) binding = true
+    if (kind === 'ParamList' && child === name && child.prevSibling?.name !== 'AssignOp') binding = true
+    if (kind === 'NamedExpression' && child.nextSibling?.name === 'AssignOp') assignmentExpression = true
     if (kind === 'DeleteStatement' || kind === 'TypeDefinition') binding = true
     if ((kind === 'AssignStatement' || kind === 'UpdateStatement' || kind === 'NamedExpression') &&
         (child === name || ['TupleExpression', 'ArrayExpression', 'ParenthesizedExpression'].includes(child.name)) &&
@@ -39,11 +47,13 @@ function role(name: Node, generators: Map<number, boolean>, active?: Node) {
     if ((kind === 'TryStatement' || kind === 'WithStatement' || kind === 'AsPattern') &&
         child.prevSibling?.name === 'as') binding = true
   }
-  return binding ? 'binding' : read ? 'read' : undefined
+  if (binding) return scope ?? 'binding'
+  if (read) return 'read'
 }
 
 export function pythonNames(doc: Text, tree: Tree, candidates: Map<string, number>, active?: Node) {
-  const used = new Set<string>()
+  const reads: { name: string; node: Node }[] = []
+  const shadows = new Map<number, Set<string>>()
   const blocked = new Set<string>()
   if (!candidates.size || tree.length !== doc.length || doc.length > 256000) return
   if (/[\0\uD800-\uDFFF]/u.test(doc.toString())) return
@@ -69,7 +79,21 @@ export function pythonNames(doc: Text, tree: Tree, candidates: Map<string, numbe
     if (parent?.name === 'ImportStatement' && imports?.has(parent.lastChild!.from)) continue
     const use = role(cursor.node, generators, active)
     if (use === 'binding') blocked.add(name)
-    if (use === 'read' && raw === name) used.add(name)
+    else if (use === 'read') {
+      if (raw === name) reads.push({ name, node: cursor.node })
+    } else if (use) {
+      const locals = shadows.get(use.from) ?? new Set<string>()
+      locals.add(name)
+      shadows.set(use.from, locals)
+    }
   } while (cursor.next())
-  return { used, blocked }
+  const references = reads.filter(({ name, node }) => {
+    if (blocked.has(name)) return false
+    for (let parent = node.parent; parent; parent = parent.parent) {
+      if ((parent.name === 'FunctionDefinition' || parent.name === 'ClassDefinition') &&
+          shadows.get(parent.from)?.has(name)) return false
+    }
+    return true
+  })
+  return { references, blocked }
 }

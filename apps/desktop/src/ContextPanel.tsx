@@ -34,7 +34,6 @@ function range(start: number, end: number) {
 export function ContextPanel({ workspaceFile: workspace, original, path, text, navigationId, block, close, jump, follow, back }: Props) {
   const [diagram, setDiagram] = useState(false)
   const dirty = text !== original
-  const javascript = sourceExtension.test(path)
   const python = isPython(path)
   const hasDiagram = block && (!python || block.branchFlow?.guards.length || block.facts.some(fact => fact.kind === 'call'))
   return <aside id="context" aria-labelledby="context-title" onKeyDown={event => {
@@ -68,7 +67,8 @@ export function ContextPanel({ workspaceFile: workspace, original, path, text, n
         {block.documentation && <p className="documentation">{block.documentation}</p>}
         {block.partial && <p className="partial" role="status">Partial context · Some details may be missing.</p>}
         <Callers block={block} follow={follow} />
-        {javascript && workspace && !dirty && block.kind === 'function' && /^export\b/.test(block.signature) &&
+        {workspace && !dirty && block.kind === 'function' &&
+          (path.endsWith('.py') || (sourceExtension.test(path) && /^export\b/.test(block.signature))) &&
           <WorkspaceCallers key={navigationId} {...workspace} path={path} text={text} block={block} />}
         {workspace && block.imports?.length ? <ImportPeek key={workspace.id} items={block.imports}
           workspace={workspace} path={path} /> : null}
