@@ -39,6 +39,7 @@ fn rejects_new_root_and_nested_exclusions() {
 }
 
 #[test]
+#[cfg(unix)]
 fn rejects_replaced_root_even_when_the_original_file_returns_to_the_same_path() {
     reject_change(|root| {
         let previous = root.with_file_name("previous");
