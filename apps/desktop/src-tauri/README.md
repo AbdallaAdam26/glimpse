@@ -155,7 +155,7 @@ On macOS, a selected root under `/tmp`, `/var` or `/etc` may resolve to the corr
 
 ### Quick Open
 
-Call `workspace_files` once when opening the file picker. Filter the returned paths locally. Choosing a result uses the existing unsaved-document and note checks, followed by `open_workspace_file` with the same ID and relative path. Opening rechecks access and text eligibility. A binary or oversized file can appear in search because enumeration never reads document contents. Only directory metadata and scoped `.gitignore` rules are needed.
+Call `workspace_files` once when opening the file picker. Filter the returned paths locally. Choosing a result uses the existing unsaved-document and note checks, followed by `open_workspace_file` with the same ID and relative path. Opening rechecks access and text eligibility. A binary or oversized file can appear in search because enumeration never reads document contents. Only directory metadata and scoped `.gitignore` and `.glimpseignore` rules are needed.
 
 The native command walks depth-first on a blocking worker. It permits one explicit scan at a time, with no background index, cache or watcher. The limits are 512 directories including the root, 32,768 inspected names including exclusions, 4,096 files and 512 KiB of combined UTF-8 path bytes. A cooperative 750 ms deadline bounds traversal between operations. Individual filesystem calls and rule compilation can take longer. When a limit cuts the walk short, `truncated` is true. Filesystem order determines the subset before sorting.
 
@@ -195,9 +195,26 @@ Paths are UTF-8, slash-separated, at most 4,096 bytes and 64 components. Empty p
 
 The same name exclusions apply to direct requests and listings. They cover common dependency, VCS, cache and build directories, dot names except `.gitignore`, `.gitattributes` and `.editorconfig`, and common secret names such as environment files, credentials, tokens and private keys. See [the name policy](src/workspace/policy.rs). Exclusions are conservative and can hide ordinary source files. They cannot identify sensitive content stored under an unrelated name.
 
-Each request reads only local `.gitignore` files along its route, starting at the selected root. Later matches and deeper files take precedence. Rules support comments, anchored and directory-only patterns, escapes, wildcards, simple character classes, recursive `**` and `!` exceptions. Exceptions cannot reopen excluded parents or override the name policy. Linked, unreadable, malformed or over-budget rule files fail the request. The combined UTF-8 rule budget is 64 KiB along each root-to-directory route. Quick Open shares inherited rules across siblings.
+Each request checks local `.gitignore` files along its route, starting at the selected root. Later matches and deeper files take precedence. Rules support comments, anchored and directory-only patterns, escapes, wildcards, simple character classes, recursive `**` and `!` exceptions. Exceptions cannot reopen excluded parents or override the name policy. Linked, unreadable, malformed or over-budget rule files fail the request. The combined UTF-8 rule budget is 64 KiB along each root-to-directory route. Quick Open shares inherited rules across siblings.
 
 This is a bounded Git-style matcher. It omits global excludes, Git metadata, tracked-file exceptions and advanced bracket syntax. It matches Unicode characters and conservatively treats exclusion patterns as case-insensitive on macOS and Windows. No Git process runs.
+
+### Optional root exclusions
+
+To hide additional paths, supply a `.glimpseignore` in the selected folder. Glimpse never creates or edits it. Nested copies have no effect. Each pattern excludes matches and an excluded directory blocks its entire subtree. Deeper exceptions cannot restore a match. All existing filters still apply.
+
+```text
+# Root directory only
+/drafts/
+*.scratch
+src/**/local?.ts
+```
+
+A leading `/` anchors a pattern to the root. A trailing `/` selects directories. Names without a path match at any depth. Blank lines and lines starting with `#` are ignored. An unescaped leading `!` invalidates the file. Use `\!` or `\#` for literal leading characters.
+
+Use UTF-8 with LF or CRLF and an optional BOM. The file has a separate 64 KiB budget, up to 1,024 lines including comments and blanks, and at most 4,096 bytes per line excluding line endings. Linked, nonregular, unreadable, oversized or malformed files (including NUL, bare CR and pattern compilation errors) block folder access until corrected.
+
+The native matcher above applies to listings, Quick Open, Find in Files, direct workspace opens, peeks and both sides of import checks. A folder can be selected before its rules are read. Each new lookup checks the root file. Existing result lists and active documents are not automatically refreshed or revoked. Standalone file opens are independent. For portable patterns prefer the examples above, as the terminal matcher differs on Unicode wildcards and brace syntax.
 
 ### Dependencies and checks
 
