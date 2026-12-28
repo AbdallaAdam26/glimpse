@@ -46,7 +46,7 @@ pub fn run(path: &str, text: &str) -> io::Result<()> {
     for signal in [SIGHUP, SIGINT, SIGTERM, SIGQUIT] {
         flag::register(signal, stop.clone())?;
     }
-    let mut viewer = Viewer::new(text);
+    let mut viewer = Viewer::new(path, text);
     let _screen = Screen::enter()?;
     let mut last = None;
     while !stop.load(Ordering::Relaxed) {

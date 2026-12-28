@@ -2,6 +2,8 @@ mod display;
 #[cfg(unix)]
 mod input;
 #[cfg(unix)]
+mod language;
+#[cfg(unix)]
 mod terminal;
 #[cfg(unix)]
 mod viewer;
@@ -41,7 +43,7 @@ fn run() -> io::Result<()> {
     if args.next_if(|s| s == "--help" || s == "-h").is_some() {
         return writeln!(
             io::stdout(),
-            "{USAGE}\nArrows or hjkl to scroll, / to search, n/N to repeat, q to quit."
+            "{USAGE}\nArrows or hjkl to scroll, / to search, n/N to repeat, q to quit.\nJS/TS: 1–4 density, [/] previous/next symbol, d definition, u back."
         );
     }
     let plain = args.next_if(|s| s == "--plain").is_some();

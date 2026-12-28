@@ -1,30 +1,36 @@
+mod navigation;
+mod reading;
 mod render;
+use reading::Reading;
 
 use crate::{display::escape, input::Key};
 use unicode_segmentation::UnicodeSegmentation;
-use unicode_width::UnicodeWidthStr;
 
 pub struct Viewer<'a> {
     text: &'a str,
+    reading: Option<Reading<'a>>,
     starts: Vec<u32>,
     row: usize,
     top: usize,
     left: usize,
-    hit: Option<usize>,
+    hit: Option<(usize, usize)>,
     query: String,
     draft: Option<String>,
     missing: bool,
 }
 
 impl<'a> Viewer<'a> {
-    pub fn new(text: &'a str) -> Self {
+    pub fn new(path: &str, text: &'a str) -> Self {
         let mut starts = vec![0];
         for (i, _) in text.match_indices('\n') {
             if i + 1 < text.len() {
                 starts.push((i + 1) as u32);
             }
         }
+        let reading =
+            crate::language::parse(path, text).map(|index| Reading::new(index, starts.len()));
         Self {
+            reading,
             text,
             starts,
             row: 0,
@@ -61,8 +67,7 @@ impl<'a> Viewer<'a> {
             let row = (self.row + if backwards { count - offset } else { offset }) % count;
             let line = self.line(row);
             if let Some(pos) = line.find(&self.query) {
-                self.row = row;
-                self.hit = Some(escape(&line[..pos]).width());
+                self.reveal(row, pos, self.query.len());
                 self.missing = false;
                 return;
             }
@@ -71,6 +76,9 @@ impl<'a> Viewer<'a> {
     }
 
     pub fn handle(&mut self, key: Key, page: usize) -> bool {
+        if let Some(reading) = &mut self.reading {
+            reading.notice = None;
+        }
         if key == Key::Quit {
             return false;
         }
@@ -94,23 +102,25 @@ impl<'a> Viewer<'a> {
         if key != Key::Ignore {
             self.hit = None;
         }
-        let last = self.starts.len() - 1;
+        let pos = self.position();
         match key {
             Key::Char('q' | 'Q') => return false,
-            Key::Char('j') | Key::Down | Key::Enter => self.row = (self.row + 1).min(last),
-            Key::Char('k') | Key::Up => self.row = self.row.saturating_sub(1),
-            Key::Char(' ') | Key::PageDown => self.row = (self.row + page).min(last),
-            Key::Char('b') | Key::PageUp => self.row = self.row.saturating_sub(page),
+            Key::Char('j') | Key::Down | Key::Enter => self.move_to(pos + 1),
+            Key::Char('k') | Key::Up => self.move_to(pos.saturating_sub(1)),
+            Key::Char(' ') | Key::PageDown => self.move_to(pos + page),
+            Key::Char('b') | Key::PageUp => self.move_to(pos.saturating_sub(page)),
             Key::Char('g') | Key::Home => {
-                self.row = 0;
+                self.move_to(0);
                 self.left = 0;
             }
             Key::Char('G') | Key::End => {
-                self.row = last;
+                self.move_to(self.visible_count() - 1);
                 self.left = 0;
             }
             Key::Char('h') | Key::Left => self.left = self.left.saturating_sub(8),
             Key::Char('l') | Key::Right => self.left = (self.left + 8).min(self.text.len() * 4),
+            Key::Char(key @ ('1'..='4' | '[' | ']' | 'd' | 'u')) => self.navigate(key),
+            Key::Backspace => self.navigate('u'),
             Key::Char('0') => self.left = 0,
             Key::Char('/') => self.draft = Some(String::new()),
             Key::Char('n') => self.find(false, false),

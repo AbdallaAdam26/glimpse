@@ -51,3 +51,7 @@ The [context preview](apps/desktop/src/context/preview/manifest.ts) uses the exi
 ## Terminal reader
 
 The [terminal client](apps/terminal/README.md#dependencies) uses [rustix](https://github.com/bytecodealliance/rustix) for Unix terminal controls, [signal-hook](https://github.com/vorner/signal-hook) for termination handling, [unicode-segmentation](https://github.com/unicode-rs/unicode-segmentation) and [unicode-width](https://github.com/unicode-rs/unicode-width) for grapheme and display boundaries, and [tempfile](https://github.com/Stebalien/tempfile) for isolated tests. The linked dependency table records versions and license choices. The shared TypeScript reading fixture is original to Glimpse.
+
+[Terminal navigation](apps/terminal/src/language.rs) uses [Tree-sitter](https://github.com/tree-sitter/tree-sitter) and its [JavaScript](https://github.com/tree-sitter/tree-sitter-javascript) and [TypeScript](https://github.com/tree-sitter/tree-sitter-typescript) grammars. [serde_json](https://github.com/serde-rs/json) reads fixture expectations in tests. Versions and licenses appear in the [terminal dependency table](apps/terminal/README.md#dependencies).
+
+Desktop symbol search reuses the Glimpse picker and outline. [Location history](apps/desktop/src/editor/locationHistory.ts) uses CodeMirror state and view APIs for selections and scroll snapshots.
