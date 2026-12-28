@@ -5,6 +5,7 @@ mod line_prompt;
 mod navigation;
 mod picker;
 mod reading;
+mod reload;
 mod render;
 use reading::Reading;
 use std::collections::VecDeque;
@@ -29,7 +30,7 @@ pub struct Viewer<'a> {
     draft: Option<String>,
     line_prompt: Option<line_prompt::LinePrompt>,
     back: VecDeque<history::Back<'a>>,
-    notice: Option<&'static str>,
+    notice: Option<String>,
     missing: bool,
 }
 

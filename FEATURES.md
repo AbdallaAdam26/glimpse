@@ -106,6 +106,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Terminal preview
 
+- [x] [Reload from disk](apps/terminal/src/viewer/reload.rs) with r rechecks a direct file, folder entry or pin. In-place changes rebuild the reader at the nearest physical line. Replaced files require reopening. Failed reloads preserve the prior snapshot. Verified with 67 unit tests, five CLI tests and a pseudo-terminal run covering reload, unread output on exit and stalled child cleanup. Formatting, offline build and Clippy passed.
+
 - [x] [Folder and pin filtering](apps/terminal/src/browser/filter.rs) uses `/` to narrow the current listing by name or pinned path. Escape restores selection. Opening rechecks access. Queries are capped at 256 UTF-8 bytes and use lowercase matching without normalization. Verified 63 unit tests, five CLI tests and [Unix pseudo-terminal workflows](apps/terminal/tests/terminal.py).
 
 - [x] [Function context](apps/terminal/src/viewer/callers.rs) opens with `i` on an indexed function. Inspect the signature, line range and resolved incoming, outgoing and recursive calls in the same file. Enter jumps to a site and `u` returns. Verified 59 Rust unit tests, five CLI tests and the [Unix pseudo-terminal suite](apps/terminal/tests/terminal.py), including resize, cancellation and return.

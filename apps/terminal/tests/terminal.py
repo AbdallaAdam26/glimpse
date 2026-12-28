@@ -1,37 +1,18 @@
-import fcntl
-import os
 from pathlib import Path
-import pty
 import re
-import select
 import signal
-import struct
-import subprocess
 import sys
 import tempfile
 import termios
-import time
 
-
-def resize(fd, rows, columns):
-    fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", rows, columns, 0, 0))
-
-
-def until(fd, marker):
-    result = bytearray()
-    deadline = time.monotonic() + 4
-    while marker not in result:
-        remaining = deadline - time.monotonic()
-        if remaining <= 0 or not select.select([fd], [], [], remaining)[0]:
-            raise AssertionError((marker, result[-400:]))
-        result.extend(os.read(fd, 65536))
-    return result
+sys.dont_write_bytecode = True
+from pty_driver import resize, send, session, supervise, until
 
 
 def navigate(master):
     def frame(key, line, expected):
         if key:
-            os.write(master, key)
+            send(master, key)
         screen = until(master, f" {line}/19 ".encode())
         assert expected.encode() in screen, (key, screen)
 
@@ -48,13 +29,13 @@ def navigate(master):
     frame(b"4", 3, "4 Source")
     frame(b"1", 3, "1 Outline")
     frame(b"/const expiry\r", 10, "const expiry = session.expiresAt")
-    os.write(master, b"q")
+    send(master, b"q")
 
 
 def go_to_line(master):
     def frame(key, marker, expected):
         if key:
-            os.write(master, key)
+            send(master, key)
         screen = until(master, marker.encode()).rsplit(b"\x1b[2J", 1)[-1].decode()
         assert expected in screen, (key, screen)
         return screen
@@ -75,13 +56,13 @@ def go_to_line(master):
     screen = frame(b"0\r", "10/19 ", "const expiry = session.expiresAt")
     assert "▸ L6–13" not in screen
     frame(b"u", "1/19 ", "requireAuth")
-    os.write(master, b"q")
+    send(master, b"q")
 
 
 def folding(master):
     def frame(key, line, expected, hidden=()):
         if key:
-            os.write(master, key)
+            send(master, key)
         screen = until(master, f" {line}/19 ".encode()).rsplit(b"\x1b[2J", 1)[-1].decode()
         assert all(text in screen for text in expected), (key, screen)
         assert all(text not in screen for text in hidden), (key, screen)
@@ -101,13 +82,13 @@ def folding(master):
     frame(b"u", 3, [second, third, "return validateSession"], [first])
     frame(b"1", 3, [second, third, "return validateSession"])
     frame(b"/const expiry\r", 10, [third, "const expiry = session"], [second])
-    os.write(master, b"q")
+    send(master, b"q")
 
 
 def symbols(master):
     def frame(key, marker, expected):
         if key:
-            os.write(master, key)
+            send(master, key)
         screen = until(master, marker.encode()).rsplit(b"\x1b[2J", 1)[-1].decode()
         assert expected in screen, (key, screen)
         assert "\x1b]52" not in screen and "\x07" not in screen
@@ -127,13 +108,13 @@ def symbols(master):
     frame(b"", "2/2   ↑↓", "L5  quick")
     frame(b"\r", "5/6 ", "def quick():")
     frame(b"u", "2/6 ", "origin")
-    os.write(master, b"q")
+    send(master, b"q")
 
 
 def context(master):
     def frame(key, marker, expected):
         if key:
-            os.write(master, key)
+            send(master, key)
         screen = until(master, marker.encode()).rsplit(b"\x1b[2J", 1)[-1].decode()
         assert expected in screen, (key, screen)
         return screen
@@ -155,13 +136,13 @@ def context(master):
     frame(b"iG", "2/2   Enter", "out L7:19")
     frame(b"\r", "7/19 ", "const session = readCache")
     frame(b"u", "10/19 ", "const expiry =")
-    os.write(master, b"q")
+    send(master, b"q")
 
 
 def callers(master):
     def frame(key, marker, expected):
         if key:
-            os.write(master, key)
+            send(master, key)
         screen = until(master, marker)
         assert expected.encode() in screen, (key, screen)
         assert b"\x1b]52" not in screen and b"\x07" not in screen
@@ -183,13 +164,13 @@ def callers(master):
     frame(b"j", b"2/2   Enter", "L5:10  beta")
     frame(b"\r", b"5/9 ", 'return target("second")')
     frame(b"u", b"7/9 ", "▸ L1–3")
-    os.write(master, b"q")
+    send(master, b"q")
 
 
 def python_reader(master, stub):
     def frame(key, line, expected, hidden=None):
         if key:
-            os.write(master, key)
+            send(master, key)
         screen = until(master, f" {line}/21 ".encode()).rsplit(b"\x1b[2J", 1)[-1].decode()
         assert expected in screen, (key, screen)
         assert not hidden or hidden not in screen, (key, screen)
@@ -198,13 +179,13 @@ def python_reader(master, stub):
     frame(b"1", 1, "fetch  L1–9", "method")
     frame(b"]", 11, "format_label  L11–12")
     if stub:
-        os.write(master, b"i")
+        send(master, b"i")
         until(master, b"No resolved local calls")
         frame(b"i", 11, "format_label")
-        os.write(master, b"c")
+        send(master, b"c")
         until(master, b"No resolved local callers")
     else:
-        os.write(master, b"c")
+        send(master, b"c")
         assert b"L9:12  fetch" in until(master, b"1/1   Enter")
         frame(b"\r", 9, "return format_label(message)")
         frame(b"\x7f", 11, "format_label  L11–12")
@@ -224,13 +205,13 @@ def python_reader(master, stub):
         frame(b"u", 9, "return format_label(message)")
     frame(b"f", 1, "▸ L1–9  fetch")
     frame(b"f", 1, '@trace("read")', "▸ L1–9")
-    os.write(master, b"q")
+    send(master, b"q")
 
 
 def browse(master):
     def frame(key, marker, expected):
         if key:
-            os.write(master, key)
+            send(master, key)
         screen = until(master, marker)
         assert expected in screen, (key, screen)
         assert b"\x1b]52" not in screen and b"\x07" not in screen
@@ -259,13 +240,44 @@ def browse(master):
     frame(b"j", b"2/2   Enter", b"session.ts")
     frame(b"\r", b"q folder", b"return validateSession")
     frame(b"q", b"2/2   Enter", b"session.ts")
-    os.write(master, b"q")
+    send(master, b"q")
+
+
+def reload_file(master, path):
+    def frame(key, marker, expected):
+        if key:
+            send(master, key)
+        screen = until(master, marker).rsplit(b"\x1b[2J", 1)[-1]
+        assert expected in screen, (key, screen)
+        assert b"\x1b]52" not in screen and b"\x07" not in screen
+        return screen
+
+    frame(b"", b"r reload", b"3 Preview")
+    frame(b"2", b"r reload", b"2 Signatures")
+    frame(b":2\r", b"2/3 ", b"return 10")
+    frame(b"/return\r", b"n next", b"return 10")
+    frame(b"r", b"Already up to date", b"return 10")
+    path.write_bytes(b"bad\0text")
+    frame(b"r", b"Cannot reload", b"return 10")
+    frame(b"n", b"n next", b"return 10")
+    path.write_bytes(b"function after() {\r\n  return 20 // \x1b]52;bad\x07\r\n}\r\n")
+    screen = frame(b"r", b"Reloaded", b"2 Signatures")
+    assert b"2/3 " in screen and b"return 20" in screen and b"\\x1b]52" in screen
+    frame(b"u", b"No earlier jump", b"after")
+    frame(b"n", b"r reload", b"return 20")
+    path.write_text("short")
+    frame(b"r", b"Reloaded", b"1/1 ")
+    path.rename(path.with_suffix(".old"))
+    frame(b"r", b"Cannot reload", b"short")
+    path.write_text("replacement")
+    frame(b"r", b"Cannot reload", b"short")
+    send(master, b"q")
 
 
 def pins(master, root):
     def frame(key, marker, expected):
         if key:
-            os.write(master, key)
+            send(master, key)
         screen = until(master, marker)
         assert expected in screen, (key, screen)
         assert b"\x1b]52" not in screen and b"\x07" not in screen
@@ -284,29 +296,37 @@ def pins(master, root):
     resize(master, 7, 100)
     frame(b"", b"Esc cancel", b"src/")
     frame(b"\r", folder, b"demo.py")
+    source = root / "src/demo.py"
+    frame(b"\r", b"q folder", b"first version")
+    source.write_text("print('folder reload')\n")
+    frame(b"r", b"Reloaded", b"folder reload")
+    frame(b"q", folder, b"demo.py")
     frame(b"p", folder, b"\x1b[7m* demo.py")
     frame(b"h", folder, b"src/")
     frame(b"j", folder, b"\x1b[7m last")
     frame(b"P", listing, b"\x1b[7m* src/demo.py")
     frame(b"/RC/D", "/RC/D▏ 1/1".encode(), b"\x1b[7m* src/demo.py")
-    source = root / "src/demo.py"
     source.write_text("print('fresh content')\n")
     frame(b"\r", b"q folder", b"fresh content")
+    source.write_text("print('pin reload')\n")
+    frame(b"r", b"Reloaded", b"pin reload")
+    (root / ".glimpseignore").write_text("src/\n")
+    source.write_text("print('excluded change')\n")
+    frame(b"r", b"Cannot reload", b"pin reload")
     frame(b"q", folder, b"\x1b[7m last")
     frame(b"P", listing, b"src/demo.py")
     frame(b"/DEMO", "/DEMO▏ 1/1".encode(), b"src/demo.py")
-    (root / ".glimpseignore").write_text("src/\n")
     frame(b"\r", b"Cannot open", b"Pinned files")
     frame(b"\x1b", listing, b"src/demo.py")
     frame(b"p", listing, b"No pins yet")
     frame(b"\x1b", folder, b"\x1b[7m last")
-    os.write(master, b"q")
+    send(master, b"q")
 
 
 def highlighting(master, color):
     def frame(key, marker):
         if key:
-            os.write(master, key)
+            send(master, key)
         screen = until(master, marker).rsplit(b"\x1b[2J", 1)[-1]
         if not color:
             assert not re.search(rb"\x1b\[(?:\d+;)*[349]\dm", screen), screen
@@ -325,80 +345,123 @@ def highlighting(master, color):
     found = frame(b"/return\r", b"n next")
     assert "return '中👩‍💻'".encode() in found
     assert (b"\x1b[33m 4 " if color else b"\x1b[4m 4 ") in found
-    os.write(master, b"q")
+    send(master, b"q")
 
 
 def exercise(source, action):
-    master, slave = pty.openpty()
-    try:
-        resize(slave, 24 if action == "folding" else 7, 100)
-        original = termios.tcgetattr(slave)
-        with subprocess.Popen(
-            [sys.argv[1], source], stdin=slave, stdout=slave, stderr=slave,
-            env={**os.environ, "TERM": "xterm-256color", "NO_COLOR": "" if action == "color" else "1"},
-        ) as child:
-            try:
-                if action in ("color", "no_color"):
-                    highlighting(master, action == "color")
-                elif action == "symbols":
-                    symbols(master)
-                elif action == "context":
-                    context(master)
-                elif action == "callers":
-                    callers(master)
-                elif action == "python":
-                    python_reader(master, source.suffix == ".pyi")
-                elif action == "pins":
-                    pins(master, source)
-                elif action == "folder":
-                    browse(master)
-                elif action == "line":
-                    go_to_line(master)
-                elif action == "folding":
-                    folding(master)
-                elif action == "navigation":
-                    navigate(master)
-                else:
-                    start = until(master, b"1/40")
-                    assert b"\x1b[?1049h" in start and b"\x1b[?25l" in start
-                    assert b"\x1b]52" not in start and b"\\x1b]52" in start
-                    assert b"\x1b[31m" not in start and b"\\x1b[31m" in start
-                    assert not termios.tcgetattr(slave)[3] & (termios.ECHO | termios.ICANON)
-                    if action == "quit":
-                        os.write(master, b"\x1b[B")
-                        until(master, b"2/40")
-                        os.write(master, b"\x1b[6~")
-                        until(master, b"7/40")
-                        os.write(master, "/等待\r".encode())
-                        until(master, b"25/40")
-                        os.write(master, b"n")
-                        until(master, b"39/40")
-                        os.write(master, b"N")
-                        until(master, b"25/40")
-                        resize(slave, 12, 64)
-                        until(master, b"\x1b[12;1H")
-                        os.write(master, b":3\r")
-                        until(master, b"3/40")
-                        os.write(master, b"u")
-                        until(master, b"25/40")
-                        os.write(master, b"G")
-                        until(master, b"40/40")
-                        os.write(master, b"q")
-                    elif action == "interrupt":
-                        os.write(master, b"\x03")
-                    else:
-                        child.send_signal(signal.SIGTERM)
-                end = until(master, b"\x1b[?1049l")
-                assert b"\x1b[?25h" in end
-                assert child.wait(timeout=3) == 0
-                assert termios.tcgetattr(slave) == original
-            finally:
-                if child.poll() is None:
-                    child.terminate()
-                    child.wait(timeout=4)
-    finally:
-        os.close(master)
-        os.close(slave)
+    rows = 24 if action == "folding" else 7
+    columns = 160 if action in ("quit", "interrupt", "terminate") else 100
+    with session([sys.argv[1], source], rows, action == "color", columns) as handles:
+        master, slave, child, original = handles
+        if action in ("color", "no_color"):
+            highlighting(master, action == "color")
+        elif action == "symbols":
+            symbols(master)
+        elif action == "context":
+            context(master)
+        elif action == "callers":
+            callers(master)
+        elif action == "python":
+            python_reader(master, source.suffix == ".pyi")
+        elif action == "reload":
+            reload_file(master, source)
+        elif action == "pins":
+            pins(master, source)
+        elif action == "folder":
+            browse(master)
+        elif action == "line":
+            go_to_line(master)
+        elif action == "folding":
+            folding(master)
+        elif action == "navigation":
+            navigate(master)
+        else:
+            start = until(master, b"1/40")
+            assert b"\x1b[?1049h" in start and b"\x1b[?25l" in start
+            assert b"\x1b]52" not in start and b"\\x1b]52" in start
+            assert b"\x1b[31m" not in start and b"\\x1b[31m" in start
+            assert not termios.tcgetattr(slave)[3] & (termios.ECHO | termios.ICANON)
+            if action == "quit":
+                send(master, b"\x1b[B")
+                until(master, b"2/40")
+                send(master, b"\x1b[6~")
+                until(master, b"7/40")
+                send(master, "/等待\r".encode())
+                until(master, b"25/40")
+                send(master, b"n")
+                until(master, b"39/40")
+                send(master, b"N")
+                until(master, b"25/40")
+                resize(slave, 12, 64)
+                until(master, b"\x1b[12;1H")
+                send(master, b":3\r")
+                until(master, b"3/40")
+                send(master, b"u")
+                until(master, b"25/40")
+                send(master, b"G")
+                until(master, b"40/40")
+                send(master, b"q")
+            elif action == "interrupt":
+                send(master, b"\x03")
+            else:
+                child.send_signal(signal.SIGTERM)
+        end = until(master, b"\x1b[?1049l")
+        assert b"\x1b[?25h" in end
+        assert child.wait(timeout=3) == 0
+        assert termios.tcgetattr(slave) == original
+
+
+def queued_output(source):
+    with session([sys.argv[1], source], 24) as handles:
+        master, slave, child, original = handles
+        until(master, b" 1/19 ")
+        send(master, b"4")
+        until(master, b" 1/19 ")
+        send(master, b"f")
+        screen = until(master, b" 1/19 ", partial=True)
+        assert "▸ L1–4".encode() in screen
+        child.terminate()
+        assert child.wait(timeout=3) == 0
+        assert termios.tcgetattr(slave) == original
+        assert b"\x1b[?25h" in until(master, b"\x1b[?1049l")
+
+
+def stalled_child():
+    program = """
+import signal
+import tty
+
+tty.setraw(0)
+signal.signal(signal.SIGTERM, signal.SIG_IGN)
+print("ready", flush=True)
+signal.pause()
+"""
+    with session([sys.executable, "-c", program]) as handles:
+        master, _, child, _ = handles
+        until(master, b"ready", partial=True)
+        try:
+            until(master, b"never", timeout=0.1)
+        except TimeoutError:
+            pass
+        else:
+            raise AssertionError("Stalled PTY read did not time out")
+        try:
+            send(master, b"x" * 65536, timeout=0.1)
+        except TimeoutError:
+            pass
+        else:
+            raise AssertionError("Stalled PTY write did not time out")
+    assert child.returncode == -signal.SIGKILL
+
+
+if len(sys.argv) == 2:
+    sys.exit(supervise())
+if len(sys.argv) != 3 or sys.argv[2] != "--pty-worker":
+    sys.exit("Usage: python3 tests/terminal.py <glimpse-terminal>")
+
+
+stalled_child()
+print("stalled PTY timed out and unresponsive child reaped")
 
 
 with tempfile.TemporaryDirectory() as directory:
@@ -446,6 +509,8 @@ with tempfile.TemporaryDirectory() as directory:
     assert source.read_bytes() == fixture.read_bytes()
     print("function context, both call directions, resize, cancellation and return passed")
 
+    queued_output(source)
+    print("SIGTERM with unread fold output passed, terminal restored")
     exercise(source, "folding")
     assert source.read_bytes() == fixture.read_bytes()
     print("manual folding passed, terminal restored and fixture copy unchanged")
@@ -486,11 +551,17 @@ with tempfile.TemporaryDirectory() as directory:
     assert (src / "session.ts").read_bytes() == fixture.read_bytes()
     print("folder traversal and selection passed, terminal restored and source unchanged")
 
+    direct = Path(directory) / "reload.js"
+    direct.write_text("function before() {\n  return 10\n}\n")
+    exercise(direct, "reload")
+    assert direct.read_text() == "replacement" and direct.with_suffix(".old").read_text() == "short"
+    print("direct reload, invalid data, stale identity and viewer reset passed, terminal restored")
+
     pinned = Path(directory) / "pins"
     (pinned / "src").mkdir(parents=True)
     (pinned / "src/demo.py").write_text("print('first version')\n")
     (pinned / "last").write_text("last")
     exercise(pinned, "pins")
-    assert (pinned / "src/demo.py").read_text() == "print('fresh content')\n"
+    assert (pinned / "src/demo.py").read_text() == "print('excluded change')\n"
     assert (pinned / ".glimpseignore").read_text() == "src/\n"
-    print("folder and pin filtering, fresh reads, exclusions and selection passed, terminal restored")
+    print("folder and pin filtering, explicit reloads, exclusions and selection passed, terminal restored")

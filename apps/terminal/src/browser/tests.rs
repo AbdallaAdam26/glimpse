@@ -8,6 +8,7 @@ use tempfile::tempdir;
 mod filter;
 mod glimpseignore;
 mod pins;
+mod reload;
 
 fn names(browser: &Browser) -> Vec<&str> {
     browser

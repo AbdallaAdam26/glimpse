@@ -143,3 +143,5 @@ The [reference pane](apps/desktop/src/editor/ReferenceEditor.tsx) uses React and
 [Local revisions](apps/desktop/src-tauri/src/history/local.rs) use Glimpse’s storage helpers, [Serde](https://serde.rs/), [sha2](https://crates.io/crates/sha2) and [Rustix](https://crates.io/crates/rustix). The comparison reuses [CodeMirror Merge](https://codemirror.net/docs/ref/#merge). No new dependencies or vendored code.
 
 [Local Python call links](apps/desktop/src/editor/pythonCalls.ts) use existing [CodeMirror Python](https://github.com/codemirror/lang-python) and [Lezer](https://lezer.codemirror.net/) syntax APIs. No new dependencies or copied code.
+
+[Terminal reload](apps/terminal/src/browser/scope.rs) and immediate terminal restoration use the existing [rustix](https://github.com/bytecodealliance/rustix) dependency and Glimpse reader. The [PTY driver](apps/terminal/tests/pty_driver.py) uses the Python standard library. No new dependency or copied implementation.

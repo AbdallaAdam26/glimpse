@@ -90,8 +90,8 @@ impl Pins {
         let Some(pin) = self.files.get(self.position.selected) else {
             return Ok(Action::Stay);
         };
-        let text = root.read(&pin.trail, &pin.entry)?;
+        let action = super::Source::open(root, &pin.trail, &pin.entry, &pin.path)?;
         self.visible = false;
-        Ok(Action::View(pin.path.clone(), text))
+        Ok(action)
     }
 }

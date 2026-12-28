@@ -18,7 +18,7 @@ pub(super) struct Picker<'a> {
 impl<'a> Viewer<'a> {
     pub(super) fn show_picker(&mut self) {
         let Some(reading) = &self.reading else {
-            self.notice = Some("No symbols in this file");
+            self.notice = Some("No symbols in this file".into());
             return;
         };
         let mut picker = Picker::default();

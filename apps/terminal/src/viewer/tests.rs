@@ -176,3 +176,4 @@ mod callers;
 mod context;
 mod line_prompt;
 mod picker;
+mod reload;

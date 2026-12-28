@@ -23,7 +23,7 @@ fn filter_restores_scroll_or_commits_the_mapped_selection() {
     assert_eq!(b.frame(80, 4), original);
     type_keys(&mut b, "/txt");
     b.handle(Key::End, 2);
-    assert!(matches!(b.handle(Key::Enter, 2), Action::View(name, _) if name == "d.TXT"));
+    assert!(matches!(b.handle(Key::Enter, 2), Action::View(name, _) if name.label == "d.TXT"));
     assert!(b.frame(80, 4).contains("4/5   Enter"));
 }
 

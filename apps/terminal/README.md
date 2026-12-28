@@ -65,6 +65,7 @@ The terminal uses the `ignore` crate with strict bracket parsing and case-insens
 
 | Keys | Action |
 | --- | --- |
+| r | Reload the active file from disk |
 | 1 / 2 / 3 / 4 | Outline / Signatures / Preview / Source |
 | f | Fold or unfold the selected function |
 | [ / ] | Previous / next symbol, without wrapping |
@@ -84,6 +85,10 @@ The terminal uses the `ignore` crate with strict bracket parsing and case-insens
 | Escape | Cancel the symbol picker, line prompt or pending query, or clear a completed search |
 | q or Q | Return to the folder with q when applicable. Otherwise quit |
 | Ctrl-C or Ctrl-D | Quit even during a prompt |
+
+Press `r` in the reader to check the active file once. Unchanged text keeps the current view. Changed text rebuilds syntax, highlighting and folds, clears manual folds, search, horizontal pan and jump history, and keeps the physical line number and reading level where possible. If the file shrank, focus moves to the last available line. Insertions above the selection can change which code is on that line. Unsupported or incomplete syntax uses the source view.
+
+Reload accepts in-place changes only. The reader retains one open descriptor for the original file until you leave it. Folder and pin reloads retrace the original route from the selected root and reapply all current rules. Direct reloads also reject symlinks along the supplied path and multiply linked files, even if the initial direct open succeeded. The standard macOS aliases described above remain supported. Missing, replaced, linked, excluded, oversized or invalid files leave the previous snapshot visible with an error. If another editor saves by replacing the file, reopen it explicitly. Refresh the folder listing or renew a stale pin first when needed.
 
 Type `:42` and press Enter to reveal source line 42 at the current density. The number counts physical lines, including blank lines, with no extra line after a final newline. Backspace edits and Escape cancels without moving. Use up to eight ASCII digits. Empty, zero and out-of-range numbers keep the prompt open for correction. For a non-digit or excess digit, Backspace clears the `!` error before you continue. The prompt only accepts line numbers and never executes commands.
 
@@ -142,7 +147,7 @@ Unsupported files, detected syntax errors, overlapping declaration lines, missin
 
 ## Input and output
 
-The viewer takes one read-only snapshot of a regular file. A direct file argument resolves links to the selected target. Folder browsing uses the stricter checks above. The [shared reader](../../crates/core/README.md) accepts UTF-8 without NUL up to 16 MiB. There is no editing, file watching, persistence or connection to a live desktop buffer.
+The viewer reads a snapshot of a regular file at open and on explicit reload. A direct file argument resolves links to the selected target. Folder browsing uses the stricter checks above. The [shared reader](../../crates/core/README.md) accepts UTF-8 without NUL up to 16 MiB. There is no editing, file watching, persistence or connection to a live desktop buffer.
 
 Interactive mode needs an ANSI-compatible Unix terminal on both standard input and standard output. Other platforms, redirected streams, `TERM=dumb` and `--plain` use plain output. That mode writes one numbered row per source line to stdout with no terminal commands. LF and CRLF become row breaks. A final newline adds no extra row. An empty file produces no plain rows. Errors go to stderr with a nonzero exit status. Tabs display as four spaces. Source text, paths and queries have control characters and directional overrides escaped before display.
 
@@ -150,7 +155,7 @@ The Unix client saves the terminal settings, enters the alternate screen and res
 
 ## Verification
 
-Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies function context and call-site jumps, symbol filtering and jumps, syntax colors, `NO_COLOR`, folder traversal, folder and pin filtering, pinning, fresh reads, root exclusions, selection restoration, failed opens, manual folds, file switching, Python and stub views, density changes, caller selection and cancellation, local jumps, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
+Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies function context and call-site jumps, symbol filtering and jumps, syntax colors, `NO_COLOR`, folder traversal, folder and pin filtering, pinning, direct and scoped reloads, root exclusions, selection restoration, failed opens, manual folds, file switching, Python and stub views, density changes, caller selection and cancellation, local jumps, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
 
 ```sh
 cargo fmt --check
@@ -159,6 +164,8 @@ cargo clippy --locked --offline --all-targets -- -D warnings
 cargo build --locked --offline
 python3 tests/terminal.py target/debug/glimpse-terminal
 ```
+
+The PTY suite uses nonblocking reads and writes with four-second deadlines and a 90-second supervisor for the full run. It checks terminal restoration with unread folding output and exercises cleanup with a disposable child that ignores SIGTERM. If the worker stalls, the supervisor stops its isolated test process group. A timeout fails the run.
 
 ## Dependencies
 

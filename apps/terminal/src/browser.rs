@@ -5,13 +5,43 @@ mod rules;
 mod scope;
 
 use crate::input::Key;
+pub(crate) use scope::reload_direct;
 use scope::{Entry, Listing, Root};
 use std::{io, path::Path};
 
 pub enum Action {
     Stay,
-    View(String, String),
+    View(Source, String),
     Quit,
+}
+
+pub struct Source {
+    pub label: String,
+    trail: Vec<Entry>,
+    entry: Entry,
+    _identity: std::fs::File,
+}
+
+impl Source {
+    fn open(root: &Root, trail: &[Entry], entry: &Entry, label: &str) -> io::Result<Action> {
+        let (file, text) = root.read(trail, entry)?;
+        Ok(Action::View(
+            Self {
+                label: label.into(),
+                trail: trail.to_vec(),
+                entry: entry.clone(),
+                _identity: file,
+            },
+            text,
+        ))
+    }
+
+    pub fn reload(&self, browser: &Browser) -> io::Result<String> {
+        browser
+            .root
+            .read(&self.trail, &self.entry)
+            .map(|(_, text)| text)
+    }
 }
 
 struct Page {
@@ -80,8 +110,7 @@ impl Browser {
             return Ok(Action::Stay);
         };
         if !entry.folder {
-            let text = self.root.read(&self.trail, entry)?;
-            return Ok(Action::View(entry.name.clone(), text));
+            return Source::open(&self.root, &self.trail, entry, &entry.name);
         }
         if self.trail.len() >= 32 {
             return Err(io::Error::other("Folder depth limit reached"));

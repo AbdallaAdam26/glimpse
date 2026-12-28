@@ -22,6 +22,10 @@ use std::{
 const USAGE: &str = "Usage: glimpse-terminal [--plain] [--] <path>";
 
 fn open(path: &Path) -> io::Result<String> {
+    read_text(&open_file(path)?, SOURCE_LIMIT)
+}
+
+fn open_file(path: &Path) -> io::Result<File> {
     let path = path.canonicalize()?;
     if path.is_dir() {
         return Err(io::Error::other(
@@ -42,7 +46,7 @@ fn open(path: &Path) -> io::Result<String> {
     };
     #[cfg(not(unix))]
     let file = File::open(path)?;
-    read_text(&file, SOURCE_LIMIT)
+    Ok(file)
 }
 
 fn run() -> io::Result<()> {
@@ -50,7 +54,7 @@ fn run() -> io::Result<()> {
     if args.next_if(|s| s == "--help" || s == "-h").is_some() {
         return writeln!(
             io::stdout(),
-            "{USAGE}\nArrows or hjkl to scroll, / to search, n/N to repeat, q to quit.\nGo to line with :42 and Enter. Backspace edits, Esc cancels, u goes back.\nFolders: Enter open, h parent, p pin/unpin, P pins, r refresh, q back from file or quit folder.\nJS/TS/Python: f fold/unfold function, 1–4 density, [/] previous/next symbol, c callers, d definition, u back."
+            "{USAGE}\nArrows or hjkl to scroll, / to search, n/N to repeat, r to reload, q to quit.\nGo to line with :42 and Enter. Backspace edits, Esc cancels, u goes back.\nFolders: Enter open, h parent, p pin/unpin, P pins, r refresh, q back from file or quit folder.\nJS/TS/Python: f fold/unfold function, 1–4 density, [/] previous/next symbol, c callers, d definition, u back."
         );
     }
     let plain = args.next_if(|s| s == "--plain").is_some();
@@ -71,7 +75,9 @@ fn run() -> io::Result<()> {
             if path.is_dir() {
                 return terminal::browse(browser::Browser::new(path).map_err(contextual)?);
             }
-            return terminal::run(&path.to_string_lossy(), &open(path).map_err(contextual)?);
+            let file = open_file(path).map_err(contextual)?;
+            let text = read_text(&file, SOURCE_LIMIT).map_err(contextual)?;
+            return terminal::run(path, file, text);
         }
     }
     #[cfg(not(unix))]
