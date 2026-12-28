@@ -1,5 +1,6 @@
 import type { Text } from '@codemirror/state'
 import type { Node } from './enclosing'
+import { rustFallback } from './rustFallback'
 import { guardEnd, nestedRustScope } from './rustFacts'
 
 function shortSource(doc: Text, node: Node, end = node.to) {
@@ -36,6 +37,9 @@ function methodCall(doc: Text, call: Node) {
   if (method === 'expect' && (arg?.name === 'String' || arg?.name === 'RawString') && arg.nextSibling?.name === ')') {
     return { name: method, from: name.from, text: 'Calls expect on ' + target + ' with a string literal.' }
   }
+  if (!arg || call.parent?.name === 'AwaitExpression' || call.parent?.name === 'TryExpression') return
+  const text = rustFallback(doc, receiver, target, method, arg)
+  if (text) return { name: method, from: name.from, text }
 }
 
 export function operation(doc: Text, statement: Node) {

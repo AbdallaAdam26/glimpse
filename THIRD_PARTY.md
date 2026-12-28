@@ -445,3 +445,5 @@ Validation feedback reuses the local explanation contract and original offline r
 Workspace level storage reuses the existing pin identity, locking and record helpers, Serde and React preferences. No external implementation code or dependencies were added.
 
 The history picker reuses Glimpse’s session visits and Quick Open components. No external code or dependencies were added.
+
+Rust fallback summaries use the existing Lezer parser. The layout regression uses the existing Chromium test harness. No new dependencies.
