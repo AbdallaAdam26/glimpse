@@ -3,6 +3,7 @@ mod folds;
 mod history;
 mod line_prompt;
 mod navigation;
+mod picker;
 mod reading;
 mod render;
 use reading::Reading;
@@ -18,6 +19,7 @@ pub struct Viewer<'a> {
     pub from_folder: bool,
     reading: Option<Reading<'a>>,
     callers: Option<callers::Callers<'a>>,
+    picker: Option<picker::Picker<'a>>,
     starts: Vec<u32>,
     row: usize,
     top: usize,
@@ -47,6 +49,7 @@ impl<'a> Viewer<'a> {
                 .structure
                 .map(|index| Reading::new(index, starts.len())),
             callers: None,
+            picker: None,
             text,
             from_folder: false,
             starts,
@@ -96,10 +99,14 @@ impl<'a> Viewer<'a> {
     }
 
     pub fn handle(&mut self, key: Key, page: usize) -> bool {
-        self.notice = None;
         if key == Key::Quit {
             return false;
         }
+        if self.picker.is_some() {
+            self.handle_picker(key, page);
+            return true;
+        }
+        self.notice = None;
         if self.callers.is_some() {
             return self.handle_callers(key, page);
         }
@@ -122,6 +129,10 @@ impl<'a> Viewer<'a> {
         }
         if self.line_prompt.is_some() {
             self.handle_line_prompt(key);
+            return true;
+        }
+        if key == Key::Char('@') {
+            self.show_picker();
             return true;
         }
         if key == Key::Char(':') {

@@ -99,6 +99,7 @@ fn falls_back_on_errors_unsupported_ambiguous_ranges_and_limits() {
     assert!(parse("a.js", &deep).is_none());
 }
 
+mod budgets;
 mod python;
 
 #[test]
@@ -109,7 +110,8 @@ fn highlights_use_grammar_captures_even_without_symbols() {
         ("a.tsx", "const x = <p title='ok'/>; // end", "const"),
         ("a.py", "if 'ok': pass # end", "if"),
     ] {
-        let result = analyze(path, text, true).unwrap();
+        let start = Instant::now();
+        let result = analyze_with_clock(path, text, true, &|| start).unwrap();
         let has = |tone, token: &str| {
             result
                 .spans
@@ -122,13 +124,19 @@ fn highlights_use_grammar_captures_even_without_symbols() {
         if path == "a.ts" {
             assert!(has(Tone::Type, "string"));
         }
-        assert!(analyze(path, text, false).unwrap().spans.is_empty());
+        assert!(
+            analyze_with_clock(path, text, false, &|| start)
+                .unwrap()
+                .spans
+                .is_empty()
+        );
     }
 }
 
 #[test]
 fn dense_input_drops_highlighting_without_partial_spans() {
     let text = format!("const x = [{}];", "1,".repeat(8500));
-    let result = analyze("dense.js", &text, true).unwrap();
+    let start = Instant::now();
+    let result = analyze_with_clock("dense.js", &text, true, &|| start).unwrap();
     assert!(result.spans.is_empty());
 }
