@@ -289,3 +289,5 @@ The distraction-free scroll test uses browser requestAnimationFrame and existing
 [Cursor appearance](apps/desktop/src/editor/cursorStyle.ts) reuses [CodeMirror drawSelection](https://codemirror.net/docs/ref/#view.drawSelection) and existing Serde preferences. No new dependencies or copied sources.
 
 [Multi-file preview](apps/desktop/src/context/preview/ContextPreview.tsx) extends local range checks and uses the [Clipboard API](https://developer.mozilla.org/en-US/docs/Web/API/Clipboard_API). No new dependencies or external source code.
+
+The sequential copy fix uses the existing AbortSignal and Clipboard APIs. No third-party code added.

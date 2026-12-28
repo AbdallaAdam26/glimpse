@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Copy rechecks](apps/desktop/tests/context-excerpts.test.mjs) run sequentially to avoid competing for the native session lock. The held-read regression failed before the fix and all three mocked browser checks passed afterward.
+
 - [x] [Multi-file context](apps/desktop/tests/context-excerpts.test.mjs) includes up to four different workspace files. Copy rechecks each path and full source. Separate reads are not an atomic snapshot. Desktop build, 24 focused JS checks with mocked clipboard and IPC, and 18 native attachment checks passed.
 
 - [x] [Cursor appearance](apps/desktop/tests/reading-width.test.mjs) switches between standard, wide and underline without remounting the reader. Profiles store overrides. Build, 79 native settings tests, 16 shell checks with mock IPC and eight focused Chromium editor checks passed.
