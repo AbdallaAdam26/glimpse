@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState, type ReactNode } from 'react'
+import type { Level } from './editor/reading'
 import type { OutlineItem } from './editor/outline'
 import { History } from './History'
 import { Outline } from './Outline'
@@ -8,20 +9,24 @@ const Editor = lazy(() => import('./editor/Editor'))
 const narrow = () => matchMedia('(max-width: 680px)').matches
 
 function focusEditor(workspace: HTMLElement | null) {
-  workspace?.querySelector<HTMLElement>('[contenteditable="true"]')?.focus()
+  const outline = workspace?.querySelector<HTMLElement>('[data-level="1"][aria-pressed="true"]')
+  const target = outline ?? workspace?.querySelector<HTMLElement>('[contenteditable="true"]')
+  target?.focus()
 }
 
 type Props = {
   path: string
   initialText: string
+  defaultLevel: Level
   onChange: (text: string) => void
   busy: 'Opening' | 'Saving' | null
   actions: ReactNode
 }
 
-export function Workspace({ path, initialText, onChange, busy, actions }: Props) {
+export function Workspace({ path, initialText, defaultLevel, onChange, busy, actions }: Props) {
+  const [initialLevel] = useState(defaultLevel)
   const [items, setItems] = useState<OutlineItem[]>([])
-  const [expanded, setExpanded] = useState(() => !narrow())
+  const [expanded, setExpanded] = useState(false)
   const [jumpTo, setJump] = useState<{ line: number; requestId: number }>()
   const [history, setHistory] = useState(false)
   const name = path.split(/[\\/]/).pop() ?? path
@@ -47,7 +52,7 @@ export function Workspace({ path, initialText, onChange, busy, actions }: Props)
       <main ref={focusEditor} className="workspace" inert={busy === 'Opening'}>
         <Outline items={items} expanded={expanded} jump={jump} />
         <Editor initialText={initialText} path={path} onChange={onChange}
-          onOutlineChange={setItems} jumpTo={jumpTo} />
+          initialLevel={initialLevel} onOutlineChange={expanded ? setItems : undefined} jumpTo={jumpTo} />
       </main>
     </Suspense>
     {history && <History path={path} close={() => setHistory(false)} />}

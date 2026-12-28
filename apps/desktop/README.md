@@ -16,7 +16,24 @@ The local CLI merges `dev.config.json` to start Vite on `http://localhost:1420`.
 
 Open a local file with **⌘O** on macOS or **Ctrl+O** elsewhere. Edit and save with **⌘S** or **Ctrl+S**. Opening another file or closing the window prompts before discarding unsaved changes. Canceling the picker keeps the current buffer. There is no automatic recovery after a forced quit.
 
-**Outline** lists symbols in JavaScript and TypeScript files. Select a name to reveal its declaration and focus the editor. Toggle Outline to give the code more room. On narrow windows the outline starts closed and collapses after a jump.
+## Reading controls
+
+Choose **Reading** on the startup screen or in the file bar. **Default level** applies the next time you open a supported file. **Text size** updates the editor immediately from 12 to 24 px. **Reset** restores Preview and 14 px. Changes save automatically. Press Escape or choose **Done** to close the popover.
+
+If settings arrive after a file opens, its current level and edits stay in place. Missing or unreadable preferences use the defaults. If saving fails, the changes still work for this session. Reopen Reading and choose **Retry save** to try again. See [local settings storage](src-tauri/README.md#reader-preferences).
+
+In JavaScript or TypeScript, use the numbered controls to change the current view. Press **F6** in the editor to focus the controls, then press **1** through **4**. Escape returns to editing. Numbers typed in the editor remain ordinary text.
+
+| Level | View |
+| --- | --- |
+| 1 · Outline | Browse symbols and line ranges. Choose one to open its source. |
+| 2 · Summary | Read signatures with folded bodies. |
+| 3 · Preview | Read selected lines with gaps marked. |
+| 4 · Source | Show full code. |
+
+The **Outline** button in the file bar toggles a separate sidebar. It starts closed. Select a symbol to focus its declaration. On narrow windows the sidebar closes after a jump.
+
+## Session history and saving
 
 **History** shows the text replaced by each successful change in this session, newest first. Choose a timestamp to read or copy that version. Close the preview with Escape to return to your current edits. The preview cannot restore or save a revision. Opening another file or quitting clears [session history](src-tauri/README.md#session-history).
 
@@ -34,7 +51,7 @@ npm run tauri:build
 ```
 
 - `npm run build` type-checks the frontend and builds `dist`. The Tauri configuration should use `frontendDist` of `../dist` and the dev URL above.
-- `npm test` runs the shell and editor tests in isolated Chromium. Shell tests use the real editor and simulated Tauri IPC to check navigation, read-only history, shortcuts, save races, conflicts and close handling. The editor tests bundle their fixture with the desktop project’s pinned [esbuild](https://github.com/evanw/esbuild) dependency.
+- `npm test` runs the shell and editor tests in isolated Chromium. Shell tests use the real editor and simulated Tauri IPC to check reading preferences, navigation, read-only history, shortcuts, save races, conflicts and close handling. The editor tests bundle their fixture with the desktop project’s pinned [esbuild](https://github.com/evanw/esbuild) dependency.
 - `npm run tauri:build` runs the frontend build before the native release build. Append `-- --no-bundle` for an executable without installers.
 
 ## Native integration check

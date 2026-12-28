@@ -1,27 +1,11 @@
-import { codeFolding, foldedRanges, foldEffect, syntaxTree, unfoldEffect } from '@codemirror/language'
+import { foldedRanges, unfoldEffect } from '@codemirror/language'
 import { EditorState, Transaction } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 
-const placeholders = codeFolding({
-  preparePlaceholder: (state, range) =>
-    state.doc.lineAt(range.to).number - state.doc.lineAt(range.from).number,
-  placeholderDOM(view, reveal, count) {
-    const button = document.createElement('button')
-    button.className = 'glimpse-fold'
-    button.type = 'button'
-    const label = count === 1 ? '1 line' : count + ' lines'
-    button.textContent = '··· ' + label
-    button.setAttribute('aria-label', 'Reveal folded code, ' + label)
-    button.onclick = event => {
-      reveal(event)
-      view.focus()
-    }
-    return button
-  },
-})
+import { placeholders, refreshLabels } from './placeholders'
 
 export const folding = [
-  placeholders,
+  placeholders, refreshLabels,
   EditorState.transactionExtender.of(tr => {
     if (!tr.isUserEvent('select.search') || tr.docChanged) return null
     const effects: ReturnType<typeof unfoldEffect.of>[] = []
@@ -34,28 +18,6 @@ export const folding = [
     return { effects }
   }),
 ]
-
-export function preview(state: EditorState) {
-  const effects = []
-  for (const iter = foldedRanges(state).iter(); iter.value; iter.next()) {
-    effects.push(unfoldEffect.of({ from: iter.from, to: iter.to }))
-  }
-  syntaxTree(state).iterate({
-    enter(node) {
-      if (node.name !== 'Block' || !node.node.lastChild?.type.is('}')) return
-      const parent = node.node.parent?.name
-      if (!parent || !['FunctionDeclaration', 'FunctionExpression', 'ArrowFunction', 'MethodDeclaration'].includes(parent)) return
-      const first = state.doc.lineAt(node.from).number
-      const last = state.doc.lineAt(node.to).number
-      if (last - first <= 4) return
-      const from = state.doc.line(first + 2).to
-      const to = state.doc.line(last - 2).to
-      effects.push(foldEffect.of({ from, to }))
-      return false
-    },
-  })
-  return state.update({ effects })
-}
 
 export const reviewMessage = 'Hidden code revealed. Review the selection and repeat to edit.'
 

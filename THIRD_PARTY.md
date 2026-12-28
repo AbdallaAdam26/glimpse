@@ -23,3 +23,5 @@ The [desktop editor](apps/desktop/src/editor/) builds on the Glimpse editor stud
 [Tauri](https://github.com/tauri-apps/tauri) hosts the app. [rfd](https://github.com/PolyMeilex/rfd) provides the native picker and [Serde](https://serde.rs/) serializes documents. [same-file](https://github.com/BurntSushi/same-file) checks file identity, [tempfile](https://github.com/Stebalien/tempfile) stages writes and [libc](https://github.com/rust-lang/libc) exposes Unix open flags. See the [Rust manifest](apps/desktop/src-tauri/Cargo.toml) and [lockfile](apps/desktop/src-tauri/Cargo.lock).
 
 The desktop outline uses the existing CodeMirror JavaScript syntax tree. The [editor checks](apps/desktop/src/editor/Editor.test.mjs) now bundle their fixtures with a direct [esbuild](https://github.com/evanw/esbuild) development dependency. Session history uses the Rust standard library.
+
+[serde_json](https://github.com/serde-rs/json) encodes and validates the two local reader preferences. Reading levels reuse the CodeMirror and Lezer syntax trees and folding APIs listed above.
