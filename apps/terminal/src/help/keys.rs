@@ -58,6 +58,7 @@ impl Topic {
                     ("← / h / Esc", "Parent folder (Backspace)"),
                     ("/", "Filter current names"),
                     ("Ctrl+P", "Quick Open across root"),
+                    ("Ctrl+F", "Find in Files, Enter searches"),
                     ("r", "Refresh listing"),
                     ("", "Pins"),
                     ("p", "Pin or unpin file"),

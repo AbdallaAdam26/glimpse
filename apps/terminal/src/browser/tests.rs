@@ -6,6 +6,7 @@ use std::{
 use tempfile::tempdir;
 
 mod filter;
+mod find;
 mod glimpseignore;
 mod help;
 mod pins;

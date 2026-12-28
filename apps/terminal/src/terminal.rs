@@ -79,11 +79,15 @@ fn view(
     path: &str,
     mut text: String,
     nested: bool,
+    hit: Option<(usize, usize, String)>,
     reload: impl Fn() -> io::Result<String>,
 ) -> io::Result<bool> {
     let color = crate::display::color_enabled();
     let mut viewer = Viewer::new(path, &text, color);
     viewer.from_folder = nested;
+    if let Some(hit) = hit {
+        viewer.focus_match(hit);
+    }
     loop {
         let (key, rows) = next(stop, |w, h| viewer.frame(path, w, h))?;
         if viewer.wants_reload(&key) {
@@ -105,7 +109,7 @@ fn view(
 
 pub fn run(path: &std::path::Path, file: std::fs::File, text: String) -> io::Result<()> {
     let (_screen, stop) = start()?;
-    view(&stop, &path.to_string_lossy(), text, false, || {
+    view(&stop, &path.to_string_lossy(), text, false, None, || {
         crate::browser::reload_direct(path, &file)
     })
     .map(|_| ())
@@ -118,8 +122,10 @@ pub fn browse(mut browser: Browser) -> io::Result<()> {
         match browser.handle(key, rows) {
             Action::Quit => return Ok(()),
             Action::Stay => {}
-            Action::View(source, text) => {
-                if !view(&stop, &source.label, text, true, || source.reload(&browser))? {
+            Action::View(mut source, text) => {
+                if !view(&stop, &source.label, text, true, source.hit.take(), || {
+                    source.reload(&browser)
+                })? {
                     return Ok(());
                 }
             }

@@ -134,6 +134,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Terminal preview
 
+- [x] [Find in Files](apps/terminal/src/browser/find.rs) searches workspace text on Ctrl+F then Enter. Selecting a result rechecks identity, exclusions and the exact match before revealing the line. Results report partial coverage at scan limits. Verified with 84 unit tests, five CLI tests, the PTY suite, formatting, Clippy and an offline build.
+
 - [x] [Rust source reading](apps/terminal/src/language/index/rust.rs) highlights .rs files and supports four levels, manual folds and symbol jumps for named functions and impl methods. No call resolution, macro expansion or execution. Verified with 79 unit and five CLI tests, PTY workflows, Clippy, formatting and an offline build.
 
 - [x] [Quick Open](apps/terminal/src/browser/quick.rs) filters paths across the workspace with Ctrl+P from any folder. It reports partial scans, rechecks file identity and exclusions on open, and returns to the prior folder selection. Formatting, Clippy, offline build, 75 unit tests, five CLI tests and the PTY suite passed.

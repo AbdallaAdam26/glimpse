@@ -25,6 +25,7 @@ Pass a directory in an interactive Unix terminal to list its immediate children,
 
 | Keys | Action |
 | --- | --- |
+| Ctrl+F | Find in Files across the chosen root. Enter searches, then Enter opens a match |
 | Ctrl+P | Quick Open by path across the chosen root from any folder |
 | / | Filter folder names or pinned paths. ↑/↓ select, Enter opens, Escape cancels |
 | Enter, → or l | Enter a directory or inspect a file |
@@ -39,7 +40,7 @@ Filtering matches literal substrings of immediate entry names or root-relative p
 
 Filtering uses only the current snapshot, including any listing limits. It never scans descendants or refreshes entries. Escape then `r` refreshes a folder. Opening a filtered result runs the same identity and exclusion checks as opening directly.
 
-Only the chosen directory and folders you enter are listed. The browser remembers each parent selection and scroll position. Listings are snapshots. Use `r` after external changes. A failed open keeps the listing usable. A directory argument in plain mode, with redirected input or output, or on a non-Unix platform reports an error.
+Ordinary browsing lists only the chosen directory and folders you enter. The browser remembers each parent selection and scroll position. Listings are snapshots. Use `r` after external changes. A failed open keeps the listing usable. A directory argument in plain mode, with redirected input or output, or on a non-Unix platform reports an error.
 
 Folder browsing anchors access to the starting directory identity and opens each component with no-follow checks. It skips symlinks, multiply linked files, special files, non-UTF-8 names, dot entries and common generated folders such as `target`, `node_modules`, `dist`, `build` and `coverage`. On macOS the standard /tmp, /var and /etc aliases map to their physical locations under /private. Selected file identities and ignore rules are rechecked before displaying text. The browser does not provide a sandbox against concurrent filesystem mutation or mounted filesystems.
 
@@ -52,6 +53,16 @@ Press Ctrl+P from a folder outside prompts to collect a fresh, temporary list of
 The scan visits folders breadth first and sorts results by path. It reads directory metadata and local ignore rules only. It skips links and applies the same exclusions and per-directory limits as browsing. Enter rechecks the root, parent and file identities and current rules before reading. Binary and oversized files can appear in results and fail on open. Identity checks use device and inode numbers, so the snapshot cannot detect inode reuse after deletion.
 
 Each invocation allows 256 directories including the root, 32,768 directory records, 4,096 file paths and 512 KiB of combined UTF-8 path text. The 500 ms deadline is cooperative. Filesystem operations and rule processing can run longer. A limit or an unreadable subfolder marks the list `Partial` (`!` on very small screens). There is no background scan or saved index.
+
+### Find in Files
+
+From any folder outside prompts, press Ctrl+F, type a nonempty literal and press Enter to search the selected root. Matching is case-sensitive and accepts up to 256 UTF-8 bytes. Spaces and punctuation are literal. Backspace removes a grapheme or clears the excess character at the byte limit. Typing or editing discards previous results and never starts a scan.
+
+Results show the relative path, one-based line and a clipped excerpt for the first match on each line, sorted by path then line. Lines use the reader’s LF and CRLF boundaries. Use ↑/↓, Page Up/Down or Home/End to select. Enter rereads the selected file, rechecks the current rules, root, directory and file identities, and requires the same first literal match at the same line and byte offset. Unrelated edits may be visible. A stale result leaves the prompt open. Edit the query or reopen Ctrl+F to search again.
+
+The reader reveals the hit even in a collapsed preview. Use `n` and `N` for further matches in the opened file. Escape from the prompt or `q` from the reader restores the original folder selection and scroll position.
+
+The search shares Quick Open’s traversal and exclusions. It attempts at most 1,024 files, up to 512 KiB each and 16 MiB total, and returns at most 128 matching lines. Invalid UTF-8, NUL bytes, oversized or unreadable files and limits mark the search `Partial` (`!` on very small screens). The two-second budget includes traversal and is cooperative. A slow filesystem operation can delay input until the scan returns. Only the result list retains excerpts and one open descriptor per matching file to prevent inode reuse while selecting. No query, results or index are written to disk.
 
 ### Session pins
 
@@ -175,7 +186,7 @@ The Unix client saves the terminal settings, enters the alternate screen and res
 
 ## Verification
 
-Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies contextual help, scrolling and dismissal, function context and call-site jumps, symbol filtering and jumps, syntax colors, `NO_COLOR`, folder traversal, Quick Open, folder and pin filtering, pinning, direct and scoped reloads, root exclusions, selection restoration, failed opens, manual folds, file switching, Python and stub views, Rust functions and impl methods, density changes, caller selection and cancellation, local jumps, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
+Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies contextual help, scrolling and dismissal, function context and call-site jumps, symbol filtering and jumps, syntax colors, `NO_COLOR`, folder traversal, Quick Open, Find in Files, folder and pin filtering, pinning, direct and scoped reloads, root exclusions, selection restoration, failed opens, manual folds, file switching, Python and stub views, Rust functions and impl methods, density changes, caller selection and cancellation, local jumps, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
 
 ```sh
 cargo fmt --check

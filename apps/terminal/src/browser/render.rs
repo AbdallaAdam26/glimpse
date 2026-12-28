@@ -1,4 +1,4 @@
-use super::Browser;
+use super::{Browser, filter::Mode};
 use crate::display::{crop, escape};
 use std::fmt::Write;
 use unicode_width::UnicodeWidthStr;
@@ -16,12 +16,9 @@ impl Browser {
                 .help
                 .frame(topic, width, height, crate::display::color_enabled());
         }
-        let partial = self
-            .filter
-            .as_ref()
-            .and_then(|f| f.quick.as_ref())
-            .map(|q| q.partial);
-        let flag = if height < 3 && partial == Some(true) {
+        let title_info = self.filter.as_ref().and_then(|f| f.title());
+        let pending = self.filter.as_ref().is_some_and(|f| f.pending());
+        let flag = if height < 3 && matches!(title_info, Some((_, true))) {
             if width >= 12 { "Partial " } else { "!" }
         } else {
             ""
@@ -41,18 +38,18 @@ impl Browser {
         let rows = height.saturating_sub(2).max(1);
         let pins = self.pins.visible;
         if height >= 3 {
-            let mut title = if let Some(limited) = partial {
+            let mut title = if let Some((name, limited)) = title_info {
                 if limited {
-                    " Partial · Quick Open".into()
+                    format!(" Partial · {name}")
                 } else {
-                    " Quick Open".into()
+                    format!(" {name}")
                 }
             } else if pins {
                 format!(" Glimpse   Pinned files   {}", self.label)
             } else {
                 format!(" Glimpse   Folder   {}", self.label)
             };
-            if !pins && partial.is_none() {
+            if !pins && title_info.is_none() {
                 for entry in &self.trail {
                     write!(title, "/{}", entry.name).unwrap();
                 }
@@ -66,14 +63,16 @@ impl Browser {
             .max((page.selected + 1).saturating_sub(rows))
             .min(count.saturating_sub(rows));
         let (top, selected) = (page.top, page.selected);
-        let quick = self.filter.as_ref().and_then(|f| f.quick.as_ref());
+        let mode = self.filter.as_ref().map(|f| &f.mode);
         let first = 1 + usize::from(height >= 3);
         if count == 0 {
             write!(
                 out,
                 "\x1b[{first};1H{}",
                 crop(
-                    if self.filter.is_some() {
+                    if pending {
+                        " Type a literal · Enter search"
+                    } else if self.filter.is_some() {
                         " No matches"
                     } else if pins {
                         " No pins yet. Use p on a file."
@@ -88,7 +87,9 @@ impl Browser {
         }
         for (row, slot) in (top..count).take(rows).enumerate() {
             let index = self.filter.as_ref().map_or(slot, |f| f.matches[slot]);
-            let line = if let Some(scan) = quick {
+            let line = if let Some(Mode::Find(Some(results))) = mode {
+                results.line(index, width)
+            } else if let Some(Mode::Quick(scan)) = mode {
                 format!(" {}", scan.path(index))
             } else if pins {
                 format!("* {}", self.pins.path(index))
@@ -102,7 +103,7 @@ impl Browser {
                 };
                 format!("{mark}{}{suffix}", entry.name)
             };
-            let left = if quick.is_some() {
+            let left = if matches!(mode, Some(Mode::Quick(_))) {
                 escape(&line).width().saturating_sub(width)
             } else {
                 0
@@ -117,7 +118,7 @@ impl Browser {
             .unwrap();
         }
         if height >= 2 {
-            let limit = if quick.is_none() && !pins && self.page.listing.truncated {
+            let limit = if title_info.is_none() && !pins && self.page.listing.truncated {
                 " truncated"
             } else {
                 ""
@@ -126,10 +127,14 @@ impl Browser {
             let status = if let Some(message) = &self.notice {
                 format!(" {message}")
             } else if let Some(filter) = &self.filter {
-                format!(
-                    "{flag}{} {counter}   ↑↓ select   Enter open   Esc cancel",
-                    filter.prompt(width.saturating_sub(flag.len()))
-                )
+                if pending {
+                    format!("{}   Enter search   Esc cancel", filter.prompt(width))
+                } else {
+                    format!(
+                        "{flag}{} {counter}   ↑↓ select   Enter open   Esc cancel",
+                        filter.prompt(width.saturating_sub(flag.len()))
+                    )
+                }
             } else if width < 36 {
                 format!(" ? help   {counter}   Enter open")
             } else if pins {
@@ -138,7 +143,7 @@ impl Browser {
                 )
             } else {
                 format!(
-                    " {counter}   Enter open   ? help   Ctrl+P Quick Open   / filter   p pin/unpin   P pins   h parent   r refresh   q quit"
+                    " {counter}   Enter open   ? help   Ctrl+P Quick Open   Ctrl+F find   / filter   p pin/unpin   P pins   h parent   r refresh   q quit"
                 )
             };
             write!(

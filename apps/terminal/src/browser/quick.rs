@@ -108,6 +108,16 @@ impl Quick {
         &self.files[index].path
     }
 
+    pub fn read(
+        &self,
+        root: &Root,
+        index: usize,
+        reserve: impl FnOnce(u64) -> io::Result<()>,
+    ) -> io::Result<(Source, String)> {
+        let file = &self.files[index];
+        Source::read(root, &file.trail, &file.entry, &file.path, reserve)
+    }
+
     pub fn open(&self, root: &Root, index: usize) -> io::Result<Action> {
         let file = &self.files[index];
         Source::open(root, &file.trail, &file.entry, &file.path)

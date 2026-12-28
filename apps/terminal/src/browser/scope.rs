@@ -27,9 +27,10 @@ fn excluded() -> io::Error {
     io::Error::other("Path excluded by folder rules")
 }
 
-fn snapshot(file: &File) -> io::Result<String> {
+fn snapshot(file: &File, reserve: impl FnOnce(u64) -> io::Result<()>) -> io::Result<String> {
     let before = file.metadata()?;
-    let text = read_text(file, SOURCE_LIMIT)?;
+    reserve(before.len())?;
+    let text = read_text(file, SOURCE_LIMIT.min(before.len()))?;
     let after = file.metadata()?;
     if before.len() != text.len() as u64
         || before.len() != after.len()
@@ -199,8 +200,17 @@ impl Root {
     }
 
     pub fn read(&self, trail: &[Entry], entry: &Entry) -> io::Result<(File, String)> {
+        self.read_with(trail, entry, |_| Ok(()))
+    }
+
+    pub fn read_with(
+        &self,
+        trail: &[Entry],
+        entry: &Entry,
+        reserve: impl FnOnce(u64) -> io::Result<()>,
+    ) -> io::Result<(File, String)> {
         let file = self.open_file(trail, entry)?;
-        let text = snapshot(&file)?;
+        let text = snapshot(&file, reserve)?;
         let (dir, rules) = self.resolve(trail)?;
         if !rules.allows(entry) || inspect(&dir, &entry.name)? != *entry {
             return Err(changed());
@@ -215,7 +225,7 @@ pub(crate) fn reload_direct(path: &Path, original: &File) -> io::Result<String> 
     let name = path.file_name().ok_or_else(changed)?;
     let expected = identity(&fs::fstat(original)?);
     let verified = || checked_open(&open_root(parent)?, name, expected, false);
-    let text = snapshot(&verified()?)?;
+    let text = snapshot(&verified()?, |_| Ok(()))?;
     verified()?;
     Ok(text)
 }

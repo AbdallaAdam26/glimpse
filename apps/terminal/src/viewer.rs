@@ -81,6 +81,11 @@ impl<'a> Viewer<'a> {
             .unwrap_or(line)
     }
 
+    pub fn focus_match(&mut self, (row, column, query): (usize, usize, String)) {
+        self.reveal(row, column, query.len());
+        self.query = query;
+    }
+
     fn find(&mut self, backwards: bool, include_current: bool) {
         self.hit = None;
         if self.query.is_empty() {
@@ -153,7 +158,10 @@ impl<'a> Viewer<'a> {
             self.go_back();
             return true;
         }
-        if !matches!(key, Key::Ignore | Key::QuickOpen | Key::Char('1'..='4')) {
+        if !matches!(
+            key,
+            Key::Ignore | Key::QuickOpen | Key::FindFiles | Key::Char('1'..='4')
+        ) {
             self.hit = None;
         }
         let pos = self.position();
