@@ -11,6 +11,7 @@ import { validPosition } from './readingPosition'
 import './editor.css'
 
 type Props = BufferProps & SearchHitProps & {
+  distractionFree?: boolean
   restore?: RestoreRequest
   onRestoreResult?: (requestId: number, error?: string) => void
   jumpTo?: { line: number, requestId: number, offset?: number }
@@ -30,6 +31,7 @@ function BufferView(props: Props) {
   const { host, editor, review, supported, positions } = useBuffer({ ...props, initialPosition, initialLevel, previewLines })
   const { level, controls, act, open, jump, navigate, exit, selected, showSource } =
     useEditorActions(editor, supported, initialLevel, previewLines)
+  const [enteringTools, setEnteringTools] = useState(false)
   const lastRestore = useRef<number | undefined>(undefined)
   const lastJump = useRef<number | undefined>(undefined)
   const lastRequest = useRef<number | undefined>(undefined)
@@ -54,6 +56,12 @@ function BufferView(props: Props) {
     props.onRestoreResult?.(restore.requestId, error)
   }, [restore?.requestId])
 
+  useLayoutEffect(() => {
+    if (!enteringTools) return
+    navigate()
+    setEnteringTools(false)
+  }, [enteringTools])
+
   useSearchHit(editor, jump, props)
 
   useLayoutEffect(() => {
@@ -61,7 +69,8 @@ function BufferView(props: Props) {
   }, [level, onPositionChange, positions])
 
   return (
-    <div className="glimpse-editor" data-reading-level={level}>
+    <div className="glimpse-editor" data-reading-level={level}
+      data-distraction-free={props.distractionFree && !enteringTools || undefined}>
       <Toolbar readOnly={props.readOnly} controls={controls} level={supported ? level : null} act={act} exit={exit} />
       {review && level !== 1 && <div className="glimpse-review">{reviewMessage}</div>}
       {level === 1 && <SymbolList editor={editor} act={act} exit={exit} selected={selected} open={open} />}
@@ -71,7 +80,10 @@ function BufferView(props: Props) {
           if (supported && event.key === 'F6' && event.target === editor.current?.contentDOM &&
               !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
             event.preventDefault()
-            if (!event.repeat) navigate()
+            if (!event.repeat) {
+              if (props.distractionFree) setEnteringTools(true)
+              else navigate()
+            }
           }
           if (review && event.repeat && (event.key.length === 1 || ['Delete', 'Backspace', 'Enter'].includes(event.key))) {
             event.preventDefault()

@@ -17,7 +17,8 @@ export function Reading({ settings, status, save, appearance, trigger }: Props) 
 
   function show(button: HTMLButtonElement) {
     const panel = dialog.current!
-    const { right, bottom } = button.getBoundingClientRect()
+    const anchor = button.closest('.filebar[data-quiet]') ?? button
+    const { right, bottom } = anchor.getBoundingClientRect()
     panel.style.setProperty('--reading-top', bottom + 5 + 'px')
     panel.style.setProperty('--trigger-right', window.innerWidth - right + 'px')
     panel.showModal()

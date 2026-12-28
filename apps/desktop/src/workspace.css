@@ -61,6 +61,21 @@
   display: flex;
   flex-direction: column;
 }
+.filebar[data-quiet] {
+  flex-wrap: nowrap;
+  padding: 2px 10px;
+  border: 0;
+  gap: 2px;
+  font-size: 12px;
+}
+.filebar[data-quiet] .filepath { flex: 1 }
+.filebar[data-quiet] strong { font-weight: 500; color: var(--dim) }
+.filebar[data-quiet] .status { margin-inline: 3px }
+.filebar[data-quiet] .action { padding: 4px 6px; order: 0 }
+.filebar[data-quiet] .exit-reading:enabled { color: var(--dim) }
+.filebar[data-quiet] .exit-reading:hover { color: var(--ink) }
+.filebar[data-quiet]::after, .filebar[data-quiet] .reading-toggle:not([aria-describedby]) { display: none }
+
 .block-summary { flex: 0 0 28px; min-width: 0 }
 .block-summary .action {
   width: 100%;

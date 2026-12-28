@@ -64,12 +64,14 @@ function App() {
     </button>
     if (!workspace) return <>{opener}{folder}{navigation}{settings}{lock}</>
     return <>
-      {folder}
+      {!workspace.distractionFree && folder}
       {settings}
       {navigation}
-      <span className="status" role="status">{busy ? busy + '…' : dirty ? 'Unsaved' : 'Saved'}</span>
-      {opener}
-      {lock || <button className="action" disabled={!dirty || !!busy} onClick={save}>Save <kbd>{modifier}S</kbd></button>}
+      {(!workspace.distractionFree || busy || dirty) &&
+        <span className="status" role="status">{busy ? busy + '…' : dirty ? 'Unsaved' : 'Saved'}</span>}
+      {!workspace.distractionFree && opener}
+      {lock || (!workspace.distractionFree &&
+        <button className="action" disabled={!dirty || !!busy} onClick={save}>Save <kbd>{modifier}S</kbd></button>)}
     </>
   }
 

@@ -172,6 +172,8 @@ test('desktop editor', async t => {
           inlineSummary = block ? { block, hint: hints ? tradeoffHint(block) : undefined, open: () => opened.push(token) } : undefined
           window.jump()
         }
+        let distractionFree
+        window.setDistractionFree = value => { distractionFree = value; window.jump() }
         let blockTreatment
         window.setTreatment = (mode, reference) => {
           blockTreatment = mode
@@ -199,7 +201,7 @@ test('desktop editor', async t => {
         window.changes = []
         window.outlines = []
         window.jump = (jumpTo, enabled=withAnchor, command, restore, searchHit, reference) => flushSync(() => root.render(<>
-          <Editor onSymbolTrailChange={onSymbolTrailChange} openImport={openImport} peekImport={peekImport} inlineSummary={inlineSummary} blockTreatment={blockTreatment} previewLines={previewLines} smartPairs={smartPairs} focusDimming={focusDimming} readOnly={readOnly} display={display} key={key} path={path} initialText={initialText} jumpTo={jumpTo} command={command} initialLevel={initialLevel}
+          <Editor distractionFree={distractionFree} onSymbolTrailChange={onSymbolTrailChange} openImport={openImport} peekImport={peekImport} inlineSummary={inlineSummary} blockTreatment={blockTreatment} previewLines={previewLines} smartPairs={smartPairs} focusDimming={focusDimming} readOnly={readOnly} display={display} key={key} path={path} initialText={initialText} jumpTo={jumpTo} command={command} initialLevel={initialLevel}
             searchHit={searchHit} onSearchHitResult={(id, error) => searchResults.push([id, error ?? null])}
             restore={restore} onRestoreResult={(id, error) => restoreResults.push([id, error ?? null, changes.length])}
             startEditing={startEditing} initialPosition={initialPosition} onPositionChange={pinned ? value => positions.push(value) : undefined}

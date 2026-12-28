@@ -12,6 +12,9 @@
   color: var(--ink, #d9dce2);
   background: var(--bg, #111316);
 }
+.glimpse-editor[data-distraction-free]:not([data-reading-level="1"]) > .glimpse-tools:not(:focus-within) {
+  display: none;
+}
 .glimpse-tools {
   display: flex;
   flex-wrap: wrap;
