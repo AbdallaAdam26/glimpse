@@ -1,3 +1,4 @@
+mod filter;
 mod pins;
 mod render;
 mod rules;
@@ -40,6 +41,7 @@ pub struct Browser {
     parents: Vec<Page>,
     page: Page,
     pins: pins::Pins,
+    filter: Option<filter::Filter>,
     notice: Option<String>,
 }
 
@@ -54,12 +56,15 @@ impl Browser {
             parents: Vec::new(),
             page,
             pins: pins::Pins::default(),
+            filter: None,
             notice: None,
         })
     }
 
     fn position(&mut self) -> (&mut Position, usize) {
-        if self.pins.visible {
+        if let Some(filter) = &mut self.filter {
+            (&mut filter.position, filter.matches.len())
+        } else if self.pins.visible {
             let count = self.pins.len();
             (&mut self.pins.position, count)
         } else {
@@ -96,11 +101,20 @@ impl Browser {
 
     pub fn handle(&mut self, key: Key, rows: usize) -> Action {
         self.notice = None;
+        if self.filter.is_some()
+            && matches!(
+                key,
+                Key::Char(_) | Key::Backspace | Key::Escape | Key::Enter | Key::Left | Key::Right
+            )
+        {
+            return self.filter_key(key);
+        }
         let pins = self.pins.visible;
         let (position, count) = self.position();
         let last = count.saturating_sub(1);
         let selected = &mut position.selected;
         match key {
+            Key::Char('/') => self.filter = Some(filter::Filter::new(count, *selected)),
             Key::Char('P') => self.pins.visible = !self.pins.visible,
             Key::Char('p') => {
                 let entry = self.page.listing.entries.get(self.page.position.selected);

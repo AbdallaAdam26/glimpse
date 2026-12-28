@@ -17,6 +17,7 @@ Pass a directory in an interactive Unix terminal to list its immediate children,
 
 | Keys | Action |
 | --- | --- |
+| / | Filter folder names or pinned paths. ↑/↓ select, Enter opens, Escape cancels |
 | Enter, → or l | Enter a directory or inspect a file |
 | ←, h, Backspace or Escape | Return to the parent, stopping at the chosen root |
 | p | Toggle a pin on the selected file. A leading `*` marks a pin |
@@ -24,6 +25,10 @@ Pass a directory in an interactive Unix terminal to list its immediate children,
 | r | Reload the current listing and keep the selected name if available |
 | q | Return from a file to its folder selection, or quit from a folder |
 | Q | Quit from the folder, pinned list or reader outside prompts |
+
+Filtering matches literal substrings of immediate entry names or root-relative pin paths, including `/` separators. It uses Unicode lowercase without accent or normalization matching. Each edit selects the first match. Type up to 256 UTF-8 bytes, including spaces and shortcut letters. Backspace removes one grapheme. Page Up, Page Down, Home and End also work. Enter with no matches stays in the prompt. Escape restores the prior selection and scroll position. A successful open clears the filter. A failed open keeps it editable.
+
+Filtering uses only the current snapshot, including any listing limits. It never scans descendants or refreshes entries. Escape then `r` refreshes a folder. Opening a filtered result runs the same identity and exclusion checks as opening directly.
 
 Only the chosen directory and folders you enter are listed. The browser remembers each parent selection and scroll position. Listings are snapshots. Use `r` after external changes. A failed open keeps the listing usable. A directory argument in plain mode, with redirected input or output, or on a non-Unix platform reports an error.
 
@@ -145,7 +150,7 @@ The Unix client saves the terminal settings, enters the alternate screen and res
 
 ## Verification
 
-Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies function context and call-site jumps, symbol filtering and jumps, syntax colors, `NO_COLOR`, folder traversal, pinning, fresh reads, root exclusions, selection restoration, failed opens, manual folds, file switching, Python and stub views, density changes, caller selection and cancellation, local jumps, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
+Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies function context and call-site jumps, symbol filtering and jumps, syntax colors, `NO_COLOR`, folder traversal, folder and pin filtering, pinning, fresh reads, root exclusions, selection restoration, failed opens, manual folds, file switching, Python and stub views, density changes, caller selection and cancellation, local jumps, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
 
 ```sh
 cargo fmt --check

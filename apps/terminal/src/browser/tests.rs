@@ -5,6 +5,7 @@ use std::{
 };
 use tempfile::tempdir;
 
+mod filter;
 mod glimpseignore;
 mod pins;
 
