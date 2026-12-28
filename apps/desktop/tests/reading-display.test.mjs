@@ -139,8 +139,11 @@ test('explicit display defaults compact on save and controls stay reachable in a
   await dialog.getByLabel('Default level').selectOption('2')
   assert.deepEqual(await saved(), ['save_reader_settings', { settings: { defaultLevel: 2, fontSize: 16 } }])
   const done = dialog.getByRole('button', { name: 'Done' })
-  for (let i = 0; i < 6; i++) await key('Tab')
-  assert.ok(await dialog.getByLabel('Block summaries').evaluate(el => el === document.activeElement))
+  for (const label of ['Font family', 'Text size', 'Line spacing', 'Ligatures', 'Line numbers',
+    'Whitespace', 'Wrap long lines', 'Highlight active line', 'Block summaries']) {
+    await key('Tab')
+    assert.ok(await dialog.getByLabel(label).evaluate(el => el === document.activeElement), label)
+  }
   await key('Tab')
   assert.ok(await dialog.getByLabel('Focus dimming').evaluate(el => el === document.activeElement))
   for (let i = 0; i < 3; i++) await key('Tab')

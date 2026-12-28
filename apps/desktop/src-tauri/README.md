@@ -123,6 +123,16 @@ Run `cargo test --locked --offline export` for temporary-file tests with an inje
 
 Both `defaultLevel` and `fontSize` are required integers. Reading levels run from 1 through 4 and font sizes from 12 through 24, inclusive. The optional `display` object controls how the editor shows source. The separate top-level `blockSummaries` flag controls whether to show a short summary of the current block while reading.
 
+Typography preferences are optional top-level fields in `reader-settings.json`. Older files use the defaults below. The saved JSON and load response omit each default independently. Saving without a field resets that preference.
+
+| Field | Accepted values | Default |
+| --- | --- | --- |
+| `fontFamily` | `"system"`, `"menlo"`, `"monaco"`, `"courier"` | `"system"` |
+| `lineSpacing` | `"compact"`, `"standard"`, `"relaxed"` | `"standard"` |
+| `ligatures` | Boolean | `false` |
+
+Desktop maps these names to local monospace font stacks and line heights of 1.4, 1.65 and 1.9 respectively. The system stack is `ui-monospace, Menlo, monospace`. Ligature support depends on the installed font. Native settings accept no custom font paths, URLs or CSS and download no fonts.
+
 Summaries default to enabled, including for legacy files with or without `display`. Only JSON booleans are accepted for `blockSummaries`. Saving `false` persists the flag. Saving `true` or omitting the key restores the default. Both the file and the load response omit the key when enabled. The native settings file stores no summary text, line numbers or source excerpts.
 
 The optional top-level `focusDimming` preference controls dimming outside the active function or method. It accepts only the exact strings `"off"`, `"subtle"` and `"medium"`. Older files default to `"off"`. Saving `"off"` or omitting the key disables dimming. Both the saved JSON and the load response omit the key when off. This preference is independent of `display` and `blockSummaries` and never changes source.

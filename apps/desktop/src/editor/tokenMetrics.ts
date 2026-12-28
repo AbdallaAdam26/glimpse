@@ -1,11 +1,15 @@
 import { Compartment, Transaction } from '@codemirror/state'
 import { EditorView, ViewPlugin } from '@codemirror/view'
+import './typography.css'
 
 const theme = new Compartment()
 const measurementTheme = EditorView.theme({})
 
 export function tokenMetrics(keys: readonly string[]) {
-  const properties = keys.flatMap(key => ['--' + key + '-weight', '--' + key + '-style'])
+  const properties = [
+    '--glimpse-code-font', '--glimpse-code-leading', '--glimpse-code-ligatures',
+    ...keys.flatMap(key => ['--' + key + '-weight', '--' + key + '-style']),
+  ]
   return [theme.of([]), ViewPlugin.define(view => {
     const root = view.dom.ownerDocument.documentElement
     function current() {

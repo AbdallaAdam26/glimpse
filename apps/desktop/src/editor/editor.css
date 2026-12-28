@@ -65,7 +65,6 @@
   min-height: 0;
   overflow: auto;
   padding: 12px;
-  font: var(--glimpse-font-size, 14px)/1.65 ui-monospace, Menlo, monospace;
 }
 .glimpse-symbols button {
   display: grid;

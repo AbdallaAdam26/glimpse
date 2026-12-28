@@ -9,7 +9,7 @@ import { dispatchSafely, folding } from './folds'
 import { readingLanguage, supportsReading } from './languages'
 import { displayExtensions, updateDisplay, type ReaderDisplay } from './readerDisplay'
 import { sourceAccess } from './sourceAccess'
-import { syntaxColors } from './syntaxColors'
+import { plainTextMetrics, syntaxColors } from './syntaxColors'
 import { matchTarget, selectTarget, type TargetRequest } from './textTarget'
 import './editor.css'
 
@@ -35,7 +35,7 @@ export function ReferenceEditor({ path, text, display, focusDimming, target, onT
         sourceAccess(true), displayExtensions(display),
         supported ? [
           readingLanguage(path), syntaxColors, bracketMatching(), folding, foldGutter(), focusExtension(focusDimming),
-        ] : [],
+        ] : plainTextMetrics,
         search({ top: true }),
         keymap.of([...searchKeymap, ...historyKeymap, ...foldKeymap, ...standardKeymap]),
         EditorView.contentAttributes.of({ 'aria-label': 'Reference · ' + path, spellcheck: 'false' }),

@@ -1,7 +1,8 @@
 import { useRef, type Ref } from 'react'
 import type { Level } from './editor/reading'
 import { DisplayControls } from './DisplayControls'
-import { defaults, sizes, type Settings } from './readerSettings'
+import { TypographyControls } from './TypographyControls'
+import { defaults, type Settings } from './readerSettings'
 import type { useReaderSettings } from './useReaderSettings'
 import './reading.css'
 
@@ -36,11 +37,7 @@ export function Reading({ settings, status, save, appearance, trigger }: Props) 
           </select>
         </label>
         <p id="level-hint">Applies when you open a file.</p>
-        <label>Text size
-          <select value={settings.fontSize} onChange={event => save({ ...settings, fontSize: Number(event.target.value) })}>
-            {sizes.map(size => <option key={size} value={size}>{size} px</option>)}
-          </select>
-        </label>
+        <TypographyControls settings={settings} save={save} />
         <DisplayControls display={settings.display} change={display => save({ ...settings, display })} />
         <label>Block summaries
           <input type="checkbox" checked={settings.blockSummaries}

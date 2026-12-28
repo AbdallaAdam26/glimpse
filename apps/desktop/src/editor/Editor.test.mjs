@@ -20,6 +20,7 @@ import { anchorChecks } from './anchorChecks.mjs'
 import { pythonAnchorChecks } from './pythonAnchorChecks.mjs'
 import { appearanceChecks } from './appearanceChecks.mjs'
 import { tokenStyleChecks } from './tokenStyleChecks.mjs'
+import { typographyChecks } from './typographyChecks.mjs'
 import { workspaceCallerChecks } from './workspaceCallerChecks.mjs'
 import { importChecks } from './importChecks.mjs'
 import { insightChecks } from './insightChecks.mjs'
@@ -283,6 +284,7 @@ test('desktop editor', async t => {
   await focusChecks(t, page, { mount, click, selection, key, latest })
   await appearanceChecks(t, page, { mount, click, sample, selection, latest })
   await tokenStyleChecks(t, page, { mount, key, selection, latest })
+  await typographyChecks(t, page, { mount, key, selection, latest, sample })
   await restoreChecks(t, page, { mount, sample, selection, key })
   await referenceChecks(t, page, { mount, sample, selection, key, latest })
   await referenceTargetChecks(t, page, { mount, sample, selection, key, latest })

@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Reader typography](apps/desktop/tests/reading-typography.test.mjs) offers local font choices, three line spacings and optional ligatures. Live changes preserve the buffer and undo history. Font availability varies by device. Verified a production frontend build, 184 focused Chromium checks plus three typography workflows, and 159 Rust tests. Browser tests simulate Tauri commands. Native WebKit rendering remains unverified.
+
 - [x] [Appearance Studio font styles](apps/desktop/tests/appearance-styles.test.mjs) add per-palette bold and italic controls for ten syntax categories. Live updates preserve edits, selection and undo. Existing color-only files remain valid. Verified 185 focused Chromium checks with simulated native commands, 156 native tests, a production frontend build, formatting and Clippy. Native WebKit rendering remains unverified.
 
 - [x] [Since last save](apps/desktop/tests/block-changes.test.mjs) compares source evidence on demand in F8 for matching JavaScript, TypeScript and Python blocks. Added rows jump to current lines. Removed rows reference the saved snapshot. Ambiguous or incomplete matches can be unavailable. This compares syntax facts only. Verified a production build and 174 focused Chromium checks, including [comparison keyboard navigation](apps/desktop/src/editor/changeNavigationChecks.mjs) after clearing stale selections. Tauri events are simulated.

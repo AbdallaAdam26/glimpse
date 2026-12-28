@@ -2,14 +2,22 @@ pub mod appearance;
 mod context_limit;
 mod display;
 mod storage;
+mod typography;
 
 use context_limit::ContextLimit;
 use display::ReaderDisplay;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
+use typography::{FontFamily, LineSpacing};
 
 const FILE: &str = "reader-settings.json";
-const INVALID: &str = "Expected integer reading level 1–4, integer font size 12–24, optional display preferences, optional boolean blockSummaries, optional focusDimming (off, subtle or medium) and optional integer contextLimitKiB (0, 8, 32 or 128).";
+const INVALID: &str = concat!(
+    "Expected integer reading level 1–4 and integer font size 12–24. ",
+    "Optional settings include fontFamily (system, menlo, monaco or courier), ",
+    "lineSpacing (compact, standard or relaxed), boolean ligatures, display preferences, ",
+    "boolean blockSummaries, focusDimming (off, subtle or medium) ",
+    "and integer contextLimitKiB (0, 8, 32 or 128)."
+);
 
 #[derive(Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase", try_from = "String")]
@@ -43,6 +51,10 @@ fn summaries_enabled_by_default() -> bool {
     true
 }
 
+fn is_default<T: Default + PartialEq>(value: &T) -> bool {
+    *value == T::default()
+}
+
 fn is_true(value: &bool) -> bool {
     *value
 }
@@ -52,6 +64,20 @@ fn is_true(value: &bool) -> bool {
 pub struct ReaderSettings {
     default_level: u8,
     font_size: u8,
+    #[serde(
+        default,
+        deserialize_with = "typography::from_string",
+        skip_serializing_if = "is_default"
+    )]
+    font_family: FontFamily,
+    #[serde(
+        default,
+        deserialize_with = "typography::from_string",
+        skip_serializing_if = "is_default"
+    )]
+    line_spacing: LineSpacing,
+    #[serde(default, skip_serializing_if = "is_default")]
+    ligatures: bool,
     #[serde(
         default,
         deserialize_with = "display::deserialize",
@@ -78,6 +104,9 @@ impl Default for ReaderSettings {
         Self {
             default_level: 3,
             font_size: 14,
+            font_family: FontFamily::default(),
+            line_spacing: LineSpacing::default(),
+            ligatures: false,
             display: ReaderDisplay::default(),
             block_summaries: summaries_enabled_by_default(),
             focus_dimming: FocusDimming::default(),

@@ -23,3 +23,4 @@ const colors = HighlightStyle.define(tokens.map(([key, fallback, tag]) => ({
 })))
 
 export const syntaxColors = [syntaxHighlighting(colors), tokenMetrics(tokens.map(([key]) => key))]
+export const plainTextMetrics = tokenMetrics([])

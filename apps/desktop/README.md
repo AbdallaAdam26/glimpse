@@ -88,6 +88,9 @@ Choose **Reading** on the startup screen or in the file bar. **Default level** a
 
 Display preferences update the open editor immediately and keep your current reading level, edits and undo history.
 
+- **Font family** uses the system monospace stack by default. Choose Menlo, Monaco or Courier to prefer a local font. Unavailable fonts fall back to another local monospace face. Glimpse downloads no fonts.
+- **Line spacing** sets line height to Compact (1.4× text size), Standard (1.65×) or Relaxed (1.9×).
+- **Ligatures** lets the selected font combine supported character sequences without changing source text.
 - **Line numbers** shows absolute numbers, relative distances from the caret or no numbers. Relative mode keeps the current line’s absolute number.
 - **Whitespace** marks trailing spaces and tabs, all spaces and tabs, or neither.
 - **Wrap long lines** fits code to the available width without adding line breaks.
@@ -97,7 +100,7 @@ Display preferences update the open editor immediately and keep your current rea
 
 Select a sentence or press **F8** to open Context. Choose the full sentence there to jump to its supporting line. Turning off block summaries hides the reading line and keeps Context available on demand. Summary text stays local. The preference defaults to on, and only the off setting adds `blockSummaries: false` to the saved preferences.
 
-**Reset** restores Preview and 14 px, absolute line numbers and active-line highlighting. Wrapping and whitespace marks default to off. Existing two-field settings still work. Glimpse stores the complete `display` object only when a display preference differs from its default.
+**Reset** restores Preview, System at 14 px, Standard spacing, ligatures off, absolute line numbers and active-line highlighting. Glimpse saves `fontFamily`, `lineSpacing` and `ligatures` only when each differs from its default. Wrapping and whitespace marks default to off. Existing two-field settings still work. Glimpse stores the complete `display` object only when a display preference differs from its default.
 
 If settings arrive after a file opens, its current level and edits stay in place. Missing or unreadable preferences use the defaults. If saving fails, the changes still work for this session. Reopen Reading and choose **Retry save** to try again. See [local settings storage](src-tauri/README.md#reader-preferences).
 

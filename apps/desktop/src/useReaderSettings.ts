@@ -1,5 +1,6 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { invoke, isTauri } from '@tauri-apps/api/core'
+import { applyTypography } from './typography'
 import { defaults, readSettings, storedSettings, type Settings } from './readerSettings'
 
 export function useReaderSettings() {
@@ -7,6 +8,11 @@ export function useReaderSettings() {
   const [status, setStatus] = useState<'loading' | 'ready' | 'fallback' | 'saving' | 'failed'>(isTauri() ? 'loading' : 'ready')
   const strength = useRef<'subtle' | 'medium'>('subtle')
   const writes = useRef<Promise<void> | null>(null)
+
+  const { fontFamily, lineSpacing, ligatures } = settings
+  useLayoutEffect(() => {
+    applyTypography({ fontFamily, lineSpacing, ligatures })
+  }, [fontFamily, lineSpacing, ligatures])
 
   useEffect(() => {
     if (!isTauri()) return

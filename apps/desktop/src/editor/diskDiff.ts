@@ -2,7 +2,7 @@ import { getChunks, getOriginalDoc, unifiedMergeView } from '@codemirror/merge'
 import { EditorState } from '@codemirror/state'
 import { EditorView, lineNumbers } from '@codemirror/view'
 import { readingLanguage, supportsReading } from './languages'
-import { syntaxColors } from './syntaxColors'
+import { plainTextMetrics, syntaxColors } from './syntaxColors'
 import { changeNavigation } from './changeNavigation'
 
 type Comparison = { original: string; current: string; marked: boolean }
@@ -53,7 +53,7 @@ export function prepareComparison(path: string, disk: string, buffer: string, ba
         'aria-label': `Read-only comparison. Minus lines are ${location}. Plus lines are in the editor.`,
       }),
       EditorView.lineWrapping, lineNumbers(), changeNavigation,
-      syntax ? [readingLanguage(path), syntaxColors] : [],
+      syntax ? [readingLanguage(path), syntaxColors] : plainTextMetrics,
       unifiedMergeView({
         original: data.original, mergeControls: false, gutter: false,
         collapseUnchanged: { margin: 3, minSize: 5 },

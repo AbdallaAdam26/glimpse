@@ -7,7 +7,7 @@ import { EditorState } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
 import { anchorUpdates } from './anchorUpdates'
 import { sourceAccess, updateAccess } from './sourceAccess'
-import { syntaxColors } from './syntaxColors'
+import { plainTextMetrics, syntaxColors } from './syntaxColors'
 import type { BlockContext } from './blockContext'
 import { contextUpdates } from './contextUpdates'
 import { availability, locationHistory, type LocationState } from './locationHistory'
@@ -73,7 +73,7 @@ export function useBuffer({
         supported ? [
           readingLanguage(path), focusExtension(focusDimming),
           syntaxColors, bracketMatching(), folding, foldGutter(),
-        ] : [],
+        ] : plainTextMetrics,
         search({ top: true }),
         keymap.of([...searchKeymap, ...historyKeymap, ...foldKeymap, ...defaultKeymap, indentWithTab]),
         EditorView.contentAttributes.of({ 'aria-label': path, spellcheck: 'false' }),
