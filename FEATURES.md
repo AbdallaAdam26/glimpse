@@ -13,6 +13,9 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 - [x] CodeMirror editing, JavaScript and TypeScript highlighting, fold previews, find, undo and line ending preservation. See the [editor checks](apps/desktop/src/editor/Editor.test.mjs).
 - [x] React shell with dirty guards and keyboard commands. The [shell test](apps/desktop/tests/shell.test.mjs) simulates native file commands.
 - [x] macOS debug bundle opened and saved a temporary file, preserved the buffer on cancellation and rejected an external change. See [native file limits](apps/desktop/src-tauri/README.md).
+- [x] Live JS, TS, JSX and TSX outlines with nested symbol jumps. [Navigation checks](apps/desktop/src/editor/navigationChecks.mjs) cover repeated jumps, folds, edits and a 16,001-line file.
+- [x] Read-only session history for the current file. Keep at most 20 prior versions or 32 MiB in memory. Switching files or quitting clears history. The [native tests](apps/desktop/src-tauri/src/history/tests.rs) and [shell checks](apps/desktop/tests/shell.test.mjs) exercise storage and preview separately.
+- [ ] Verify outline and history together in the native webview. Browser checks use simulated IPC.
 
 ## HTML prototype 01
 

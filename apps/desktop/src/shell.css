@@ -13,7 +13,6 @@
 
 body { margin: 0 }
 .shell { display: flex; flex-direction: column; height: 100dvh }
-.workspace { flex: 1; min-height: 0; overflow: auto }
 .start {
   flex: 1;
   display: grid;

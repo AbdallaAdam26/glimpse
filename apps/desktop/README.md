@@ -16,6 +16,10 @@ The local CLI merges `dev.config.json` to start Vite on `http://localhost:1420`.
 
 Open a local file with **⌘O** on macOS or **Ctrl+O** elsewhere. Edit and save with **⌘S** or **Ctrl+S**. Opening another file or closing the window prompts before discarding unsaved changes. Canceling the picker keeps the current buffer. There is no automatic recovery after a forced quit.
 
+**Outline** lists symbols in JavaScript and TypeScript files. Select a name to reveal its declaration and focus the editor. Toggle Outline to give the code more room. On narrow windows the outline starts closed and collapses after a jump.
+
+**History** shows the text replaced by each successful change in this session, newest first. Choose a timestamp to read or copy that version. Close the preview with Escape to return to your current edits. The preview cannot restore or save a revision. Opening another file or quitting clears [session history](src-tauri/README.md#session-history).
+
 When a save fails, the editor keeps your text. If another program changed the file, copy your edits somewhere safe, reopen the disk version and reconcile the changes manually. Retrying uses the last confirmed disk text and cannot force an overwrite.
 
 ## Build and test
@@ -30,8 +34,7 @@ npm run tauri:build
 ```
 
 - `npm run build` type-checks the frontend and builds `dist`. The Tauri configuration should use `frontendDist` of `../dist` and the dev URL above.
-- `npm test` launches isolated Chromium with the real editor and simulated Tauri IPC. It checks shortcuts, save races, conflicts, cancellation, reopening the same path and window close handling.
-- To run the editor’s separate tests, install the study’s test dependencies with `npm ci --prefix ../../prototypes/editor`, then run `node --test src/editor/Editor.test.mjs`.
+- `npm test` runs the shell and editor tests in isolated Chromium. Shell tests use the real editor and simulated Tauri IPC to check navigation, read-only history, shortcuts, save races, conflicts and close handling. The editor tests bundle their fixture with the desktop project’s pinned [esbuild](https://github.com/evanw/esbuild) dependency.
 - `npm run tauri:build` runs the frontend build before the native release build. Append `-- --no-bundle` for an executable without installers.
 
 ## Native integration check

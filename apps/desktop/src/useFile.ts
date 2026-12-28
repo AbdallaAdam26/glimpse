@@ -1,0 +1,78 @@
+import { useCallback, useEffect, useEffectEvent, useState } from 'react'
+import { invoke, isTauri } from '@tauri-apps/api/core'
+import { getCurrentWindow } from '@tauri-apps/api/window'
+import { useDiscardDialog } from './dialogs'
+
+type DiskFile = { path: string; text: string }
+type BufferState = DiskFile & { id: number; initialText: string; original: string }
+
+export function useFile() {
+  const [file, setFile] = useState<BufferState | null>(null)
+  const [busy, setBusy] = useState<'Opening' | 'Saving' | null>(null)
+  const [error, setError] = useState('')
+  const dirty = file !== null && file.text !== file.original
+  const name = file?.path.split(/[\\/]/).pop() ?? ''
+  const { prompt, confirmDiscard } = useDiscardDialog(name, dirty, !!busy)
+  const change = useCallback((text: string) => {
+    setFile(current => current && { ...current, text })
+  }, [])
+
+  async function open() {
+    if (!isTauri()) {
+      setError('File access requires the desktop app. Start it with npm run tauri:dev.')
+      return
+    }
+    if (!await confirmDiscard('Discard and open…')) return
+    setBusy('Opening')
+    try {
+      const next = await invoke<DiskFile | null>('open_file')
+      if (next) {
+        setFile({ ...next, id: (file?.id ?? 0) + 1, initialText: next.text, original: next.text })
+        setError('')
+      }
+    } catch (reason) {
+      setError(`Couldn’t open file. ${reason}`)
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  async function save() {
+    if (!file || !dirty || busy) return
+    const { path, original, text } = file
+    setBusy('Saving')
+    try {
+      await invoke('save_file', { path, original, text })
+      setFile(current => current && { ...current, original: text })
+      setError('')
+    } catch (reason) {
+      setError(`Couldn’t save ${path}. ${reason} Copy your edits before reopening the file.`)
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const allowClose = useEffectEvent(() => confirmDiscard('Discard and close'))
+
+  useEffect(() => {
+    const listener = isTauri() && getCurrentWindow().onCloseRequested(async event => {
+      if (!await allowClose()) event.preventDefault()
+    })
+    if (listener) listener.catch(reason => setError(`Close protection unavailable. ${reason}`))
+    return () => {
+      if (listener) void listener.then(unlisten => unlisten(), () => {})
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!dirty) return
+    function guard(event: BeforeUnloadEvent) {
+      event.preventDefault()
+      event.returnValue = true
+    }
+    window.addEventListener('beforeunload', guard)
+    return () => window.removeEventListener('beforeunload', guard)
+  }, [dirty])
+
+  return { file, busy, dirty, open, save, change, error, dismiss: () => setError(''), prompt }
+}

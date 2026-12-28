@@ -10,12 +10,17 @@ import { EditorView, highlightActiveLine, keymap, lineNumbers } from '@codemirro
 import { tags } from '@lezer/highlight'
 import { lineEndings } from './endings'
 import { dispatchSafely, folding, preview, reviewMessage } from './folds'
+import { jumpToLine } from './navigation'
+import type { OutlineItem } from './outline'
+import { outlineUpdates } from './outlineUpdates'
 import './editor.css'
 
 type Props = {
   initialText: string
   path: string
   onChange: (text: string) => void
+  onOutlineChange?: (items: OutlineItem[]) => void
+  jumpTo?: { line: number, requestId: number }
 }
 
 const colors = HighlightStyle.define([
@@ -31,14 +36,19 @@ export default function Editor(props: Props) {
   return <BufferView key={props.path} {...props} />
 }
 
-function BufferView({ initialText, path, onChange }: Props) {
+function BufferView({ initialText, path, onChange, onOutlineChange, jumpTo }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView | null>(null)
   const notify = useRef(onChange)
+  const publish = useRef(onOutlineChange)
+  const [updates] = useState(() => outlineUpdates(items => publish.current?.(items)))
   const [review, setReview] = useState(false)
   const supported = /\.(?:[cm]?[jt]s|[jt]sx)$/i.test(path)
 
-  useLayoutEffect(() => { notify.current = onChange }, [onChange])
+  useLayoutEffect(() => {
+    notify.current = onChange
+    publish.current = onOutlineChange
+  }, [onChange, onOutlineChange])
 
   useLayoutEffect(() => {
     const endings = lineEndings(initialText)
@@ -56,7 +66,10 @@ function BufferView({ initialText, path, onChange }: Props) {
         keymap.of([...searchKeymap, ...historyKeymap, ...foldKeymap, ...defaultKeymap, indentWithTab]),
         EditorView.contentAttributes.of({ 'aria-label': path, spellcheck: 'false' }),
         EditorView.updateListener.of(update => {
-          if (update.docChanged) notify.current(endings.serialize(update.state))
+          if (update.docChanged) {
+            notify.current(endings.serialize(update.state))
+            if (supported && publish.current) updates.refresh(update.state)
+          }
           if (update.docChanged || update.selectionSet) setReview(false)
           if (update.transactions.some(tr => tr.effects.some(effect =>
             effect.is(EditorView.announce) && effect.value === reviewMessage))) setReview(true)
@@ -74,6 +87,18 @@ function BufferView({ initialText, path, onChange }: Props) {
       view.destroy()
     }
   }, [])
+
+  const outlineEnabled = !!onOutlineChange
+  useLayoutEffect(() => {
+    if (!outlineEnabled) return
+    if (supported) updates.refresh(editor.current!.state)
+    else publish.current?.([])
+    return updates.cancel
+  }, [outlineEnabled, supported, updates])
+
+  useLayoutEffect(() => {
+    if (jumpTo && editor.current) jumpToLine(editor.current, jumpTo.line)
+  }, [jumpTo?.line, jumpTo?.requestId])
 
   function run(command: (view: EditorView) => void) {
     const view = editor.current
