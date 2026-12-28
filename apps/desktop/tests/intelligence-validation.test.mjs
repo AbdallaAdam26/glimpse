@@ -33,6 +33,23 @@ test('uses the trusted normalized UTF-16 range to derive one-based evidence line
     [{ kind: 'strength', line: 4, text: claim.text }])
 })
 
+test('multiline citations skip only delimiters inside the absolute UTF-16 span', () => {
+  const prefix = 'log("🌱");\n  }\n\t\n  ]); \n  '
+  for (const token of ['値', '🌿', '<-', '??', '::', 'return x']) {
+    const block = prefix + token + '\nnext()'
+    const scope = { ...target, to: target.from + block.length }
+    const start = target.from + prefix.indexOf(';')
+    const end = target.from + prefix.length
+    const read = to => validateExplanation(JSON.stringify({
+      ...response, ...scope, behavior: { ...behavior, from: start, to },
+    }), scope, block, 8)
+    assert.equal(read(scope.to)?.summary.line, 12, token)
+    assert.equal(read(end + token.length)?.summary.line, 12, token)
+    assert.equal(read(end), undefined)
+    if (token === '🌿') assert.equal(read(end + 1), undefined)
+  }
+})
+
 test('rejects a Go trade-off citing only the closing brace', () => {
   const block = 'func read(in <-chan int) int {\n  return <-in\n}'
   const scope = { ...target, to: target.from + block.length }

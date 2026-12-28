@@ -355,3 +355,5 @@ Python exception descriptions reuse the existing Lezer Python syntax tree.
 The Go response parser uses [OpenCode inference metadata](https://opencode.ai/docs/console/api/inference/) and the [Messages API](https://platform.claude.com/docs/en/api/messages/create) as references. No provider code copied.
 
 Request serialization follows [OpenCode inference](https://opencode.ai/docs/console/api/inference/) and [Messages](https://platform.claude.com/docs/en/api/messages/create). Tests use original synthetic code.
+
+Citation navigation reuses the existing selection validator and original Unicode fixtures.

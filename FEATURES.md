@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Multiline provider citations](apps/desktop/tests/intelligence-provider-evidence.test.mjs) land on the first substantive line. Verified keyboard and hover previews offline.
+
 - [x] [OpenCode Go offline round trip](apps/desktop/src-tauri/src/go_gate/tests/roundtrip.rs) rejects expired access, cancelled leases, mismatched targets and stale code. 88 library tests and one integration test passed.
 
 - [x] [Go message parsing](docs/PROVIDERS.md) rejects unexpected response or billing details offline. 81 Rust library tests passed. Live compatibility is unverified.

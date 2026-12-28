@@ -52,9 +52,10 @@ export function validateExplanation(
         from < target.from || to > target.to || from >= to) return
     const start = from - target.from
     const excerpt = source.slice(start, to - target.from)
-    if (/^[\s{}()\[\],;]*$/u.test(excerpt) || /[\uD800-\uDFFF]/u.test(excerpt)) return
+    const firstMeaningful = excerpt.search(/[^\s{}()\[\],;]/u)
+    if (firstMeaningful < 0 || /[\uD800-\uDFFF]/u.test(excerpt)) return
     let line = firstLine
-    for (let i = 0; i < start; i++) if (source[i] === '\n') line++
+    for (let i = 0; i < start + firstMeaningful; i++) if (source[i] === '\n') line++
     return { text: text.trim(), line }
   }
 

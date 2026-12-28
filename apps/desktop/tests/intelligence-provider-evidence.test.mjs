@@ -90,3 +90,36 @@ test('only the latest local or provider preview survives overlapping hover and f
   assert.equal(await page.locator('.explanation-evidence').count(), 0)
   assert.deepEqual(await page.evaluate(() => [jumps, requests.length]), [[], 1])
 })
+
+test('multiline provider focus and hover preview and jump to the first meaningful cited lines', async t => {
+  const page = await mount(t)
+  const prefix = 'const marker = "🌱";\n\n'
+  const block = 'function read(x) {\n  \n  if (!x) {\n    return "🌿";\n  }\n\n  return x.trim();\n}'
+  await page.evaluate(text => select({ text, line: 3, enabled: true }), (prefix + block).replaceAll('\n', '\r\n'))
+  const target = await page.evaluate(() => requests[0].target)
+  assert.equal(target.from, prefix.length)
+  assert.equal(target.to, prefix.length + block.length)
+  const at = part => prefix.length + block.indexOf(part)
+  await page.evaluate(reply => requests[0].finish(JSON.stringify(reply)), {
+    ...target,
+    behavior: { text: 'Trims the supplied value.', from: at('  }'), to: target.to },
+    strengths: [{ text: 'Checks for missing input.', from: at('{'), to: at('  }') }],
+    tradeoffs: [],
+  })
+  await page.getByText('Provider explanation').press('Enter')
+  const summary = page.getByRole('button', { name: /Trims the supplied value/ })
+  const preview = page.locator('.explanation-evidence')
+  await summary.focus()
+  assert.equal(await summary.locator('small').textContent(), 'L9')
+  assert.equal(await preview.locator('code').textContent(), 'return x.trim();')
+  await summary.press('Enter')
+  const provider = page.locator('details').filter({ has: summary })
+  await provider.getByText('Strengths', { exact: true }).press('Enter')
+  const strength = provider.getByRole('button', { name: /Checks for missing input/ })
+  await strength.hover()
+  assert.equal(await preview.locator('small').textContent(), 'L5')
+  assert.equal(await preview.locator('code').textContent(), 'if (!x) {')
+  assert.deepEqual(await page.evaluate(() => jumps), [9])
+  await strength.click()
+  assert.deepEqual(await page.evaluate(() => [jumps, requests.length]), [[9, 5], 1])
+})
