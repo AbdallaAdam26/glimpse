@@ -12,6 +12,7 @@ mod help;
 mod pins;
 mod quick;
 mod reload;
+mod symbols;
 
 fn names(browser: &Browser) -> Vec<&str> {
     browser

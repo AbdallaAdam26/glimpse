@@ -87,7 +87,7 @@ impl Browser {
         }
         for (row, slot) in (top..count).take(rows).enumerate() {
             let index = self.filter.as_ref().map_or(slot, |f| f.matches[slot]);
-            let line = if let Some(Mode::Find(Some(results))) = mode {
+            let line = if let Some(Mode::Find(_, Some(results))) = mode {
                 results.line(index, width)
             } else if let Some(Mode::Quick(scan)) = mode {
                 format!(" {}", scan.path(index))
@@ -143,7 +143,7 @@ impl Browser {
                 )
             } else {
                 format!(
-                    " {counter}   Enter open   ? help   Ctrl+P Quick Open   Ctrl+F find   / filter   p pin/unpin   P pins   h parent   r refresh   q quit"
+                    " {counter}   Enter open  ? help  Ctrl+P paths  Ctrl+F find  Ctrl+T symbols  / filter  p pin/unpin   P pins   h parent   r refresh   q quit"
                 )
             };
             write!(

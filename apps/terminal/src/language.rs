@@ -13,10 +13,11 @@ use std::{
 use tree_sitter::{ParseOptions, Parser};
 
 const MAX_DEPTH: usize = 96;
-const MAX_BYTES: usize = 256 * 1024;
+pub const MAX_BYTES: usize = 256 * 1024;
 
 #[derive(Debug)]
 pub struct Symbol<'a> {
+    pub name_position: tree_sitter::Point,
     pub name: &'a str,
     pub line: usize,
     pub end_line: usize,
@@ -51,17 +52,16 @@ pub fn analyze<'a>(path: &str, text: &'a str, color: bool) -> Option<Analysis<'a
     analyze_with_clock(path, text, color, &Instant::now)
 }
 
-fn analyze_with_clock<'a>(
-    path: &str,
-    text: &'a str,
-    color: bool,
-    now: &dyn Fn() -> Instant,
-) -> Option<Analysis<'a>> {
-    if text.len() > MAX_BYTES {
-        return None;
-    }
-    let extension = Path::new(path).extension()?.to_str()?.to_ascii_lowercase();
-    let language = match extension.as_str() {
+fn extension(path: &str) -> Option<String> {
+    Some(Path::new(path).extension()?.to_str()?.to_ascii_lowercase())
+}
+
+pub fn supported(path: &str) -> bool {
+    extension(path).is_some_and(|ext| grammar(&ext).is_some())
+}
+
+fn grammar(extension: &str) -> Option<tree_sitter::Language> {
+    let language = match extension {
         "rs" => tree_sitter_rust::LANGUAGE,
         "py" | "pyi" => tree_sitter_python::LANGUAGE,
         "js" | "jsx" | "mjs" | "cjs" => tree_sitter_javascript::LANGUAGE,
@@ -69,9 +69,15 @@ fn analyze_with_clock<'a>(
         "tsx" => tree_sitter_typescript::LANGUAGE_TSX,
         _ => return None,
     };
+    Some(language.into())
+}
+
+fn parse(extension: &str, text: &str, deadline: Deadline<'_>) -> Option<tree_sitter::Tree> {
+    if text.len() > MAX_BYTES || deadline.expired() {
+        return None;
+    }
     let mut parser = Parser::new();
-    parser.set_language(&language.into()).ok()?;
-    let deadline = Deadline::new(now, Duration::from_millis(150));
+    parser.set_language(&grammar(extension)?).ok()?;
     let mut progress = |_: &tree_sitter::ParseState| deadline.progress();
     let options = ParseOptions::new().progress_callback(&mut progress);
     let tree = parser.parse_with_options(
@@ -83,7 +89,29 @@ fn analyze_with_clock<'a>(
     if root.has_error() || root.descendant_count() > 65_536 {
         return None;
     }
-    let structure = index::build(root, text, deadline, extension == "pyi");
+    Some(tree)
+}
+
+pub fn workspace_symbols<'a>(path: &str, text: &'a str, end: Instant) -> Option<Vec<Symbol<'a>>> {
+    let extension = extension(path)?;
+    let remaining = end.saturating_duration_since(Instant::now());
+    let deadline = Deadline::new(&Instant::now, remaining.min(Duration::from_millis(150)));
+    let tree = parse(&extension, text, deadline)?;
+    Some(index::build(tree.root_node(), text, deadline, extension == "pyi")?.symbols)
+}
+
+fn analyze_with_clock<'a>(
+    path: &str,
+    text: &'a str,
+    color: bool,
+    now: &dyn Fn() -> Instant,
+) -> Option<Analysis<'a>> {
+    let extension = extension(path)?;
+    let deadline = Deadline::new(now, Duration::from_millis(150));
+    let tree = parse(&extension, text, deadline)?;
+    let root = tree.root_node();
+    let structure = index::build(root, text, deadline, extension == "pyi")
+        .filter(|index| !index.symbols.is_empty());
     let spans = if color && !deadline.expired() {
         highlight::query(root, &extension)
             .and_then(|query| highlight::collect(root, text, query, now))

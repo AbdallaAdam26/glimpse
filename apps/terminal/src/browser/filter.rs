@@ -1,6 +1,6 @@
 use super::{
     Action, Browser, Key, Position,
-    find::{QUERY_LIMIT, Results},
+    find::{Kind, QUERY_LIMIT, Results},
     quick::Quick,
 };
 use crate::display::{crop, escape};
@@ -10,7 +10,7 @@ use unicode_width::UnicodeWidthStr;
 pub(super) enum Mode {
     Local,
     Quick(Quick),
-    Find(Option<Results>),
+    Find(Kind, Option<Results>),
 }
 
 pub(super) struct Filter {
@@ -36,9 +36,9 @@ impl Filter {
         filter
     }
 
-    pub fn find() -> Self {
+    pub fn find(kind: Kind) -> Self {
         Self {
-            mode: Mode::Find(None),
+            mode: Mode::Find(kind, None),
             ..Self::new(0, 0)
         }
     }
@@ -47,14 +47,14 @@ impl Filter {
         match &self.mode {
             Mode::Local => None,
             Mode::Quick(scan) => Some(("Quick Open", scan.partial)),
-            Mode::Find(results) => {
-                Some(("Find in Files", results.as_ref().is_some_and(|r| r.partial)))
+            Mode::Find(kind, results) => {
+                Some((kind.title(), results.as_ref().is_some_and(|r| r.partial)))
             }
         }
     }
 
     pub fn pending(&self) -> bool {
-        matches!(self.mode, Mode::Find(None))
+        matches!(self.mode, Mode::Find(_, None))
     }
 
     pub fn prompt(&self, width: usize) -> String {
@@ -75,7 +75,7 @@ impl Filter {
             Key::Char(c)
                 if !c.is_control()
                     && (self.query.len() + c.len_utf8() <= QUERY_LIMIT
-                        || (matches!(self.mode, Mode::Find(_))
+                        || (matches!(self.mode, Mode::Find(..))
                             && self.query.len() <= QUERY_LIMIT)) =>
             {
                 self.query.push(c);
@@ -90,8 +90,8 @@ impl Filter {
         }
         self.matches.clear();
         self.position = Position::default();
-        if matches!(self.mode, Mode::Find(_)) {
-            self.mode = Mode::Find(None);
+        if let Mode::Find(_, results) = &mut self.mode {
+            *results = None;
             return;
         }
         let needle = self.query.to_lowercase();
@@ -124,17 +124,21 @@ impl Browser {
         };
         match key {
             Key::Escape => return Action::Stay,
-            Key::Enter if filter.pending() => match Results::search(&self.root, &filter.query) {
-                Ok(results) => {
-                    filter.matches = (0..results.len()).collect();
-                    filter.mode = Mode::Find(Some(results));
+            Key::Enter if let Mode::Find(kind, None) = filter.mode => {
+                match Results::search(&self.root, &filter.query, kind) {
+                    Ok(results) => {
+                        filter.matches = (0..results.len()).collect();
+                        filter.mode = Mode::Find(kind, Some(results));
+                    }
+                    Err(err) => self.notice = Some(err.to_string()),
                 }
-                Err(err) => self.notice = Some(err.to_string()),
-            },
+            }
             Key::Enter => {
                 if let Some(&index) = filter.matches.get(filter.position.selected) {
                     let result = match &filter.mode {
-                        Mode::Find(Some(results)) => results.open(&self.root, index, &filter.query),
+                        Mode::Find(_, Some(results)) => {
+                            results.open(&self.root, index, &filter.query)
+                        }
                         Mode::Quick(scan) => scan.open(&self.root, index),
                         Mode::Local => {
                             let previous =
@@ -142,7 +146,7 @@ impl Browser {
                             self.enter()
                                 .inspect_err(|_| self.position().0.selected = previous)
                         }
-                        Mode::Find(None) => unreachable!(),
+                        Mode::Find(_, None) => unreachable!(),
                     };
                     match result {
                         Ok(action) => return action,

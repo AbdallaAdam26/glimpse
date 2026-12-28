@@ -424,6 +424,36 @@ def find_files(master, root):
     send(master, b"q")
 
 
+def workspace_symbols(master, root):
+    def frame(key, marker):
+        if key:
+            send(master, key)
+        return until(master, marker).rsplit(b"\x1b[2J", 1)[-1]
+
+    folder = b"p pin/unpin"
+    assert b"Ctrl+T" in frame(b"", folder)
+    frame(b"\r", folder)
+    before = frame(b"j", folder)
+    assert b"second" in before
+    frame(b"\x14", b"Workspace Symbols")
+    prompt = frame(b"Need", "/Need▏".encode())
+    assert b"Enter search" in prompt and b"src/reader.py" not in prompt
+    assert frame(b"\x1b", folder) == before
+    results = frame(b"\x14Need\r", b"1/2")
+    assert b"Partial" in results and b"src/reader.py:3  Needle" in results
+    (root / "a.rs").write_text("// Needle() {}")
+    frame(b"\r", b"Symbol file changed")
+    resize(master, 3, 26)
+    frame(b"", b"\x1b[3;1H")
+    assert b"reader.py:3" in frame(b"\x1b[B", b"2/2")
+    resize(master, 7, 100)
+    frame(b"", b"\x1b[7;1H")
+    opened = frame(b"\r", b"n next")
+    assert b"3/4 " in opened and b"def Needle()" in opened
+    assert frame(b"q", folder) == before
+    send(master, b"q")
+
+
 def quick_open(master, root):
     def frame(key, marker):
         if key:
@@ -592,6 +622,8 @@ def exercise(source, action):
             reload_file(master, source)
         elif action == "find":
             find_files(master, source)
+        elif action == "workspace_symbols":
+            workspace_symbols(master, source)
         elif action == "quick":
             quick_open(master, source)
         elif action == "help":
@@ -791,6 +823,21 @@ with tempfile.TemporaryDirectory() as directory:
     exercise(find, "find")
     assert (find / "src/reader.py").read_text() == reader
     print("Find in Files, partial results, stale match, hidden line and return passed, terminal restored")
+
+    symbols_root = Path(directory) / "workspace-symbols"
+    (symbols_root / "here").mkdir(parents=True)
+    (symbols_root / "src").mkdir()
+    (symbols_root / "here/first").write_text("first")
+    (symbols_root / "here/second").write_text("second")
+    (symbols_root / "a.rs").write_text("fn Needle() {}")
+    (symbols_root / "broken.ts").write_text("function Needle(")
+    (symbols_root / "hidden.js").write_text("function Needle() {}")
+    (symbols_root / ".glimpseignore").write_text("hidden.js")
+    decorated = "# Needle\n@trace\ndef Needle():\n    pass\n"
+    (symbols_root / "src/reader.py").write_text(decorated)
+    exercise(symbols_root, "workspace_symbols")
+    assert (symbols_root / "src/reader.py").read_text() == decorated
+    print("workspace symbols, partial results, stale rejection, decorated jump and return passed")
 
     quick = Path(directory) / "quick"
     for name in ("here/first", "here/second", "other/find.py", "other/next.py"):

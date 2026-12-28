@@ -13,6 +13,7 @@ fn files_bytes_and_deadline_mark_partial_including_failed_reads() {
         Results::collect(
             &root,
             "match",
+            Kind::Text,
             Budget {
                 files,
                 bytes,
@@ -32,7 +33,7 @@ fn files_bytes_and_deadline_mark_partial_including_failed_reads() {
     assert_eq!(run(2, 10, 5).len(), 0);
     fs::write(path.join("a"), [0xff]).unwrap();
     fs::write(path.join("big"), "match".repeat(110_000)).unwrap();
-    let skipped = Results::search(&root, "match").unwrap();
+    let skipped = Results::search(&root, "match", Kind::Text).unwrap();
     assert!(skipped.partial);
     assert_eq!(skipped.len(), 1);
 }
@@ -44,10 +45,49 @@ fn result_limit_counts_lines_and_never_splits_a_match() {
     let file = dir.path().join("lines");
     for extra in [0, 1] {
         fs::write(&file, "a.a.a\r\n".repeat(MAX_RESULTS + extra)).unwrap();
-        let found = Results::search(&root, "a.a").unwrap();
+        let found = Results::search(&root, "a.a", Kind::Text).unwrap();
         assert_eq!(found.partial, extra == 1);
         assert_eq!(found.len(), MAX_RESULTS);
         assert_eq!(found.hits.last().unwrap().row, MAX_RESULTS - 1);
+        assert_eq!(found._identities.len(), 1);
+    }
+}
+
+#[test]
+fn symbol_limits_include_file_count_bytes_deadline_and_result_overflow() {
+    let dir = tempdir().unwrap();
+    let root = Root::new(dir.path()).unwrap();
+    let file = dir.path().join("a.rs");
+    let decl = "fn demo() {}\n";
+    fs::write(&file, decl).unwrap();
+    let run = |files, bytes, secs| {
+        Results::collect(
+            &root,
+            "demo",
+            Kind::Symbols,
+            Budget {
+                files,
+                bytes,
+                deadline: Instant::now() + Duration::from_secs(secs),
+            },
+        )
+        .unwrap()
+    };
+    for limited in [run(0, 100, 5), run(1, 1, 5), run(1, 100, 0)] {
+        assert!(limited.partial && limited.len() == 0);
+    }
+    fs::write(
+        &file,
+        format!("{decl}{}", " ".repeat(crate::language::MAX_BYTES)),
+    )
+    .unwrap();
+    let large = run(1, u64::MAX, 5);
+    assert!(large.partial && large.len() == 0);
+    for extra in [0, 1] {
+        fs::write(&file, decl.repeat(MAX_RESULTS + extra)).unwrap();
+        let found = run(1, u64::MAX, 5);
+        assert_eq!(found.partial, extra == 1);
+        assert_eq!(found.len(), MAX_RESULTS);
         assert_eq!(found._identities.len(), 1);
     }
 }

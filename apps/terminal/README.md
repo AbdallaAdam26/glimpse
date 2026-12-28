@@ -25,6 +25,7 @@ Pass a directory in an interactive Unix terminal to list its immediate children,
 
 | Keys | Action |
 | --- | --- |
+| Ctrl+T | Workspace Symbols across the chosen root. Enter searches, then Enter jumps to a declaration |
 | Ctrl+F | Find in Files across the chosen root. Enter searches, then Enter opens a match |
 | Ctrl+P | Quick Open by path across the chosen root from any folder |
 | / | Filter folder names or pinned paths. ↑/↓ select, Enter opens, Escape cancels |
@@ -63,6 +64,16 @@ Results show the relative path, one-based line and a clipped excerpt for the fir
 The reader reveals the hit even in a collapsed preview. Use `n` and `N` for further matches in the opened file. Escape from the prompt or `q` from the reader restores the original folder selection and scroll position.
 
 The search shares Quick Open’s traversal and exclusions. It attempts at most 1,024 files, up to 512 KiB each and 16 MiB total, and returns at most 128 matching lines. Invalid UTF-8, NUL bytes, oversized or unreadable files and limits mark the search `Partial` (`!` on very small screens). The two-second budget includes traversal and is cooperative. A slow filesystem operation can delay input until the scan returns. Only the result list retains excerpts and one open descriptor per matching file to prevent inode reuse while selecting. No query, results or index are written to disk.
+
+### Workspace Symbols
+
+Press Ctrl+T in any folder outside prompts. Type a nonempty, case-sensitive part of a function or method name (up to 256 UTF-8 bytes), then press Enter. For example, search for `Session` to find `validateSession`. Only Enter starts a scan. Editing the query discards the previous results.
+
+The search follows Quick Open’s root, ignore rules and link checks. It parses eligible JavaScript, TypeScript, Python and Rust files containing the literal query with the reader’s Tree-sitter index. The same declaration rules apply as in `@`. Each result shows the relative path, one-based identifier line and full name, clipped to fit. Duplicate names remain separate in path and source order. Comments, string contents and calls alone cannot produce hits. No source is executed.
+
+Use ↑/↓, Page Up/Down or Home/End to select. Enter rechecks the root, directory and file identities and exclusions, then compares the entire reread file with the searched bytes. Any change, even outside the declaration, requires a fresh search. A successful jump reveals the identifier, including a Python `def` below decorators. Use `n` and `N` to find the full name as text. Escape cancels the prompt or results. Pressing `q` from the reader restores the starting folder and selection.
+
+The search attempts up to 512 supported files, 256 KiB each and 8 MiB total, with at most 128 results. The two-second cooperative deadline includes traversal and the existing per-file parsing limits still apply. Slow filesystem operations can delay input. A traversal limit, skipped read, incomplete parse or result overflow marks the list `Partial` (`!` in very small windows). While selecting, each matching file has one in-memory snapshot and one open descriptor to guard against inode reuse. Editing, canceling or opening releases the result list. No background scan or persistent index is created.
 
 ### Session pins
 
@@ -199,7 +210,7 @@ The Unix client saves the terminal settings, enters the alternate screen and res
 
 ## Verification
 
-Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies contextual help, scrolling and dismissal, function context and call-site jumps, symbol filtering and jumps, syntax colors, `NO_COLOR`, folder traversal, Quick Open, Find in Files, folder and pin filtering, pinning, direct and scoped reloads, root exclusions, selection restoration, failed opens, manual folds, isolated function reading and search, file switching, Python and stub views, Rust functions and impl methods, density changes, caller selection and cancellation, local jumps, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
+Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies contextual help, scrolling and dismissal, function context and call-site jumps, symbol filtering and jumps, syntax colors, `NO_COLOR`, folder traversal, Quick Open, Find in Files, Workspace Symbols, folder and pin filtering, pinning, direct and scoped reloads, root exclusions, selection restoration, failed opens, manual folds, isolated function reading and search, file switching, Python and stub views, Rust functions and impl methods, density changes, caller selection and cancellation, local jumps, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
 
 ```sh
 cargo fmt --check
