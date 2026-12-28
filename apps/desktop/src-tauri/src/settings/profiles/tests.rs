@@ -45,7 +45,7 @@ fn twelve_full_profiles_round_trip_and_defaults_stay_compact() {
             "symbolBreadcrumbs":true,"peekInsights":false,"tradeoffHints":false,
             "blockTreatment":"bordered","focusDimming":"medium","contextLimitKiB":128,
             "display":{"wrap":true,"lineNumbers":"relative","activeLine":false,"whitespace":"trailing",
-                "tabWidths":{"default":8,"javascript":2,"typescript":2,"python":4,"rust":8}}
+                "readingWidth":120,"tabWidths":{"default":8,"javascript":2,"typescript":2,"python":4,"rust":8}}
         }
     })).collect();
     let saved = save(dir, &load(dir).unwrap().revision, json!(profiles)).unwrap();
@@ -93,6 +93,9 @@ fn malformed_inputs_do_not_replace_the_last_valid_list() {
         json!([{"name":"A","settings":{"defaultLevel":0,"fontSize":14}}]),
         json!([{"name":"A","settings":{"defaultLevel":3,"fontSize":25}}]),
         json!([{"name":"A","settings":{"defaultLevel":3,"fontSize":14,"display":null}}]),
+        json!([{"name":"A","settings":{"defaultLevel":3,"fontSize":14,"display":{
+            "wrap":false,"lineNumbers":"absolute","activeLine":true,"whitespace":"off","readingWidth":90
+        }}}]),
         json!([{"name":"A","settings":{"defaultLevel":3,"fontSize":14,"smartPairs":1}}]),
         json!([{"name":"A","settings":{"defaultLevel":3,"fontSize":14,"previewLines":0}}]),
         json!([{"name":"A","settings":{"defaultLevel":3,"fontSize":14,"blockTreatment":"plain"}}]),

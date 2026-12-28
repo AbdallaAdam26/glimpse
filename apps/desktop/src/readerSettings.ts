@@ -12,6 +12,8 @@ export const blockTreatments = {
 }
 
 export const summaryPlacements = { bottom: 'Bottom line', inline: 'Inline' }
+export const readingWidths = [80, 100, 120] as const
+export const widthLabel = (width?: ReaderDisplay['readingWidth']) => width ? width + ' columns' : 'Full width'
 export const previewCounts = [1, 2, 3, 4, 5] as const
 export const contextLimits = [0, 8, 32, 128] as const
 
@@ -56,7 +58,8 @@ function validTreatment(value: unknown): value is Settings['blockTreatment'] {
 
 function validDisplay(value: unknown): value is ReaderDisplay {
   return !!value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).every(key =>
-    Object.hasOwn(defaults.display, key) || key === 'tabWidths')
+    Object.hasOwn(defaults.display, key) || key === 'tabWidths' || key === 'readingWidth')
+    && (!('readingWidth' in value) || readingWidths.some(width => width === value.readingWidth))
     && (!('tabWidths' in value) || validTabWidths(value.tabWidths))
     && 'wrap' in value && typeof value.wrap === 'boolean'
     && 'activeLine' in value && typeof value.activeLine === 'boolean'
@@ -128,7 +131,7 @@ export function storedSettings(settings: Settings) {
   const { tabWidths, ...options } = display
   if (tabWidths && Object.keys(tabWidths).length) return { ...base, display }
   const standard = defaults.display
-  if (display.wrap === standard.wrap && display.lineNumbers === standard.lineNumbers &&
+  if (display.readingWidth === undefined && display.wrap === standard.wrap && display.lineNumbers === standard.lineNumbers &&
       display.activeLine === standard.activeLine && display.whitespace === standard.whitespace) {
     return base
   }

@@ -14,6 +14,12 @@ pub(super) struct ReaderDisplay {
     whitespace: String,
     #[serde(
         default,
+        deserialize_with = "reading_width",
+        skip_serializing_if = "Option::is_none"
+    )]
+    reading_width: Option<u8>,
+    #[serde(
+        default,
         deserialize_with = "tab_widths",
         skip_serializing_if = "BTreeMap::is_empty"
     )]
@@ -27,6 +33,7 @@ impl Default for ReaderDisplay {
             line_numbers: "absolute".into(),
             active_line: true,
             whitespace: "off".into(),
+            reading_width: None,
             tab_widths: BTreeMap::new(),
         }
     }
@@ -61,6 +68,13 @@ impl<'de> Visitor<'de> for DisplayVisitor {
             return Err(M::Error::custom(INVALID));
         }
         Ok(display)
+    }
+}
+
+fn reading_width<'de, D: Deserializer<'de>>(input: D) -> Result<Option<u8>, D::Error> {
+    match u8::deserialize(input)? {
+        width @ (80 | 100 | 120) => Ok(Some(width)),
+        _ => Err(D::Error::custom(INVALID)),
     }
 }
 

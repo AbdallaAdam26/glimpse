@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Reading width](apps/desktop/tests/reading-width.test.mjs) centers each pane at approximately 80, 100 or 120 columns or uses full width. Named profiles now have a 9 KiB combined limit. Build, Rust formatting, 284 native tests and 401 editor and browser checks passed with mocked browser IPC.
+
 - [x] [Rust workspace callers](apps/desktop/tests/rust-workspace-callers.test.mjs) finds verified direct calls from sibling module roots to saved public functions. Production build, Rust formatting, 282 native tests and 403 editor and browser checks passed with mocked browser IPC.
 
 - [x] [Trade-off hints](apps/desktop/tests/tradeoff-hints.test.mjs) mark supported summaries with a direct link to the active block’s evidence. Reading profiles can disable hints. Production build, Rust formatting, 276 native tests and 400 editor and browser checks passed with mocked browser IPC.

@@ -93,6 +93,7 @@ test('invalid, incomplete or extended display settings fail as a unit without wr
     const { readSettings } = await import('/src/readerSettings.ts')
     const invalid = [null, false, [], {}, { ...standard, wrap: 1 }, { ...standard, activeLine: 'true' },
       { ...standard, lineNumbers: 'Relative' }, { ...standard, whitespace: 'spaces' }, { ...standard, extra: true }]
+    for (const readingWidth of [null, false, '80', 0, 81, 100.5, 121, [120]]) invalid.push({ ...standard, readingWidth })
     for (const key of Object.keys(standard)) {
       const partial = { ...standard }
       delete partial[key]
@@ -140,7 +141,7 @@ test('explicit display defaults compact on save and controls stay reachable in a
   assert.deepEqual(await saved(), ['save_reader_settings', { settings: { defaultLevel: 2, fontSize: 16 } }])
   const done = dialog.getByRole('button', { name: 'Done' })
   for (const label of ['Preview lines', 'Font family', 'Text size', 'Line spacing', 'Ligatures', 'Line numbers',
-    'Whitespace', 'Wrap long lines', 'Highlight active line']) {
+    'Whitespace', 'Reading width', 'Wrap long lines', 'Highlight active line']) {
     await key('Tab')
     assert.ok(await dialog.getByLabel(label).evaluate(el => el === document.activeElement), label)
   }

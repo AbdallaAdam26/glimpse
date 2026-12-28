@@ -213,6 +213,7 @@ await invoke("save_reader_settings", {
     contextLimitKiB: 32,
     display: {
       wrap: true, lineNumbers: "absolute", activeLine: true, whitespace: "trailing",
+      readingWidth: 100,
       tabWidths: { default: 2, python: 4, rust: 4 }
     }
   }
@@ -225,11 +226,14 @@ await invoke("save_reader_settings", {
 | `lineNumbers` | `"absolute"`, `"relative"`, `"off"` | `"absolute"` |
 | `activeLine` | Boolean | `true` |
 | `whitespace` | `"off"`, `"trailing"`, `"all"` | `"off"` |
+| `readingWidth` (optional) | Integer `80`, `100` or `120` | Full width (omitted) |
 | `tabWidths` (optional) | Object with any subset of `default`, `javascript`, `typescript`, `python`, `rust`. Each value must be the integer `2`, `4` or `8` | `{}` |
+
+Set `display.readingWidth` to center the code viewport in each primary and reference pane at approximately that many monospace columns plus gutters, within the available space. Omit it for full width. Wrapping remains independent. Long lines scroll horizontally with Wrap off and soft-wrap with Wrap on. Reader settings, named profiles and version 1 portable profiles preserve the width without changing source text.
 
 Tab widths affect visual tab stops only. They never change source text or indentation. An absent `default` means four columns. Each missing language inherits the default. The example uses two columns except for Python and Rust, which use four. Explicit overrides survive reader settings, named profiles and version 1 portable profile round trips, even when equal to the inherited width. Empty maps are omitted.
 
-Legacy two-key files and existing four-field displays remain valid. Saving replaces the full settings object, so omitting `display` resets it to defaults. A supplied `display` still requires `wrap`, `lineNumbers`, `activeLine` and `whitespace`. The saved JSON and load response omit `display` when these four fields have their defaults and there are no tab overrides. Nulls, arrays, unknown fields, numeric strings and duplicate keys in stored or imported JSON are rejected.
+Legacy two-key files and existing four-field displays remain valid. Saving replaces the full settings object, so omitting `display` resets it to defaults. A supplied `display` still requires `wrap`, `lineNumbers`, `activeLine` and `whitespace`. The saved JSON and load response omit `display` when these four fields have their defaults, reading width is full and there are no tab overrides. Nulls, arrays, unknown fields, numeric strings and duplicate keys in stored or imported JSON are rejected.
 
 The native app stores these preferences in `reader-settings.json` under Tauri’s app config directory. Neither command accepts a destination path or grants filesystem access. Document contents, file paths, session history and personal details stay out of the file.
 
@@ -245,7 +249,7 @@ Run `cargo test --locked settings` for isolated temporary-directory and input va
 
 Up to 12 profiles are allowed. Saves reject control characters, trim surrounding Unicode whitespace and require 1–40 Unicode scalar values per resulting name. Names must be unique after trimming. Comparison is exact and case-sensitive. Each settings object follows the reader preferences schema above, including legacy two-key settings and default omission. Unknown fields are rejected. Only use descriptive names, since names are stored in plaintext. Profiles have no source, path, theme or credential fields.
 
-The app config directory holds `reader-profiles.json` with an internal generation and the profiles array. The 8 KiB cap accommodates twelve fully populated profiles. Explicit saves use a separate `reader-profiles.json.lock`, compare the current revision under the lock and check again before atomic replacement of the synced temporary file. Linked, malformed and oversized records are rejected without rewriting them. The lock coordinates cooperating writers. External tools can bypass it. Run `cargo test --locked --offline settings::profiles` for isolated tests.
+The app config directory holds `reader-profiles.json` with an internal generation and the profiles array. The 9 KiB cap accommodates twelve fully populated profiles including reading widths. Explicit saves use a separate `reader-profiles.json.lock`, compare the current revision under the lock and check again before atomic replacement of the synced temporary file. Linked, malformed and oversized records are rejected without rewriting them. The lock coordinates cooperating writers. External tools can bypass it. Run `cargo test --locked --offline settings::profiles` for isolated tests.
 
 ### Portable reading profile
 

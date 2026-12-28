@@ -8,7 +8,7 @@ const saved = { name: 'Desk', settings: { defaultLevel: 2, fontSize: 16 } }
 const incoming = { name: 'Desk', settings: {
   defaultLevel: 1, previewLines: 5, fontSize: 18, fontFamily: 'menlo', lineSpacing: 'relaxed', ligatures: true,
   symbolBreadcrumbs: true, tradeoffHints: false, peekInsights: false, summaryPlacement: 'inline', blockTreatment: 'guides', focusDimming: 'medium', contextLimitKiB: 8, blockSummaries: false, smartPairs: true,
-  display: { wrap: true, lineNumbers: 'relative', activeLine: false, whitespace: 'all' },
+  display: { readingWidth: 100, wrap: true, lineNumbers: 'relative', activeLine: false, whitespace: 'all' },
 } }
 
 async function profiles(app, list = [saved]) {
@@ -41,7 +41,7 @@ test('import reviews every setting, requires a distinct name and explicit additi
   await preview.waitFor()
   assert.ok(await preview.evaluate(el => !el.scrollTop && el.scrollWidth <= el.clientWidth))
   assert.deepEqual(await preview.locator('dd').allTextContents(), [
-    '1 · Outline', '5', 'Menlo · 18 px', 'Relaxed', 'On', 'On', 'relative', 'Off', 'all', 'Default 4', 'On', 'Off', 'Inline', 'Off', 'Off', 'Indent guides', 'medium', 'On', '8 KiB',
+    '1 · Outline', '5', 'Menlo · 18 px', 'Relaxed', 'On', '100 columns', 'On', 'relative', 'Off', 'all', 'Default 4', 'On', 'Off', 'Inline', 'Off', 'Off', 'Indent guides', 'medium', 'On', '8 KiB',
   ])
   assert.equal(await name.inputValue(), 'Desk')
   assert.ok(await add.isDisabled())
@@ -54,6 +54,7 @@ test('import reviews every setting, requires a distinct name and explicit additi
   assert.ok(await add.evaluate(el => document.activeElement === el))
   await key('Enter')
   await page.getByText(/Added “Travel 📖”/).waitFor()
+  await page.getByText(/Reading width · 100 columns/).waitFor()
   assert.equal(await page.getByLabel('Saved profile').inputValue(), 'Travel 📖')
   assert.equal(await page.getByLabel('New profile name').inputValue(), 'Pending')
   assert.deepEqual((await log()).at(-1), ['save_reader_profiles', {
