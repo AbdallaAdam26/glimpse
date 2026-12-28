@@ -14,6 +14,7 @@ import { appearanceChecks } from './appearanceChecks.mjs'
 import { workspaceCallerChecks } from './workspaceCallerChecks.mjs'
 import { importChecks } from './importChecks.mjs'
 import { insightChecks } from './insightChecks.mjs'
+import { summaryChecks } from './summaryChecks.mjs'
 import { branchChecks } from './branchChecks.mjs'
 import { contextChecks } from './contextChecks.mjs'
 import { readingChecks } from './readingChecks.mjs'
@@ -236,6 +237,7 @@ test('desktop editor', async t => {
   await navigationChecks(t, page, { mount, click, latest, sample })
   await readingChecks(t, page, { mount, click, latest, sample, selection, key })
   await contextChecks(t, page, mount)
+  await summaryChecks(t, page, { mount, click, selection })
   await branchChecks(t, page, { mount, click })
   await insightChecks(t, page, mount)
   await importChecks(t, page, mount)

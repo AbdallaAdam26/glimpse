@@ -80,13 +80,18 @@ Run `cargo test --locked --offline export` for temporary-file tests with an inje
 
 `invoke("load_reader_settings")` returns `{ defaultLevel: 3, fontSize: 14 }` when no preferences exist. Loading defaults creates no files. To save, use `invoke("save_reader_settings", { settings: { defaultLevel: 2, fontSize: 16 } })`. A successful save resolves with no value.
 
-Both `defaultLevel` and `fontSize` are required integers. Reading levels run from 1 through 4 and font sizes from 12 through 24, inclusive. The optional `display` object controls how the editor shows source. For example, to enable wrapping and show trailing whitespace, save the complete settings object.
+Both `defaultLevel` and `fontSize` are required integers. Reading levels run from 1 through 4 and font sizes from 12 through 24, inclusive. The optional `display` object controls how the editor shows source. The separate top-level `blockSummaries` flag controls whether to show a short summary of the current block while reading.
+
+Summaries default to enabled, including for legacy files with or without `display`. Only JSON booleans are accepted for `blockSummaries`. Saving `false` persists the flag. Saving `true` or omitting the key restores the default. Both the file and the load response omit the key when enabled. The native settings file stores no summary text, line numbers or source excerpts.
+
+Send the full settings object on each save, including any overrides to keep. This example disables summaries while enabling wrapping and showing trailing whitespace.
 
 ```ts
 await invoke("save_reader_settings", {
   settings: {
     defaultLevel: 2,
     fontSize: 16,
+    blockSummaries: false,
     display: { wrap: true, lineNumbers: "absolute", activeLine: true, whitespace: "trailing" }
   }
 })

@@ -69,6 +69,14 @@ export function useBuffer({
         search({ top: true }),
         keymap.of([...searchKeymap, ...historyKeymap, ...foldKeymap, ...defaultKeymap, indentWithTab]),
         EditorView.contentAttributes.of({ 'aria-label': path, spellcheck: 'false' }),
+        EditorView.domEventObservers({
+          focus(_, view) {
+            queueMicrotask(() => {
+              const { contentDOM } = view
+              if (view.hasFocus && !contentDOM.contains(contentDOM.ownerDocument.getSelection()?.anchorNode ?? null)) view.focus()
+            })
+          },
+        }),
         EditorView.updateListener.of(update => {
           if (location.current && update.startState.field(locationHistory) !== update.state.field(locationHistory)) {
             const before = availability(update.startState)

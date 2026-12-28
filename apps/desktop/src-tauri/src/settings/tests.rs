@@ -217,3 +217,5 @@ fn duplicate_display_keys_on_disk_are_rejected() {
         assert_eq!(fs::read_to_string(&path).unwrap(), input);
     }
 }
+
+mod block_summaries;

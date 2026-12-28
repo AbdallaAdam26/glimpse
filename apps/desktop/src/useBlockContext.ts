@@ -1,19 +1,22 @@
-import { useCallback, useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import type { BlockContext } from './editor/blockContext'
 
-export function useBlockContext(onChange: (text: string) => void, jump: (line: number) => void) {
+export function useBlockContext(enabled: boolean, jump: (line: number) => void) {
   const [block, setBlock] = useState<BlockContext | null>(null)
   const [origins, setOrigins] = useState<number[]>([])
 
-  const reset = useCallback(() => {
-    setBlock(null)
-    setOrigins([])
-  }, [])
+  useLayoutEffect(() => {
+    if (!enabled) setBlock(null)
+  }, [enabled])
 
-  const change = useCallback((text: string) => {
-    reset()
-    onChange(text)
-  }, [onChange, reset])
+  function clearBack() {
+    if (origins.length) setOrigins([])
+  }
+
+  function invalidate() {
+    setBlock(null)
+    clearBack()
+  }
 
   function follow(target: number, origin: number) {
     setOrigins(lines => [...lines, origin])
@@ -30,5 +33,5 @@ export function useBlockContext(onChange: (text: string) => void, jump: (line: n
     setOrigins(lines => lines.slice(0, -1))
   }
 
-  return { block, setBlock, change, reset, follow, evidence, back: origins.length ? back : undefined }
+  return { block, onContextChange: enabled ? setBlock : undefined, invalidate, clearBack, follow, evidence, back: origins.length ? back : undefined }
 }

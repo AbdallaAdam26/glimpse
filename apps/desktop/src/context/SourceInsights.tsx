@@ -1,30 +1,38 @@
 import type { BlockContext } from '../editor/blockContext'
 
 type Props = {
+  summary?: BlockContext['summary']
   insights?: BlockContext['insights']
   jump: (line: number) => void
 }
 
 const labels = { behavior: 'Behavior', strength: 'Strength', tradeoff: 'Trade-off' }
 
-export function SourceInsights({ insights = [], jump }: Props) {
-  if (!insights.length) return null
-
-  function rows(kind: keyof typeof labels) {
-    return insights.filter(item => item.kind === kind).map(({ line, text }, index) =>
-      <button key={index} className="action source-link" onClick={() => jump(line)}
-        aria-label={labels[kind] + ' · ' + text + ' · line ' + line}>
-        <span>{text}</span><small>L{line}</small>
-      </button>
-    )
+export function SourceInsights({ insights = [], summary, jump }: Props) {
+  function link(label: string, { text, line }: { text: string; line: number }) {
+    return <button key={label + line + text} className="action source-link" onClick={() => jump(line)}
+      aria-label={label + ' · ' + text + ' · line ' + line}>
+      <span>{text}</span><small>L{line}</small>
+    </button>
   }
 
-  const behavior = rows('behavior')
+  const sentence = summary && link('Block summary', summary)
+  if (!insights.length) return sentence ?? null
+
+  function rows(kind: keyof typeof labels) {
+    return insights.filter(item => {
+      if (item.kind !== kind) return false
+      if (kind !== 'behavior' || summary?.line !== item.line) return true
+      return summary.text !== item.text && !summary.text.startsWith(item.text.slice(0, -1) + ' and otherwise ')
+    }).map(item => link(labels[kind], item))
+  }
+
   const strengths = rows('strength')
   const tradeoffs = rows('tradeoff')
 
   return <div className="insights" role="group" aria-label="Source insights">
-    {behavior}
+    {sentence}
+    {rows('behavior')}
     {strengths.length > 0 && <details>
       <summary>Strengths</summary>
       {strengths}

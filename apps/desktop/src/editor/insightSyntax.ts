@@ -47,8 +47,7 @@ export function operation(doc: Text, expression: Node | null) {
   if (name && name !== 'JSON.parse') return { name, awaited, node: expression }
 }
 
-export function guardExit(doc: Text, statement: Node) {
-  if (statement.name !== 'IfStatement' || statement.getChild('else')) return
+export function guardTest(doc: Text, statement: Node) {
   const condition = statement.getChild('ParenthesizedExpression')?.getChild('Expression')
   if (!condition || condition.to - condition.from > 48) return
   const text = doc.sliceString(condition.from, condition.to)
@@ -57,6 +56,12 @@ export function guardExit(doc: Text, statement: Node) {
   let test
   if (name) test = name + (negated ? ' is falsy' : ' is truthy')
   else if (condition.name === 'BinaryExpression' && /^[\w$.]+\s*(?:===|!==|==|!=|<=?|>=?)\s*[\w$.]+$/.test(text)) test = text
+  return test
+}
+
+export function guardExit(doc: Text, statement: Node) {
+  if (statement.name !== 'IfStatement' || statement.getChild('else')) return
+  const test = guardTest(doc, statement)
   if (!test) return
   let branch = statement.getChild('Statement')
   if (branch?.name === 'Block') {

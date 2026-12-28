@@ -6,6 +6,7 @@ import type { ReaderDisplay } from './editor/readerDisplay'
 import type { Level } from './editor/reading'
 import { SymbolPicker } from './navigation/SymbolPicker'
 import { useReaderNavigation } from './navigation/useReaderNavigation'
+import { BlockSummary } from './context/BlockSummary'
 import { ContextPanel } from './ContextPanel'
 import { useBlockContext } from './useBlockContext'
 import type { SearchHit, WorkspaceFile } from './search/search'
@@ -36,13 +37,14 @@ type Props = {
   dirty: boolean
   onNoteStatus: (status: NoteStatus) => void
   defaultLevel: Level
+  blockSummaries: boolean
   display: ReaderDisplay
   onChange: (text: string) => void
   busy: 'Opening' | 'Saving' | 'Copying' | null
   actions: (workspace: WorkspaceActions) => ReactNode
 }
 
-export function Workspace({ readOnly, workspaceFile, searchHit, path, initialText, text, dirty, onNoteStatus, defaultLevel, display, onChange, busy, actions }: Props) {
+export function Workspace({ readOnly, workspaceFile, searchHit, path, initialText, text, dirty, onNoteStatus, defaultLevel, display, blockSummaries, onChange, busy, actions }: Props) {
   const [initialLevel] = useState(defaultLevel)
   const [panel, setPanel] = useState<Panel | null>(null)
   const expanded = panel === 'outline'
@@ -71,17 +73,18 @@ export function Workspace({ readOnly, workspaceFile, searchHit, path, initialTex
     if ((expanded || annotating) && narrow()) setPanel(null)
   }
 
-  const context = useBlockContext(onChange, jump)
+  const summarize = blockSummaries && reader.supported
+  const context = useBlockContext(inspecting || summarize, jump)
 
   function change(value: string) {
     reader.invalidate()
-    if (inspecting) context.change(value)
-    else if (annotating) anchor.change(value)
+    context.invalidate()
+    if (annotating) anchor.change(value)
     else onChange(value)
   }
 
   function toggle(next: Panel) {
-    context.reset()
+    context.clearBack()
     setPanel(panel === next ? null : next)
     if (panel === next) focusEditor(workspace.current)
   }
@@ -105,11 +108,14 @@ export function Workspace({ readOnly, workspaceFile, searchHit, path, initialTex
       <main ref={mount} className="workspace" inert={busy === 'Opening'}
         onKeyDown={panelKey}>
         <Outline items={reader.items ?? []} expanded={expanded} jump={jump} />
-        <Editor readOnly={readOnly} {...reader.props} {...history.editor} initialText={initialText} path={path} onChange={change}
-          searchHit={searchHit} onSearchHitResult={onSearchHitResult}
-          onAnchorChange={anchor.onAnchorChange}
-          onContextChange={inspecting ? context.setBlock : undefined}
-          initialLevel={initialLevel} display={display} jumpTo={jumpTo} />
+        <div className="source-pane">
+          <Editor readOnly={readOnly} {...reader.props} {...history.editor} initialText={initialText} path={path} onChange={change}
+            searchHit={searchHit} onSearchHitResult={onSearchHitResult}
+            onAnchorChange={anchor.onAnchorChange}
+            onContextChange={context.onContextChange}
+            initialLevel={initialLevel} display={display} jumpTo={jumpTo} />
+          {summarize && !inspecting && <BlockSummary summary={context.block?.summary} open={() => toggle('context')} />}
+        </div>
         {inspecting ? <ContextPanel workspaceFile={workspaceFile} dirty={dirty} path={path} text={text} block={context.block}
           navigationId={reader.travels + (searchHit?.requestId ?? 0) + (jumpTo?.requestId ?? 0)} close={() => toggle('context')}
           jump={context.evidence} follow={context.follow} back={context.back} /> : <aside id="context" hidden />}

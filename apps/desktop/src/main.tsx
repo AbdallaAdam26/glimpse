@@ -72,6 +72,7 @@ function App() {
       workspaceFile={location && file.workspaceId === location.id && file.relativePath
         ? { id: location.id, relativePath: file.relativePath, openMatch } : undefined}
       onChange={change} busy={busy} defaultLevel={reader.settings.defaultLevel} display={reader.settings.display}
+      blockSummaries={reader.settings.blockSummaries}
       actions={actions}
     /> : <main className="start">
       <img src={folio} width="84" height="84" alt="" />
