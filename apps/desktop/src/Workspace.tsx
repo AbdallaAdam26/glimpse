@@ -4,6 +4,7 @@ import type { NoteStatus } from './notes/model'
 import { useNotes } from './notes/useNotes'
 import { useReaderPreferences } from './useReaderSettings'
 import Editor from './editor/Editor'
+import { sourceExtension } from './editor/modulePaths'
 import { SymbolPicker } from './navigation/SymbolPicker'
 import { useSymbolTrail } from './navigation/useSymbolTrail'
 import { useReaderNavigation } from './navigation/useReaderNavigation'
@@ -59,6 +60,8 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, search
   const { defaultLevel, display, blockSummaries, summaryPlacement, focusDimming } = settings
   const [initialPosition] = useState(() => searchHit ? undefined : visit?.read() ?? pins.active?.read())
   const [initialLevel] = useState(startEditing ? 4 : defaultLevel)
+  const relative = workspaceFile?.relativePath
+  const relatedTo = relative && (sourceExtension.test(relative) || /\.py$/i.test(relative)) ? relative : undefined
   const reference = useReference(workspaceFile, path)
   const peekImport = useImportPeek(workspaceFile, path)
   const [distractionFree, setDistractionFree] = useState(false)
@@ -166,6 +169,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, search
       checkDiagram={checkDiagram} openDiagram={views?.direct ? openDiagram : undefined}
       path={path} trail={distractionFree ? undefined : trail.items} jump={jump} panel={panel} panelKey={panelKey} toggle={toggle} actions={actions}
       localCompletions={localCompletions} busy={!!busy} noteStatus={notes.status} history={history.show}
+      relatedTo={relatedTo}
       reference={workspaceFile ? () => reference.choose(true) : undefined} {...reader.actions} />
     {!distractionFree && <PinRow pins={pins} focus={() => focusEditor(workspace.current)} />}
     <main ref={mount} className="workspace" inert={busy === 'Opening' || busy === 'Reloading'}

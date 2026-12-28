@@ -35,7 +35,7 @@ type Props = {
 }
 
 export function Navigation(props: Props) {
-  const [mode, setMode] = useState<'commands' | 'referenceCommands' | 'files' | 'search' | 'symbols'>()
+  const [mode, setMode] = useState<'commands' | 'referenceCommands' | 'files' | 'related' | 'search' | 'symbols'>()
   const { open, browse, save, disabled, location, navigate, openFile } = props
   const checkDiagram = props.workspace?.checkDiagram
   useLayoutEffect(() => {
@@ -48,6 +48,8 @@ export function Navigation(props: Props) {
   function palette() {
     if (!disabled) setMode(inReference() ? 'referenceCommands' : 'commands')
   }
+  const relatedTo = props.workspace?.relatedTo
+  const related = () => { if (!disabled && location && relatedTo) setMode('related') }
   const quick = () => { if (!disabled) setMode('files') }
   const search = () => { if (!disabled) setMode('search') }
   const workspaceSymbols = () => { if (!disabled) setMode('symbols') }
@@ -66,9 +68,11 @@ export function Navigation(props: Props) {
     </button>
     {(mode === 'commands' || mode === 'referenceCommands') && <Picker title="Command palette" placeholder="Search commands"
       close={close} closeOnSelect choices={commands({ ...props,
-        inReference: mode === 'referenceCommands', quick, search, workspaceSymbols, save: props.dirty ? save : undefined })} />}
+        inReference: mode === 'referenceCommands', quick, related, search, workspaceSymbols, save: props.dirty ? save : undefined })} />}
     {(mode === 'search' || mode === 'symbols') && <FindInFiles symbols={mode === 'symbols'} key={mode + location?.id}
       location={location} navigate={navigate} openMatch={props.openMatch} close={close} />}
+    {mode === 'related' && location && relatedTo && <QuickOpen key={location.id} relatedTo={relatedTo}
+      location={location} navigate={navigate} openFile={openFile} close={close} />}
     {mode === 'files' && <QuickOpen location={location} navigate={navigate} openFile={openFile} close={close} />}
   </>
 }

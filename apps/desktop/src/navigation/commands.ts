@@ -13,6 +13,7 @@ export type WorkspaceActions = {
   distractionFree: boolean
   localCompletions: boolean
   toggleDistractionFree: () => void
+  relatedTo?: string
   reference?: () => void
   symbols?: () => void
   canInspect: boolean
@@ -41,6 +42,7 @@ type Commands = {
   compare: () => void
   copy: () => void
   save?: () => void
+  related: () => void
   quick: () => void
   search: () => void
   workspaceSymbols: () => void
@@ -67,6 +69,7 @@ export function commands(actions: Commands) {
     if (workspace?.reference) add('Open reference file', 'Files', workspace.reference, undefined, 'split read-only workspace')
     if (!actions.inReference && !source.readOnly && save) add('Save file', 'Files', save, modifier + 'S')
     if (workspace && !actions.inReference) {
+      if (workspace.relatedTo) add('Find related tests or source', 'Files', actions.related, undefined, 'filename suggestions spec')
       if (actions.steps.previous) add('Previous workspace file', 'Files', actions.steps.previous)
       if (actions.steps.next) add('Next workspace file', 'Files', actions.steps.next)
       if (actions.pin) add(actions.pin.pinned ? 'Unpin current file' : 'Pin current file', 'Files', actions.pin.toggle, undefined, 'workspace pins')
