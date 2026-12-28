@@ -69,6 +69,7 @@ fn add_symbol<'a>(
     body: Node<'_>,
     header: &str,
     preview_start: usize,
+    evidence: super::evidence::Evidence,
 ) -> Option<()> {
     let line = statement.start_position().row + 1;
     let end_line = statement.end_position().row + 1;
@@ -91,6 +92,7 @@ fn add_symbol<'a>(
             .map(str::trim)
             .collect::<Vec<_>>()
             .join(" "),
+        evidence,
         preview: preview(body, preview_start, end_line),
     });
     Some(())
@@ -140,6 +142,11 @@ pub(super) fn build<'a>(
             body,
             &text[statement.start_byte()..signature_end],
             preview_start,
+            if stub {
+                Default::default()
+            } else {
+                super::evidence::Evidence::collect(body, deadline)?
+            },
         )?;
         owners.insert(scope.id(), line);
         if !stub && statement.kind() != "decorated_definition" {

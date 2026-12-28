@@ -35,7 +35,7 @@ impl Topic {
                         ("[ / ]", "Previous or next symbol"),
                         ("f", "Fold or unfold function"),
                         ("z", "Isolate function source"),
-                        ("i", "Function context"),
+                        ("i", "Function context and syntax"),
                         ("c", "Incoming callers"),
                         ("d", "Follow local definition"),
                         ("", "Reading levels"),
@@ -98,8 +98,15 @@ impl Topic {
             }
             Self::Calls { context } => {
                 lines.extend([
-                    ("", "Call sites"),
-                    ("Enter", "Jump to selected call"),
+                    (
+                        "",
+                        if context {
+                            "Calls and syntax sites"
+                        } else {
+                            "Call sites"
+                        },
+                    ),
+                    ("Enter", "Jump to selected site"),
                     if context {
                         ("i / Esc / q", "Close context")
                     } else {

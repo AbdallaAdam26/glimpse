@@ -189,20 +189,43 @@ def context(master):
     frame(b"", "i context", "3 Preview")
     frame(b"1", "1/19 ", "1 Outline")
     frame(b"/const expiry\r", "10/19 ", "const expiry =")
-    screen = frame(b"i", "1/2   Enter", "L6–13  function validateSession")
+    screen = frame(b"i", "1/6   Enter", "L6–13  function validateSession")
     assert "in  L3:10  requireAuth" in screen and "out L7:19  readCache" in screen
+    assert "guard L8:" in screen and "guard L9:" in screen
     resize(master, 3, 12)
-    frame(b"", "1/2   Enter", "in  L3:10")
-    frame(b"\x1b[B", "2/2   Enter", "out L7:19")
+    frame(b"", "1/6   Enter", "in  L3:10")
+    frame(b"\x1b[B", "2/6   Enter", "out L7:19")
     resize(master, 7, 100)
-    frame(b"", "2/2   Enter", "readCache")
+    frame(b"", "2/6   Enter", "readCache")
     frame(b"\x1b", "n next", "10/19   /const expiry")
-    frame(b"i", "1/2   Enter", "requireAuth")
+    frame(b"i", "1/6   Enter", "requireAuth")
     frame(b"\r", "3/19 ", "return validateSession(")
     frame(b"u", "10/19 ", "const expiry =")
-    frame(b"iG", "2/2   Enter", "out L7:19")
+    frame(b"ij", "2/6   Enter", "out L7:19")
     frame(b"\r", "7/19 ", "const session = readCache")
     frame(b"u", "10/19 ", "const expiry =")
+    send(master, b"q")
+
+
+def evidence(master):
+    def frame(key, marker):
+        if key:
+            send(master, key)
+        return until(master, marker).rsplit(b"\x1b[2J", 1)[-1].decode()
+
+    frame(b"", b"1/6 ")
+    outline = frame(b"1", b"1/6 ")
+    assert "1 Outline" in outline and "中().await" not in outline
+    sites = frame(b"i", b"1/2   Enter")
+    assert "guard L2:13  return" in sites and "L4:9  await" in sites
+    assert "\\x1b]52;bad\\x07" in sites and "\x1b]52" not in sites
+    resize(master, 3, 12)
+    frame(b"", b"1/2   Enter")
+    assert "L4:9  await" in frame(b"\x1b[B", b"2/2   Enter")
+    resize(master, 7, 100)
+    frame(b"", b"2/2   Enter")
+    assert "中().await" in frame(b"\r", b"4/6 ")
+    assert frame(b"u", b"1/6 ") == outline
     send(master, b"q")
 
 
@@ -280,6 +303,10 @@ def python_reader(master, stub):
         assert b"L9:12  fetch" in until(master, b"1/1   Enter")
         frame(b"\r", 9, "return format_label(message)")
         frame(b"\x7f", 11, "format_label  L11–12")
+        send(master, b"iG")
+        assert b"L12:5  return" in until(master, b"2/2   Enter")
+        frame(b"\r", 12, "return value.upper()")
+        frame(b"u", 11, "format_label  L11–12", "return value.upper()")
     frame(b"]", 18, "outer  L18–21", "inner")
     frame(b"[", 11, "format_label")
     frame(b"[", 1, "fetch")
@@ -551,6 +578,8 @@ def exercise(source, action):
             highlighting(master, action == "color")
         elif action == "symbols":
             symbols(master)
+        elif action == "evidence":
+            evidence(master)
         elif action == "context":
             context(master)
         elif action == "callers":
@@ -721,6 +750,14 @@ with tempfile.TemporaryDirectory() as directory:
     exercise(source, "context")
     assert source.read_bytes() == fixture.read_bytes()
     print("function context, both call directions, resize, cancellation and return passed")
+
+    syntax = Path(directory) / "syntax.rs"
+    code = ("async fn run() {\n    if ok { return; }\n    fake!(return);\n"
+            "    中().await; // \x1b]52;bad\x07\n    finish();\n}\n").encode()
+    syntax.write_bytes(code)
+    exercise(syntax, "evidence")
+    assert syntax.read_bytes() == code
+    print("syntax evidence, narrow selection, hidden await and outline return passed")
 
     queued_output(source)
     print("SIGTERM with unread fold output passed, terminal restored")

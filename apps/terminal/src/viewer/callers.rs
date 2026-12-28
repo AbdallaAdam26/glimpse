@@ -1,12 +1,14 @@
 mod render;
 
 use super::Viewer;
-use crate::{input::Key, language::Call};
+use crate::input::Key;
 
 struct Site<'a> {
     direction: &'static str,
     name: &'a str,
-    call: Call<'a>,
+    line: usize,
+    column: usize,
+    bytes: usize,
 }
 
 pub(super) struct Callers<'a> {
@@ -32,7 +34,15 @@ impl Viewer<'_> {
             return;
         };
         let title = if context {
-            format!("L{}–{}  {}", symbol.line, symbol.end_line, symbol.signature)
+            let prefix = if symbol.evidence.truncated {
+                "[syntax limited] "
+            } else {
+                ""
+            };
+            format!(
+                "{prefix}L{}–{}  {}",
+                symbol.line, symbol.end_line, symbol.signature
+            )
         } else {
             format!(" Callers of {}", symbol.name)
         };
@@ -61,8 +71,19 @@ impl Viewer<'_> {
             sites.push(Site {
                 direction,
                 name,
-                call,
+                line: call.line,
+                column: call.column,
+                bytes: call.name.len(),
             });
+        }
+        if context {
+            sites.extend(symbol.evidence.sites.iter().map(|site| Site {
+                direction: if site.guard { "guard " } else { "" },
+                name: site.keyword,
+                line: site.line,
+                column: site.column,
+                bytes: site.keyword.len(),
+            }));
         }
         if sites.is_empty() && !context {
             self.notice = Some("No resolved local callers".into());
@@ -94,9 +115,9 @@ impl Viewer<'_> {
             Key::Home | Key::Char('g') => *selected = 0,
             Key::End | Key::Char('G') => *selected = last,
             Key::Enter if !list.sites.is_empty() => {
-                let call = list.sites[*selected].call;
+                let site = &list.sites[*selected];
                 self.notice = None;
-                self.jump(call.line - 1, call.column, call.name.len());
+                self.jump(site.line - 1, site.column, site.bytes);
                 return true;
             }
             _ => {}

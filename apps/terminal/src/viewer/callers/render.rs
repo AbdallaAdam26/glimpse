@@ -19,18 +19,18 @@ impl Callers<'_> {
             write!(
                 out,
                 "\x1b[{first};1H{}",
-                crop("No resolved local calls", 0, width)
+                crop("No resolved local calls or syntax sites", 0, width)
             )
             .unwrap();
         }
         for (i, site) in self.sites.iter().skip(top).take(rows).enumerate() {
             let y = first + i;
-            let source = viewer.line(site.call.line - 1);
-            let column = source[..site.call.column].chars().count() + 1;
+            let source = viewer.line(site.line - 1);
+            let column = source[..site.column].chars().count() + 1;
             let label = format!(
                 "{}L{}:{column}  {}  │ {}",
                 site.direction,
-                site.call.line,
+                site.line,
                 site.name,
                 source.trim_start()
             );
