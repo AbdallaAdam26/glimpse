@@ -403,6 +403,8 @@ On macOS, a selected root under `/tmp`, `/var` or `/etc` may resolve to the corr
 
 Pass the current workspace ID, the active file’s exact absolute `path` and the other file’s slash-separated workspace-relative `relativePath`. The reference can be in another directory under the same root. References and F8 attachments share the same identity and eligibility checks on both paths, including current `.glimpseignore` and `.gitignore` rules. Stale grants, a replaced active file, same-file aliases, links, traversal and excluded paths fail. Reference reads accept complete UTF-8 text without NUL bytes up to 512 KiB. The F8 attachment limit remains 128 KiB. Neither command truncates text.
 
+Both commands keep the original file handles open through a single bounded read. Before returning text, they recheck the active and target paths against the selected root and current ignore rules. Replacing either file, even with identical bytes, introducing a link or excluding either path during the read invalidates the result. These checks cannot detect every in-place edit or prevent later changes.
+
 Each request returns an independent disk snapshot with original line endings. Request it again to refresh. Native code does not watch or persist the reference, grant permission to save it, or change the active document, history or save baseline. Both commands work during read-only exploration. In-place edits to the active file keep its identity and remain subject to the normal save conflict checks.
 
 ### Manual F8 Preview attachments

@@ -167,3 +167,4 @@ fn rejects_linked_files_and_directories() {
 }
 
 mod reference;
+mod revalidation;

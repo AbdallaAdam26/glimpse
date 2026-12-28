@@ -25,13 +25,14 @@ export function ReferencePane(props: Props) {
 
 function ReferenceSnapshot({ id, path, current, request, size, settings, settled, refresh, close, level, setLevel }:
   Props & { level: Level; setLevel: (level: Level) => void }) {
-  const [snapshot, setSnapshot] = useState<Snapshot>()
+  const [snapshot, setSnapshot] = useState<Snapshot | undefined>(request.initial)
   const [error, setError] = useState('')
   const pending = !snapshot && !error
   const pane = useRef<HTMLElement>(null)
   const { relativePath } = request.destination
 
   useEffect(() => {
+    if (request.initial) return
     const controller = new AbortController()
     const { signal } = controller
     readReference(id, path, current, request, signal).then(result => {

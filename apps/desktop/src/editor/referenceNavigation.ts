@@ -12,7 +12,9 @@ function navigate(view: EditorView, direction: 'definition' | 'nextCall') {
   return true
 }
 
-export const referenceNavigation = keymap.of([
-  { key: 'F12', run: view => navigate(view, 'definition') },
-  { key: 'Shift-F12', run: view => navigate(view, 'nextCall') },
-])
+export function referenceNavigation(openImport: (view: EditorView) => boolean) {
+  return keymap.of([
+    { key: 'F12', run: view => navigate(view, 'definition') || openImport(view) },
+    { key: 'Shift-F12', run: view => navigate(view, 'nextCall') },
+  ])
+}

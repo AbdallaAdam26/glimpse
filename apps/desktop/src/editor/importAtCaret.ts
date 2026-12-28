@@ -13,6 +13,7 @@ import { rustTree } from './rustLanguage'
 import { rustImports } from './rustModules'
 
 type Item = NonNullable<BlockContext['imports']>[number]
+export type OpenImport = (item: Item, signal: AbortSignal) => Promise<void>
 export type PeekImport = (item: Item, signal: AbortSignal) =>
   Promise<{ relativePath: string, line: number, source: string, truncated: boolean } | null>
 
