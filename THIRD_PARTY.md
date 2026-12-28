@@ -237,3 +237,5 @@ The [desktop Rust reader](apps/desktop/src/editor/rustLanguage.ts) uses [@codemi
 [Selection copying](apps/desktop/src/editor/copySelection.ts) uses existing CodeMirror fold ranges, Glimpse line-ending serialization and the browser Clipboard API. No new dependencies.
 
 [Terminal commands](apps/terminal/src/viewer/commands.rs) reuse Glimpse’s keyboard handlers and menu rendering. Actions are selected from a fixed list. No new dependencies.
+
+[Guard summaries](apps/desktop/src/editor/multiGuardSummary.ts) use the existing Lezer JavaScript parser and Glimpse’s [session fixture](tests/fixtures/reader/session.ts). No external code or dependencies added.

@@ -78,11 +78,13 @@ export function blockContext(doc: Text, block: Enclosing, bindings: Bindings, re
   partial ||= incoming.partial || references.partial
   const complete = !partial && !bindings.invalid
   const flow = complete && branchFlow(doc, block)
-  const summary = complete && blockSummary(doc, block)
+  const ranges = contextRanges(doc, block, label, comment, bindings, references)
+  const description = complete ? blockSummary(doc, block, ranges.rangesPartial) : undefined
+  if (description?.comparison) insights.push({ kind: 'behavior', ...description.comparison })
   return {
     ...(flow ? { branchFlow: flow } : {}),
-    ...(summary ? { summary } : {}),
-    ...contextRanges(doc, block, label, comment, bindings, references),
+    ...(description && { summary: description.summary }),
+    ...ranges,
     ...(references.imports.length ? { imports: references.imports } : {}),
     ...(insights.length ? { insights } : {}),
     ...(incoming.callers.length ? { callers: incoming.callers } : {}),
