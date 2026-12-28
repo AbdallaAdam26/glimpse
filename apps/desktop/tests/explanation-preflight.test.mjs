@@ -13,6 +13,9 @@ async function workspace(t, text = source) {
     if (['fetch', 'xhr'].includes(request.resourceType())) network.push(request.url())
   })
   await page.evaluate(({ a, b, text }) => {
+    window.clipboardWrites = 0
+    const record = async () => { window.clipboardWrites++ }
+    Object.defineProperty(navigator, 'clipboard', { value: { write: record, writeText: record } })
     window.files = { [a]: text, [b]: text }
     window.next = { path: '/project/' + a, text }
     const invoke = window.__TAURI_INTERNALS__.invoke
@@ -71,7 +74,7 @@ test('F8 and Preview context stay passive, explicit review passes only current w
   assert.deepEqual(await access.locator('dt, dd').allTextContents(), [
     'ChatGPT', 'Disabled', 'Claude', 'Unsupported', 'OpenCode', 'Unsupported',
   ])
-  assert.equal(await access.getByRole('button').count(), 0)
+  assert.deepEqual(await access.getByRole('button').allTextContents(), ['Review source'])
   assert.equal(await access.getByRole('link').count(), 0)
   assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth && document.body.scrollWidth <= innerWidth))
   assert.deepEqual(await checks(), [identity(a)])
@@ -79,6 +82,46 @@ test('F8 and Preview context stay passive, explicit review passes only current w
     'open_workspace', 'workspace_files', 'open_workspace_file', 'explanation_preflight',
   ])
   assert.equal(await page.locator('.cm-content').innerText(), source)
+})
+
+test('keyboard review shows only the complete folded block with LF byte count and absolute warning lines', async t => {
+  const block = 'function sample(input: string) {\r\n  const password = "fixture 🌙"\r  const apiKey = ""\n  const accessToken = input\r\n  const header = "-----BEGIN PRIVATE KEY-----"\n  return header\n}'
+  const text = 'const before = 1\r\n\n' + block + '\rconst after = 2'
+  const expected = block.replace(/\r\n?/g, '\n')
+  const { page, key, click, editor, panel, review, access, calls } = await workspace(t, text)
+  await editor.getByText('sample', { exact: true }).click()
+  await click('Summary')
+  await key('Escape')
+  assert.doesNotMatch(await editor.innerText(), /fixture|PRIVATE KEY/)
+  await key('F8')
+  await review.waitFor()
+  const beforeReview = await calls()
+  await review.press('Enter')
+  await access.getByText('ChatGPT', { exact: true }).waitFor()
+  await access.getByText('L3–9 · ' + Buffer.byteLength(expected) + ' UTF-8 bytes (LF)').waitFor()
+  const toggle = access.getByRole('button', { name: 'Review source' })
+  const content = access.getByLabel('Reviewed source')
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false')
+  assert.equal(await content.count(), 0)
+  await key('Tab')
+  assert.ok(await toggle.evaluate(el => el === document.activeElement))
+  await key('Space')
+  await access.getByText('Local only · Saved').waitFor()
+  await access.getByText(/Local checks may miss sensitive text/).waitFor()
+  assert.equal(await content.textContent(), expected)
+  assert.equal(await access.locator('.review-lines [aria-hidden="true"]').textContent(), '3\n4\n5\n6\n7\n8\n9')
+  const warnings = access.getByRole('list', { name: 'Sensitive text warnings' })
+  assert.deepEqual(await warnings.getByRole('listitem').allTextContents(), [
+    'L4 · Possible credential', 'L7 · Possible private key',
+  ])
+  assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth))
+  await key('Tab')
+  assert.ok(await content.evaluate(el => el === document.activeElement))
+  await key('Escape')
+  assert.ok(await toggle.evaluate(el => el === document.activeElement))
+  assert.equal(await content.count(), 0)
+  assert.equal(await page.evaluate(() => window.clipboardWrites), 0)
+  assert.deepEqual(await calls(), [...beforeReview, ['explanation_preflight', identity(a)]])
 })
 
 test('late policy replies cannot follow a block switch or direct reopening of the same absolute path', async t => {
@@ -149,7 +192,7 @@ test('switching workspace files and replacing a folder cannot carry over a polic
 })
 
 test('editing the same block invalidates a pending review and keeps unsaved source out of IPC', async t => {
-  const { page, editor, key, context, hold, release, local, status, review, access, checks, click } = await workspace(t)
+  const { page, editor, context, hold, release, local, status, review, access, checks, click } = await workspace(t)
   await context()
   await hold()
   await editor.getByText('42', { exact: true }).dblclick()
@@ -161,8 +204,13 @@ test('editing the same block invalidates a pending review and keeps unsaved sour
   await review.press('Enter')
   await access.getByText('ChatGPT', { exact: true }).waitFor()
   assert.deepEqual(await checks(), [identity(a), identity(a)])
-  await key('Escape')
+  await access.getByRole('button', { name: 'Review source' }).press('Enter')
+  await access.getByText('Local only · Unsaved changes').waitFor()
+  assert.equal(await access.getByLabel('Reviewed source').textContent(), 'function first() { return 71 }')
   await click('Undo')
   await status('Saved')
+  await access.waitFor({ state: 'hidden' })
+  assert.equal(await review.getAttribute('aria-expanded'), 'false')
+  assert.deepEqual(await checks(), [identity(a), identity(a)])
   assert.equal(await editor.innerText(), source)
 })

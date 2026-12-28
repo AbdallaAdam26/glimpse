@@ -5,10 +5,11 @@ import type { BlockContext } from '../editor/blockContext'
 import { explanationSource } from '../editor/explanationSource'
 import type { WorkspaceFile } from '../search/search'
 import { accessPolicy } from './accessPolicy'
+import { SourceReview } from './SourceReview'
 
 export type AccessWorkspace = Pick<WorkspaceFile, 'id' | 'relativePath'>
 type Request = AccessWorkspace & { path: string }
-type Props = Request & { block: BlockContext; text: string }
+type Props = Request & { block: BlockContext; text: string; dirty?: boolean }
 
 function ProviderStatus({ id, path, relativePath }: Request) {
   const [providers, setProviders] = useState<ReturnType<typeof accessPolicy>>()
@@ -41,7 +42,7 @@ function valid(value: string) {
   return typeof value === 'string' && !!value.trim() && !/[\p{Cc}\p{Cs}]/u.test(value)
 }
 
-export function AccessReview({ id, path, relativePath, block, text }: Props) {
+export function AccessReview({ id, path, relativePath, block, text, dirty }: Props) {
   const selection = useMemo(() => {
     if (!valid(id) || !valid(path) || !valid(relativePath) || /[\\:]/.test(relativePath) ||
         relativePath.split('/').some(part => !part || part === '.' || part === '..')) return
@@ -49,7 +50,8 @@ export function AccessReview({ id, path, relativePath, block, text }: Props) {
     if (file !== relativePath && !file.endsWith('/' + relativePath)) return
     const snapshot = explanationSource(path, text, block)
     if (!snapshot) return
-    return { line: snapshot.line, bytes: new TextEncoder().encode(snapshot.source).length }
+    const { line, source } = snapshot
+    return { line, source, bytes: new TextEncoder().encode(source).length }
   }, [id, path, relativePath, block, text])
   if (!selection) return null
 
@@ -57,6 +59,9 @@ export function AccessReview({ id, path, relativePath, block, text }: Props) {
     className="access-review" label="Review AI access" region="AI access">
     <div>Local only · No source shared</div>
     <div>L{selection.line}{selection.line !== block.endLine && '–' + block.endLine} · {selection.bytes} UTF-8 bytes (LF)</div>
+    <ContextDisclosure block={block} text={text} className="source-review" label="Review source" region="Source review">
+      <SourceReview source={selection.source} line={selection.line} endLine={block.endLine} dirty={dirty} />
+    </ContextDisclosure>
     <ProviderStatus id={id} path={path} relativePath={relativePath} />
     <div>This check grants no permissions.</div>
   </ContextDisclosure>

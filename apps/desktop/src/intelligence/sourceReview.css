@@ -1,0 +1,36 @@
+#context .source-review .context-disclosure { padding-inline: 0 }
+#context .source-review ul {
+  list-style: none;
+  margin: 4px 0;
+  padding: 0;
+  color: var(--warning);
+}
+#context .source-review li { margin: 0 }
+#context .review-lines {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  overflow: auto;
+  max-height: min(24dvh, 18em);
+  margin-top: 6px;
+  background: var(--bg);
+  font: var(--glimpse-font-size, 14px)/1.5 var(--glimpse-code-font, monospace);
+  white-space: pre;
+  tab-size: 2;
+}
+#context .review-lines:focus-within { outline: 2px solid var(--accent) }
+#context .review-lines > span {
+  position: sticky;
+  left: 0;
+  padding: 6px;
+  text-align: right;
+  user-select: none;
+  background: var(--bg);
+  border-right: 1px solid var(--line);
+}
+#context .review-lines pre {
+  margin: 0;
+  padding: 6px 8px;
+  font: inherit;
+  color: var(--ink);
+  unicode-bidi: isolate;
+}

@@ -265,3 +265,81 @@ test('review requires a current complete block and matching workspace path even 
   await button.waitFor()
   assert.equal(await page.evaluate(() => checks.length), 0)
 })
+
+test('source review mounts only on request, numbers the measured block and keeps warning values out of labels', async t => {
+  const { page, button, review, finish } = await access(t)
+  const lines = [
+    'function review() {',
+    '  const password = "fixture-only"',
+    '',
+    '  const header = "-----BEGIN PRIVATE KEY-----"',
+    '  const apiKey = ""',
+    '  const accessToken = config.value',
+    '  const html = "<img src=https://invalid.example/a>🌿"',
+    '  return html',
+    '}',
+  ]
+  const text = ['const before = 0', '', ...lines, 'const after = 1'].join('\r\n').replace('only"\r\n', 'only"\r')
+  await page.evaluate(input => {
+    select(input)
+    render({ dirty: true })
+  }, { ...file, text, line: 3 })
+  await button.press('Enter')
+  const toggle = review.getByRole('button', { name: 'Review source' })
+  const preview = review.getByRole('region', { name: 'Source review' })
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false')
+  assert.equal(await review.locator('pre').count(), 0)
+  assert.doesNotMatch(await review.textContent(), /fixture-only|PRIVATE KEY/)
+  await toggle.press('Space')
+  const code = preview.getByLabel('Reviewed source')
+  assert.equal(await code.textContent(), lines.join('\n'))
+  assert.deepEqual((await preview.locator('[aria-hidden=true]').textContent()).split('\n'),
+    lines.map((_, index) => String(index + 3)))
+  assert.ok((await review.innerText()).includes('L3–11 · ' + Buffer.byteLength(lines.join('\n')) + ' UTF-8 bytes (LF)'))
+  assert.deepEqual(await preview.getByRole('listitem').allTextContents(),
+    ['L4 · Possible credential', 'L6 · Possible private key'])
+  assert.match(await preview.innerText(), /Local only · Unsaved changes/)
+  assert.match(await preview.innerText(), /may miss sensitive text/)
+  assert.equal(await preview.locator('img, a, iframe, button, input, script').count(), 0)
+  assert.ok(await review.evaluate(el => el.scrollWidth <= el.clientWidth))
+  await finish(0)
+  await review.getByText('ChatGPT').waitFor()
+  await toggle.press('Tab')
+  assert.ok(await code.evaluate(el => document.activeElement === el))
+  await page.keyboard.press('ArrowRight')
+  await page.waitForFunction(() => document.querySelector('.review-lines').scrollLeft > 0)
+  await page.keyboard.press('Escape')
+  assert.ok(await toggle.evaluate(el => document.activeElement === el))
+  assert.equal(await review.locator('pre').count(), 0)
+  assert.equal(await button.getAttribute('aria-expanded'), 'true')
+  await toggle.press('Enter')
+  assert.equal(await code.textContent(), lines.join('\n'))
+  await page.evaluate(() => render({ dirty: false }))
+  await preview.getByText('Local only · Saved').waitFor()
+  assert.deepEqual(await page.evaluate(() => checks.map(({ command, args }) => [command, args])),
+    [['explanation_preflight', { ...workspace, path: file.path }]])
+})
+
+test('a revised block clears expanded source and warnings, even with a late policy reply', async t => {
+  const { page, button, review, finish } = await access(t)
+  const lines = Array.from({ length: 12 }, (_, index) => '  password = "example-' + index + '"')
+  const text = ['','function review() {', ...lines, '}'].join('\n')
+  await page.evaluate(input => select(input), { ...file, text })
+  await button.click()
+  const toggle = review.getByRole('button', { name: 'Review source' })
+  await toggle.click()
+  assert.equal(await review.getByRole('listitem').count(), 10)
+  assert.match(await review.innerText(), /first 10 warnings/)
+  assert.equal(await review.locator('pre').textContent(), text.slice(1))
+  await page.evaluate(input => select(input), { ...file, text: '\nfunction review() { return 1 }', revision: 1 })
+  await finish(0)
+  assert.equal(await button.getAttribute('aria-expanded'), 'false')
+  assert.doesNotMatch(await page.locator('#context').textContent(), /example-0|Possible credential|ChatGPT/)
+  await button.click()
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false')
+  await toggle.click()
+  assert.equal(await review.locator('pre').textContent(), 'function review() { return 1 }')
+  assert.equal(await review.getByRole('listitem').count(), 0)
+  assert.match(await review.innerText(), /may miss sensitive text/)
+  assert.equal(await page.evaluate(() => checks.length), 2)
+})
