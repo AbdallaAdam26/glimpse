@@ -8,7 +8,7 @@ import { SymbolPicker } from './navigation/SymbolPicker'
 import { useReaderNavigation } from './navigation/useReaderNavigation'
 import { ContextPanel } from './ContextPanel'
 import { useBlockContext } from './useBlockContext'
-import type { SearchHit } from './search/search'
+import type { SearchHit, WorkspaceFile } from './search/search'
 import { FileBar } from './navigation/FileBar'
 import type { Panel, WorkspaceActions } from './navigation/commands'
 import { useSessionHistory } from './history/useSessionHistory'
@@ -27,7 +27,7 @@ function focusEditor(workspace: HTMLElement | null) {
 }
 
 type Props = {
-  workspaceId?: string
+  workspaceFile?: WorkspaceFile
   searchHit?: SearchHit
   path: string
   initialText: string
@@ -41,7 +41,7 @@ type Props = {
   actions: (workspace: WorkspaceActions) => ReactNode
 }
 
-export function Workspace({ workspaceId, searchHit, path, initialText, text, dirty, onNoteStatus, defaultLevel, display, onChange, busy, actions }: Props) {
+export function Workspace({ workspaceFile, searchHit, path, initialText, text, dirty, onNoteStatus, defaultLevel, display, onChange, busy, actions }: Props) {
   const [initialLevel] = useState(defaultLevel)
   const [panel, setPanel] = useState<Panel | null>(null)
   const expanded = panel === 'outline'
@@ -109,7 +109,7 @@ export function Workspace({ workspaceId, searchHit, path, initialText, text, dir
           onAnchorChange={anchor.onAnchorChange}
           onContextChange={inspecting ? context.setBlock : undefined}
           initialLevel={initialLevel} display={display} jumpTo={jumpTo} />
-        {inspecting ? <ContextPanel workspaceId={workspaceId} path={path} text={text} block={context.block}
+        {inspecting ? <ContextPanel workspaceFile={workspaceFile} dirty={dirty} path={path} text={text} block={context.block}
           navigationId={reader.travels + (searchHit?.requestId ?? 0) + (jumpTo?.requestId ?? 0)} close={() => toggle('context')}
           jump={context.evidence} follow={context.follow} back={context.back} /> : <aside id="context" hidden />}
         {annotating ? <Suspense fallback={<span role="status">Loading notes…</span>}>

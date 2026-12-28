@@ -60,7 +60,8 @@ function App() {
   return <div className="shell" style={style}>
     {file ? <Workspace key={file.id} path={file.path} initialText={file.initialText}
       text={file.text} searchHit={file.searchHit} dirty={dirty} onNoteStatus={setNoteStatus}
-      workspaceId={file.workspaceId === location?.id ? file.workspaceId : undefined}
+      workspaceFile={location && file.workspaceId === location.id && file.relativePath
+        ? { id: location.id, relativePath: file.relativePath, openMatch } : undefined}
       onChange={change} busy={busy} defaultLevel={reader.settings.defaultLevel} display={reader.settings.display}
       actions={actions}
     /> : <main className="start">

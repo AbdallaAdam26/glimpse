@@ -3,13 +3,16 @@ import type { BlockContext } from './editor/blockContext'
 import { BlockDiagram } from './editor/diagram/BlockDiagram'
 import { ContextPreview } from './context/preview/ContextPreview'
 import { ImportPeek } from './context/ImportPeek'
+import type { WorkspaceFile } from './search/search'
+import { WorkspaceCallers } from './context/workspace/WorkspaceCallers'
 import { Callers } from './context/Callers'
 import { SourceInsights } from './context/SourceInsights'
 import './context.css'
 import './context/insights.css'
 
 type Props = {
-  workspaceId?: string
+  workspaceFile?: WorkspaceFile
+  dirty: boolean
   path: string
   text: string
   navigationId: number
@@ -24,7 +27,7 @@ function range(start: number, end: number) {
   return start === end ? 'L' + start : 'L' + start + '–' + end
 }
 
-export function ContextPanel({ workspaceId, path, text, navigationId, block, close, jump, follow, back }: Props) {
+export function ContextPanel({ workspaceFile, dirty, path, text, navigationId, block, close, jump, follow, back }: Props) {
   const [diagram, setDiagram] = useState(false)
   return <aside id="context" aria-labelledby="context-title" onKeyDown={event => {
     if (event.key === 'Escape') {
@@ -55,8 +58,10 @@ export function ContextPanel({ workspaceId, path, text, navigationId, block, clo
         {block.documentation && <p className="documentation">{block.documentation}</p>}
         {block.partial && <p className="partial" role="status">Partial context · Some details may be missing.</p>}
         <Callers block={block} follow={follow} />
-        {workspaceId && block.imports?.length ? <ImportPeek items={block.imports}
-          workspaceId={workspaceId} path={path} /> : null}
+        {workspaceFile && !dirty && block.kind === 'function' && /^export\b/.test(block.signature) &&
+          <WorkspaceCallers key={navigationId} {...workspaceFile} path={path} text={text} block={block} />}
+        {workspaceFile && block.imports?.length ? <ImportPeek items={block.imports}
+          workspaceId={workspaceFile.id} path={path} /> : null}
         {block.facts.length > 0 && <ol aria-label="Source evidence">
           {block.facts.map(({ kind, label, line, targetLine }, index) =>
             <li key={index}>

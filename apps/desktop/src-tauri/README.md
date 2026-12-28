@@ -128,6 +128,7 @@ These native commands are independent of the single-file picker. The frontend mu
 | `invoke("open_workspace_file", { id, relativePath })` | Returns the same `{ path: string, text: string }` as `open_file`, with the same UTF-8, size, save and session history rules. Use the returned document path for save and history. |
 | `invoke("peek_workspace_file", { id, relativePath })` | Returns `{ relativePath: string, text: string }` for an eligible workspace file up to 512 KiB (524,288 bytes). The response contains only the requested relative path and the full disk text. |
 | `invoke("peek_workspace_import", { id, fromPath, specifier })` | Resolves a relative JS/TS import from the active document. Returns `{ relativePath: string, text: string }` with the matched workspace-relative path and the complete disk text, subject to the same 512 KiB peek limit. |
+| `invoke("verify_workspace_import", { id, path, relativePath, specifier })` | Returns a boolean indicating whether the candidate importer’s relative specifier uniquely resolves to the active document in this workspace. |
 
 Only the latest successful selection grants workspace access. Treat its ID as an opaque session value. A canceled or failed selection preserves the previous grant. A replaced root requires reselection. Selecting a directory, listing it or failing to open a document leaves the active file and its history alone. Nothing records the workspace on disk.
 
@@ -166,6 +167,14 @@ Pass the current workspace ID, the exact absolute `path` returned for the active
 Both source and target must pass the workspace checks. The source file must still have the active document’s identity. A leading `./` or `../` is required. Parent steps may not cross the root, even temporarily. Links and ignored directories cannot be used as shortcuts through `..`. Bare packages, absolute paths, URL schemes, encoded paths, queries and fragments are rejected.
 
 Explicit files use `.js`, `.jsx`, `.mjs`, `.cjs`, `.ts`, `.tsx`, `.mts` or `.cts` without extension substitution. For an extensionless name, the resolver checks those eight suffixes on the name and on an optional directory’s `index`. A trailing slash requests only index candidates. No directory scan occurs. More than one match rejects the request, including a file alongside a matching directory index. Only the unique target’s contents are read. Peeking grants no save access and leaves the active buffer, conflict baseline and history untouched.
+
+### Verify workspace callers
+
+Pass the active **target** document’s exact absolute `path`, the candidate **importer** as a workspace-relative `relativePath`, the current workspace `id` and the unquoted relative `specifier` from the importer. For example, with `src/helper.ts` active, a candidate at `ui/view.tsx` can reference it using `../src/helper`. Resolution starts in `ui` and uses the same bounded extension and index checks as import peeks.
+
+Only `true` verifies the path relationship. Both paths must be distinct eligible JS/TS files. Rust checks the active document’s identity, the importer’s 512 KiB peek limit, workspace scope, links and current ignore rules. Missing or ambiguous matches, a stale workspace ID, a replaced target or an inactive path return `false`. A busy session or unavailable workspace lock can reject the invocation. Neither outcome authorizes showing a caller.
+
+The editor identifies direct named exports and candidate calls from text. Verification uses file metadata and scoped ignore rules without rereading source, parsing code or retaining results. It cannot detect edits made in place since the candidate was peeked. The command leaves the active document, save baseline and history unchanged. Run `cargo test --locked --offline workspace::tests::imports` to exercise both directions with temporary workspaces.
 
 ### Scope and filtering
 
