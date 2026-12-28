@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Budget reservations](apps/desktop/src-tauri/src/budget.rs) enforce shared task, day and month limits in memory. Six synthetic budget tests passed. No persistent accounting or paid execution is connected.
+
 - [x] [Evidence previews](apps/desktop/tests/intelligence-evidence.test.mjs) show a bounded excerpt on focus or hover without changing the editor. Build and 27 focused browser checks passed with mocked IPC.
 
 - [x] [Offline request preparation](docs/PROVIDERS.md) validates the selected model and block, requires an approved preflight and builds a bounded structured request in memory. All 23 native library tests passed. Live compatibility is unverified and no transport is connected.
