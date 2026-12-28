@@ -232,6 +232,14 @@ In the desktop Appearance Studio, choose **Import theme** to preview a Glimpse `
 
 [Theme files](src-tauri/README.md#portable-glimpse-themes) contain strict UTF-8 JSON up to 16 KiB, including whitespace. The format is `{"version":1,"appearance":{"mode":"dark","dark":{},"light":{}}}` with optional `darkStyles` and `lightStyles` inside `appearance`. Unknown or duplicate fields are rejected. Source text, file paths and Reading settings stay out of the theme.
 
+### Import a VS Code theme
+
+In **Appearance**, choose Dark, Light or System, then **Import VS Code theme** beside the palette name. Select one UTF-8 `.json` file up to 256 KiB. Use strict JSON with unique keys and no comments or trailing commas. Glimpse reads only the selected file. It never follows `include` or runs extensions.
+
+The preview merges supported workbench colors and common TextMate `tokenColors` rules into the displayed palette. System uses the current light or dark palette. Colors must be `#RRGGBB`. Token rules can set `foreground` and bold or italic `fontStyle`. An empty style clears both. The preview reports how many entries were skipped, including unsupported colors, semantic token entries, includes and partially supported rules. A partial rule can still contribute its supported settings.
+
+Other draft edits, diagram colors, the other palette and the selected mode stay intact. **Undo** reverses the import in one step. **Apply** saves the draft. Canceling the file picker leaves the draft unchanged.
+
 ## Local notes
 
 Place the caret on a nonblank line and choose **Notes** in the file bar or press **F9**. Press F9 again to focus the panel. **New** captures that line. Choose Note, Question or Bookmark and enter text. Bookmarks can have an empty label. Use **Save note**, ⌘/Ctrl+Enter or ⌘/Ctrl+S in the form. Outside the form, ⌘/Ctrl+S saves the source file. A file can have 200 entries and each body can contain 4,000 Unicode code points.

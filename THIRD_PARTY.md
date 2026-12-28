@@ -203,3 +203,5 @@ The [desktop Rust reader](apps/desktop/src/editor/rustLanguage.ts) uses [@codemi
 [Syntax issue navigation](apps/desktop/src/editor/syntaxIssues.ts) uses the installed CodeMirror language, state and view APIs and Lezer error nodes. No external diagnostic service or additional dependency.
 
 [Terminal session resume](apps/terminal/src/browser/resume.rs) uses Rust standard library file handles, VecDeque and RandomState for in-memory change detection. No new dependencies.
+
+[VS Code theme import](apps/desktop/src-tauri/src/settings/appearance/vscode.rs) implements a subset of the [VS Code color theme format](https://code.visualstudio.com/api/extension-guides/color-theme) with existing Serde, serde_json and rfd dependencies. Glimpse supplies the mapping and examples. No external theme assets or extension code are bundled.

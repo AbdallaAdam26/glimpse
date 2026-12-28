@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Import VS Code theme](apps/desktop/README.md#import-a-vs-code-theme) previews compatible colors and token styles in one undoable step. Passed 242 native tests, strict Clippy, formatting, desktop build and 21 focused browser tests with mocked IPC. Native picker interaction remains untested.
+
 - [x] [Syntax issue navigation](apps/desktop/tests/syntax-issues.test.mjs) cycles through parser recovery positions on demand, including read-only files. Build and 306 focused editor, command, syntax and reference tests passed.
 
 - [x] [Palette editing commands](apps/desktop/tests/commands.test.mjs) move, duplicate, indent and comment lines or select the next occurrence. The build and 296 editor, palette and reference tests passed including folded edits, CRLF undo and read-only behavior.

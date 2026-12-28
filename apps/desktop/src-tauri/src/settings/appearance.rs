@@ -1,5 +1,6 @@
 pub mod portable;
 mod styles;
+pub mod vscode;
 
 use super::storage;
 use serde::{
@@ -84,6 +85,10 @@ impl<'de> Deserialize<'de> for Palette {
     }
 }
 
+fn valid_color(color: &str) -> bool {
+    color.len() == 7 && color.starts_with('#') && color[1..].bytes().all(|b| b.is_ascii_hexdigit())
+}
+
 struct PaletteVisitor;
 
 impl<'de> Visitor<'de> for PaletteVisitor {
@@ -98,9 +103,7 @@ impl<'de> Visitor<'de> for PaletteVisitor {
         while let Some((key, color)) = map.next_entry::<String, String>()? {
             if !(COLOR_ONLY_KEYS.contains(&key.as_str())
                 || styles::CODE_KEYS.contains(&key.as_str()))
-                || color.len() != 7
-                || !color.starts_with('#')
-                || !color[1..].bytes().all(|b| b.is_ascii_hexdigit())
+                || !valid_color(&color)
                 || colors.insert(key, color).is_some()
             {
                 return Err(M::Error::custom(INVALID));

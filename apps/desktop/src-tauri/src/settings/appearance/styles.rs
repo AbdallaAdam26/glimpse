@@ -12,10 +12,10 @@ pub(super) const CODE_KEYS: &[&str] = &[
 
 pub(super) type Styles = BTreeMap<String, TokenStyle>;
 
-#[derive(Debug, Serialize, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Serialize, PartialEq, Eq)]
 pub(super) struct TokenStyle {
-    bold: bool,
-    italic: bool,
+    pub(super) bold: bool,
+    pub(super) italic: bool,
 }
 
 pub(super) fn deserialize<'de, D: Deserializer<'de>>(input: D) -> Result<Option<Styles>, D::Error> {

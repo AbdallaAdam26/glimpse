@@ -24,7 +24,7 @@ export function Studio({ saved, status, sample, close, apply }: Props) {
   const draft = useDraft(saved)
   const { current } = draft
   const { colors, styles, theme, issues } = useTheme(current)
-  const files = useThemeFiles(current, next => {
+  const files = useThemeFiles(current, theme, next => {
     draft.change(next)
     setFailed(false)
     setQuery('')
@@ -81,7 +81,13 @@ export function Studio({ saved, status, sample, close, apply }: Props) {
             {mode[0].toUpperCase() + mode.slice(1)}
           </button>)}
       </div>
-      <p className="studio-base">{base} · {theme} palette</p>
+      <div className="studio-base">
+        <span>{base} · {theme} palette</span>
+        {isTauri() && <button disabled={busy} onClick={event => files.run('vscode', event.currentTarget)}
+          title={`Preview supported colors and token styles in the ${theme} palette. Strict JSON up to 256 KiB. Includes are ignored.`}>
+          Import VS Code theme
+        </button>}
+      </div>
       <input type="search" disabled={locked} placeholder="Search colors and styles" aria-label="Search colors and styles"
         value={query} onChange={event => setQuery(event.target.value)} />
       {status === 'loading' ? <p role="status">Loading…</p> :
@@ -90,7 +96,7 @@ export function Studio({ saved, status, sample, close, apply }: Props) {
           finish={draft.finish} change={(key, value) => draft.color(theme, key, value)} />}
       <div className="studio-notices">
         {saving && <p role="status">Saving…</p>}
-        {files.pending && <p role="status">{files.pending === 'import' ? 'Importing…' : 'Exporting…'}</p>}
+        {files.pending && <p role="status">{files.pending === 'export' ? 'Exporting…' : 'Importing…'}</p>}
         {files.notice && <p role={files.notice.failed ? 'alert' : 'status'}>{files.notice.message}</p>}
         {failed && <p role="alert">Couldn’t save. Apply again to retry or cancel to revert.</p>}
         {invalid.length > 0 && <p role="alert" id="hex-error">Use #RRGGBB for {invalid.join(', ')}.</p>}
