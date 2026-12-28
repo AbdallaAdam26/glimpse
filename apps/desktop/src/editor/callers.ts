@@ -7,6 +7,14 @@ export function directCallee(call: Node) {
   return base?.name === 'VariableName' ? base : null
 }
 
+export function supportedCallScope(callee: Node) {
+  for (let parent = callee.parent; parent; parent = parent.parent) {
+    if (parent.name === 'EnumBody' || parent.name === 'NamespaceDeclaration' ||
+        parent.name === 'AmbientDeclaration') return false
+  }
+  return true
+}
+
 function callerName(doc: Text, callee: Node) {
   let node = callee.parent
   for (let depth = 0; node && depth < 64; depth++, node = node.parent) {
@@ -46,5 +54,5 @@ export function callerIndex(doc: Text) {
     return { callers, partial: sites.length > 128 }
   }
 
-  return { record, find }
+  return { record, find, sites: (name: string) => references.get(name) }
 }

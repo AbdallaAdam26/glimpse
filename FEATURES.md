@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Reference highlighting](apps/desktop/src/editor/referenceHighlightChecks.mjs) marks a verified local function and its direct calls when you select a complete identifier in JavaScript, TypeScript or Python. Editing or clearing the selection removes the marks. Analysis skips stubs, ambiguous bindings and files over 128,000 UTF-16 units. Build and 237 editor and navigation checks passed.
+
 - [x] [Portable reading profiles](apps/desktop/tests/portable-profiles.test.mjs) export a single saved profile to a new plaintext JSON file. Imports preview the name and settings before adding a new profile. Applying settings remains separate. Build, eight browser checks with mocked IPC and six Rust checks with injected file selections passed. Live native dialogs remain unverified.
 
 - [x] [Call path](apps/desktop/tests/call-path.test.mjs) in F8 Diagram follows direct same-file JavaScript, TypeScript and Python calls up to two hops. Jump to a definition or call site and use Back. Cycles and partial results are marked. Static analysis limits the diagram to eight nodes and twelve edges. Production build and 221 focused checks passed, including four browser workflows with simulated native IPC.

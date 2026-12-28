@@ -18,10 +18,10 @@ function implementation(fn: Node) {
   return false
 }
 
-export function pythonCallIndex(doc: Text, tree: Tree) {
+export function pythonCallSites(doc: Text, tree: Tree) {
   if (doc.length > 256000 || tree.length !== doc.length) return
   const candidates = new Map<string, number>()
-  const definitions = new Map<string, { from: number; line: number }>()
+  const definitions = new Map<string, { from: number; line: number; id: Node }>()
   let roots = 0
   for (let fn = tree.topNode.firstChild; fn; fn = fn.nextSibling) {
     if (++roots > 4096) return
@@ -31,16 +31,25 @@ export function pythonCallIndex(doc: Text, tree: Tree) {
     const name = doc.sliceString(id.from, id.to)
     if (name !== name.normalize('NFKC')) continue
     candidates.set(name, id.from)
-    definitions.set(name, { from: fn.from, line: doc.lineAt(fn.from).number })
+    definitions.set(name, { from: fn.from, line: doc.lineAt(fn.from).number, id })
   }
   const names = pythonNames(doc, tree, candidates, 'calls')
   if (!names) return
+  const references = names.references.filter(({ node }) => {
+    const call = node.parent
+    return call?.name === 'CallExpression' && call.firstChild?.from === node.from
+  })
+  return { definitions, references }
+}
+
+export function pythonCallIndex(doc: Text, tree: Tree) {
+  const sites = pythonCallSites(doc, tree)
+  if (!sites) return
   const targets = new Map<number, number>()
   const incoming = new Map<number, Incoming>()
-  for (const { name, node, owner } of names.references) {
-    const call = node.parent
-    if (!owner || call?.name !== 'CallExpression' || call.firstChild?.from !== node.from) continue
-    const target = definitions.get(name)!
+  for (const { name, node, owner } of sites.references) {
+    if (!owner) continue
+    const target = sites.definitions.get(name)!
     targets.set(node.from, target.line)
     const id = owner.getChild('VariableName')
     if (!id || id.to - id.from > 100) continue
