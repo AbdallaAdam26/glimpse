@@ -10,6 +10,7 @@ import { BlockSummary } from './context/BlockSummary'
 import { ContextPanel } from './ContextPanel'
 import { useBlockContext } from './useBlockContext'
 import type { SearchHit, WorkspaceFile } from './search/search'
+import { OpenReference, useReference } from './reference/ReferenceLink'
 import { ReferenceSplit } from './reference/ReferenceSplit'
 import { PinRow } from './pins/PinRow'
 import type { WorkspacePins } from './pins/useWorkspacePins'
@@ -49,7 +50,7 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
   const { defaultLevel, display, blockSummaries, focusDimming } = settings
   const [initialPosition] = useState(() => searchHit ? undefined : pins.active?.read())
   const [initialLevel] = useState(defaultLevel)
-  const [choosing, setChoosing] = useState(false)
+  const reference = useReference()
   const [panel, setPanel] = useState<Panel | null>(null)
   const expanded = panel === 'outline'
   const inspecting = panel === 'context'
@@ -82,6 +83,7 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
 
   function change(value: string) {
     reader.invalidate()
+    reference.invalidate()
     context.invalidate()
     if (annotating) anchor.change(value)
     else onChange(value)
@@ -108,7 +110,7 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
   return <>
     <FileBar path={path} panel={panel} panelKey={panelKey} toggle={toggle} actions={actions}
       busy={!!busy} noteStatus={notes.status} history={history.show}
-      reference={workspaceFile ? () => setChoosing(true) : undefined} {...reader.actions} />
+      reference={workspaceFile ? () => reference.choose(true) : undefined} {...reader.actions} />
     <PinRow pins={pins} focus={() => focusEditor(workspace.current)} />
     <main ref={mount} className="workspace" inert={busy === 'Opening'}
       onKeyDown={panelKey}>
@@ -124,12 +126,17 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
           {summarize && !inspecting && <BlockSummary summary={context.block?.summary} open={() => toggle('context')} />}
         </div>
         {workspaceFile && <ReferenceSplit key={workspaceFile.id} id={workspaceFile.id} path={path}
-          current={workspaceFile.relativePath} choosing={choosing} dismiss={() => setChoosing(false)}
+          current={workspaceFile.relativePath} reference={reference}
           focus={() => focusEditor(workspace.current)} settings={settings} />}
       </div>
-      {inspecting ? <ContextPanel workspaceFile={workspaceFile} dirty={dirty} path={path} text={text} block={context.block}
-        navigationId={reader.travels + (searchHit?.requestId ?? 0) + (jumpTo?.requestId ?? 0)} close={() => toggle('context')}
-        jump={context.evidence} follow={context.follow} back={context.back} /> : <aside id="context" hidden />}
+      <OpenReference value={destination => {
+        reference.open(destination)
+        if (narrow()) setPanel(null)
+      }}>
+        {inspecting ? <ContextPanel workspaceFile={workspaceFile} dirty={dirty} path={path} text={text} block={context.block}
+          navigationId={reader.travels + (searchHit?.requestId ?? 0) + (jumpTo?.requestId ?? 0)} close={() => toggle('context')}
+          jump={context.evidence} follow={context.follow} back={context.back} /> : <aside id="context" hidden />}
+      </OpenReference>
       {annotating ? <Suspense fallback={<span role="status">Loading notes…</span>}>
         <Notes store={notes} caret={anchor.caret} text={text} jump={jump} close={() => toggle('notes')} />
       </Suspense> : <aside id="notes" hidden />}

@@ -50,6 +50,33 @@ def navigate(master):
     os.write(master, b"q")
 
 
+def go_to_line(master):
+    def frame(key, marker, expected):
+        if key:
+            os.write(master, key)
+        screen = until(master, marker.encode()).rsplit(b"\x1b[2J", 1)[-1].decode()
+        assert expected in screen, (key, screen)
+        return screen
+
+    frame(b"", ": line", "3 Preview")
+    frame(b"]", "6/19 ", "validateSession")
+    frame(b"f", "6/19 ", "▸ L6–13")
+    frame(b"1", "6/19 ", "1 Outline")
+    frame(b"g", "1/19 ", "requireAuth")
+    frame(b":20\r", "Out of range", ":20!")
+    frame(b"\x1b", "1/19 ", "▸ L6–13")
+    frame(b":19", ":19▏", "Esc cancel")
+    resize(master, 2, 3)
+    frame(b"", "19▏", "\x1b[2;1H")
+    frame(b"\x7f", ":1▏", "\x1b[2;1H")
+    resize(master, 7, 100)
+    frame(b"", "Enter go", ":1▏")
+    screen = frame(b"0\r", "10/19 ", "const expiry = session.expiresAt")
+    assert "▸ L6–13" not in screen
+    frame(b"u", "1/19 ", "requireAuth")
+    os.write(master, b"q")
+
+
 def folding(master):
     def frame(key, line, expected, hidden=()):
         if key:
@@ -166,7 +193,7 @@ def browse(master):
     frame(b"k", b"1/2   Enter", b"examples/")
     frame(b"\r", b"1/1   Enter", b"other.js")
     frame(b"\r", b"q folder", b"return 42")
-    frame(b"u", b"No earlier call", b"return 42")
+    frame(b"u", b"No earlier jump", b"return 42")
     frame(b"q", b"1/1   Enter", b"other.js")
     frame(b"h", b"1/2   Enter", b"examples/")
     frame(b"j", b"2/2   Enter", b"src/")
@@ -223,6 +250,8 @@ def exercise(source, action):
                     pins(master, source)
                 elif action == "folder":
                     browse(master)
+                elif action == "line":
+                    go_to_line(master)
                 elif action == "folding":
                     folding(master)
                 elif action == "navigation":
@@ -246,6 +275,10 @@ def exercise(source, action):
                         until(master, b"25/40")
                         resize(slave, 12, 64)
                         until(master, b"\x1b[12;1H")
+                        os.write(master, b":3\r")
+                        until(master, b"3/40")
+                        os.write(master, b"u")
+                        until(master, b"25/40")
                         os.write(master, b"G")
                         until(master, b"40/40")
                         os.write(master, b"q")
@@ -285,6 +318,10 @@ with tempfile.TemporaryDirectory() as directory:
     exercise(source, "navigation")
     assert source.read_bytes() == fixture.read_bytes()
     print("reader navigation passed, terminal restored and fixture copy unchanged")
+
+    exercise(source, "line")
+    assert source.read_bytes() == fixture.read_bytes()
+    print("line prompt, folded jump and return passed, terminal restored and fixture copy unchanged")
 
     exercise(source, "folding")
     assert source.read_bytes() == fixture.read_bytes()

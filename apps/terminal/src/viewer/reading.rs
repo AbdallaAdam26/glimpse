@@ -1,6 +1,6 @@
-use super::{folds::Fold, navigation::Back};
+use super::folds::Fold;
 use crate::language::{Call, Structure};
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::BTreeMap;
 
 pub(super) struct Row {
     pub source: usize,
@@ -12,8 +12,6 @@ pub(super) struct Reading<'a> {
     pub rows: Vec<Row>,
     pub level: u8,
     pub folds: BTreeMap<usize, Fold>,
-    pub back: VecDeque<Back<'a>>,
-    pub notice: Option<&'static str>,
 }
 
 impl<'a> Reading<'a> {
@@ -23,18 +21,9 @@ impl<'a> Reading<'a> {
             rows: Vec::new(),
             level: 3,
             folds: BTreeMap::new(),
-            back: VecDeque::new(),
-            notice: None,
         };
         reading.project(count, None);
         reading
-    }
-
-    pub fn remember(&mut self, destination: Back<'a>) {
-        if self.back.len() == 64 {
-            self.back.pop_front();
-        }
-        self.back.push_back(destination);
     }
 
     pub fn label(&self) -> &'static str {

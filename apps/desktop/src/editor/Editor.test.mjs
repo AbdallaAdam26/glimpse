@@ -9,6 +9,7 @@ import { focusChecks } from './focusChecks.mjs'
 import { searchHitChecks } from './searchHitChecks.mjs'
 import { diskChecks } from './diskChecks.mjs'
 import { referenceChecks } from './referenceChecks.mjs'
+import { referenceTargetChecks } from './referenceTargetChecks.mjs'
 import { restoreChecks } from './restoreChecks.mjs'
 import { rangeChecks } from './rangeChecks.mjs'
 import { actionChecks } from './actionChecks.mjs'
@@ -82,8 +83,9 @@ test('desktop editor', async t => {
       import { namedExport, importedCalls } from './workspaceCallers'
       window.namedExport = namedExport
       window.importedCalls = importedCalls
-      import { findExport } from './exports'
+      import { findExport, findExportTarget } from './exports'
       window.findExport = findExport
+      window.findExportTarget = findExportTarget
       const root = createRoot(document.body.appendChild(document.createElement('div')))
       window.mount = ([initialText, path='sample.ts', key=1, withOutline=false, initialLevel, withContext=false, withAnchor=false, display, initialHit, readOnly, focusDimming, initialPosition, pinned=false]) => {
         window.lock = value => { readOnly = value; window.jump() }
@@ -95,6 +97,7 @@ test('desktop editor', async t => {
         window.contexts = []
         window.anchors = []
         window.searchResults = []
+        window.targetResults = []
         window.restoreResults = []
         window.changes = []
         window.outlines = []
@@ -108,7 +111,7 @@ test('desktop editor', async t => {
             onContextChange={withContext ? value => contexts.push(value) : undefined}
             onOutlineChange={withOutline ? items => outlines.push(items) : undefined}
             onChange={text => changes.push(text)} />
-          {reference && <ReferenceEditor {...reference} />}
+          {reference && <ReferenceEditor {...reference} onTargetResult={(id, error) => targetResults.push([id, error ?? null])} />}
         </>))
         jump(undefined, withAnchor, undefined, undefined, initialHit)
         window.view = EditorView.findFromDOM(document.querySelector('.cm-content'))
@@ -274,6 +277,7 @@ test('desktop editor', async t => {
   await appearanceChecks(t, page, { mount, click, sample, selection, latest })
   await restoreChecks(t, page, { mount, sample, selection, key })
   await referenceChecks(t, page, { mount, sample, selection, key, latest })
+  await referenceTargetChecks(t, page, { mount, sample, selection, key, latest })
   await diskChecks(t, page)
   assert.deepEqual(errors, [])
 })

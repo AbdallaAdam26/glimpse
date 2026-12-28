@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { ReferenceLink } from '../reference/ReferenceLink'
 import { readDefinition, relativeSource, type SymbolImport } from './peek'
 import './peek.css'
 
@@ -14,7 +15,7 @@ type Peek = {
   failed?: boolean
 }
 
-function Preview({ result, failed }: Peek) {
+function Preview({ item, result, failed }: Peek) {
   const { relativePath, excerpt } = result ?? {}
   return <div className="peek" role="region" aria-label="Imported source" tabIndex={excerpt ? 0 : undefined}>
     <div role="status">
@@ -27,6 +28,9 @@ function Preview({ result, failed }: Peek) {
     {excerpt?.rows.map((row, i) => <div className="peek-line" key={i}>
       <small>{excerpt.line + i}</small><code>{row}</code>
     </div>)}
+    {excerpt && relativePath && <ReferenceLink destination={{
+      kind: 'definition', relativePath, specifier: item.specifier, imported: item.imported,
+    }} />}
   </div>
 }
 

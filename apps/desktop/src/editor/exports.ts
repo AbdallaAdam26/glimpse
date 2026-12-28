@@ -1,6 +1,7 @@
 import type { Node } from './enclosing'
 import { identifier, sourcePath } from './modulePaths'
 import { parseModule } from './parseModule'
+import { validQuery, type TextTarget } from './textTarget'
 
 function exportedName(node: Node) {
   let next = node.nextSibling
@@ -65,7 +66,7 @@ export function directExport(root: Node, source: string, imported: string) {
   return found
 }
 
-export function findExport(text: string, relativePath: string, imported: string): { line: number, endLine: number } | null {
+function resolveExport(text: string, relativePath: string, imported: string) {
   if (typeof relativePath !== 'string' || typeof imported !== 'string' || typeof text !== 'string') return null
   const path = relativePath.replace(/^\.\//, '')
   if (!sourcePath(path) || !identifier.test(imported)) return null
@@ -73,6 +74,28 @@ export function findExport(text: string, relativePath: string, imported: string)
   if (!parsed) return null
   const { tree, source, doc } = parsed
   const found = directExport(tree.topNode, source, imported)
-  if (!found) return null
+  return found ? { found, doc, source } : null
+}
+
+export function findExport(text: string, relativePath: string, imported: string): { line: number, endLine: number } | null {
+  const resolved = resolveExport(text, relativePath, imported)
+  if (!resolved) return null
+  const { found, doc } = resolved
   return { line: doc.lineAt(found.from).number, endLine: doc.lineAt(found.to - 1).number }
+}
+
+export function findExportTarget(text: string, relativePath: string, imported: string): TextTarget | null {
+  const resolved = resolveExport(text, relativePath, imported)
+  if (!resolved) return null
+  const { found, doc, source } = resolved
+  const declaration = declarationOf(found)
+  if (!declaration) return null
+  const named = imported !== 'default' || declaration.name === 'FunctionDeclaration' || declaration.name === 'ClassDeclaration'
+  const name = named && (declaration.getChild('VariableDefinition') ?? declaration.getChild('TypeDefinition'))
+  const target = name || found.getChild('default')
+  if (!target) return null
+  const query = source.slice(target.from, target.to)
+  if (!validQuery(query)) return null
+  const row = doc.lineAt(target.from)
+  return { line: row.number, column: target.from - row.from + 1, query }
 }
