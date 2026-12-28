@@ -1,5 +1,6 @@
 use super::Viewer;
-use crate::display::{crop, escape};
+use crate::display::{crop, crop_styled, escape};
+use crate::language::{Span, Tone};
 use std::fmt::Write;
 use unicode_width::UnicodeWidthStr;
 
@@ -51,7 +52,7 @@ impl Viewer<'_> {
         if height >= 3 {
             let level = reading.map_or("Source", |r| r.label());
             let title = format!(" Glimpse   {level}   {path}   [read only]");
-            write!(out, "\x1b[1;36m{}\x1b[0m", crop(&title, 0, width)).unwrap();
+            crate::display::write_title(&mut out, &title, width, self.color);
         }
         let digits = self.starts.len().to_string().len();
         let gutter = if width > digits + 3 { digits + 3 } else { 0 };
@@ -79,7 +80,7 @@ impl Viewer<'_> {
             let color = if index == selected {
                 "\x1b[7m"
             } else if !self.query.is_empty() && line.contains(&self.query) {
-                "\x1b[33m"
+                if self.color { "\x1b[33m" } else { "\x1b[4m" }
             } else {
                 ""
             };
@@ -87,7 +88,10 @@ impl Viewer<'_> {
             if gutter > 0 {
                 write!(out, " {:>digits$} │", row + 1).unwrap();
             }
-            let mut visible = crop(line, self.left, columns);
+            let source = color.is_empty() && projected.is_none_or(|r| r.title.is_none());
+            let offset = self.starts[row] as usize;
+            let spans = if source { self.spans.as_slice() } else { &[] };
+            let (mut visible, used) = crop_styled(line, self.left, columns, syntax(spans, offset));
             if let Some(r) = reading.filter(|r| r.level == 3) {
                 let next = r
                     .rows
@@ -95,7 +99,7 @@ impl Viewer<'_> {
                     .map_or(self.starts.len(), |next| next.source);
                 if next > row + 1 && projected.is_some_and(|item| item.title.is_none()) {
                     let gap = format!("  … L{}–{}", row + 2, next);
-                    visible.push_str(&crop(&gap, 0, columns.saturating_sub(visible.width())));
+                    visible.push_str(&crop(&gap, 0, columns.saturating_sub(used)));
                 }
             }
             out.push_str(&visible);
@@ -116,5 +120,22 @@ impl Viewer<'_> {
             .unwrap();
         }
         out
+    }
+}
+
+fn syntax(spans: &[Span], offset: usize) -> impl FnMut(usize) -> &'static str {
+    let mut next = spans.partition_point(|span| span.end <= offset);
+    move |byte| {
+        let pos = offset + byte;
+        while spans.get(next).is_some_and(|s| s.end <= pos) {
+            next += 1;
+        }
+        match spans.get(next).filter(|s| s.start <= pos).map(|s| s.tone) {
+            Some(Tone::Keyword) => "\x1b[35m",
+            Some(Tone::Literal) => "\x1b[32m",
+            Some(Tone::Comment) => "\x1b[90m",
+            Some(Tone::Type) => "\x1b[36m",
+            None => "",
+        }
     }
 }

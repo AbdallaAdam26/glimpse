@@ -1,5 +1,7 @@
 mod calls;
+mod highlight;
 mod index;
+pub use highlight::{Span, Tone};
 
 use std::{
     ops::ControlFlow,
@@ -34,7 +36,13 @@ pub struct Structure<'a> {
     pub calls: Vec<Call<'a>>,
 }
 
-pub fn parse<'a>(path: &str, text: &'a str) -> Option<Structure<'a>> {
+#[derive(Default)]
+pub struct Analysis<'a> {
+    pub structure: Option<Structure<'a>>,
+    pub spans: Vec<Span>,
+}
+
+pub fn analyze<'a>(path: &str, text: &'a str, color: bool) -> Option<Analysis<'a>> {
     let deadline = Instant::now() + Duration::from_millis(150);
     if text.len() > MAX_BYTES {
         return None;
@@ -66,7 +74,13 @@ pub fn parse<'a>(path: &str, text: &'a str) -> Option<Structure<'a>> {
     if root.has_error() || root.descendant_count() > 65_536 {
         return None;
     }
-    index::build(root, text, deadline, extension == "pyi")
+    let structure = index::build(root, text, deadline, extension == "pyi");
+    let spans = if color && Instant::now() < deadline {
+        highlight::collect(root, text, &extension).unwrap_or_default()
+    } else {
+        Vec::new()
+    };
+    Some(Analysis { structure, spans })
 }
 
 #[cfg(test)]

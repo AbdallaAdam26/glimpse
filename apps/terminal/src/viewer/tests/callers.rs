@@ -4,7 +4,7 @@ const SOURCE: &str = "function first() {\n  useIt(); useIt()\n}\nfunction second
 
 #[test]
 fn callers_list_resizes_and_cancel_keeps_search_pan_and_folds() {
-    let mut view = Viewer::new("a.ts", SOURCE);
+    let mut view = monochrome("a.ts", SOURCE);
     press(&mut view, "4f]]");
     search(&mut view, "return 7");
     let before = view.frame("a.ts", 26, 5);
@@ -30,7 +30,7 @@ fn callers_list_resizes_and_cancel_keeps_search_pan_and_folds() {
 
 #[test]
 fn callers_jump_to_selected_occurrence_and_restore_exact_body_line() {
-    let mut view = Viewer::new("a.js", SOURCE);
+    let mut view = monochrome("a.js", SOURCE);
     press(&mut view, "4f]f]jcj");
     view.handle(Key::Enter, 3);
     assert_eq!(view.row, 1);
@@ -48,7 +48,7 @@ fn callers_jump_to_selected_occurrence_and_restore_exact_body_line() {
 
 #[test]
 fn callers_share_history_with_definition_follow_and_return() {
-    let mut view = Viewer::new("session.ts", SESSION);
+    let mut view = monochrome("session.ts", SESSION);
     press(&mut view, "1dc");
     assert!(
         view.frame("session.ts", 90, 7)
@@ -85,7 +85,7 @@ fn callers_exclude_unowned_shadowed_and_ambiguous_sites() {
         ("a.py", "@replace\ndef f(): pass\ndef g(): return f()"),
         ("a.pyi", "def f(): ...\ndef g(): return f()"),
     ] {
-        let mut view = Viewer::new(path, source);
+        let mut view = monochrome(path, source);
         press(&mut view, "c");
         assert!(view.callers.is_none());
         assert!(
@@ -100,7 +100,7 @@ fn callers_exclude_unowned_shadowed_and_ambiguous_sites() {
 #[test]
 fn callers_escape_control_sequences_and_c_is_searchable() {
     let source = "function target() {}\nfunction caller() { target('\x1b]52;bad\x07\u{202e}') }";
-    let mut view = Viewer::new("a.js", source);
+    let mut view = monochrome("a.js", source);
     press(&mut view, "c");
     let list = view.frame("a.js", 120, 5);
     assert!(list.contains("caller") && list.contains("\\x1b]52;bad\\x07\\u{202e}"));

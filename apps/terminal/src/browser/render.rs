@@ -18,7 +18,7 @@ impl Browser {
                     write!(title, "/{}", entry.name).unwrap();
                 }
             }
-            write!(out, "\x1b[1;36m{}\x1b[0m", crop(&title, 0, width)).unwrap();
+            crate::display::write_title(&mut out, &title, width, crate::display::color_enabled());
         }
         let (page, count) = self.position();
         page.top = page
