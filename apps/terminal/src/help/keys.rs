@@ -30,6 +30,7 @@ impl Topic {
                     ("Esc", "Clear search and pan"),
                     (":", "Type a line, then Enter"),
                     ("u / Backspace", "Return from a jump"),
+                    ("U", "Go forward after going back"),
                 ]);
                 if indexed {
                     lines.extend([

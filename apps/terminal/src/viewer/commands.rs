@@ -17,6 +17,9 @@ impl Viewer<'_> {
             if !self.back.is_empty() {
                 actions.push((Char('u'), "Go back after jump"));
             }
+            if !self.forward.is_empty() {
+                actions.push((Char('U'), "Go forward after jump"));
+            }
             self.function_commands(&mut actions);
         }
         Palette::commands(actions, self.position(), self.visible_count())
