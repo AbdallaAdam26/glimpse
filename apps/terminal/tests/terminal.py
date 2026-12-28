@@ -361,6 +361,59 @@ def browse(master):
     send(master, b"q")
 
 
+def resume_folder(master, root):
+    def frame(key, marker, expected):
+        if key:
+            send(master, key)
+        screen = until(master, marker).rsplit(b"\x1b[2J", 1)[-1]
+        assert expected in screen, (key, screen)
+        return screen
+
+    folder = b"p pin/unpin"
+    reader = b"q folder"
+    frame(b"", folder, b"src/")
+    frame(b"\r", folder, b"session.ts")
+    frame(b"p", folder, b"* session.ts")
+    frame(b"\r", reader, b"3 Preview")
+    frame(b"1", reader, b"1 Outline")
+    frame(b"/const expiry\r", b"n next", b"10/19 ")
+    frame(b"q", folder, b"* session.ts")
+    frame(b"h", folder, b"src/")
+    frame(b"P", b"p unpin", b"src/session.ts")
+    resumed = frame(b"\r", reader, b"10/19 ")
+    assert b"1 Outline" in resumed and b"const expiry =" in resumed and b"/const expiry" not in resumed
+    frame(b"u", b"No earlier jump", b"10/19 ")
+    frame(b"2", reader, b"2 Signatures")
+    frame(b"q", folder, b"src/")
+    frame(b"\x10session", "session▏ 1/1".encode(), b"src/session.ts")
+    assert b"2 Signatures" in frame(b"\r", reader, b"10/19 ")
+    frame(b"q", folder, b"src/")
+    frame(b"\x06const entry\r", b"1/1   ", b"src/session.ts:16")
+    frame(b"\r", b"n next", b"16/19 ")
+    frame(b"q", folder, b"src/")
+    frame(b"\x14validateSession\r", b"1/1   ", b"src/session.ts:6")
+    frame(b"\r", b"n next", b"6/19 ")
+    frame(b"q", folder, b"src/")
+    frame(b"\r", folder, b"* session.ts")
+    frame(b"\r", reader, b"6/19 ")
+    frame(b"4", reader, b"4 Source")
+    path = root / "src/session.ts"
+    original = path.read_bytes()
+    path.write_bytes(original.replace(b"expiry", b"expire"))
+    frame(b"q", folder, b"* session.ts")
+    assert b"3 Preview" in frame(b"\r", reader, b"1/19 ")
+    frame(b"4", reader, b"4 Source")
+    frame(b"G", reader, b"19/19 ")
+    path.write_bytes(original)
+    frame(b"r", b"Reloaded", b"19/19 ")
+    frame(b"q", folder, b"* session.ts")
+    assert b"4 Source" in frame(b"\r", reader, b"19/19 ")
+    frame(b"q", folder, b"* session.ts")
+    (root / ".glimpseignore").write_text("src/")
+    frame(b"\r", b"Cannot open", b"session.ts")
+    send(master, b"q")
+
+
 def reload_file(master, path):
     def frame(key, marker, expected):
         if key:
@@ -618,6 +671,8 @@ def exercise(source, action):
             rust_reader(master)
         elif action == "python":
             python_reader(master, source.suffix == ".pyi")
+        elif action == "resume":
+            resume_folder(master, source)
         elif action == "reload":
             reload_file(master, source)
         elif action == "find":
@@ -774,6 +829,13 @@ with tempfile.TemporaryDirectory() as directory:
     exercise(source, "navigation")
     assert source.read_bytes() == fixture.read_bytes()
     print("reader navigation passed, terminal restored and fixture copy unchanged")
+
+    resume = Path(directory) / "resume"
+    (resume / "src").mkdir(parents=True)
+    (resume / "src/session.ts").write_bytes(fixture.read_bytes())
+    exercise(resume, "resume")
+    assert (resume / "src/session.ts").read_bytes() == fixture.read_bytes()
+    print("folder, pin and Quick Open resume, search priority, changed files and reload passed")
 
     exercise(source, "line")
     assert source.read_bytes() == fixture.read_bytes()

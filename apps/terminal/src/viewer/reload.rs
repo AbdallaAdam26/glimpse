@@ -1,10 +1,15 @@
 use super::{Key, Viewer};
 use std::io;
 
+#[derive(Debug, PartialEq, Eq)]
+pub struct Place {
+    pub row: usize,
+    pub level: Option<u8>,
+}
+
 pub struct Location {
-    row: usize,
+    place: Place,
     offset: usize,
-    level: Option<u8>,
 }
 
 impl Viewer<'_> {
@@ -24,9 +29,8 @@ impl Viewer<'_> {
             Ok(text) if text == self.text => self.notice = Some("Already up to date".into()),
             Ok(text) => {
                 let location = Location {
-                    row: self.row,
+                    place: self.place(),
                     offset: self.position().saturating_sub(self.top),
-                    level: self.reading.as_ref().map(|r| r.level),
                 };
                 return Some((text, location));
             }
@@ -34,13 +38,28 @@ impl Viewer<'_> {
         None
     }
 
-    pub fn restore(&mut self, location: Location) {
-        self.row = location.row.min(self.starts.len() - 1);
+    pub fn place(&self) -> Place {
+        let reading = self
+            .reading
+            .as_ref()
+            .or_else(|| self.isolation.as_ref().map(|block| &block.reading));
+        Place {
+            row: self.row,
+            level: reading.map(|r| r.level),
+        }
+    }
+
+    pub fn resume(&mut self, place: Place) {
+        self.row = place.row.min(self.starts.len() - 1);
         if let Some(reading) = &mut self.reading {
-            reading.level = location.level.unwrap_or(4);
+            reading.level = place.level.unwrap_or(4);
             let reveal = (reading.owner(self.row) != Some(self.row)).then_some(self.row);
             reading.project(self.starts.len(), reveal);
         }
+    }
+
+    pub fn restore(&mut self, location: Location) {
+        self.resume(location.place);
         self.top = self.position().saturating_sub(location.offset);
         self.notice = Some("Reloaded".into());
     }

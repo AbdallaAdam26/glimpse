@@ -6,7 +6,7 @@ pub(super) struct Isolation<'a> {
     pub bytes: Range<usize>,
     pub indentation: usize,
     pub name: &'a str,
-    reading: Reading<'a>,
+    pub(super) reading: Reading<'a>,
     row: usize,
     top: usize,
     left: usize,
