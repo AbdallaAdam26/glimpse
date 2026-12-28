@@ -650,3 +650,13 @@ A future native caller must verify the active workspace and file, then supply th
 Only explicit approval should pass a pending review to `grant` with the freshly verified scope. Dismissal drops the review. Each grant creates a distinct generation. Scope changes and `revoke` invalidate pending reviews and leases, even after returning to identical settings. Cancelling one lease leaves other requests alone. Serialize scope changes with authorization checks and recheck `valid` before dispatch and before accepting a result. Cancellation cannot recall data already sent.
 
 Run `cargo test --locked --offline --lib consent::tests` for isolated consent checks.
+
+## Offline API budget ledger
+
+`glimpse::budget` models API costs in integer micro-USD (1 USD = 1,000,000 micro-USD). The default ledger denies reservations. Configure one `Ledger` with fixed per-task, daily and monthly limits and an explicit Gregorian `Period`. Share clones of that ledger across all agents and use the same task ID for related work. Task totals span the task's lifetime. The caller supplies the accounting date in a consistent billing time zone and advances it monotonically. Reservations for stale or future dates fail.
+
+Before dispatch, `reserve` requires a positive, enforceable upper bound. The caller must establish that bound independently. An estimate alone is insufficient. One lock checks all three limits against reported, estimated and reserved amounts together. A failed check reserves nothing. Pause on a limit error. A reservation confers no provider permission.
+
+Settle once against the original task, day and month. `Cost::Reported` records actual usage and releases unused capacity. Use reported zero only for confirmed zero cost. `Cost::Unknown` or dropping an unsettled reservation charges the full bound as an estimate, including cancellation with uncertain billing. Settlement is final. A report above the bound records the full amount, returns `BoundExceeded` and blocks further reservations across the ledger. Other pending work can still settle. Use `usage` to inspect the three totals separately.
+
+This model keeps task and period totals in memory until the ledger is dropped. It cannot coordinate independent ledgers or processes, recover after restart, or enforce external prices. It has no clock, persistence, IPC, credentials, provider calls, subscription fallback or dispatch. Run `cargo test --locked --offline --lib budget::tests` for focused offline checks.
