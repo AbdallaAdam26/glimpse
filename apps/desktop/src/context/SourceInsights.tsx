@@ -61,10 +61,10 @@ function useEvidenceHandlers(evidence: Props['onEvidence']) {
 
 export function SourceInsights({ insights = [], summary, jump, imported, expandTradeoffs, onEvidence }: Props) {
   const handlers = useEvidenceHandlers(imported ? undefined : onEvidence)
-  function link(label: string, { text, line }: { text: string; line: number }) {
+  function link(label: string, { text, line }: { text: string; line: number }, kind: keyof typeof labels = 'behavior') {
     return <button key={label + line + text} className="action source-link" {...handlers(line)} onClick={() => jump(line)}
       aria-label={(imported ? 'Imported ' : '') + label + ' · ' + text + ' · line ' + line}>
-      <span>{text}</span><small>L{line}</small>
+      <span data-insight={kind}>{text}</span><small>L{line}</small>
     </button>
   }
 
@@ -76,7 +76,7 @@ export function SourceInsights({ insights = [], summary, jump, imported, expandT
       if (item.kind !== kind) return false
       if (kind !== 'behavior' || summary?.line !== item.line) return true
       return summary.text !== item.text && !summary.text.startsWith(item.text.slice(0, -1) + ' and otherwise ')
-    }).map(item => link(labels[kind], item))
+    }).map(item => link(labels[kind], item, kind))
   }
 
   const strengths = rows('strength')

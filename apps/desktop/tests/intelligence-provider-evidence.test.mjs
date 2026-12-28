@@ -49,6 +49,52 @@ test('injected evidence previews the cited local line on focus and hover and jum
   assert.deepEqual(await page.evaluate(() => [jumps, requests.length]), [[5, 6], 1])
 })
 
+test('provider rows follow live explanation colors and retain keyboard jumps without another request', async t => {
+  const { page, provider, heading } = await open(t)
+  await provider.getByText('Strengths', { exact: true }).press('Enter')
+  await provider.getByText('Trade-offs', { exact: true }).press('Space')
+  const row = (label, claim, line) => provider.getByRole('button', {
+    name: `${label} · ${claim.text} · line ${line}`, exact: true,
+  })
+  const rows = [
+    row('Block summary', answer.behavior, 6),
+    row('Strength', answer.strengths[0], 5),
+    row('Trade-off', answer.tradeoffs[0], 6),
+  ]
+  async function colors(palette) {
+    await page.evaluate(values => {
+      for (const [name, color] of Object.entries(values)) document.documentElement.style.setProperty(name, color)
+    }, palette)
+    return Promise.all(rows.map(button => button.locator('span').evaluate(el => getComputedStyle(el).color)))
+  }
+  const initial = {
+    '--explanation': 'rgb(211, 212, 255)',
+    '--strength': 'rgb(123, 234, 145)',
+    '--tradeoff': 'rgb(255, 187, 135)',
+  }
+  const updated = {
+    '--explanation': 'rgb(161, 221, 243)',
+    '--strength': 'rgb(182, 233, 125)',
+    '--tradeoff': 'rgb(244, 141, 163)',
+  }
+  const before = await colors(initial)
+  await heading.press('Tab')
+  const after = await colors(updated)
+  assert.deepEqual(await page.evaluate(() => jumps), [])
+  for (const [index, button] of rows.entries()) {
+    if (index > 0) {
+      await page.keyboard.press('Tab')
+      await page.keyboard.press('Tab')
+    }
+    assert.ok(await button.evaluate(el => el === document.activeElement))
+    await page.keyboard.press('Enter')
+  }
+  await page.clock.runFor(800)
+  assert.deepEqual(await page.evaluate(() => [jumps, requests.length]), [[6, 5, 6], 1])
+  assert.deepEqual(before, Object.values(initial))
+  assert.deepEqual(after, Object.values(updated))
+})
+
 test('closing, replacing the resolver and editing clear provider previews', async t => {
   const { page, heading, summary, preview } = await open(t)
   await summary.focus()

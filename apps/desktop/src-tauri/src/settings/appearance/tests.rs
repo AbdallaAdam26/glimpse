@@ -70,6 +70,9 @@ fn sparse_styles_round_trip_and_absent_fields_stay_absent() {
     let mut empty = legacy.clone();
     empty["lightStyles"] = json!({});
     let mut sparse = personalized.clone();
+    sparse["dark"]["explanation"] = json!("#aB43cD");
+    sparse["light"]["strength"] = json!("#008811");
+    sparse["light"]["tradeoff"] = json!("#d04F20");
     sparse["light"]["parameter"] = json!("#aAbBcC");
     sparse["darkStyles"] = json!({"class":{"bold":false,"italic":false}});
     sparse["lightStyles"]["punctuation"] = json!({"bold":true,"italic":true});
@@ -101,6 +104,21 @@ fn invalid_ipc_and_disk_values_leave_existing_bytes_intact() {
         json!({"mode":{"dark":null},"dark":{},"light":{}}),
         json!({"mode":"light","dark":{"node_bg":"#abcd12"},"light":{}}),
     ];
+    for key in ["explanation", "strength", "tradeoff"] {
+        for color in [
+            Value::Null,
+            json!("#abc"),
+            json!("#abcdef00"),
+            json!("#GGFFFF"),
+        ] {
+            cases.push(json!({"mode":"system","dark":{(key):color},"light":{}}));
+        }
+        for field in ["darkStyles", "lightStyles"] {
+            let mut draft = defaults();
+            draft[field][key] = json!({"bold":true,"italic":false});
+            cases.push(draft);
+        }
+    }
     for field in ["darkStyles", "lightStyles"] {
         for styles in [
             Value::Null,
