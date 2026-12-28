@@ -5,6 +5,8 @@ use std::{
 };
 use tempfile::tempdir;
 
+mod glimpseignore;
+
 fn names(browser: &Browser) -> Vec<&str> {
     browser
         .page

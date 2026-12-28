@@ -87,3 +87,5 @@ The desktop [language adapter](apps/desktop/src/editor/languages.ts) uses [@code
 The [terminal callers list](apps/terminal/src/viewer/callers.rs) reuses the existing Tree-sitter JavaScript, TypeScript and Python indexes. No new dependencies were added.
 
 [Python Flow](apps/desktop/src/editor/pythonFlow.ts) reads the existing Lezer Python syntax tree and reuses Glimpse’s React and SVG branch diagram. No dependencies were added.
+
+Root exclusions reuse the [regex](https://github.com/rust-lang/regex) matcher in the desktop workspace and [ignore](https://github.com/BurntSushi/ripgrep/tree/master/crates/ignore) in the terminal, with the existing rustix file checks and shared Glimpse text reader.

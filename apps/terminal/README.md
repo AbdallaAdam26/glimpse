@@ -29,6 +29,23 @@ Folder browsing anchors access to the starting directory identity and opens each
 
 The `ignore` crate matches local `.gitignore` then `.ignore` patterns in each directory, even outside repositories. Deeper matches take precedence. Rules outside the root, global Git configuration and repository exclude files are skipped. Unsafe or unreadable rule files and rule compilation errors prevent opening that directory. The active path allows at most 64 KiB of rules, 1,024 lines and 4 KiB per line. Listings stop at 1,024 visible entries or 8,192 inspected directory records and indicate truncation. Descent stops at 32 levels. There is no recursive scan or file watching.
 
+### Optional root exclusions
+
+To hide additional paths, supply a `.glimpseignore` in the selected folder. Glimpse never creates or edits it. Nested copies have no effect. Each pattern excludes matches and an excluded directory blocks its entire subtree. Deeper exceptions cannot restore a match. All existing filters still apply.
+
+```text
+# Root directory only
+/drafts/
+*.scratch
+src/**/local?.ts
+```
+
+A leading `/` anchors a pattern to the root. A trailing `/` selects directories. Names without a path match at any depth. Blank lines and lines starting with `#` are ignored. An unescaped leading `!` invalidates the file. Use `\!` or `\#` for literal leading characters.
+
+Use UTF-8 with LF or CRLF and an optional BOM. The file has a separate 64 KiB budget, up to 1,024 lines including comments and blanks, and at most 4,096 bytes per line excluding line endings. Linked, nonregular, unreadable, oversized or malformed files (including NUL, bare CR and pattern compilation errors) block folder access until corrected.
+
+The terminal uses the `ignore` crate with strict bracket parsing and case-insensitive matching on macOS for these exclusions. Unicode wildcards and brace syntax can differ from the desktop matcher. Use `r` to refresh a cached listing. Entering a folder or opening a file rechecks the rules. Changes do not close an existing view or affect direct file arguments.
+
 ## File controls
 
 | Keys | Action |
@@ -93,7 +110,7 @@ The Unix client saves the terminal settings, enters the alternate screen and res
 
 ## Verification
 
-Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies folder traversal, selection restoration, failed opens, manual folds, file switching, Python and stub views, density changes, caller selection and cancellation, local jumps, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
+Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies folder traversal, root exclusions, selection restoration, failed opens, manual folds, file switching, Python and stub views, density changes, caller selection and cancellation, local jumps, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
 
 ```sh
 cargo fmt --check

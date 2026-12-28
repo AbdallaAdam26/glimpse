@@ -2,7 +2,7 @@ use super::platform;
 use regex::{RegexSet, RegexSetBuilder};
 use std::{
     fs::File,
-    io::{self, Error, ErrorKind, Read},
+    io::{self, Error, ErrorKind},
     path::Path,
     sync::Arc,
 };
@@ -11,6 +11,7 @@ const MAX_BYTES: u64 = 64 * 1024;
 
 #[derive(Clone, Default)]
 pub(super) struct Rules {
+    exclusions: Option<Arc<Group>>,
     groups: Vec<Arc<Group>>,
     bytes: u64,
 }
@@ -30,24 +31,54 @@ fn invalid() -> Error {
     Error::other("Cannot safely apply workspace .gitignore rules.")
 }
 
+fn read_rules(dir: &File, path: &Path, name: &str, limit: u64) -> io::Result<Option<String>> {
+    let file = match platform::child(dir, path, name, false) {
+        Ok(file) => file,
+        Err(err) if err.kind() == ErrorKind::NotFound => return Ok(None),
+        Err(err) => return Err(err),
+    };
+    glimpse_core::read_text(&file, limit).map(Some)
+}
+
 impl Rules {
     pub fn add(&mut self, dir: &File, path: &Path, prefix_len: usize) -> io::Result<()> {
-        let file = match platform::child(dir, path, ".gitignore", false) {
-            Ok(file) => file,
-            Err(err) if err.kind() == ErrorKind::NotFound => return Ok(()),
-            Err(_) => return Err(invalid()),
-        };
-        let mut text = String::new();
-        self.bytes += file
-            .take(MAX_BYTES - self.bytes + 1)
-            .read_to_string(&mut text)
-            .map_err(|_| invalid())? as u64;
-        if self.bytes > MAX_BYTES || text.contains('\0') {
-            return Err(invalid());
+        if prefix_len == 0 {
+            self.exclusions = read_rules(dir, path, ".glimpseignore", MAX_BYTES)
+                .and_then(|text| text.map(|text| Group::compile(&text, 0, true)).transpose())
+                .map_err(|_| Error::other("Cannot safely apply root .glimpseignore exclusions."))?;
         }
+        if let Some(text) =
+            read_rules(dir, path, ".gitignore", MAX_BYTES - self.bytes).map_err(|_| invalid())?
+        {
+            self.bytes += text.len() as u64;
+            self.groups.push(Group::compile(&text, prefix_len, false)?);
+        }
+        Ok(())
+    }
+
+    pub fn ignored(&self, relative: &str, directory: bool) -> bool {
+        self.exclusions
+            .as_ref()
+            .is_some_and(|group| group.decision(relative, directory) == Some(true))
+            || self
+                .groups
+                .iter()
+                .rev()
+                .find_map(|group| group.decision(relative, directory))
+                .unwrap_or(false)
+    }
+}
+
+impl Group {
+    fn compile(text: &str, prefix_len: usize, deny_only: bool) -> io::Result<Arc<Self>> {
         let mut patterns = Vec::new();
         let mut rules = Vec::new();
-        for line in text.trim_start_matches('\u{feff}').lines() {
+        for (i, line) in text.trim_start_matches('\u{feff}').lines().enumerate() {
+            if deny_only
+                && (i >= 1024 || line.len() > 4096 || line.starts_with('!') || line.contains('\r'))
+            {
+                return Err(invalid());
+            }
             let mut line = line;
             while line.ends_with(' ') && !line.ends_with("\\ ") {
                 line = &line[..line.len() - 1];
@@ -70,28 +101,21 @@ impl Rules {
             .size_limit(2 * 1024 * 1024)
             .build()
             .map_err(|_| invalid())?;
-        self.groups.push(Arc::new(Group {
+        Ok(Arc::new(Self {
             patterns,
             rules,
             prefix_len,
-        }));
-        Ok(())
+        }))
     }
 
-    pub fn ignored(&self, relative: &str, directory: bool) -> bool {
-        self.groups
+    fn decision(&self, relative: &str, directory: bool) -> Option<bool> {
+        self.patterns
+            .matches(&relative[self.prefix_len..])
             .iter()
             .rev()
-            .find_map(|group| {
-                let matches = group.patterns.matches(&relative[group.prefix_len..]);
-                matches
-                    .iter()
-                    .rev()
-                    .map(|i| &group.rules[i])
-                    .find(|rule| directory || !rule.directory_only)
-                    .map(|rule| rule.exclude)
-            })
-            .unwrap_or(false)
+            .map(|i| &self.rules[i])
+            .find(|rule| directory || !rule.directory_only)
+            .map(|rule| rule.exclude)
     }
 }
 
