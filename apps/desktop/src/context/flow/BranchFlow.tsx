@@ -79,7 +79,7 @@ export function BranchFlow({ flow: { form, guards, fallback }, conditions, text,
         const next = guards[i + 1] ?? fallback
         const destination = guards[i + 1] ? 'the next condition' : 'the fallback'
         const explanation = conditional
-          ? 'Yes selects the expression after the question mark. No selects the expression after the colon.'
+          ? 'Yes selects the first value when the condition is truthy. No selects the second when it is falsy.'
           : `Yes takes the exit on line ${exit.line}. No leads to ${destination} on line ${next.line}.`
         const chosen = conditional
           ? 'The value of this expression is returned when the condition is truthy.'

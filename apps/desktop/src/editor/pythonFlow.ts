@@ -1,6 +1,7 @@
 import type { Text } from '@codemirror/state'
 import type { BranchFlow } from './branchFlow'
 import type { Node } from './enclosing'
+import { pythonConditional } from './pythonConditional'
 import { guardNotes } from './pythonGuardNotes'
 
 const unsupported = new Set([
@@ -38,9 +39,10 @@ function exit(doc: Text, node: Node): BranchFlow['fallback'] | undefined {
   if (text) return { kind, label: text, line: doc.lineAt(node.from).number }
 }
 
-export function pythonFlow(doc: Text, body: Node, literal?: Node) {
+export function pythonFlow(doc: Text, body: Node, literal?: Node, rangesPartial = false) {
   if (body.to - body.from > 4096) return
   const items = children(body, literal)
+  if (!rangesPartial && items.length === 1 && items[0].name === 'ReturnStatement') return pythonConditional(doc, items[0])
   if (items[0]?.name !== 'IfStatement' || items.length > 5) return
   const guards: BranchFlow['guards'] = []
   let firstExit: Node | undefined

@@ -61,13 +61,13 @@ export function pythonContext(doc: Text, fn: Node, revision: number, tree: Tree,
   if (evidence.awaited && !fn.getChild('async')) return null
   partial ||= evidence.partial || !!incoming?.partial
   const links = navigation?.imports.get(fn.from)
-  const candidate = !partial && !stub ? pythonFlow(doc, body, marker ? literal : undefined) : undefined
-  const flow = candidate && !pythonErrors(tree).malformed ? candidate : undefined
   const endLine = doc.lineAt(range.to - 1).number
   const ranges = pythonRanges(doc, {
     kind: 'block', label: name, from: root.from, to: range.to,
     line: doc.lineAt(root.from).number, endLine,
   }, links, calls?.definitions.get(fn.from))
+  const candidate = !partial && !stub ? pythonFlow(doc, body, marker ? literal : undefined, ranges.rangesPartial) : undefined
+  const flow = candidate && !pythonErrors(tree).malformed ? candidate : undefined
   const analyze = !partial && !stub && !flow
   const sequence = analyze && evidence.awaited && calls && !ranges.rangesPartial &&
     pythonAwaitInsights(doc, fn, body, calls, marker ? literal : undefined)
