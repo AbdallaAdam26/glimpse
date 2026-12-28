@@ -12,6 +12,7 @@ export function sourceFacts({ fn, body }: Enclosing, bindings: Bindings) {
   const imports = new Set<number>()
   const calls: Node[] = []
   const operators: Node[] = []
+  const tries: Node[] = []
   let partial = bindings.partial || bindings.unsafe
   let visited = 0
   const scan = fn.cursor()
@@ -45,6 +46,9 @@ export function sourceFacts({ fn, body }: Enclosing, bindings: Bindings) {
       continue
     }
     switch (node.name) {
+      case 'TryStatement':
+        if (tries.length < limit) tries.push(node)
+        break
       case 'LogicOp':
         if (node.from >= body.from && operators.length < limit) operators.push(node)
         break
@@ -78,7 +82,7 @@ export function sourceFacts({ fn, body }: Enclosing, bindings: Bindings) {
     }
   }
   return {
-    calls, operators,
+    calls, operators, tries,
     ranges: facts.sort((a, b) => a.from - b.from).slice(0, limit),
     partial: partial || facts.length > limit,
   }

@@ -8,6 +8,7 @@ import type { Enclosing, Node } from './enclosing'
 import { sourceInsights } from './insights'
 import { branchFlow, type BranchFlow } from './branchFlow'
 import { blockSummary } from './blockSummary'
+import { rememberJsExceptions } from './jsExceptionSteps'
 import { rememberDefaults } from './walkthroughDefaults'
 import { sourceFacts } from './contextFacts'
 
@@ -96,6 +97,7 @@ export function blockContext(doc: Text, block: Enclosing, bindings: Bindings, re
     signature, ...(notes ? { documentation: notes } : {}), revision,
     facts, partial,
   }
+  if (complete && evidence.tries.length) rememberJsExceptions(result, doc, evidence.tries)
   if (complete && evidence.operators.length) rememberDefaults(result, doc, evidence.operators)
   return result
 }
