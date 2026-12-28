@@ -34,6 +34,7 @@ function App() {
 
   return <div className="shell" style={style}>
     {file ? <Workspace key={file.id} path={file.path} initialText={file.initialText}
+      workspaceId={file.workspaceId === location?.id ? file.workspaceId : undefined}
       onChange={change} busy={busy} defaultLevel={reader.settings.defaultLevel}
       actions={<>
         {folder}

@@ -2,7 +2,8 @@ import type { Text } from '@codemirror/state'
 import { callerIndex } from './callers'
 import { initializer, isFunction, type Enclosing, type Node, type Tree } from './enclosing'
 
-type Binding = { targetLine?: number, targetFrom?: number, imported?: Node }
+type Binding = { targetLine: number, targetFrom: number, imported?: never } |
+  { imported: Node, local: Node, targetLine?: never, targetFrom?: never }
 type Span = { from: number, to: number }
 
 function topLevel(node: Node) {
@@ -14,7 +15,7 @@ function definition(doc: Text, name: Node): Binding | undefined {
   const parent = name.parent
   if (!parent) return
   const imported = parent.name === 'ImportGroup' ? parent.parent : parent
-  if (imported?.name === 'ImportDeclaration') return { imported }
+  if (imported?.name === 'ImportDeclaration') return { imported, local: name }
   if (!topLevel(parent)) return
   if (parent.name === 'FunctionDeclaration' && parent.getChild('Block')) {
     return { targetLine: doc.lineAt(parent.from).number, targetFrom: parent.from }
@@ -53,6 +54,7 @@ export function contextBindings(doc: Text, tree: Tree) {
   const definitions = new Map<string, Binding>()
   const blocked = new Set<string>()
   const shadows = new Map<string, Span[]>()
+  let hasImports = false
   let partial = false
   let unsafe = false
   let count = 0
@@ -78,6 +80,7 @@ export function contextBindings(doc: Text, tree: Tree) {
     const name = doc.sliceString(node.from, node.to)
     if (name.includes('\\')) unsafe = true
     const binding = definition(doc, node)
+    if (binding?.imported) hasImports = true
     if (binding) {
       if (definitions.has(name)) blocked.add(name)
       else definitions.set(name, binding)
@@ -105,7 +108,7 @@ export function contextBindings(doc: Text, tree: Tree) {
 
   const isGlobal = (name: string, node: Node) => !definitions.has(name) && unshadowed(name, node)
   const callers = (block: Enclosing) => calls.find(block, resolve)
-  return { resolve, isGlobal, callers, partial, unsafe }
+  return { resolve, isGlobal, callers, partial, unsafe, hasImports }
 }
 
 export type Bindings = ReturnType<typeof contextBindings>

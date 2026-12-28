@@ -1,5 +1,6 @@
 pub mod commands;
 mod ignore;
+mod imports;
 #[cfg_attr(unix, path = "workspace/unix.rs")]
 #[cfg_attr(windows, path = "workspace/windows.rs")]
 mod platform;

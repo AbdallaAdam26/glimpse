@@ -109,6 +109,14 @@ impl Session {
         Ok(document)
     }
 
+    pub(crate) fn active_identity(&self, path: &str) -> io::Result<&Handle> {
+        self.active
+            .as_ref()
+            .filter(|active| active.document.path == path)
+            .map(|active| &active.identity)
+            .ok_or_else(|| Error::other("Import source is not the active document."))
+    }
+
     fn require_active(&mut self, path: &str) -> io::Result<&mut Active> {
         self.active
             .as_mut()

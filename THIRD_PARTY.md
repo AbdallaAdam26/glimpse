@@ -35,3 +35,5 @@ The [folder browser](apps/desktop/src/folders/FolderBrowser.tsx) uses the Tauri 
 The [relationship diagram](apps/desktop/src/editor/diagram/BlockDiagram.tsx) adapts the original [Glimpse diagram study](prototypes/diagrams/index.html) to React and local syntax facts. No external rendering service or diagram dependency is used.
 
 [Local behavior and trade-off descriptions](apps/desktop/src/editor/insights.ts) and [caller lookup](apps/desktop/src/editor/callers.ts) use the existing CodeMirror and Lezer parse tree. The rules and descriptions are original to Glimpse.
+
+[Import previews](apps/desktop/src/context/peek.ts) reuse the CodeMirror JavaScript and TypeScript parsers and the [native workspace implementation](apps/desktop/src-tauri/src/workspace/imports.rs). Glimpse performs a bounded search for direct exports without loading or running the target module.

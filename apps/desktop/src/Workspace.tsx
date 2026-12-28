@@ -17,6 +17,7 @@ function focusEditor(workspace: HTMLElement | null) {
 }
 
 type Props = {
+  workspaceId?: string
   path: string
   initialText: string
   defaultLevel: Level
@@ -25,7 +26,7 @@ type Props = {
   actions: ReactNode
 }
 
-export function Workspace({ path, initialText, defaultLevel, onChange, busy, actions }: Props) {
+export function Workspace({ workspaceId, path, initialText, defaultLevel, onChange, busy, actions }: Props) {
   const [initialLevel] = useState(defaultLevel)
   const [items, setItems] = useState<OutlineItem[]>([])
   const [panel, setPanel] = useState<'outline' | 'context' | null>(null)
@@ -83,7 +84,7 @@ export function Workspace({ path, initialText, defaultLevel, onChange, busy, act
         <Editor initialText={initialText} path={path} onChange={inspecting ? context.change : onChange}
           onContextChange={inspecting ? context.setBlock : undefined}
           initialLevel={initialLevel} onOutlineChange={expanded ? setItems : undefined} jumpTo={jumpTo} />
-        {inspecting ? <ContextPanel block={context.block} close={() => toggle('context')}
+        {inspecting ? <ContextPanel workspaceId={workspaceId} path={path} block={context.block} close={() => toggle('context')}
           jump={context.evidence} follow={context.follow} back={context.back} /> : <aside id="context" hidden />}
       </main>
     </Suspense>

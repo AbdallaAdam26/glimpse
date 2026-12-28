@@ -1,3 +1,4 @@
+import { contextImports } from './contextImports'
 import type { Text } from '@codemirror/state'
 import type { Bindings } from './contextBindings'
 import type { Enclosing } from './enclosing'
@@ -14,6 +15,7 @@ export type BlockContext = {
   revision: number
   insights?: Array<{ kind: 'behavior' | 'strength' | 'tradeoff', text: string, line: number }>
   callers?: Array<{ name: string, line: number }>
+  imports?: Array<{ specifier: string, imported: string, local: string, line: number }>
   facts: Array<{
     kind: 'call' | 'return' | 'throw' | 'guard' | 'await' | 'import'
     label: string
@@ -59,14 +61,16 @@ export function blockContext(doc: Text, block: Enclosing, bindings: Bindings, re
     ...fact, line: doc.lineAt(from).number, label: excerpt(from, to, 100),
   }))
 
+  const references = contextImports(doc, fn, bindings)
   const incoming = bindings.callers(block)
   const insights = evidence.partial ? [] : sourceInsights(doc, block, bindings, evidence.calls)
   return {
+    ...(references.imports.length ? { imports: references.imports } : {}),
     ...(insights.length ? { insights } : {}),
     ...(incoming.callers.length ? { callers: incoming.callers } : {}),
     name: name ? excerpt(name.from, nameEnd ?? name.to, 100) : excerpt(start, body.from, 100),
     kind, line: doc.lineAt(start).number, endLine: doc.lineAt(fn.to - 1).number,
     signature, ...(notes ? { documentation: notes } : {}), revision,
-    facts, partial: partial || incoming.partial,
+    facts, partial: partial || incoming.partial || references.partial,
   }
 }

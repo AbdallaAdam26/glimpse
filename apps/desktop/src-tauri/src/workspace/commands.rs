@@ -95,5 +95,24 @@ pub async fn peek_workspace_file(
     .await
 }
 
+#[tauri::command]
+pub async fn peek_workspace_import(
+    app: AppHandle,
+    id: String,
+    from_path: String,
+    specifier: String,
+) -> Result<Peek, String> {
+    run(app, move |workspace, app| {
+        let state = app.state::<Mutex<Session>>();
+        let session = state
+            .try_lock()
+            .map_err(|_| io::Error::other("File operation in progress."))?;
+        workspace
+            .read()?
+            .peek_import(&id, &from_path, &specifier, &session)
+    })
+    .await
+}
+
 #[cfg(test)]
 mod tests;
