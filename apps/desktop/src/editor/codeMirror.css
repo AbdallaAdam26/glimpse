@@ -106,3 +106,28 @@
 @media (forced-colors: active) {
   .glimpse-editor .glimpse-reference-highlight { outline: 1px dotted Highlight; }
 }
+
+.glimpse-editor .cm-tooltip.glimpse-definition-peek {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(56ch, 94vw);
+  max-height: min(16rem, 42vh);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line, #292e35);
+  border-radius: 6px;
+  box-shadow: 0 4px 16px #0003;
+  background: var(--panel, #181b1f);
+  color: var(--accent, #9cc5fe);
+  font: 600 12px/1.4 system-ui;
+  padding: 7px 10px;
+  gap: 5px;
+}
+.glimpse-definition-peek pre {
+  margin: 0;
+  color: var(--ink, #d9dce2);
+  font: 13px/1.45 var(--glimpse-code-font, ui-monospace, Menlo, monospace);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: auto;
+}

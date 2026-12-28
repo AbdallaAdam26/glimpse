@@ -15,6 +15,7 @@ import { lineEndings, serialize } from './endings'
 import { dispatchSafely, folding, reviewMessage } from './folds'
 import { replacementReview } from './replacementReview'
 import { referenceHighlights } from './referenceHighlights'
+import { definitionPeek } from './definitionPeek'
 import { focusExtension, updateFocus, type FocusDimming } from './focusDimming'
 import { displayExtensions, updateDisplay, type ReaderDisplay } from './readerDisplay'
 import type { Level } from './reading'
@@ -74,7 +75,7 @@ export function useBuffer({
         EditorState.allowMultipleSelections.of(true),
         supported ? [
           readingLanguage(path), focusExtension(focusDimming),
-          /\.(?:pyi|d\.[cm]?ts)$/i.test(path) ? [] : referenceHighlights,
+          /\.(?:pyi|d\.[cm]?ts)$/i.test(path) ? [] : [referenceHighlights, definitionPeek],
           syntaxColors, bracketMatching(), folding, foldGutter(),
         ] : plainTextMetrics,
         search({ top: true }), replacementReview,

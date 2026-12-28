@@ -3,9 +3,10 @@ import { supportedCallScope } from './callers'
 import { contextBindings } from './contextBindings'
 import { describe, type Node, type Tree } from './enclosing'
 import { pythonCallSites } from './pythonCalls'
-import { pythonTree } from './pythonStructure'
+import { bodyRange, pythonTree } from './pythonStructure'
 
-type Lookup = (selected: Node) => Node[] | undefined
+type Group = { identifiers: Node[], from: number, to: number }
+type Lookup = (selected: Node) => Group | undefined
 const limit = 128
 export const maxReferenceLength = 128000
 
@@ -39,7 +40,13 @@ function pythonReferences(doc: Text, tree: Tree): Lookup | undefined {
     if (group.length <= limit + 1) group.push(node)
     groups.set(name, group)
   }
-  return selected => groups.get(doc.sliceString(selected.from, selected.to))
+  return selected => {
+    const identifiers = groups.get(doc.sliceString(selected.from, selected.to))
+    const fn = identifiers?.[0].parent
+    const body = fn?.getChild('Body')
+    const range = body && bodyRange(doc, body)
+    if (identifiers && fn && range) return { identifiers, from: fn.from, to: range.to }
+  }
 }
 
 export function functionReferences(doc: Text, tree: Tree): Lookup | undefined {
@@ -52,15 +59,16 @@ export function functionReferences(doc: Text, tree: Tree): Lookup | undefined {
     const sites = bindings.sites(name)
     if (!sites || sites.length > limit) return
     const target = bindings.resolve(selected)?.target
-    const id = target && describe(target)?.name
-    if (!id || doc.sliceString(id.from, id.to) !== name) return
-    return [id, ...sites.filter(site => supportedCallScope(site) && bindings.resolve(site)?.target?.from === target.from)]
+    const declaration = target && describe(target)
+    const id = declaration?.name
+    if (!declaration || !id || doc.sliceString(id.from, id.to) !== name) return
+    const calls = sites.filter(site => supportedCallScope(site) && bindings.resolve(site)?.target?.from === declaration.fn.from)
+    return { identifiers: [id, ...calls], from: declaration.start, to: declaration.end }
   }
 }
 
-export function relatedIdentifiers(lookup: Lookup, selected: Node) {
+export function verifiedGroup(lookup: Lookup, selected: Node) {
   const group = lookup(selected)
-  if (!group || group.length > limit + 1 ||
-      !group.some(node => node.from === selected.from && node.to === selected.to)) return []
-  return group.filter(node => node.from !== selected.from)
+  if (group && group.identifiers.length <= limit + 1 &&
+      group.identifiers.some(node => node.from === selected.from && node.to === selected.to)) return group
 }
