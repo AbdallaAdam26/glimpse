@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Hovering or focusing an explanation or source evidence row highlights its visible line without unfolding or moving the editor. Verified 524 Chromium checks with offline fixtures.
+
 - [x] Reading preferences and profiles support 3, 5 or 10 visible Context evidence rows. Default 5. Verified 81 native settings and 23 browser checks.
 
 - [x] Explanation validation rejects repeated summaries, strengths and trade-offs even when they cite different lines. The desktop build and 550 combined editor and intelligence checks passed.

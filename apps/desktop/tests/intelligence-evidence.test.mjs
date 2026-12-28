@@ -105,3 +105,64 @@ test('workspace changes clear hover without preflight and provider evidence stay
   assert.equal(await page.locator('details .explanation-evidence code').textContent(), 'return JSON.parse(raw)')
   assert.deepEqual(await page.evaluate(() => [calls, jumps]), [[], []])
 })
+
+test('validated lines follow focus and hover without replaying on callback changes', async t => {
+  const { page, summary, tradeoff, excerpt } = await setup(t)
+  await page.evaluate(() => {
+    window.lines = []
+    render({ onEvidenceLine: line => lines.push(['first', line]) })
+  })
+  await summary.focus()
+  assert.deepEqual(await page.evaluate(() => lines), [['first', 3]])
+  await page.evaluate(() => render({ onEvidenceLine: line => lines.push(['current', line]) }))
+  await tradeoff.hover()
+  assert.ok(await summary.evaluate(el => el === document.activeElement))
+  assert.equal(await excerpt.locator('small').textContent(), 'L4')
+  await summary.blur()
+  assert.deepEqual(await page.evaluate(() => lines), [['first', 3], ['current', 4]])
+  await page.mouse.move(319, 530)
+  await summary.focus()
+  await page.keyboard.press('Escape')
+  assert.deepEqual(await page.evaluate(() => lines.slice(2)), [
+    ['current', undefined], ['current', 3], ['current', undefined],
+  ])
+  assert.deepEqual(await page.evaluate(() => [jumps, requests]), [[], []])
+  await tradeoff.press('Enter')
+  await page.evaluate(() => unmount())
+  assert.deepEqual(await page.evaluate(() => [lines.slice(-2), jumps]), [[['current', 4], ['current', undefined]], [4]])
+})
+
+test('scope changes clear the highlight once and stale or partial source cannot report a line', async t => {
+  const { page, summary } = await setup(t)
+  await page.evaluate(() => {
+    window.lines = []
+    render({ workspace: { id: 'a', relativePath: 'sample.ts' }, onEvidenceLine: line => lines.push(line) })
+  })
+  await summary.hover()
+  await page.evaluate(() => render({ workspace: { id: 'b', relativePath: 'sample.ts' } }))
+  assert.deepEqual(await page.evaluate(() => lines), [3, undefined])
+  await summary.focus()
+  await page.evaluate(() => render({ text: 'different buffer' }))
+  await summary.blur()
+  await summary.focus()
+  await page.evaluate(() => select({ text: '/** ' + 'x'.repeat(810) + ' */\nfunction read() { return 42 }' }))
+  await page.getByRole('button', { name: /Returns 42/ }).focus()
+  await page.evaluate(() => unmount())
+  assert.deepEqual(await page.evaluate(() => lines), [3, undefined, 3, undefined])
+})
+
+test('detaching the reporter clears its line and a new scope never inherits an active excerpt', async t => {
+  const { page, summary, excerpt } = await setup(t)
+  await summary.focus()
+  await excerpt.waitFor()
+  await page.evaluate(() => {
+    window.lines = []
+    render({ onEvidenceLine: line => lines.push(line) })
+    render({ onEvidenceLine: undefined })
+  })
+  assert.deepEqual(await page.evaluate(() => lines), [3, undefined])
+  assert.equal(await excerpt.count(), 1)
+  await page.evaluate(() => render({ path: 'other.ts', onEvidenceLine: line => lines.push(line) }))
+  assert.equal(await excerpt.count(), 0)
+  assert.deepEqual(await page.evaluate(() => lines), [3, undefined])
+})

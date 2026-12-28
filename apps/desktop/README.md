@@ -339,6 +339,8 @@ Use **Previous block** and **Next block** (the up and down chevrons in Context) 
 
 Tab to a local sentence or hover over it to preview its numbered source line below the group. The excerpt stays within the verified block and leaves the caret and folds in place. Move away or press Escape to dismiss it. Click the sentence or press Enter or Space to jump to the line, even inside a fold. Partial blocks and imported insights omit this preview.
 
+Hover over a linked claim or source evidence button, or focus it with the keyboard, to highlight its cited line in the primary editor. **Definition** highlights the declaration. This keeps the caret, selection, folds and scroll position in place. If the line is folded or off screen, activate the link to reveal it. Moving away or closing Context clears the highlight.
+
 The evidence list follows source order and shows five rows by default. Choose **Reading → Evidence rows** to change the count. Choose **Show N more** to reveal the remaining rows and focus the first one. Tab through line and definition links to **Show fewer**. Changing blocks, editing the source or switching files collapses the list.
 
 Open **Walkthrough** above the source evidence list to skim one cited line at a time. It groups local observations by line in source order. This order does not predict which lines run. Complete blocks with at least two supported lines show up to 12 steps. Imports are excluded.

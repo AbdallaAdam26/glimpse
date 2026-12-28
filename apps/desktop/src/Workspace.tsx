@@ -12,6 +12,7 @@ import { BlockSummary } from './context/BlockSummary'
 import { tradeoffHint } from './editor/tradeoffHint'
 import { ContextPanel } from './ContextPanel'
 import { diagramViews } from './context/flow/diagramViews'
+import { useEvidenceLine } from './context/useEvidenceLine'
 import { useBlockContext } from './useBlockContext'
 import type { SearchHit, WorkspaceFile } from './search/search'
 import { OpenReference, useReference } from './reference/ReferenceLink'
@@ -101,6 +102,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, search
   const context = useBlockContext(inspecting || showSummary || (canInspect && checkingDiagram), jump)
   const views = (inspecting || checkingDiagram) && context.block
     ? diagramViews(path, context.block, !!workspaceFile, view === 'directDiagram') : undefined
+  const evidence = useEvidenceLine(inspecting && !(diagram && views) ? context.block : null, path, text, workspaceFile)
   const diagramKey = [jumpTo?.requestId, searchHit?.requestId, reader.props.command?.requestId,
     reference.request?.requestId, workspaceFile?.id].join(':')
   const fullDiagram = expandedAt === diagramKey && diagram && !!views && !history.open
@@ -175,7 +177,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, search
             localCompletions={localCompletions} initialPosition={initialPosition} {...trail.props}
             searchHit={searchHit} onSearchHitResult={onSearchHitResult}
             onAnchorChange={anchor.onAnchorChange}
-            onContextChange={context.onContextChange} inlineSummary={inlineSummary}
+            onContextChange={context.onContextChange} evidenceLine={evidence.line} inlineSummary={inlineSummary}
             peekImport={peekImport} openImport={reference.openImport}
             initialLevel={initialLevel} previewLines={settings.previewLines} smartPairs={settings.smartPairs}
             display={display} blockTreatment={settings.blockTreatment} focusDimming={focusDimming} jumpTo={jumpTo} />
@@ -190,7 +192,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, search
         reference.open(destination)
         if (narrow()) setPanel(null)
       }}>
-        {inspecting ? <ContextPanel expandTradeoffs={context.expandTradeoffs}
+        {inspecting ? <ContextPanel evidence={evidence.handlers} expandTradeoffs={context.expandTradeoffs}
           steps={{ items: reader.items, position: trail.position, move: action => {
             context.reset()
             reader.actions.editor(action)

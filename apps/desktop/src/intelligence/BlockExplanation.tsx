@@ -11,6 +11,7 @@ export type BlockExplanationProps = {
   path: string
   text: string
   jump: (line: number) => void
+  onEvidenceLine?: (line: number | undefined) => void
   expandTradeoffs?: boolean
   dirty?: boolean
   workspace?: AccessWorkspace

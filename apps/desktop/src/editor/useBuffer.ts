@@ -14,6 +14,7 @@ import { sourceAccess, updateAccess } from './sourceAccess'
 import { plainTextMetrics, syntaxColors } from './syntaxColors'
 import type { BlockContext } from './blockContext'
 import { inlineSummaries, summaryField, type InlineSummary } from './inlineSummary'
+import { evidenceField, updateEvidence } from './evidenceLine'
 import { contextUpdates } from './contextUpdates'
 import { availability, locationHistory, type LocationState } from './locationHistory'
 import { lineEndings, serialize } from './endings'
@@ -55,12 +56,13 @@ export type BufferProps = {
   peekImport?: PeekImport
   openImport?: OpenImport
   inlineSummary?: InlineSummary
+  evidenceLine?: number
   onContextChange?: (context: BlockContext | null) => void
 }
 
 export function useBuffer({
   initialText, path, display, blockTreatment, focusDimming, readOnly = false, smartPairs = false, onChange, onLocationChange, onOutlineChange,
-  localCompletions = false, onSymbolTrailChange, peekImport, openImport, inlineSummary, onContextChange, onAnchorChange, initialLevel = 3, previewLines, initialPosition, startEditing,
+  localCompletions = false, onSymbolTrailChange, peekImport, openImport, inlineSummary, evidenceLine, onContextChange, onAnchorChange, initialLevel = 3, previewLines, initialPosition, startEditing,
 }: BufferProps) {
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView | null>(null)
@@ -98,7 +100,7 @@ export function useBuffer({
     const state = EditorState.create({
       doc: initialText,
       extensions: [
-        lineEndings(initialText), history(), locationHistory, sourceAccess(readOnly), displayExtensions(path, display),
+        lineEndings(initialText), history(), locationHistory, evidenceField, sourceAccess(readOnly), displayExtensions(path, display),
         EditorState.allowMultipleSelections.of(true),
         supported ? [
           readingLanguage(path), focusExtension(focusDimming), blockExtension(blockTreatment),
@@ -180,6 +182,10 @@ export function useBuffer({
   useLayoutEffect(() => {
     if (supported && editor.current) updateFocus(editor.current, focusDimming)
   }, [supported, focusDimming])
+
+  useLayoutEffect(() => {
+    if (editor.current) updateEvidence(editor.current, evidenceLine)
+  }, [evidenceLine])
 
   const locationsEnabled = !!onLocationChange
   useLayoutEffect(() => {

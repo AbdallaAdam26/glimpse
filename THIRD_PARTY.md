@@ -419,3 +419,5 @@ Exception walkthroughs reuse the existing Lezer JavaScript syntax tree and CodeM
 Claim comparison uses JavaScript string normalization and a local Set. Tests use synthetic explanations without external material.
 
 Evidence row preferences reuse existing React controls and Serde settings validation. No new dependencies or external code.
+
+Source line previews use CodeMirror state fields, effects and decorations alongside React focus and pointer events. No additional dependencies or third-party code.
