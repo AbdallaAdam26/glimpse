@@ -365,3 +365,5 @@ Context resizing shares the existing reference split interaction. No external co
 The selection timer follows the [intelligence specification](docs/INTELLIGENCE.md) and uses browser APIs.
 
 The [OpenCode account permissions](https://opencode.ai/docs/console/api/) and [usage documentation](https://opencode.ai/docs/console/go/#usage) inform the local session checks.
+
+Native import forwarding uses existing regex and file identity checks. No external code added.

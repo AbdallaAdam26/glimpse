@@ -1,3 +1,5 @@
+mod reexport;
+
 use super::{PEEK_LIMIT, Root, Session, Workspace, denied, python, resolve, rust, supported};
 use crate::workspace::{ATTACHMENT_LIMIT, Peek};
 use glimpse_core::read_text;
@@ -61,18 +63,23 @@ impl<'a> Importer<'a> {
             Purpose::Attachment => ATTACHMENT_LIMIT,
         };
         let text = read(target.as_file(), limit)?;
+        self.recheck(specifier, &relative_path, &target)?;
+        Ok(Peek {
+            relative_path,
+            text,
+        })
+    }
+
+    fn recheck(&self, specifier: &str, relative_path: &str, target: &Handle) -> io::Result<Handle> {
         let (_, importer) = self.root.verified_file(&self.source)?;
         if importer != self.identity {
             return Err(denied());
         }
         let (resolved, current) = self.target(specifier)?;
-        if resolved != relative_path || current != target {
+        if resolved != relative_path || &current != target {
             return Err(denied());
         }
-        Ok(Peek {
-            relative_path,
-            text,
-        })
+        Ok(current)
     }
 }
 
@@ -84,7 +91,25 @@ impl Workspace {
         specifier: &str,
         session: &Session,
     ) -> io::Result<Peek> {
-        Importer::new(self.current(id)?, from_path, session)?.peek(specifier)
+        self.peek_import_target(id, from_path, specifier, None, session)
+    }
+
+    pub(in crate::workspace) fn peek_import_target(
+        &self,
+        id: &str,
+        from_path: &str,
+        specifier: &str,
+        reexport: Option<&str>,
+        session: &Session,
+    ) -> io::Result<Peek> {
+        let importer = Importer::new(self.current(id)?, from_path, session)?;
+        match reexport {
+            None => importer.peek(specifier),
+            Some(name) if session.active_workspace() == Some((id, importer.source.as_str())) => {
+                importer.reexport(specifier, name, read_text)
+            }
+            Some(_) => Err(denied()),
+        }
     }
 
     pub(in crate::workspace) fn import_attachment(

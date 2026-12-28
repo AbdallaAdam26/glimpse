@@ -554,6 +554,16 @@ A leading `./` or `../` is required. Parent steps may not cross the root, even t
 
 Explicit files use `.js`, `.jsx`, `.mjs`, `.cjs`, `.ts`, `.tsx`, `.mts` or `.cts` without extension substitution. For an extensionless name, the resolver checks those eight suffixes on the name and on an optional directory’s `index`. A trailing slash requests only index candidates. No directory scan occurs. More than one match rejects the request, including a file alongside a matching directory index. Only the unique target’s contents are read.
 
+#### One named re-export hop (internal only)
+
+`Workspace::peek_import_target` with `Some(imported)` checks one JS/TS forwarding module such as `export { validateSession } from './session';`. The whole module must be that one statement, with a simple ASCII name, a plain quoted relative path and optional semicolon. The second path resolves from the forwarding module. Both reads use the 512 KiB limit, current workspace rules and unique resolution. The helper rechecks both paths and identities and rereads the forwarding statement after reading the candidate. It rejects aliases, wildcard exports, packages, links, cycles and additional hops.
+
+The candidate must begin with a matching direct function, class or variable export and have no second standalone `export` word. This conservative text filter can reject valid modules, including ones with leading comments. The editor must still verify the unique declaration with its syntax parser.
+
+Current `peek_workspace_import` receives only `id`, `fromPath` and `specifier`. It keeps returning the immediate module. A future definition lookup needs the imported name from the editor for both Peek and reference refresh, plus a distinction between the immediate dependency path and the resolved declaration path. Automatically redirecting a module could reveal a different name that it never exported. Diagram, caller and attachment contracts are unchanged.
+
+Run `cargo test --locked --offline --bin glimpse reexport` for isolated fixtures.
+
 ### Verify workspace callers
 
 For caller discovery only, invoke `search_workspace` with `{ id, query: exported, callerFor: target.relativePath }`. The optional `callerFor` string is the slash-separated workspace-relative declaration file path. Omit it for ordinary Find in Files. It narrows the scan by filename before candidate, path-byte, content and hit limits. The declaration file itself is excluded. If supplied, `pathContains` also applies.
