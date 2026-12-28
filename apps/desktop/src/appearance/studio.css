@@ -120,3 +120,23 @@
   .shell:has(#appearance[open]) .filebar { padding-block: 4px }
   .shell:has(#appearance[open]) :is(#context, #outline, #notes) { display: none }
 }
+.color-field:has(.token-buttons) { grid-template-columns: 28px minmax(0, 1fr) 54px 86px 48px; gap: 7px }
+.token-buttons { display: flex; gap: 2px }
+.token-buttons button {
+  width: 26px;
+  height: 27px;
+  padding: 0;
+  color: var(--dim);
+  font-size: 13px;
+  border: 1px solid transparent;
+}
+.token-buttons i { font: italic 600 16px Georgia, serif }
+.token-buttons [aria-pressed=true] {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+}
+@media (max-width: 360px) {
+  .color-field:has(.token-buttons) { grid-template-columns: 28px minmax(0, 1fr) 54px 76px 42px; gap: 4px }
+  .color-field input[type=text] { padding-inline: 5px }
+}

@@ -1,24 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { start } from './fixture.mjs'
-
-const source = 'function title(name: string) {\n  return format(name)\n}'
-
-async function setup(t, settings, width = 1024) {
-  const app = await start(t, source, width, { defaultLevel: 4, fontSize: 14 }, settings)
-  const { page, click } = app
-  const dialog = page.getByRole('dialog', { name: 'Appearance' })
-  async function open() {
-    await click('Reading')
-    await click('Appearance')
-    await dialog.waitFor()
-  }
-  const field = name => dialog.getByLabel(name, { exact: true })
-  const root = page.locator('html')
-  const color = key => root.evaluate((node, key) => getComputedStyle(node).getPropertyValue('--' + key), key)
-  const writes = () => page.evaluate(() => window.appearances)
-  return { ...app, open, dialog, field, color, root, writes }
-}
+import { setup, source } from './appearanceFixture.mjs'
 
 test('startup studio previews 22 searchable colors, keeps controls readable and cancels without writing', async t => {
   const { page, click, key, open, dialog, field, color, root, writes, errors } = await setup(t, undefined, 360)

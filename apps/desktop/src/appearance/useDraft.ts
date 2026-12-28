@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { isCodeKey, withStyle, type CodeKey, type TokenStyle } from './tokenStyles'
 import type { Field, Settings, Theme } from './palette'
 
 export function useDraft(saved: Settings) {
@@ -23,7 +24,13 @@ export function useDraft(saved: Settings) {
     const palette = { ...current[theme] }
     if (value === undefined) delete palette[field]
     else palette[field] = value
-    change({ ...current, [theme]: palette }, value === undefined ? undefined : field)
+    const next = { ...current, [theme]: palette }
+    if (value === undefined) change(isCodeKey(field) ? withStyle(next, theme, field) : next)
+    else change(next, field)
+  }
+
+  function style(theme: Theme, key: CodeKey, value: TokenStyle) {
+    change(withStyle(current, theme, key, value))
   }
 
   function undo() {
@@ -42,5 +49,5 @@ export function useDraft(saved: Settings) {
     setFuture(future.slice(1))
   }
 
-  return { current, change, color, finish, undo, redo, canUndo: !!past.length, canRedo: !!future.length }
+  return { current, change, color, style, finish, undo, redo, canUndo: !!past.length, canRedo: !!future.length }
 }

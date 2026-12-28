@@ -21,7 +21,7 @@ export function Studio({ saved, status, sample, close, apply }: Props) {
   const [failed, setFailed] = useState(false)
   const draft = useDraft(saved)
   const { current } = draft
-  const { colors, theme, issues } = useTheme(current)
+  const { colors, styles, theme, issues } = useTheme(current)
   const busy = saving || status === 'loading'
   const invalid = (['dark', 'light'] as const).flatMap(mode => fields
     .filter(key => current[mode][key] !== undefined && !hex(current[mode][key]))
@@ -73,10 +73,11 @@ export function Studio({ saved, status, sample, close, apply }: Props) {
           </button>)}
       </div>
       <p className="studio-base">{base} · {theme} palette</p>
-      <input type="search" disabled={saving} placeholder="Search colors" aria-label="Search colors"
+      <input type="search" disabled={saving} placeholder="Search colors and styles" aria-label="Search colors and styles"
         value={query} onChange={event => setQuery(event.target.value)} />
       {status === 'loading' ? <p role="status">Loading…</p> :
         <Fields inert={saving} colors={colors} values={current[theme]} theme={theme} query={query}
+          styles={styles ?? {}} changeStyle={(key, value) => draft.style(theme, key, value)}
           finish={draft.finish} change={(key, value) => draft.color(theme, key, value)} />}
       <div className="studio-notices">
         {failed && <p role="alert">Couldn’t save. Apply again to retry or cancel to revert.</p>}

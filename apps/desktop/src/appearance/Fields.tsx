@@ -1,43 +1,55 @@
+import { TokenButtons } from './TokenButtons'
+import { defaultStyle, isCodeKey, type CodeKey, type Styles, type TokenStyle } from './tokenStyles'
 import { groups, hex, labels, palettes, type Colors, type Field, type Theme } from './palette'
 
 type Props = {
   inert: boolean
   theme: Theme
   colors: Colors
+  styles: Styles
+  changeStyle: (key: CodeKey, value: TokenStyle) => void
   values: Partial<Colors>
   query: string
   finish: () => void
   change: (key: Field, value?: string) => void
 }
 
-export function Fields({ inert, theme, colors, values, query, finish, change }: Props) {
-  const search = query.trim().toLowerCase().replaceAll('-', '')
+export function Fields({ inert, theme, colors, styles, changeStyle, values, query, finish, change }: Props) {
+  const words = query.trim().toLowerCase().replaceAll('-', '').split(/\s+/)
   const sections = groups.map(([group, keys]) => {
-    const matches = keys.filter(key =>
-      [group, labels[key], key].join(' ').toLowerCase().includes(search))
+    const matches = keys.filter(key => {
+      const terms = [group, labels[key], key, group === 'Code' ? 'font style bold italic' : ''].join(' ').toLowerCase()
+      return words.every(word => terms.includes(word))
+    })
     if (!matches.length) return null
     return <section key={group} aria-label={group}>
       <h3>{group}</h3>
       {matches.map(key => {
         const value = values[key] ?? colors[key]
-        const custom = values[key] !== undefined
+        const custom = values[key] !== undefined || (isCodeKey(key) && styles[key] !== undefined)
         const label = labels[key]
         return <div className="color-field" key={key}>
           <input type="color" value={colors[key]} aria-label={'Pick ' + label}
             onPointerDown={finish} onBlur={finish} onChange={event => change(key, event.target.value)} />
           <label htmlFor={'hex-' + key}>{label}</label>
+          {isCodeKey(key) && <TokenButtons label={label} style={styles[key] ?? defaultStyle(key)}
+            change={value => changeStyle(key, value)} />}
           <input type="text" id={'hex-' + key} value={value} spellCheck={false}
             aria-invalid={!hex(value)} aria-describedby={!hex(value) ? 'hex-error' : undefined}
-            title={custom ? 'Custom color' : 'Built-in color'}
+            title={values[key] !== undefined ? 'Custom color' : 'Built-in color'}
             onBlur={finish} onChange={event => change(key, event.target.value)} />
           {custom ? <button aria-label={'Reset ' + label}
-            title={'Reset to ' + palettes[theme][key]} onClick={() => change(key)}>Reset</button>
+            title={'Reset to ' + palettes[theme][key] + (isCodeKey(key) ? ' and default font style' : '')}
+            onClick={() => {
+              change(key)
+              document.getElementById('hex-' + key)?.focus()
+            }}>Reset</button>
             : <span>Default</span>}
         </div>
       })}
     </section>
   })
   return <div inert={inert} className="palette-fields" key={query + theme}>
-    {sections.some(Boolean) ? sections : <p role="status">No matching colors.</p>}
+    {sections.some(Boolean) ? sections : <p role="status">No matching colors or styles.</p>}
   </div>
 }
