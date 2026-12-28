@@ -27,3 +27,5 @@ The desktop outline uses the existing CodeMirror JavaScript syntax tree. The [ed
 [serde_json](https://github.com/serde-rs/json) encodes and validates the two local reader preferences. Reading levels reuse the CodeMirror and Lezer syntax trees and folding APIs listed above.
 
 The [block context extractor](apps/desktop/src/editor/blockContext.ts) reads the installed CodeMirror and Lezer syntax trees. It uses local source evidence and does not depend on an external analysis service.
+
+Workspace navigation uses [regex](https://github.com/rust-lang/regex) for local ignore patterns, [rustix](https://github.com/bytecodealliance/rustix) for Unix directory operations and [winapi-util](https://github.com/BurntSushi/winapi-util) for Windows link counts. The picker, file identity checks and tests reuse rfd, same-file and tempfile. See the [workspace implementation notes](apps/desktop/src-tauri/README.md#scope-and-filtering).

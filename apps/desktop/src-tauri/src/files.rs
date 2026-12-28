@@ -61,6 +61,14 @@ impl Session {
         };
         let path = selected.canonicalize()?;
         let identity = regular_file(&path, false)?;
+        self.open_verified(path, identity).map(Some)
+    }
+
+    pub(crate) fn open_verified(
+        &mut self,
+        path: PathBuf,
+        identity: Handle,
+    ) -> io::Result<Document> {
         let path = path
             .into_os_string()
             .into_string()
@@ -81,7 +89,7 @@ impl Session {
             document: document.clone(),
             identity,
         });
-        Ok(Some(document))
+        Ok(document)
     }
 
     fn require_active(&mut self, path: &str) -> io::Result<&mut Active> {

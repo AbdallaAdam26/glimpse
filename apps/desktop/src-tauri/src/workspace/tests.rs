@@ -1,0 +1,183 @@
+use super::*;
+use serde_json::json;
+use std::fs;
+use tempfile::{TempDir, tempdir};
+
+fn fixture() -> (TempDir, PathBuf, Workspace, String) {
+    let temp = tempdir().unwrap();
+    let root = temp.path().canonicalize().unwrap().join("project");
+    fs::create_dir(&root).unwrap();
+    let mut workspace = Workspace::default();
+    let selection = workspace.select(Some(root.clone())).unwrap().unwrap();
+    assert_eq!(selection.name, "project");
+    assert_eq!(
+        serde_json::to_value(&selection).unwrap(),
+        json!({"name":"project","id":selection.id})
+    );
+    (temp, root, workspace, selection.id)
+}
+
+fn names(workspace: &Workspace, id: &str, path: &str) -> Vec<String> {
+    workspace
+        .list(id, path)
+        .unwrap()
+        .entries
+        .into_iter()
+        .map(|e| e.name)
+        .collect()
+}
+
+#[test]
+fn lists_one_directory_and_opens_into_the_existing_session() {
+    let (_temp, root, workspace, id) = fixture();
+    fs::create_dir(root.join("src")).unwrap();
+    fs::write(root.join("a.txt"), "a").unwrap();
+    let file = root.join("src/🦀.rs");
+    fs::write(&file, "α\r\n").unwrap();
+    assert_eq!(names(&workspace, &id, ""), ["src", "a.txt"]);
+    assert_eq!(
+        serde_json::to_value(workspace.list(&id, "src").unwrap()).unwrap(),
+        json!({"entries":[{"name":"🦀.rs","relativePath":"src/🦀.rs","directory":false}],"truncated":false})
+    );
+    let mut session = Session::default();
+    let doc = workspace.open(&id, "src/🦀.rs", &mut session).unwrap();
+    let path = file.canonicalize().unwrap();
+    assert_eq!(
+        serde_json::to_value(doc).unwrap(),
+        json!({"path":path,"text":"α\r\n"})
+    );
+    let path = path.to_str().unwrap();
+    session.save(path, "α\r\n", "β".into()).unwrap();
+    assert_eq!(fs::read(&file).unwrap(), "β".as_bytes());
+    let revision = session.list_history(path).unwrap().remove(0);
+    assert_eq!(session.read_history(path, &revision.id).unwrap(), "α\r\n");
+}
+
+#[test]
+fn cancellation_and_failed_selection_preserve_scope_and_reselection_revokes_it() {
+    let (temp, root, mut workspace, id) = fixture();
+    fs::write(root.join("a"), "one").unwrap();
+    assert!(workspace.select(None).unwrap().is_none());
+    assert!(workspace.select(Some(root.join("a"))).is_err());
+    assert_eq!(names(&workspace, &id, ""), ["a"]);
+    let second = temp.path().canonicalize().unwrap().join("second");
+    fs::create_dir(&second).unwrap();
+    fs::write(second.join("a"), "two").unwrap();
+    let next = workspace.select(Some(second)).unwrap().unwrap();
+    assert_ne!(next.id, id);
+    assert!(workspace.list(&id, "").is_err());
+    assert!(workspace.open(&id, "a", &mut Session::default()).is_err());
+    assert_eq!(names(&workspace, &next.id, ""), ["a"]);
+}
+
+#[test]
+fn rejected_requests_do_not_disturb_the_previous_document_or_history() {
+    let (temp, root, workspace, id) = fixture();
+    let previous = temp.path().join("previous");
+    fs::write(&previous, "first").unwrap();
+    let mut session = Session::default();
+    session.open(Some(previous.clone())).unwrap();
+    let prior = previous.canonicalize().unwrap();
+    let path = prior.to_str().unwrap();
+    session.save(path, "first", "active".into()).unwrap();
+    fs::write(root.join("bad"), [0xff]).unwrap();
+    fs::create_dir(root.join("dir")).unwrap();
+    fs::write(root.join("valid"), "valid").unwrap();
+    for relative in [
+        "",
+        "bad",
+        "dir",
+        "missing",
+        "../previous",
+        "dir/../../previous",
+        "dir/../valid",
+        "./valid",
+        "/valid",
+        "dir//file",
+        "dir/",
+        "C:/valid",
+        "dir\\file",
+        "valid:stream",
+        "valid\0",
+        path,
+    ] {
+        assert!(
+            workspace.open(&id, relative, &mut session).is_err(),
+            "{relative}"
+        );
+    }
+    for relative in ["..", "./dir", "dir/", "dir/..", "dir//dir", "/dir", "valid"] {
+        assert!(workspace.list(&id, relative).is_err(), "{relative}");
+    }
+    assert_eq!(session.list_history(path).unwrap().len(), 1);
+    session.save(path, "active", "still active".into()).unwrap();
+}
+
+#[test]
+fn truncation_requires_an_extra_visible_entry_or_the_inspection_limit() {
+    let (_temp, root, workspace, id) = fixture();
+    for i in 0..MAX_ENTRIES {
+        fs::write(root.join(i.to_string()), "").unwrap();
+    }
+    fs::write(root.join(".env"), "").unwrap();
+    assert!(!workspace.list(&id, "").unwrap().truncated);
+    fs::write(root.join("more"), "").unwrap();
+    let page = workspace.list(&id, "").unwrap();
+    assert!(page.truncated);
+    assert_eq!(page.entries.len(), MAX_ENTRIES);
+}
+
+#[cfg(unix)]
+#[test]
+fn links_are_neither_listed_nor_opened_and_linked_ignore_rules_fail_closed() {
+    use std::os::unix::fs::symlink;
+    let (temp, root, mut workspace, id) = fixture();
+    let sibling = temp.path().join("sibling");
+    fs::create_dir(&sibling).unwrap();
+    fs::write(sibling.join("example"), "outside").unwrap();
+    symlink(&sibling, root.join("alias")).unwrap();
+    symlink(sibling.join("example"), root.join("file")).unwrap();
+    fs::hard_link(sibling.join("example"), root.join("hard")).unwrap();
+    fs::write(root.join("visible"), "text").unwrap();
+    symlink(root.join("visible"), root.join("internal")).unwrap();
+    assert!(workspace.select(Some(root.join("alias"))).is_err());
+    assert!(workspace.list(&id, "alias").is_err());
+    assert_eq!(names(&workspace, &id, ""), ["visible"]);
+    for name in ["alias/example", "hard", "file", "internal"] {
+        assert!(workspace.open(&id, name, &mut Session::default()).is_err());
+    }
+    symlink(sibling.join("example"), root.join(".gitignore")).unwrap();
+    assert!(workspace.list(&id, "").is_err());
+    assert!(
+        workspace
+            .open(&id, "visible", &mut Session::default())
+            .is_err()
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn replacing_the_granted_directory_does_not_transfer_access() {
+    let (temp, root, workspace, id) = fixture();
+    fs::rename(&root, temp.path().join("moved")).unwrap();
+    fs::create_dir(&root).unwrap();
+    fs::write(root.join("example"), "new").unwrap();
+    assert!(workspace.list(&id, "").is_err());
+    assert!(
+        workspace
+            .open(&id, "example", &mut Session::default())
+            .is_err()
+    );
+}
+
+mod filtering;
+
+#[cfg(unix)]
+#[test]
+fn selecting_a_directory_through_a_link_preserves_the_previous_grant() {
+    let (_temp, root, mut workspace, id) = fixture();
+    fs::create_dir_all(root.join("a/subdir")).unwrap();
+    std::os::unix::fs::symlink(root.join("a"), root.join("link")).unwrap();
+    assert!(workspace.select(Some(root.join("link/subdir"))).is_err());
+    assert_eq!(names(&workspace, &id, ""), ["a"]);
+}

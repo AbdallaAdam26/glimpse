@@ -20,6 +20,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 - [x] Default reading level and text size persist locally. A macOS restart retained level 2 and 18 px in an isolated configuration. Only these two values are saved. Windows and Linux verification remains open.
 - [x] **F8** opens [local block context](apps/desktop/src/ContextPanel.tsx). Select a function or method to see its signature, documentation and source evidence, including folded lines. Unambiguous direct calls can link to same-file definitions. The panel flags incomplete results and caps the list at 32 facts. [Chromium checks](apps/desktop/tests/context.test.mjs) use simulated file commands.
 - [ ] Verify Context in the native webview. Cross-file resolution and model explanations are pending.
+- [x] [Native folder commands](apps/desktop/src-tauri/README.md#on-demand-workspace-navigation) list a selected directory on demand and open eligible files. Listings expose truncation after 200 visible entries or a scan limit. The 12 Rust workspace tests use temporary directories. Name exclusions and local ignore patterns cannot identify every sensitive file.
+- [ ] Connect the folder picker and browser to the shell and verify switching files with unsaved changes.
 
 ## HTML prototype 01
 

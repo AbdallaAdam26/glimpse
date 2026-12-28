@@ -4,6 +4,7 @@ mod commands;
 mod files;
 mod history;
 mod settings;
+mod workspace;
 
 use files::Session;
 use std::sync::Mutex;
@@ -11,6 +12,7 @@ use std::sync::Mutex;
 fn main() {
     tauri::Builder::default()
         .manage(Mutex::new(Session::default()))
+        .manage(Mutex::new(workspace::Workspace::default()))
         .invoke_handler(tauri::generate_handler![
             commands::open_file,
             commands::save_file,
@@ -18,7 +20,10 @@ fn main() {
             commands::read_history,
             commands::clear_history,
             commands::load_reader_settings,
-            commands::save_reader_settings
+            commands::save_reader_settings,
+            workspace::commands::open_workspace,
+            workspace::commands::list_workspace,
+            workspace::commands::open_workspace_file
         ])
         .run(tauri::generate_context!())
         .expect("failed to run Glimpse");
