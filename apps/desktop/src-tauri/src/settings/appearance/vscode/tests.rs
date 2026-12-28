@@ -35,7 +35,7 @@ fn all_code_keys_round_trip_through_the_appearance_schema() {
     let scopes = [
         "keyword.control",
         "entity.name.function.js",
-        "variable.parameter",
+        "variable.other.readwrite",
         "variable.other.property, meta.object-literal.key.js, entity.other.attribute-name, support.type.property-name",
         "support.type",
         "string.quoted.double",
@@ -43,6 +43,9 @@ fn all_code_keys_round_trip_through_the_appearance_schema() {
         "comment.line",
         "keyword.operator",
         "constant.language.boolean",
+        "entity.name.type.class.ts",
+        "variable.parameter",
+        "punctuation.separator",
     ];
     let rules: Vec<_> = scopes
         .iter()
@@ -166,4 +169,54 @@ fn picker_rejects_redirection_links_and_nonregular_files() {
     }
     fs::hard_link(&path, root.join("linked.json")).unwrap();
     assert!(import(|| Some(path)).is_err());
+}
+
+#[test]
+fn specific_scopes_keep_parent_colors_and_styles_independent() {
+    for class in [
+        "entity.name.class",
+        "entity.name.type.class.python",
+        "entity.other.inherited-class.js",
+        "support.class",
+        "support.type.class.java",
+    ] {
+        let input = json!({"tokenColors":[
+            {"scope":class,"settings":{"foreground":"#abcdef","fontStyle":"bold"}},
+            {"scope":"variable.parameter.function.ts","settings":{"foreground":"#123456","fontStyle":"italic"}},
+            {"scope":"punctuation","settings":{"foreground":"#987654"}},
+            {"scope":"punctuation.definition.string","settings":{"fontStyle":""}},
+            {"scope":"entity.name.type, variable","settings":{"foreground":"#112233","fontStyle":"bold italic"}},
+            {"scope":"punctuation.*","settings":{"foreground":"#ffffff"}}
+        ]});
+        let draft = parse(&input.to_string()).unwrap();
+        assert_eq!(
+            json!(draft),
+            json!({
+                "colors":{"type":"#112233","class":"#abcdef","variable":"#112233","parameter":"#123456","punctuation":"#987654"},
+                "styles":{
+                    "type":{"bold":true,"italic":true},"variable":{"bold":true,"italic":true},
+                    "class":{"bold":true,"italic":false},"parameter":{"bold":false,"italic":true},
+                    "punctuation":{"bold":false,"italic":false}
+                },
+                "skipped":1
+            }),
+            "{class}"
+        );
+    }
+}
+
+#[test]
+fn generic_scopes_leave_inherited_overrides_absent() {
+    let input = json!({"colors":{"editor.foreground":"#112233"},"tokenColors":[
+        {"scope":"entity.name.type.classic, variable.parameterized","settings":{"foreground":"#445566","fontStyle":"bold"}},
+        {"scope":"punctuationExtra","settings":{"foreground":"#778899"}}
+    ]});
+    assert_eq!(
+        json!(parse(&input.to_string()).unwrap()),
+        json!({
+            "colors":{"ink":"#112233","type":"#445566","variable":"#445566"},
+            "styles":{"type":{"bold":true,"italic":false},"variable":{"bold":true,"italic":false}},
+            "skipped":1
+        })
+    );
 }

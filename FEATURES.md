@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Syntax palette](apps/desktop/tests/appearance-inheritance.test.mjs) customizes classes, parameters and punctuation separately. Passed desktop build, 248 native tests, formatting and strict Clippy, 24 browser tests and 340 editor tests.
+
 - [x] [Reading settings search](apps/desktop/tests/reading-search.test.mjs) finds controls, per-language tab widths, Profiles and Appearance. The build and 350 combined editor and browser checks passed, including keyboard filtering, narrow windows and save retries.
 
 - [x] [Multi-guard summaries](apps/desktop/src/editor/multiGuardChecks.mjs) link matching early returns and the final comparison separately in supported JavaScript and TypeScript functions. Build and editor checks passed including an unsaved comparison edit, undo and malformed source.

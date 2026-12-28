@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { declarationTokenChecks } from './declarationTokenChecks.mjs'
 
 const labels = {
   keyword: 'function', function: 'read', variable: 'input', property: 'value', type: 'Box',
@@ -17,7 +18,9 @@ export async function tokenStyleChecks(t, page, { mount, selection, latest, key 
       return [node.textContent, [fontWeight, fontStyle]]
     })))
 
-  await t.test('all ten syntax categories update independently and reset without changing edits or selection', async () => {
+  await declarationTokenChecks(t, page, { mount, selection })
+
+  await t.test('original ten syntax categories update independently and reset without changing edits or selection', async () => {
     const source = 'class Box {}\nfunction read(input: Box) {\n  return input.value + 42 || true || "ok"\n}'
     await mount(source, 'styles.ts', 1801, false, 4)
     await page.evaluate(() => {

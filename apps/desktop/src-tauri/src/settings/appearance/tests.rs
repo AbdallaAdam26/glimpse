@@ -43,10 +43,7 @@ fn full_palettes_and_styles_fit_and_round_trip() {
         value["dark"][key] = json!("#012AbC");
         value["light"][key] = json!("#def345");
     }
-    for key in [
-        "keyword", "function", "variable", "property", "type", "string", "number", "comment",
-        "operator", "constant",
-    ] {
+    for key in styles::CODE_KEYS {
         value["darkStyles"][key] = json!({"bold":true,"italic":false});
         value["lightStyles"][key] = json!({"bold":false,"italic":true});
     }
@@ -59,7 +56,11 @@ fn sparse_styles_round_trip_and_absent_fields_stay_absent() {
     let dir = tempdir().unwrap();
     let path = dir.path().join(FILE);
     let mut legacy = defaults();
-    legacy["dark"]["comment"] = json!("#aAbBcC");
+    legacy["dark"] =
+        json!({"comment":"#aAbBcC","type":"#112233","variable":"#445566","ink":"#778899"});
+    let mut personalized = legacy.clone();
+    personalized["lightStyles"] =
+        json!({"type":{"bold":true,"italic":false},"variable":{"bold":false,"italic":true}});
     fs::write(&path, serde_json::to_vec(&legacy).unwrap()).unwrap();
     assert_eq!(to_value(load(dir.path()).unwrap()).unwrap(), legacy);
     let mut dark = legacy.clone();
@@ -68,7 +69,11 @@ fn sparse_styles_round_trip_and_absent_fields_stay_absent() {
     light["lightStyles"] = json!({"function":{"bold":true,"italic":true}});
     let mut empty = legacy.clone();
     empty["lightStyles"] = json!({});
-    for value in [dark, light, empty, legacy] {
+    let mut sparse = personalized.clone();
+    sparse["light"]["parameter"] = json!("#aAbBcC");
+    sparse["darkStyles"] = json!({"class":{"bold":false,"italic":false}});
+    sparse["lightStyles"]["punctuation"] = json!({"bold":true,"italic":true});
+    for value in [dark, light, empty, sparse, personalized, legacy] {
         save(dir.path(), value.clone()).unwrap();
         let stored: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
         assert_eq!(stored, value);
@@ -89,6 +94,10 @@ fn invalid_ipc_and_disk_values_leave_existing_bytes_intact() {
         json!({"mode":"dark","dark":[],"light":{}}),
         json!({"mode":"dark","dark":{},"light":null}),
         json!({"mode":"auto","dark":{},"light":{}}),
+        json!({"mode":"light","dark":{"class":"#abc"},"light":{}}),
+        json!({"mode":"dark","dark":{},"light":{"parameter":null}}),
+        json!({"mode":"dark","dark":{"punctuation":"#123456ff"},"light":{}}),
+        json!({"mode":"dark","dark":{"parameters":"#123456"},"light":{}}),
         json!({"mode":{"dark":null},"dark":{},"light":{}}),
         json!({"mode":"light","dark":{"node_bg":"#abcd12"},"light":{}}),
     ];
@@ -100,6 +109,10 @@ fn invalid_ipc_and_disk_values_leave_existing_bytes_intact() {
             json!({"bg":{"bold":true,"italic":true}}),
             json!({"nodeLabel":{"bold":true,"italic":true}}),
             json!({"Keyword":{"bold":true,"italic":true}}),
+            json!({"Classes":{"bold":true,"italic":false}}),
+            json!({"class":{"bold":true}}),
+            json!({"parameter":{"bold":false,"italic":"true"}}),
+            json!({"punctuation":{"bold":true,"italic":true,"extra":false}}),
             json!({"type":null}),
             json!({"type":[true,false]}),
             json!({"type":{}}),

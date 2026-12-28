@@ -1,6 +1,6 @@
 export const codeKeys = [
-  'keyword', 'function', 'variable', 'property', 'type',
-  'string', 'number', 'comment', 'operator', 'constant',
+  'keyword', 'function', 'variable', 'parameter', 'property', 'type', 'class',
+  'string', 'number', 'comment', 'operator', 'punctuation', 'constant',
 ] as const
 
 export type CodeKey = typeof codeKeys[number]
@@ -11,14 +11,20 @@ export function isCodeKey(key: string): key is CodeKey {
   return codeKeys.some(name => name === key)
 }
 
-export function defaultStyle(key: CodeKey): TokenStyle {
+export const styleParents = { class: 'type', parameter: 'variable' } as const
+
+export function defaultStyle(key: CodeKey, styles: Styles): TokenStyle {
+  if (key === 'class' || key === 'parameter') {
+    const inherited = styles[styleParents[key]]
+    if (inherited) return inherited
+  }
   return { bold: false, italic: key === 'comment' }
 }
 
 export function styleVariables(styles: Styles) {
   const properties: Record<string, string> = {}
   for (const key of codeKeys) {
-    const style = styles[key] ?? defaultStyle(key)
+    const style = styles[key] ?? defaultStyle(key, styles)
     properties['--' + key + '-weight'] = style.bold ? 'bold' : 'normal'
     properties['--' + key + '-style'] = style.italic ? 'italic' : 'normal'
   }
@@ -42,8 +48,9 @@ export function validStyles(value: unknown): value is Styles {
 export function withStyle<T extends StyleSettings>(settings: T, theme: 'dark' | 'light', key: CodeKey, value?: TokenStyle) {
   const property = styleKey(theme)
   const styles = { ...settings[property] }
-  const base = defaultStyle(key)
-  if (!value || (base.bold === value.bold && base.italic === value.italic)) delete styles[key]
+  const fixed = !Object.hasOwn(styleParents, key)
+  const base = defaultStyle(key, styles)
+  if (!value || (fixed && base.bold === value.bold && base.italic === value.italic)) delete styles[key]
   else styles[key] = value
   const next = { ...settings }
   if (Object.keys(styles).length) next[property] = styles
