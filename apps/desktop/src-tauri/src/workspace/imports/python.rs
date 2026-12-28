@@ -1,4 +1,4 @@
-use super::{PEEK_LIMIT, Root, denied, is_directory, policy};
+use super::{PEEK_LIMIT, Root, ascii_identifier, denied, is_directory, policy};
 use crate::files::Session;
 use same_file::Handle;
 use std::io::{self, Error};
@@ -29,11 +29,7 @@ pub(super) fn sibling(
     specifier: &str,
 ) -> io::Result<(String, Handle)> {
     let name = specifier.strip_prefix('.').ok_or_else(denied)?;
-    let mut bytes = name.bytes();
-    if name.len() > 4096
-        || !matches!(bytes.next(), Some(b'a'..=b'z' | b'A'..=b'Z' | b'_'))
-        || !bytes.all(|b| b.is_ascii_alphanumeric() || b == b'_')
-    {
+    if name.len() > 4096 || !ascii_identifier(name) {
         return Err(denied());
     }
     let parent = source.rsplit_once('/').map_or("", |(dir, _)| dir);

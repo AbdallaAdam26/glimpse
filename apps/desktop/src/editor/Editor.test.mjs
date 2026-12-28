@@ -51,6 +51,7 @@ import { positionChecks } from './positionChecks.mjs'
 import { pythonChecks } from './pythonChecks.mjs'
 import { rustChecks } from './rustChecks.mjs'
 import { rustRangeChecks } from './rustRangeChecks.mjs'
+import { rustImportChecks } from './rustImportChecks.mjs'
 import { rustCallChecks } from './rustCallChecks.mjs'
 import { rustContextChecks } from './rustContextChecks.mjs'
 import { rustFlowChecks } from './rustFlowChecks.mjs'
@@ -325,6 +326,7 @@ test('desktop editor', async t => {
   await pythonChecks(t, page, { mount, click, key, latest, selection })
   await rustChecks(t, page, { mount, click, key, latest, selection })
   await rustRangeChecks(t, page, { mount, click })
+  await rustImportChecks(t, page, { mount, click })
   await rustCallChecks(t, page, { mount, key, click })
   await rustContextChecks(t, page, { mount, click })
   await rustInsightChecks(t, page, { mount, click })

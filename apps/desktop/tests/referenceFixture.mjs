@@ -22,6 +22,7 @@ export async function openReferenceWorkspace(t, width, relativePath, text, targe
       if (cmd === 'open_workspace_file') return { ...window.next, path: '/project/' + relativePath }
       if (cmd === 'search_workspace') return { matches: [{ relativePath: 'user.ts' }], truncated: false, skipped: 0 }
       if (window.delay === cmd) await new Promise(resolve => { window.release = resolve })
+      if (cmd === 'resolve_workspace_imports') return window.batch
       if (cmd === 'peek_workspace_import') return window.definition
       if (cmd === 'peek_workspace_file' || cmd === 'read_workspace_reference') {
         return { relativePath: 'user.ts', text: window.caller }

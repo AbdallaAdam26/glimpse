@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
-import { relativeSource } from '../context/peek'
+import { relativeSource, validTarget } from '../context/peek'
 import { callerCandidate } from '../context/workspace/callerPaths'
 
 type File = { relativePath: string; text: string }
@@ -15,7 +15,8 @@ export class ChangedTarget extends Error {}
 export async function readReference(id: string, path: string, current: string,
   { destination, requestId }: Request, signal: AbortSignal): Promise<Snapshot> {
   const { relativePath } = destination
-  if (destination.kind === 'definition' && !relativeSource(path, destination.specifier)) throw new ChangedTarget()
+  if (destination.kind === 'definition' && (!relativeSource(path, destination.specifier) ||
+      !validTarget(path, current, destination.specifier, relativePath))) throw new ChangedTarget()
   if (destination.kind === 'caller' && !callerCandidate(current, relativePath, destination.specifier)) throw new ChangedTarget()
   const file = destination.kind === 'definition'
     ? await invoke<File>('peek_workspace_import', { id, fromPath: path, specifier: destination.specifier })

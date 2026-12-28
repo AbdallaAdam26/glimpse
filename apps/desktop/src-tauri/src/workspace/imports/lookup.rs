@@ -1,4 +1,4 @@
-use super::{PEEK_LIMIT, Root, Session, Workspace, denied, python, resolve, supported};
+use super::{PEEK_LIMIT, Root, Session, Workspace, denied, python, resolve, rust, supported};
 use crate::workspace::Peek;
 use same_file::Handle;
 use std::io;
@@ -14,7 +14,7 @@ struct Importer<'a> {
 impl<'a> Importer<'a> {
     fn new(root: &'a Root, path: &str, session: &Session) -> io::Result<Self> {
         let (source, identity) = root.verified_active(path, session)?;
-        if !source.ends_with(".py") && !supported(&source) {
+        if !source.ends_with(".py") && !supported(&source) && !rust::importer(&source) {
             return Err(denied());
         }
         Ok(Self {
@@ -27,6 +27,8 @@ impl<'a> Importer<'a> {
     fn peek(&self, specifier: &str) -> io::Result<Peek> {
         let (relative, target) = if self.source.ends_with(".py") {
             python::sibling(self.root, &self.source, &self.identity, specifier)?
+        } else if rust::importer(&self.source) {
+            rust::sibling(self.root, &self.source, &self.identity, specifier)?
         } else {
             let relative = resolve(self.root, &self.source, specifier)?;
             let (_, target) = self.root.verified_file(&relative)?;

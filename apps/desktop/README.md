@@ -71,7 +71,7 @@ For JavaScript, TypeScript, Python and Rust, tab to **Reference reading level** 
 
 The reference is a disk snapshot. **Refresh** reads it again and rechecks workspace access. A failed refresh clears the old snapshot and lets you retry. **Close** returns focus to the primary source. Switching primary files or workspaces also closes the reference. No reference is watched or persisted. See [native reference scope](src-tauri/README.md#read-only-reference-split).
 
-**F8 → Context → Open in reference** opens a supported JavaScript, TypeScript or Python import, or a verified workspace caller without moving the primary caret or discarding unsaved edits. On narrow windows Context closes to make room for the stacked editors. **Refresh** repeats the target checks. If the target can no longer be verified, reopen Peek or run the caller search again. A primary edit cancels a pending Context lookup. An already loaded reference remains independent.
+**F8 → Context → Open in reference** opens a supported JavaScript, TypeScript, Python or Rust import or a verified workspace caller without moving the primary caret or discarding unsaved edits. On narrow windows Context closes to make room for the stacked editors. **Refresh** repeats the target checks. If the target can no longer be verified, reopen Peek or run the caller search again. A primary edit cancels a pending Context lookup. An already loaded reference remains independent.
 
 Drag the divider or tab to it and use ← and →. In a narrow editor area the reference stacks below the primary source, and ↑ and ↓ resize the panes. Hold Shift for smaller steps. Home and End move to the size limits.
 
@@ -215,7 +215,7 @@ Press **F8** in a Rust function or `impl` method with a complete body. Context f
 
 For direct calls between top-level free functions in the same Rust file, **Definition** jumps to a unique declaration and **Callers in this file** lists up to 12 distinct call lines. In **Diagram → Relationships**, select a call for its definition or choose an incoming caller below the diagram. **Back** returns to the previous location. These links use the live buffer, including folded code and unsaved edits. [F12, Alt+F12 and Shift+F12](#preview-a-local-function) also work in read-only mode.
 
-Rust links require a bare call such as `tax(net)`. Methods, qualified paths such as `self::tax(net)`, indirect calls, shadowed names and ambiguous declarations are excluded. Imports, attributes, macros, incomplete syntax or analysis limits can prevent linking even when a call appears in evidence. Glimpse does not expand Rust macros or search other files for Rust callers.
+Same-file Rust links require a bare call such as `tax(net)`. Methods, qualified paths such as `self::tax(net)`, indirect calls, shadowed names and ambiguous declarations are excluded. Imports, attributes, macros, incomplete syntax or analysis limits can prevent linking even when a call appears in evidence. Glimpse does not expand Rust macros or search other files for Rust callers.
 
 Syntax highlighting and reading use [@codemirror/lang-rust 6.0.2](https://github.com/codemirror/lang-rust) and [@lezer/rust 1.0.3](https://www.npmjs.com/package/@lezer/rust/v/1.0.3), both MIT-licensed. Reading a file does not compile or run it.
 
@@ -326,7 +326,7 @@ Select a name to jump to its definition, or **Call · L…** below it for a spec
 
 ### Inspect workspace dependencies
 
-Choose **F8 → Diagram → Dependencies** in a workspace JavaScript, TypeScript or Python block that uses a [supported relative import](#peek-at-an-imported-definition). The map groups imported names and aliases by module. It uses the live buffer and checks up to 16 distinct specifiers on disk only when you choose Dependencies. The [native lookup](src-tauri/README.md#f8-diagram-dependencies) returns paths only. It follows no transitive imports and executes no code.
+Choose **F8 → Diagram → Dependencies** in a workspace JavaScript, TypeScript, Python or Rust block that uses a [supported relative import](#peek-at-an-imported-definition). The map groups imported names and aliases by module. It uses the live buffer and checks up to 16 distinct specifiers on disk only when you choose Dependencies. The [native lookup](src-tauri/README.md#f8-diagram-dependencies) returns paths only. It follows no transitive imports and executes no code.
 
 **Unresolved** means a module path could not be verified. **Not checked** marks entries outside the batch. **Partial dependencies** means some imports may be missing or unchecked. Use the arrow keys to move between names and Enter or Space to reveal actions. **Import · L…** jumps to the import and **Back** returns to the block. For resolved modules, **Peek** reads the definition on request. **Open in reference** checks the path and export again. A verified path alone does not establish that the named export exists.
 
@@ -383,9 +383,13 @@ Escape inside the preview closes it and returns focus to the disclosure. Edits, 
 
 ### Peek at an imported definition
 
-Open a JavaScript, TypeScript or Python source file through **Folder** or **Quick Open**, place the caret in a function or method and press **F8**. In the evidence view, **Peek** lists local names for supported static relative imports used by that block. Click a name or focus it with Tab and press Enter or Space. Select it again to dismiss the preview. Escape closes Context and returns focus to the editor.
+Open a JavaScript, TypeScript, Python or Rust source file through **Folder** or **Quick Open**, place the caret in a function or method and press **F8**. In the evidence view, **Peek** lists local names for supported static relative imports used by that block. Click a name or focus it with Tab and press Enter or Space. Select it again to dismiss the preview. Escape closes Context and returns focus to the editor.
 
 In a `.py` file, Peek supports a single name imported at module scope and used directly in the active function. For example, `from .helpers import foo as bar` offers **Peek bar** and looks for one top-level function or class named `foo` in the sibling `helpers.py`. The module must be one dot followed by a simple ASCII identifier. A same-named folder makes the lookup ambiguous. External packages, parent or nested modules, multi-name imports and `.pyi` stubs are outside this lookup. Glimpse reads source only. It never runs Python or predicts runtime import behavior.
+
+In Rust, open a workspace file named exactly `main.rs`, `lib.rs` or `mod.rs`. With an unannotated top-level `mod helper;` and `use self::helper::run;`, place the caret in `fn start() { run(); }`. **Peek run** looks for a unique top-level `pub fn run() {}` in the sibling `helper.rs`. **Diagram → Dependencies** shows `self::helper` and links to the `use` line. **Open in reference** and **Refresh** recheck the sibling path and public declaration.
+
+Rust lookup is limited to simple ASCII identifiers and direct calls. A competing `helper/mod.rs` makes the target ambiguous. Nested modules, `#[path]`, globs, aliases, external crates and macros are unsupported. Other top-level declarations or incomplete syntax can prevent a match. Glimpse never runs a Rust build or indexes workspace callers for Rust. See [Rust sibling checks](src-tauri/README.md#rust-sibling-modules).
 
 Each activation requests one module from disk. A match shows the workspace-relative path and a read-only excerpt with original line numbers. The preview flags omitted lines after the first 24 and marks lines shortened at 240 UTF-16 code units. Edits, folds, undo and session history stay in the original file. Changing blocks, editing or closing Context dismisses the preview and ignores late replies.
 

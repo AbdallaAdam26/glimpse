@@ -1,5 +1,6 @@
 mod lookup;
 mod python;
+mod rust;
 
 use super::{
     PEEK_LIMIT, Workspace, denied, platform, policy,
@@ -9,6 +10,12 @@ use crate::files::Session;
 use std::io::{self, Error, ErrorKind};
 
 const EXTENSIONS: [&str; 8] = ["js", "jsx", "mjs", "cjs", "ts", "tsx", "mts", "cts"];
+
+fn ascii_identifier(name: &str) -> bool {
+    let mut bytes = name.bytes();
+    matches!(bytes.next(), Some(b'a'..=b'z' | b'A'..=b'Z' | b'_'))
+        && bytes.all(|b| b.is_ascii_alphanumeric() || b == b'_')
+}
 
 pub(super) fn supported(path: &str) -> bool {
     path.rsplit_once('.')

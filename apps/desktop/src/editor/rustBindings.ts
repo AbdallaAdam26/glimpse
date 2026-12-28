@@ -12,6 +12,11 @@ function freeFunction(doc: Text, fn: Node, id: Node, name: string): FunctionSite
   if (!body || name.length > 100 || !validRustFunction(doc, fn)) return
   const start = doc.lineAt(fn.from).from
   if (fn.from - start > 512 || doc.sliceString(start, fn.from).trim()) return
+  const calls = rustDirectCalls(doc, fn, id, body)
+  if (calls) return { fn, id, name, calls }
+}
+
+export function rustDirectCalls(doc: Text, fn: Node, id: Node, body: Node) {
   const shadowed = new Set<string>()
   const calls: Node[] = []
   const asyncFn = !!fn.getChild('async')
@@ -32,10 +37,7 @@ function freeFunction(doc: Text, fn: Node, id: Node, name: string): FunctionSite
     const head = ref.node.firstChild
     if (head?.name === 'Identifier' && head.to - head.from <= 100) calls.push(head)
   })
-  if (!unsafe) return {
-    fn, id, name,
-    calls: calls.filter(call => !shadowed.has(rustKey(doc.sliceString(call.from, call.to)))),
-  }
+  if (!unsafe) return calls.filter(call => !shadowed.has(rustKey(doc.sliceString(call.from, call.to))))
 }
 
 export function rustFreeFunctions(doc: Text, tree: Tree) {

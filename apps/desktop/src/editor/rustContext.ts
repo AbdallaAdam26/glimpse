@@ -3,6 +3,7 @@ import type { BlockContext } from './blockContext'
 import { completeBlock, maxBlockLength } from './completeBlock'
 import type { Node, Tree } from './enclosing'
 import { rustCalls } from './rustCalls'
+import { rustImports } from './rustModules'
 import { rustFlow } from './rustFlow'
 import { rustInsights } from './rustInsights'
 import { nestedRustScope, rustFacts } from './rustFacts'
@@ -46,10 +47,11 @@ export function rustContext(doc: Text, fn: Node, revision: number, tree?: Tree):
   const body = fn.getChild('Block')
   if (!identifier || !body || body.firstChild?.name !== '{' || body.lastChild?.name !== '}') return null
   const links = tree && scope === 'SourceFile' ? rustCalls(doc, tree) : undefined
+  const used = tree && !links && scope === 'SourceFile' ? rustImports(doc, tree, fn, identifier, body) : undefined
   const incoming = links?.incoming.get(fn.from)
   const evidence = rustFacts(doc, body, !!fn.getChild('async'), links?.targets)
   if (!evidence) return null
-  let partial = evidence.partial || !!incoming?.partial
+  let partial = evidence.partial || !!incoming?.partial || !!used?.partial
   function clipped(text: string, limit: number) {
     if (text.length > limit) partial = true
     return text.slice(0, limit).replace(/[\uD800-\uDBFF]$/, '').trim()
@@ -62,6 +64,7 @@ export function rustContext(doc: Text, fn: Node, revision: number, tree?: Tree):
   partial ||= !!notes?.partial
   const flow = !partial && rustFlow(doc, body)
   return {
+    ...(used && { imports: used.imports }),
     ...(incoming && { callers: incoming.callers }),
     ...(flow && { branchFlow: flow }),
     ...(!partial && rustInsights(doc, body)),
