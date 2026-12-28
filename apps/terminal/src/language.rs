@@ -1,10 +1,11 @@
 mod calls;
+mod deadline;
 mod highlight;
 mod index;
+use deadline::Deadline;
 pub use highlight::{Span, Tone};
 
 use std::{
-    ops::ControlFlow,
     path::Path,
     time::{Duration, Instant},
 };
@@ -43,7 +44,15 @@ pub struct Analysis<'a> {
 }
 
 pub fn analyze<'a>(path: &str, text: &'a str, color: bool) -> Option<Analysis<'a>> {
-    let deadline = Instant::now() + Duration::from_millis(150);
+    analyze_with_clock(path, text, color, &Instant::now)
+}
+
+fn analyze_with_clock<'a>(
+    path: &str,
+    text: &'a str,
+    color: bool,
+    now: &dyn Fn() -> Instant,
+) -> Option<Analysis<'a>> {
     if text.len() > MAX_BYTES {
         return None;
     }
@@ -57,13 +66,8 @@ pub fn analyze<'a>(path: &str, text: &'a str, color: bool) -> Option<Analysis<'a
     };
     let mut parser = Parser::new();
     parser.set_language(&language.into()).ok()?;
-    let mut progress = |_: &tree_sitter::ParseState| {
-        if Instant::now() >= deadline {
-            ControlFlow::Break(())
-        } else {
-            ControlFlow::Continue(())
-        }
-    };
+    let deadline = Deadline::new(now, Duration::from_millis(150));
+    let mut progress = |_: &tree_sitter::ParseState| deadline.progress();
     let options = ParseOptions::new().progress_callback(&mut progress);
     let tree = parser.parse_with_options(
         &mut |offset, _| &text.as_bytes()[offset..],
@@ -75,8 +79,10 @@ pub fn analyze<'a>(path: &str, text: &'a str, color: bool) -> Option<Analysis<'a
         return None;
     }
     let structure = index::build(root, text, deadline, extension == "pyi");
-    let spans = if color && Instant::now() < deadline {
-        highlight::collect(root, text, &extension).unwrap_or_default()
+    let spans = if color && !deadline.expired() {
+        highlight::query(root, &extension)
+            .and_then(|query| highlight::collect(root, text, query, now))
+            .unwrap_or_default()
     } else {
         Vec::new()
     };

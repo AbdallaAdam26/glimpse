@@ -1,14 +1,11 @@
-use super::Call;
-use std::{
-    collections::{HashMap, HashSet},
-    time::Instant,
-};
+use super::{Call, Deadline};
+use std::collections::{HashMap, HashSet};
 use tree_sitter::Node;
 
 pub(super) fn collect<'a>(
     root: Node<'_>,
     text: &'a str,
-    deadline: Instant,
+    deadline: Deadline<'_>,
     owners: HashMap<usize, usize>,
     allowed: HashSet<usize>,
     names: HashMap<&'a str, Option<usize>>,
@@ -35,9 +32,9 @@ pub(super) fn collect<'a>(
     Some(calls.items)
 }
 
-struct Calls<'a> {
+struct Calls<'a, 'clock> {
     text: &'a str,
-    deadline: Instant,
+    deadline: Deadline<'clock>,
     owners: HashMap<usize, usize>,
     allowed: HashSet<usize>,
     blocked: HashSet<&'a str>,
@@ -46,9 +43,9 @@ struct Calls<'a> {
     python: bool,
 }
 
-impl Calls<'_> {
+impl Calls<'_, '_> {
     fn visit(&mut self, node: Node<'_>, mut owner: Option<usize>, depth: usize) -> Option<()> {
-        if depth > 96 || Instant::now() >= self.deadline {
+        if depth > 96 || self.deadline.expired() {
             return None;
         }
         match node.kind() {

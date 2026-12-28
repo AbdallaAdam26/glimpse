@@ -1,8 +1,5 @@
-use super::{Structure, Symbol, calls};
-use std::{
-    collections::{HashMap, HashSet},
-    time::Instant,
-};
+use super::{Deadline, Structure, Symbol, calls};
+use std::collections::{HashMap, HashSet};
 use tree_sitter::Node;
 
 fn javascript(statement: Node<'_>) -> Option<(Node<'_>, Node<'_>)> {
@@ -66,7 +63,7 @@ fn preview(body: Node<'_>, start: usize, end: usize) -> Vec<usize> {
 pub(super) fn build<'a>(
     root: Node<'_>,
     text: &'a str,
-    deadline: Instant,
+    deadline: Deadline<'_>,
     stub: bool,
 ) -> Option<Structure<'a>> {
     let is_python = root.kind() == "module";
@@ -92,7 +89,7 @@ pub(super) fn build<'a>(
                 .symbols
                 .last()
                 .is_some_and(|prev| prev.end_line >= line)
-            || Instant::now() >= deadline
+            || deadline.expired()
         {
             return None;
         }
