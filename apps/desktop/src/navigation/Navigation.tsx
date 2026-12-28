@@ -23,6 +23,7 @@ type Props = {
   save: () => void
   dirty: boolean
   browse: () => void
+  check: () => void
   compare: () => void
   copy: () => void
   focus: FocusCommand

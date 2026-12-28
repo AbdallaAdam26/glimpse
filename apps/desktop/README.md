@@ -227,6 +227,14 @@ Open **History → Local checkpoint** to keep one draft for the active file acro
 
 **Replace checkpoint** and **Clear checkpoint** require confirmation. Neither changes source, notes or session history. After a storage error or revision conflict, choose **Reload checkpoint** and review the latest draft before retrying. Checkpoints follow the file path, so a reused path may show an older draft. Clearing is not secure erasure. See [native checkpoint storage](src-tauri/README.md#manual-draft-checkpoint).
 
+### Check for external changes
+
+When the desktop window regains focus, Glimpse checks the active file against its identity and exact contents at open or the last successful source save. To check on demand, press **⌘K** or **Ctrl+K** and choose **Check for external changes**. Automatic checks stay quiet when nothing changed. A manual check also confirms an unchanged file, even when the editor has unsaved edits.
+
+If the file changed or was replaced, choose **Compare with Disk** to inspect a fresh read alongside the live buffer. A replacement can have identical text. For a missing or unavailable file, choose **Check again**. **Save a Copy** is available when editing is enabled. **Dismiss** hides the notice without changing the saved baseline.
+
+Checks share in-flight work and never poll, reload source or save edits. The result is a snapshot. Normal Save still checks for conflicts. See [native file operations](src-tauri/README.md#disk-status-compare-with-disk-and-save-a-copy).
+
 ### Compare with Disk and Save a Copy
 
 When a save fails, the notice shows the file path and offers **Compare with Disk** and **Save a Copy**. Both are also available through **⌘K** or **Ctrl+K** with a file open, even before a save attempt.
@@ -235,7 +243,7 @@ When a save fails, the notice shows the file path and offers **Compare with Disk
 
 **Save a Copy** writes the current buffer, including unsaved edits and original line endings, to a new file chosen in the native dialog. Choose a different, unused filename. The copy contains only source text. It is available even if the original cannot be read. Saving a copy leaves the original open and preserves its unsaved status, undo stack, note drafts and session history. To reconcile external changes, keep a copy before reopening the disk version. There is no forced overwrite.
 
-Inline comparison uses [CodeMirror Merge](https://github.com/codemirror/merge) 6.13.0 (MIT). Large comparisons may be approximate or unavailable. See [native file limits and copy safeguards](src-tauri/README.md#compare-with-disk-and-save-a-copy).
+Inline comparison uses [CodeMirror Merge](https://github.com/codemirror/merge) 6.13.0 (MIT). Large comparisons may be approximate or unavailable. See [native file limits and copy safeguards](src-tauri/README.md#disk-status-compare-with-disk-and-save-a-copy).
 
 ## Build and test
 

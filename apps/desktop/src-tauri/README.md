@@ -26,10 +26,11 @@ While enabled, `create_file`, `save_file` and `save_copy` reject source writes. 
 
 This mode prevents accidental source edits in Glimpse. It changes no filesystem permissions and leaves disk comparison, notes, Markdown export and preference storage available. Run `cargo test --locked --offline read_only` for isolated session, workspace and picker checks.
 
-## Compare with Disk and Save a Copy
+## Disk status, Compare with Disk and Save a Copy
 
-Both commands require the exact active document `path` from `open_file`, `create_file` or `open_workspace_file`. Neither updates the editor buffer, save baseline, active handle or session history. The normal save still rejects a conflicting edit or a changed file identity.
+These commands require the exact active document `path` from `open_file`, `create_file` or `open_workspace_file`. None updates the editor buffer, save baseline, active handle or session history. The normal save still rejects a conflicting edit or a changed file identity.
 
+- `invoke("check_active_disk", { path })` returns `"unchanged"` for the same file identity and exact saved bytes, `"modified"` for different bytes on that identity, or `"replaced"` for another eligible file even with identical bytes. An absent path returns `"missing"`. Unsafe, unreadable, unstable or unsupported snapshots return `"unavailable"` under the same read limits as Compare with Disk. Each explicit check reads at most 16 MiB plus one overflow byte and compares outside the session lock. Busy, stale and unauthorized requests reject. There is no native watcher, reload or automatic write.
 - `invoke("read_active_disk", { path })` returns the current disk text as a string, including original line endings. This allows in-place edits and regular files replaced by another editor at the same path. Missing files, linked files, redirected directories, nonregular files, invalid UTF-8, NUL bytes and files larger than 16 MiB reject the request. Rust rechecks the current handle identity, byte count and modification time. This is a snapshot. A concurrent writer can change it afterward or evade the checks if size and timestamps stay the same.
 - `invoke("save_copy", { path, text })` writes the supplied buffer snapshot to a new file chosen in the native Save dialog. It resolves to `true` after publication or `false` on cancellation. All other failures reject. The same 16 MiB and text limits apply. Recovery works when the original is missing or unreadable because copying does not read it. Choose a different filename. The copy does not become active.
 

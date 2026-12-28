@@ -66,3 +66,25 @@
   background: color-mix(in srgb, var(--cue) 16%, transparent);
   box-shadow: inset 0 -1px var(--cue);
 }
+.disk-navigation {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+.disk-navigation button {
+  background: var(--bg, #111316);
+  border: 1px solid var(--line, #292e35);
+  border-radius: 5px;
+  color: var(--accent, #9cc5fe);
+  font: 16px/1 system-ui;
+  width: 30px;
+  height: 28px;
+  cursor: pointer;
+}
+.disk-navigation button[aria-disabled=true] { color: var(--dim, #a3acb7); opacity: .55; cursor: default }
+.disk-navigation button[aria-disabled=false]:hover { border-color: currentColor }
+.disk-navigation button:focus-visible { outline: 2px solid var(--accent, #9cc5fe); outline-offset: 1px; opacity: 1 }
+.disk-diff .cm-deletedChunk:has(+ .cm-change-target),
+.disk-diff .cm-change-target.cm-changedLine { box-shadow: inset 3px 0 var(--accent, #9cc5fe) }

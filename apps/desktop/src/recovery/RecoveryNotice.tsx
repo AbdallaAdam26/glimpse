@@ -1,3 +1,4 @@
+import type { DiskStatus } from './useDiskStatus'
 import type { Recovery } from './useDiskRecovery'
 import './recovery.css'
 
@@ -8,19 +9,21 @@ export function CopyStatus({ recovery }: { recovery: Recovery }) {
   </span>
 }
 
-export function RecoveryNotice({ recovery, busy }: { recovery: Recovery; busy: boolean }) {
+export function RecoveryNotice({ recovery, disk, busy }: { disk: DiskStatus; recovery: Recovery; busy: boolean }) {
   const { failure, feedback, copying, compare, copy, dismiss } = recovery
-  if (!failure && (recovery.comparing || (!feedback && !copying))) return null
+  if (!failure && !disk.message && (recovery.comparing || (!feedback && !copying))) return null
   return <div className="notice recovery">
     <div>
       {failure && <span role="alert">{failure}</span>}
+      {disk.message && <span role="status">{disk.message}</span>}
       {!recovery.comparing && <CopyStatus recovery={recovery} />}
     </div>
     <div className="recovery-actions">
-      {failure && <button className="action" aria-disabled={busy} onClick={() => { if (!busy) compare() }} aria-haspopup="dialog">Compare with Disk</button>}
-      {!recovery.readOnly && (failure || feedback?.failed) && <button className="action" aria-disabled={busy}
+      {disk.retry && <button className="action" disabled={busy || disk.checking} onClick={disk.check}>Check again</button>}
+      {!disk.retry && (failure || disk.compare) && <button className="action" aria-disabled={busy} onClick={() => { if (!busy) compare() }} aria-haspopup="dialog">Compare with Disk</button>}
+      {!recovery.readOnly && (failure || feedback?.failed || disk.retry || disk.compare) && <button className="action" aria-disabled={busy}
         onClick={() => { if (!busy) void copy() }}>Save a Copy</button>}
-      <button className="action" onClick={dismiss}>Dismiss</button>
+      <button className="action" onClick={() => { disk.dismiss(); dismiss() }}>Dismiss</button>
     </div>
   </div>
 }

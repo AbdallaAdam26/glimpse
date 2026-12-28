@@ -109,3 +109,5 @@ The [reference pane](apps/desktop/src/editor/ReferenceEditor.tsx) uses React and
 [Primary caret restoration](apps/desktop/src/editor/useBuffer.ts) uses CodeMirror’s view focus API. Playwright drives the Chromium regression checks. No dependencies were added.
 
 [Local checkpoints](apps/desktop/src-tauri/src/checkpoint.rs) reuse Serde, sha2, hex and tempfile. The rustix process feature supplies Unix ownership checks. [Checkpoint comparisons](apps/desktop/src/editor/DiskComparison.tsx) reuse CodeMirror Merge. No new packages were added.
+
+[External change checks](apps/desktop/src-tauri/src/files/disk/status.rs) reuse Glimpse’s shared reader and [same-file](https://crates.io/crates/same-file) for file identity. [Comparison navigation](apps/desktop/src/editor/changeNavigation.ts) uses the installed [CodeMirror Merge and View APIs](https://codemirror.net/docs/ref/#merge). No additional dependencies or vendored source.
