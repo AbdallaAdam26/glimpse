@@ -1,3 +1,5 @@
+import { shortcutSearch } from './shortcutSearch'
+
 export type Choice = {
   id?: string
   location?: string
@@ -34,6 +36,8 @@ export function ranked(choices: Choice[], query: string) {
   const exact = query.trim()
   const term = exact.toLowerCase().replaceAll('\\', '/')
   if (!term) return choices
+  const shortcut = shortcutSearch(term)
+  if (shortcut && choices.some(choice => choice.shortcut)) return choices.filter(shortcut)
   return choices.map(choice => ({ choice, score: choice.location && choice.title === exact ? -1 : score(choice, term) }))
     .filter(item => Number.isFinite(item.score))
     .sort((a, b) => a.score - b.score || (a.choice.path?.length ?? 0) - (b.choice.path?.length ?? 0))

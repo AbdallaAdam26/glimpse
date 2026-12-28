@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] The command palette accepts keyboard shortcut queries and platform equivalents. Verified with simulated platform input in the 527-check run.
+
 - [x] Python summaries show the named exception handler and return fallback for supported functions. Verified 503 editor checks.
 
 - [x] Local source review displays exact line counts and UTF-8 bytes for the normalized selection. Verified the desktop build and 527 combined checks.
