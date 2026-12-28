@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { build } from 'esbuild'
 import { chromium, webkit } from 'playwright'
+import { diskChecks } from './diskChecks.mjs'
 import { rangeChecks } from './rangeChecks.mjs'
 import { actionChecks } from './actionChecks.mjs'
 import { anchorChecks } from './anchorChecks.mjs'
@@ -28,6 +29,12 @@ test('desktop editor', async t => {
       import { foldedRanges } from '@codemirror/language'
       import { EditorSelection } from '@codemirror/state'
       import Editor from './Editor'
+      import { DiskComparison } from './DiskComparison'
+      window.compare = props => {
+        flushSync(() => root.render(props ? <DiskComparison {...props} /> : null))
+        const content = document.querySelector('.disk-diff .cm-content')
+        window.diff = content && EditorView.findFromDOM(content)
+      }
       import { BlockDiagram } from './diagram/BlockDiagram'
       window.showDiagram = block => {
         const host = document.body.appendChild(document.createElement('div'))
@@ -206,5 +213,6 @@ test('desktop editor', async t => {
   await actionChecks(t, page, { mount, key, latest, sample })
   await anchorChecks(t, page, { mount, click, sample, latest })
   await appearanceChecks(t, page, { mount, click, sample, selection, latest })
+  await diskChecks(t, page)
   assert.deepEqual(errors, [])
 })

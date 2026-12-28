@@ -2,6 +2,7 @@ import { useCallback, useEffect, useEffectEvent, useState } from 'react'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import type { NoteStatus } from './notes/model'
+import { useDiskRecovery } from './recovery/useDiskRecovery'
 import { useDiscardDialog } from './dialogs'
 
 type DiskFile = { path: string; text: string }
@@ -9,7 +10,9 @@ type BufferState = DiskFile & { id: number; workspaceId?: string; initialText: s
 
 export function useFile() {
   const [file, setFile] = useState<BufferState | null>(null)
-  const [busy, setBusy] = useState<'Opening' | 'Saving' | null>(null)
+  const recovery = useDiskRecovery(file)
+  const [operation, setOperation] = useState<'Opening' | 'Saving' | null>(null)
+  const busy = recovery.copying ? 'Copying' as const : operation
   const [error, setError] = useState('')
   const [noteStatus, setNoteStatus] = useState<NoteStatus>('clean')
   const pendingNotes = noteStatus === 'saving'
@@ -23,16 +26,18 @@ export function useFile() {
 
   async function openDocument(load: () => Promise<DiskFile | null>, workspaceId?: string) {
     if (!await confirmDiscard('Discard and open…')) return false
-    setBusy('Opening')
+    setOperation('Opening')
     try {
       const next = await load()
       if (!next) return false
+      recovery.dismiss()
+      recovery.close()
       setNoteStatus('clean')
       setFile({ ...next, workspaceId, id: (file?.id ?? 0) + 1, initialText: next.text, original: next.text })
       setError('')
       return true
     } finally {
-      setBusy(null)
+      setOperation(null)
     }
   }
 
@@ -55,15 +60,17 @@ export function useFile() {
   async function save() {
     if (!file || !dirty || busy) return
     const { path, original, text } = file
-    setBusy('Saving')
+    setOperation('Saving')
     try {
       await invoke('save_file', { path, original, text })
+      recovery.dismiss()
       setFile(current => current && { ...current, original: text })
       setError('')
     } catch (reason) {
-      setError(`Couldn’t save ${path}. ${reason} Copy your edits before reopening the file.`)
+      setError('')
+      recovery.failed(`Couldn’t save ${path}. ${reason}`)
     } finally {
-      setBusy(null)
+      setOperation(null)
     }
   }
 
@@ -89,5 +96,5 @@ export function useFile() {
     return () => window.removeEventListener('beforeunload', guard)
   }, [unsaved])
 
-  return { file, busy, dirty, pendingNotes, setNoteStatus, open, openWorkspaceFile, save, change, error, dismiss: () => setError(''), prompt }
+  return { file, recovery, busy, dirty, pendingNotes, setNoteStatus, open, openWorkspaceFile, save, change, error, dismiss: () => setError(''), prompt }
 }

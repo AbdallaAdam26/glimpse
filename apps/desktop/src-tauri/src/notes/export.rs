@@ -1,12 +1,11 @@
 use super::{Session, WorkspaceState, access, model, store::Store};
-use crate::storage::check_directory;
+use crate::new_file;
 use same_file::Handle;
 use std::{
-    io::{self, Error, ErrorKind, Write},
+    io::{self, Error},
     path::{Path, PathBuf},
     sync::Mutex,
 };
-use tempfile::NamedTempFile;
 
 const DESTINATION: &str = "Choose a new .md file in an existing folder.";
 const BUSY: &str = "File operation in progress.";
@@ -60,27 +59,10 @@ fn write_new(
     markdown: &str,
     verify: impl FnOnce() -> io::Result<()>,
 ) -> io::Result<()> {
-    let parent = destination
-        .parent()
-        .ok_or_else(|| Error::other(DESTINATION))?;
-    check_directory(parent).map_err(|_| Error::other(DESTINATION))?;
-    if destination.extension().is_none_or(|ext| ext != "md")
-        || destination
-            .file_name()
-            .is_none_or(|name| name.to_string_lossy().contains([':', '\\']))
-        || !matches!(destination.symlink_metadata(), Err(err) if err.kind() == ErrorKind::NotFound)
-    {
+    if destination.extension().is_none_or(|ext| ext != "md") {
         return Err(Error::other(DESTINATION));
     }
-    let mut staged = NamedTempFile::new_in(parent).map_err(|_| Error::other(DESTINATION))?;
-    staged.write_all(markdown.as_bytes())?;
-    staged.as_file().sync_all()?;
-    verify()?;
-    check_directory(parent).map_err(|_| Error::other(DESTINATION))?;
-    staged
-        .persist_noclobber(destination)
-        .map_err(|_| Error::other(DESTINATION))?;
-    Ok(())
+    new_file::write(destination, markdown, verify)
 }
 
 #[cfg(test)]

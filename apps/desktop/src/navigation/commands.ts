@@ -18,6 +18,8 @@ type Commands = {
   workspace?: WorkspaceActions
   open: () => void
   browse: () => void
+  compare: () => void
+  copy: () => void
   save?: () => void
   quick: () => void
   reading: () => void
@@ -36,6 +38,10 @@ export function commands(actions: Commands) {
     add('Open file…', 'Files', actions.open, modifier + 'O')
     add('Browse folder…', 'Files', actions.browse, modifier === '⌘' ? '⇧⌘O' : 'Ctrl+Shift+O', 'open folder workspace')
     if (save) add('Save file', 'Files', save, modifier + 'S')
+    if (workspace) {
+      add('Compare with Disk', 'Files', actions.compare, undefined, 'diff external changes')
+      add('Save a Copy', 'Files', actions.copy, undefined, 'save as new file')
+    }
   }
   add('Reading settings', 'Settings', actions.reading, undefined, 'font text size default level')
   add('Appearance', 'Settings', actions.appearance, undefined, 'theme colors dark light system')

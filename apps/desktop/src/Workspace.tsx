@@ -31,7 +31,7 @@ type Props = {
   onNoteStatus: (status: NoteStatus) => void
   defaultLevel: Level
   onChange: (text: string) => void
-  busy: 'Opening' | 'Saving' | null
+  busy: 'Opening' | 'Saving' | 'Copying' | null
   actions: (workspace: WorkspaceActions) => ReactNode
 }
 

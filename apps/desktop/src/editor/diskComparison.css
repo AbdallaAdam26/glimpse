@@ -1,0 +1,67 @@
+.disk-comparison {
+  --old: #ffa6a0;
+  --new: #84dfb5;
+  display: grid;
+  grid-template-rows: auto minmax(5rem, 1fr);
+  height: 100%;
+  color: var(--ink, #d9dce2);
+  background: var(--bg, #111316);
+}
+[data-theme=light] .disk-comparison { --old: #a22230; --new: #09603e }
+.disk-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 5px 16px;
+  padding: 8px 14px;
+  background: var(--panel, #181b1f);
+  border-bottom: 1px solid var(--line, #292e35);
+  font-size: 13px;
+}
+.disk-legend span { color: var(--dim, #a3acb7); font-size: 12px }
+.disk-old { color: var(--old) }
+.disk-new { color: var(--new) }
+.disk-diff { min-width: 0; min-height: 0 }
+.disk-diff .cm-editor { height: 100%; font-size: var(--glimpse-font-size, 14px) }
+.disk-diff .cm-editor .cm-gutters {
+  color: var(--dim, #a3acb7);
+  background: var(--panel, #181b1f);
+  border-color: var(--line, #292e35);
+}
+.disk-diff .cm-editor .cm-content ::selection { background: var(--selection, #304663) }
+.disk-diff .cm-editor .cm-collapsedLines {
+  color: var(--accent, #9cc5fe);
+  background: var(--panel, #181b1f);
+  font-size: .9em;
+}
+.disk-diff .cm-editor:focus-within, .disk-diff .cm-collapsedLines:focus-visible {
+  outline: 2px solid var(--accent, #9cc5fe);
+  outline-offset: -2px;
+}
+.disk-diff .cm-editor .cm-deletedChunk { padding: 0; background: transparent }
+.disk-diff .cm-editor .cm-line, .disk-diff .cm-editor .cm-deletedLine {
+  padding-inline: 1.7em .5em;
+  position: relative;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.disk-diff .cm-editor.cm-merge-b .cm-changedLine,
+.disk-diff .cm-editor .cm-deletedLine {
+  --cue: var(--new);
+  background: color-mix(in srgb, var(--cue) 10%, transparent);
+}
+.disk-diff .cm-editor .cm-deletedLine { --cue: var(--old) }
+.disk-diff .cm-changedLine::before, .disk-diff .cm-deletedLine::before {
+  content: "+";
+  content: "+" / "In editor";
+  color: var(--cue);
+  position: absolute;
+  left: .5em;
+  font-weight: bold;
+}
+.disk-diff .cm-deletedLine::before { content: "−"; content: "−" / "On disk" }
+.disk-diff .cm-editor.cm-merge-b .cm-changedText,
+.disk-diff .cm-editor.cm-merge-b .cm-deletedChunk .cm-deletedText {
+  background: color-mix(in srgb, var(--cue) 16%, transparent);
+  box-shadow: inset 0 -1px var(--cue);
+}

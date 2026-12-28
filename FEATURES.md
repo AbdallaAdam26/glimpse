@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Compare with Disk and Save a Copy](apps/desktop/tests/disk-comparison.test.mjs) are available from the palette and after failed saves. The snapshot is read-only. Saving a copy leaves the original and dirty state intact. All 143 desktop checks and 89 native tests passed with mocked IPC and disposable files. The live Save dialog remains unverified.
+
 - [x] [Go to Symbol](apps/desktop/tests/reader-navigation.test.mjs) filters the active JS or TS outline with Cmd/Ctrl+Shift+P. Alt+Left and Alt+Right retrace up to 64 locations per buffer. Edits clear the trail. The production build and all 135 Chromium and desktop checks passed. Native shortcut behavior remains unverified.
 
 - [x] CodeMirror editing, JavaScript and TypeScript highlighting, fold previews, find, undo and line ending preservation. See the [editor checks](apps/desktop/src/editor/Editor.test.mjs).

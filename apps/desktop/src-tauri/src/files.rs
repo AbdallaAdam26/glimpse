@@ -1,3 +1,5 @@
+pub(crate) mod disk;
+
 use crate::history::{History, Version};
 use glimpse_core::{SOURCE_LIMIT, check_text, read_text};
 use same_file::Handle;
@@ -25,6 +27,7 @@ struct Active {
 pub struct Session {
     active: Option<Active>,
     history: History,
+    generation: u64,
 }
 
 fn regular_file(path: &Path, writable: bool) -> io::Result<Handle> {
@@ -75,6 +78,7 @@ impl Session {
             document: document.clone(),
             identity,
         });
+        self.generation += 1;
         Ok(document)
     }
 
@@ -165,6 +169,7 @@ impl Session {
             let previous = std::mem::replace(&mut active.document.text, text);
             self.history.record(previous);
         }
+        self.generation += 1;
         Ok(())
     }
 }
