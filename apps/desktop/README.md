@@ -216,6 +216,14 @@ With unsaved source edits, choose **F8 → Since last save** to compare the acti
 
 If a block cannot be matched reliably or the parser cannot verify both versions, the comparison reports that it is unavailable. Editing, switching blocks or saving closes the comparison. Escape inside it returns focus to **Since last save**.
 
+### Follow a call path
+
+Choose **F8 → Diagram → Call path** on a block with calls in JavaScript, TypeScript or Python source. Glimpse checks the current buffer on demand, including unsaved edits and folded code. The tree follows verified calls to definitions in this file up to two calls deep. It never opens other files or runs the code.
+
+Select a name to jump to its definition, or **Call · L…** below it for a specific call site. Use Tab or the arrow keys to move, Home or End for the first or last link, and Enter or Space to jump. **Back** returns to the starting declaration. Switching blocks or editing dismisses the path. Choose **Call path** again to inspect the new source.
+
+**Cycle** marks a link back to an ancestor and stops that branch. The view groups repeated calls by line and shows up to eight distinct declarations and twelve links. **Partial path** flags incomplete results. Unresolved calls stay in Relationships. If no local link can be verified, the view says so.
+
 ### Trace early exits
 
 In **F8 → Diagram**, choose **Flow** for a supported JavaScript, TypeScript or Python function or method. Flow shows simple chains of up to four conditions with a direct exit on each Yes branch and a final fallback. **Relationships** returns to the call diagram.

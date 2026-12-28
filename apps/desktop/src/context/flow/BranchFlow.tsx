@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { BlockContext } from '../../editor/blockContext'
+import { diagramKeys } from './diagramKeys'
 import { Route } from './Route'
 
 type Props = {
@@ -37,14 +38,7 @@ export function BranchFlow({ flow: { guards, fallback }, conditions, name, jump 
       setTarget(-1)
       return
     }
-    const buttons = Array.from(event.currentTarget.querySelectorAll('button'))
-    const index = buttons.indexOf(event.target as HTMLButtonElement)
-    const next = { ArrowDown: index + 1, ArrowRight: index + 1, ArrowUp: index - 1,
-      ArrowLeft: index - 1, Home: 0, End: buttons.length - 1 }[event.key]
-    if (index >= 0 && next !== undefined) {
-      event.preventDefault()
-      buttons[next]?.focus()
-    }
+    diagramKeys(event)
   }
 
   function trace(index: number) {

@@ -52,7 +52,7 @@ export function ContextPanel({ workspaceFile: workspace, original, path, text, n
     </header>
     {!block ? <p role="status">Place the caret in a {python ? 'Python' : 'JavaScript or TypeScript'} function or method.</p>
       : hasDiagram && diagram ? <ContextDiagram key={[block.revision, block.line, block.endLine, block.name].join(':')}
-          block={block} pythonSource={python ? text : undefined} jump={jump} follow={follow} />
+          block={block} path={path} text={text} jump={jump} follow={follow} />
       : <section key={block.line + '-' + block.name} aria-label={block.name}>
         <button className="action declaration" onClick={() => jump(block.line)}
           aria-label={'Show ' + block.name + ' at line ' + block.line}>
