@@ -12,6 +12,7 @@ const terms = {
   Whitespace: 'white space trailing spaces invisible characters',
   'Wrap long lines': 'word wrapping text soft wrap',
   'Highlight active line': 'current row cursor caret',
+  'Symbol breadcrumbs': 'trail path nested scope navigation file bar class function method',
   'Block summaries': 'summary function descriptions',
   'Summary placement': 'block summaries inline above declaration bottom line position',
   'Block treatment': 'minimal separators document plain bordered outlines indentation guides',

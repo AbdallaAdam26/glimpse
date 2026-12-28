@@ -35,6 +35,7 @@ export function ImportReview({ profile, profiles, input, rename, add, busy }: Pr
       <dt>Active line</dt><dd>{enabled(display.activeLine)}</dd>
       <dt>Whitespace</dt><dd>{display.whitespace}</dd>
       <dt>Tab widths</dt><dd>{tabSummary(display.tabWidths)}</dd>
+      <dt>Symbol breadcrumbs</dt><dd>{enabled(settings.symbolBreadcrumbs)}</dd>
       <dt>Block summaries</dt><dd>{enabled(settings.blockSummaries)}</dd>
       <dt>Summary placement</dt><dd>{summaryPlacements[settings.summaryPlacement]}</dd>
       <dt>Block treatment</dt><dd>{blockTreatments[settings.blockTreatment]}</dd>

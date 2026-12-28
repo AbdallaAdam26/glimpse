@@ -23,6 +23,7 @@ export type Settings = Typography & {
   blockTreatment: keyof typeof blockTreatments
   blockSummaries: boolean
   summaryPlacement: keyof typeof summaryPlacements
+  symbolBreadcrumbs: boolean
   smartPairs: boolean
   focusDimming: FocusDimming
   contextLimitKiB: typeof contextLimits[number]
@@ -36,6 +37,7 @@ export const defaults: Settings = {
   blockTreatment: 'minimal',
   blockSummaries: true,
   summaryPlacement: 'bottom',
+  symbolBreadcrumbs: false,
   smartPairs: false,
   focusDimming: 'off',
   contextLimitKiB: 0,
@@ -76,6 +78,8 @@ export function readSettings(value: unknown): Settings | undefined {
   if (typeof blockSummaries !== 'boolean') return
   if ('summaryPlacement' in value && value.summaryPlacement !== 'inline') return
   const summaryPlacement = 'summaryPlacement' in value ? 'inline' : defaults.summaryPlacement
+  if ('symbolBreadcrumbs' in value && value.symbolBreadcrumbs !== true) return
+  const symbolBreadcrumbs = 'symbolBreadcrumbs' in value
   const smartPairs = 'smartPairs' in value ? value.smartPairs : defaults.smartPairs
   if (typeof smartPairs !== 'boolean') return
   const focusDimming = 'focusDimming' in value ? value.focusDimming : defaults.focusDimming
@@ -87,14 +91,14 @@ export function readSettings(value: unknown): Settings | undefined {
   if (!validDisplay(display)) return
   return {
     defaultLevel, previewLines, fontSize, ...typography, display,
-    blockTreatment, blockSummaries, summaryPlacement, smartPairs, focusDimming, contextLimitKiB,
+    blockTreatment, blockSummaries, summaryPlacement, symbolBreadcrumbs, smartPairs, focusDimming, contextLimitKiB,
   }
 }
 
 export function storedSettings(settings: Settings) {
   const {
     defaultLevel, previewLines, fontSize, display,
-    blockTreatment, blockSummaries, summaryPlacement, smartPairs, focusDimming, contextLimitKiB,
+    blockTreatment, blockSummaries, summaryPlacement, symbolBreadcrumbs, smartPairs, focusDimming, contextLimitKiB,
   } = settings
   const base = {
     defaultLevel,
@@ -105,6 +109,7 @@ export function storedSettings(settings: Settings) {
     ...(blockTreatment !== defaults.blockTreatment && { blockTreatment }),
     ...(!blockSummaries && { blockSummaries }),
     ...(summaryPlacement === 'inline' && { summaryPlacement }),
+    ...(symbolBreadcrumbs && { symbolBreadcrumbs }),
     ...(smartPairs && { smartPairs }),
     ...(focusDimming !== 'off' && { focusDimming }),
   }

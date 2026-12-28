@@ -62,6 +62,10 @@ export function Reading({ settings, status, save, appearance, trigger }: Props) 
         {matches('Default level') && <p id="level-hint">Default level applies on next open.</p>}
         <TypographyControls matches={matches} settings={settings} save={save} />
         <DisplayControls matches={matches} tabs={query ? tabs : undefined} display={settings.display} change={display => save({ ...settings, display })} />
+        {matches('Symbol breadcrumbs') && <label>Symbol breadcrumbs
+          <input type="checkbox" checked={settings.symbolBreadcrumbs}
+            onChange={event => save({ ...settings, symbolBreadcrumbs: event.target.checked })} />
+        </label>}
         {matches('Block summaries') && <label>Block summaries
           <input type="checkbox" checked={settings.blockSummaries}
             onChange={event => save({ ...settings, blockSummaries: event.target.checked })} />

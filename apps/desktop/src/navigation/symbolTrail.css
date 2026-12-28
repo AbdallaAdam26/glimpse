@@ -1,0 +1,31 @@
+.filepath:has(.symbol-trail) { align-items: center; flex-grow: 1 }
+.filepath:has(.symbol-trail) strong { max-width: 50% }
+.filepath .symbol-trail {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  font-size: 12px;
+}
+.symbol-trail button {
+  display: flex;
+  align-items: center;
+  flex: none;
+  max-width: min(20em, 100%);
+  padding: 0 4px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.symbol-trail button::before { content: '›'; margin-right: 7px; color: var(--dim) }
+.symbol-trail bdi { overflow: hidden; text-overflow: ellipsis }
+.symbol-trail button:hover, .symbol-trail button:focus-visible { color: var(--ink); background: var(--hover) }
+.symbol-trail button:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px }
+
+@media (min-width: 761px) and (max-width: 960px) {
+  .filebar[data-breadcrumbs] { flex-wrap: wrap; row-gap: 2px }
+  .filebar[data-breadcrumbs] .filepath { flex-basis: 100% }
+  .filebar[data-breadcrumbs] .status { margin-left: auto }
+}

@@ -5,6 +5,7 @@ import { useNotes } from './notes/useNotes'
 import { useReaderPreferences } from './useReaderSettings'
 import Editor from './editor/Editor'
 import { SymbolPicker } from './navigation/SymbolPicker'
+import { useSymbolTrail } from './navigation/useSymbolTrail'
 import { useReaderNavigation } from './navigation/useReaderNavigation'
 import { useImportPeek } from './context/useImportPeek'
 import { BlockSummary } from './context/BlockSummary'
@@ -70,6 +71,7 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
   const history = useSessionHistory(readOnly, () => focusEditor(workspace.current))
   const recovery = useRecoveryDraft(path, text, text !== original, readOnly || !!busy || history.open)
   const reader = useReaderNavigation(path, expanded)
+  const trail = useSymbolTrail(settings.symbolBreadcrumbs && !!reader.actions.symbols, pins.active?.remember)
   const [miss, setMiss] = useState<{ requestId: number; error: string }>()
 
   function onSearchHitResult(requestId: number, error?: string) {
@@ -118,7 +120,7 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
   }
 
   return <>
-    <FileBar path={path} panel={panel} panelKey={panelKey} toggle={toggle} actions={actions}
+    <FileBar path={path} trail={trail.items} jump={jump} panel={panel} panelKey={panelKey} toggle={toggle} actions={actions}
       busy={!!busy} noteStatus={notes.status} history={history.show}
       reference={workspaceFile ? () => reference.choose(true) : undefined} {...reader.actions} />
     <PinRow pins={pins} focus={() => focusEditor(workspace.current)} />
@@ -128,7 +130,7 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
       <div className="source-split">
         <div className="source-pane" id="primary-source">
           <Editor startEditing={startEditing} readOnly={readOnly} {...reader.props} {...history.editor} initialText={initialText} path={path} onChange={change}
-            initialPosition={initialPosition} onPositionChange={pins.active?.remember}
+            initialPosition={initialPosition} {...trail.props}
             searchHit={searchHit} onSearchHitResult={onSearchHitResult}
             onAnchorChange={anchor.onAnchorChange}
             onContextChange={context.onContextChange} inlineSummary={inlineSummary}
