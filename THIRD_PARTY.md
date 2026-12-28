@@ -123,3 +123,5 @@ The [reference pane](apps/desktop/src/editor/ReferenceEditor.tsx) uses React and
 [Reader typography](apps/desktop/src/typography.ts) uses system-installed font families through CSS and the existing [CodeMirror view](https://codemirror.net/docs/ref/#view) for layout. No font assets are bundled or downloaded. Native preferences use the existing Serde dependency.
 
 [Recovery drafts](apps/desktop/src-tauri/src/checkpoint/recovery.rs) reuse Glimpse’s local checkpoint storage with the existing [Serde](https://serde.rs/), [sha2](https://crates.io/crates/sha2) and [tempfile](https://crates.io/crates/tempfile) crates. Comparisons use [CodeMirror Merge](https://codemirror.net/docs/ref/#merge). No new dependencies or copied code.
+
+[Workspace declaration search](apps/desktop/src/editor/workspaceSymbols.ts) reuses Glimpse’s outline, the existing [CodeMirror language packages](https://codemirror.net/docs/ref/#language) and [Lezer](https://lezer.codemirror.net/) trees. [Candidate scanning](apps/desktop/src-tauri/src/workspace/symbols.rs) builds on the shared Rust reader. No new dependencies or vendored code.

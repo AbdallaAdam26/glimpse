@@ -34,6 +34,7 @@ type Commands = {
   save?: () => void
   quick: () => void
   search: () => void
+  workspaceSymbols: () => void
   focus: FocusCommand
   reading: () => void
   appearance: () => void
@@ -49,6 +50,7 @@ export function commands(actions: Commands) {
   if (isTauri()) {
     add('Quick Open', 'Files', actions.quick, modifier + 'P', 'search workspace files')
     add('Find in Files', 'Files', actions.search, modifier === '⌘' ? '⇧⌘F' : 'Ctrl+Shift+F', 'search workspace folder text')
+    add('Find Workspace Symbols', 'Files', actions.workspaceSymbols, modifier + 'T', 'search declarations functions classes')
     if (!source.readOnly && !actions.inReference) add('New File', 'Files', actions.create, modifier + 'N', 'create empty')
     add('Open file…', 'Files', actions.open, modifier + 'O')
     add('Browse folder…', 'Files', actions.browse, modifier === '⌘' ? '⇧⌘O' : 'Ctrl+Shift+O', 'open folder workspace')

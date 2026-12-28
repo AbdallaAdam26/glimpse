@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
-import { queryError, type Results } from './search'
+import { findSymbols } from './findSymbols'
+import { queryError, type Results, type SearchResults } from './search'
 
-export function useWorkspaceSearch(id: string | undefined) {
+export function useWorkspaceSearch(id: string | undefined, symbols: boolean) {
   const [query, setQuery] = useState('')
-  const [results, setResults] = useState<Results>()
+  const [results, setResults] = useState<SearchResults>()
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
   const [index, setIndex] = useState(0)
@@ -31,7 +32,9 @@ export function useWorkspaceSearch(id: string | undefined) {
     setIndex(0)
     setError('')
     try {
-      const response = await invoke<Results>('search_workspace', { id, query })
+      const response = symbols
+        ? await findSymbols(id, query, () => request === sequence.current)
+        : await invoke<Results>('search_workspace', { id, query })
       if (request === sequence.current) setResults(response)
     } catch (reason) {
       if (request === sequence.current) setError('Couldn’t search this folder. ' + String(reason))

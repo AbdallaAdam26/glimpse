@@ -2,22 +2,23 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from
 import { pickFolder, type Location } from '../folders/pickFolder'
 import { SearchResults, resultSummary } from './SearchResults'
 import { useWorkspaceSearch } from './useWorkspaceSearch'
-import type { Match, OpenMatch } from './search'
+import type { OpenMatch } from './search'
 import './search.css'
 
 type Props = {
+  symbols: boolean
   location?: Location
   navigate: (location: Location) => void
   openMatch: OpenMatch
   close: () => void
 }
 
-export function FindInFiles({ location, navigate, openMatch, close }: Props) {
+export function FindInFiles({ symbols, location, navigate, openMatch, close }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const [opening, setOpening] = useState(false)
   const id = location?.id
-  const { query, edit, submit, results, error, setError, pending, index, setIndex } = useWorkspaceSearch(id)
+  const { query, edit, submit, results, error, setError, pending, index, setIndex } = useWorkspaceSearch(id, symbols)
   const count = results?.matches.length ?? 0
   const choosing = !id && !error
   const locked = opening || choosing
@@ -45,12 +46,14 @@ export function FindInFiles({ location, navigate, openMatch, close }: Props) {
     return () => { active = false }
   }, [id])
 
-  async function choose(match: Match) {
-    if (!id || locked) return
+  async function choose(row: number) {
+    const match = results?.matches[row]
+    if (!id || locked || !match) return
+    setIndex(row)
     setOpening(true)
     setError('')
     try {
-      const opened = openMatch(id, match, query)
+      const opened = openMatch(id, match, 'name' in match ? match.name : query)
       if (typeof opened === 'boolean' ? opened : await opened) close()
     } catch (reason) {
       setError('Couldn’t open this match. ' + String(reason))
@@ -64,7 +67,7 @@ export function FindInFiles({ location, navigate, openMatch, close }: Props) {
     if (event.key === 'Enter') {
       event.preventDefault()
       if (locked || event.repeat) return
-      if (results?.matches[index]) void choose(results.matches[index])
+      if (results?.matches[index]) void choose(index)
       else void submit()
     } else if (count && !locked && (event.key === 'PageDown' || event.key === 'PageUp')) {
       event.preventDefault()
@@ -76,21 +79,21 @@ export function FindInFiles({ location, navigate, openMatch, close }: Props) {
   }
 
   const status = choosing ? 'Choosing folder…' : opening ? 'Opening…' : pending ? 'Searching…'
-    : results ? resultSummary(results) : ''
+    : results ? resultSummary(results, symbols) : ''
 
   return <dialog className="picker file-search" ref={dialog} aria-labelledby="search-title"
     onCancel={event => { event.preventDefault(); if (!locked) close() }}>
     <div className="picker-heading">
-      <h2 id="search-title">Find in Files</h2>
+      <h2 id="search-title">{symbols ? 'Find Workspace Symbols' : 'Find in Files'}</h2>
       <button disabled={locked} onClick={close} aria-label="Close search">Esc</button>
     </div>
     {location && <>
-      <div id="search-scope"><bdi>{location.trail[0].name}</bdi> · On disk · Literal · Case-sensitive</div>
+      <div id="search-scope"><bdi>{location.trail[0].name}</bdi> · On disk · {symbols ? 'JS/TS and Python' : 'Literal'} · Case-sensitive</div>
       <div className="search-query">
-        <input ref={input} autoFocus role="combobox" aria-label="Search text" aria-describedby="search-scope"
+        <input ref={input} autoFocus role="combobox" aria-label={symbols ? 'Symbol name' : 'Search text'} aria-describedby="search-scope"
           aria-autocomplete="none" aria-controls="file-matches" aria-expanded={!!count}
           aria-activedescendant={count ? 'match-' + index : undefined}
-          autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="Find exact text" readOnly={opening}
+          autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder={symbols ? 'Find a declaration by name' : 'Find exact text'} readOnly={opening}
           value={query} onChange={event => edit(event.target.value)} onKeyDown={keydown}
           onPaste={event => {
             if (/[\r\n]/.test(event.clipboardData.getData('text/plain'))) {
@@ -103,10 +106,10 @@ export function FindInFiles({ location, navigate, openMatch, close }: Props) {
       </div>
     </>}
     {error && <p role="alert">{error}</p>}
-    <SearchResults results={results} query={query} index={index} choose={choose} />
+    <SearchResults symbols={symbols} results={results} query={query} index={index} choose={choose} />
     <div className="picker-footer">
       <span role="status">{status}</span>
-      {count > 0 ? <span>↑ ↓ Navigate · Enter Open</span> : <span>First match per line</span>}
+      {count > 0 ? <span>↑ ↓ Navigate · Enter Open</span> : <span>{symbols ? 'Up to 100 declarations' : 'First match per line'}</span>}
     </div>
   </dialog>
 }

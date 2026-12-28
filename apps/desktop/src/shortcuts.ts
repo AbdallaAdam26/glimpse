@@ -1,13 +1,14 @@
+import { isTauri } from '@tauri-apps/api/core'
 import { useEffect, useEffectEvent } from 'react'
 import type { WorkspaceActions } from './navigation/commands'
 
 export const modifier = /Mac/.test(navigator.platform) ? '⌘' : 'Ctrl+'
 
-type Actions = Record<'create' | 'open' | 'save' | 'browse' | 'palette' | 'quick' | 'search', () => void> & {
+type Actions = Record<'create' | 'open' | 'save' | 'browse' | 'palette' | 'quick' | 'search' | 'workspaceSymbols', () => void> & {
   workspace?: WorkspaceActions
 }
 
-export function useFileShortcuts({ create, open, save, browse, palette, quick, search, workspace }: Actions) {
+export function useFileShortcuts({ create, open, save, browse, palette, quick, search, workspaceSymbols, workspace }: Actions) {
   const shortcut = useEffectEvent((event: KeyboardEvent) => {
     if (event.isComposing) return
     const reference = event.target instanceof Element && event.target.closest('[data-reference]')
@@ -34,14 +35,16 @@ export function useFileShortcuts({ create, open, save, browse, palette, quick, s
     }
     if (key === 's' && event.target instanceof Element && event.target.closest('#notes form')) return
     if (key === 'p' && event.shiftKey && !workspace?.symbols) return
-    const keys = event.shiftKey ? ['o', 'p', 'f'] : ['n', 'o', 'p', 's', 'k']
+    if (key === 't' && !isTauri()) return
+    const keys = event.shiftKey ? ['o', 'p', 'f'] : ['n', 'o', 'p', 's', 'k', 't']
     if (!keys.includes(key)) return
     event.preventDefault()
-    if (key === 'n' || key === 'k' || key === 'p' || key === 'f') event.stopPropagation()
+    if (key === 'n' || key === 'k' || key === 'p' || key === 'f' || key === 't') event.stopPropagation()
     if (event.repeat || document.querySelector('dialog[open]')) return
     if (key === 'n') create()
     else if (key === 'k') palette()
     else if (key === 'f') search()
+    else if (key === 't') workspaceSymbols()
     else if (key === 'p' && event.shiftKey) workspace?.symbols?.()
     else if (key === 'p') quick()
     else if (key === 's') save()
