@@ -1,3 +1,4 @@
+import { cancelReading, protectVisible, readingBoundary, readingProgress } from './readingProgress'
 import { rustTree } from './rustLanguage'
 import { rustReading } from './rustReading'
 import { ensureSyntaxTree, foldedRanges, foldEffect, syntaxTree, unfoldEffect } from '@codemirror/language'
@@ -9,6 +10,40 @@ import { previewGaps, type PreviewLines } from './preview'
 
 export type Level = 1 | 2 | 3 | 4
 const functions = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunction', 'MethodDeclaration', 'Property'])
+
+function collect(state: EditorState, tree: ReturnType<typeof syntaxTree>, level: 2 | 3,
+  limit: PreviewLines, fold: (from: number, to: number) => void, parsed = 0) {
+  if (rustTree(tree)) rustReading(state.doc, tree, level, fold, limit, parsed)
+  else if (pythonTree(tree)) pythonReading(state.doc, tree, level, fold, limit, parsed)
+  else tree.iterate({
+    from: parsed,
+    enter(ref) {
+      if (ref.to <= parsed) return false
+      if (ref.name === 'BlockComment' || ref.name === 'LineComment') {
+        const marker = state.sliceDoc(ref.from, ref.from + 3)
+        if (marker === '///' || (marker === '/**' && state.sliceDoc(ref.to - 2, ref.to) === '*/')) {
+          fold(ref.from, ref.to)
+        }
+        return
+      }
+      if (ref.name !== 'ArrowFunction' && ref.name !== 'Block') return
+      const body = ref.name === 'Block' ? ref.node : ref.node.getChild('Expression', 'Arrow')
+      if (!body) return
+      const block = body.name === 'Block'
+      if (block && (!functions.has(body.parent?.name ?? '') || body.lastChild?.name !== '}')) return
+      if (level === 2) {
+        const inset = block ? 1 : 0
+        fold(body.from + inset, body.to - inset)
+        return false
+      }
+      const gaps = previewGaps(state.doc, body, limit)
+      if (gaps.length) {
+        for (const gap of gaps) fold(gap.from, gap.to)
+        return false
+      }
+    },
+  })
+}
 
 export function readingLevel(state: EditorState, level: Level, reveal?: number | SelectionRange, limit: PreviewLines = 3) {
   const effects: StateEffect<unknown>[] = []
@@ -22,45 +57,24 @@ export function readingLevel(state: EditorState, level: Level, reveal?: number |
   }
   if (level === 2 || level === 3) {
     const tree = ensureSyntaxTree(state, state.doc.length, 12) ?? syntaxTree(state)
-    if (rustTree(tree)) rustReading(state.doc, tree, level, fold, limit)
-    else if (pythonTree(tree)) pythonReading(state.doc, tree, level, fold, limit)
-    else tree.iterate({
-      enter(ref) {
-        if (ref.name === 'BlockComment' || ref.name === 'LineComment') {
-          const marker = state.sliceDoc(ref.from, ref.from + 3)
-          if (marker === '///' || (marker === '/**' && state.sliceDoc(ref.to - 2, ref.to) === '*/')) {
-            fold(ref.from, ref.to)
-          }
-          return
-        }
-        if (ref.name !== 'ArrowFunction' && ref.name !== 'Block') return
-        const body = ref.name === 'Block' ? ref.node : ref.node.getChild('Expression', 'Arrow')
-        if (!body) return
-        const block = body.name === 'Block'
-        if (block && (!functions.has(body.parent?.name ?? '') || body.lastChild?.name !== '}')) return
-        if (level === 2) {
-          const inset = block ? 1 : 0
-          fold(body.from + inset, body.to - inset)
-          return false
-        }
-        const gaps = previewGaps(state.doc, body, limit)
-        if (gaps.length) {
-          for (const gap of gaps) fold(gap.from, gap.to)
-          return false
-        }
-      },
-    })
+    effects.push(readingBoundary.of(tree.length < state.doc.length ? tree.length : null))
+    collect(state, tree, level, limit, fold)
+  } else {
+    effects.push(readingBoundary.of(null))
   }
   return state.update({ effects, annotations: Transaction.addToHistory.of(false) })
 }
 
 export function changeLevel(view: EditorView, level: Level, limit: PreviewLines, keepCaret = false) {
   const selection = view.state.selection.main
-  const { head } = selection
+  const reveal = selection.empty ? selection.head : selection
+  applyFolds(view, readingLevel(view.state, level, keepCaret ? reveal : undefined, limit))
+}
+
+function applyFolds(view: EditorView, transaction: Transaction) {
+  const { head } = view.state.selection.main
   const coords = view.coordsAtPos(view.lineBlockAt(head).from)
   const row = coords ? coords.top - view.scrollDOM.getBoundingClientRect().top : -1
-  const reveal = selection.empty ? head : selection
-  const transaction = readingLevel(view.state, level, keepCaret ? reveal : undefined, limit)
   let scroll: StateEffect<unknown> = view.scrollSnapshot()
   if (row >= 0 && row < view.scrollDOM.clientHeight) {
     let anchor = head
@@ -70,16 +84,25 @@ export function changeLevel(view: EditorView, level: Level, limit: PreviewLines,
   view.dispatch([transaction, transaction.state.update({ effects: scroll })])
 }
 
-export function finishReading(view: EditorView, level: Level, limit: PreviewLines, keepCaret = false) {
-  const start = view.state
-  if (level === 1 || level === 4 || syntaxTree(start).length === start.doc.length) return
+export function finishReading(view: EditorView, level: Level, limit: PreviewLines) {
+  if (level === 1 || level === 4) return cancelReading(view)
+  if (!view.state.field(readingProgress, false)) return
 
-  function resume() {
+  const resume = () => {
     const state = view.state
-    if (state.doc !== start.doc || !state.selection.eq(start.selection) ||
-        foldedRanges(state) !== foldedRanges(start)) return
-    if (ensureSyntaxTree(state, state.doc.length, 8)) changeLevel(view, level, limit, keepCaret)
-    else pending = setTimeout(resume, 16)
+    const progress = state.field(readingProgress, false)
+    if (!progress) return
+    const tree = ensureSyntaxTree(state, state.doc.length, 8)
+    if (!tree) {
+      pending = setTimeout(resume, 16)
+      return
+    }
+    const protectedRange = protectVisible(state, progress)
+    const effects: StateEffect<unknown>[] = [readingBoundary.of(null)]
+    collect(state, tree, level, limit, (from, to) => {
+      if (from < to && !protectedRange(from, to)) effects.push(foldEffect.of({ from, to }))
+    }, progress.parsed)
+    applyFolds(view, state.update({ effects, annotations: Transaction.addToHistory.of(false) }))
   }
 
   let pending = setTimeout(resume, 16)

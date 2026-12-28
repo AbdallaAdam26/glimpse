@@ -1,8 +1,10 @@
+import { completionChecks } from './completionChecks.mjs'
 import assert from 'node:assert/strict'
 import { workspaceSymbolChecks } from './workspaceSymbolChecks.mjs'
 
 export async function navigationChecks(t, page, { mount, click, latest, sample }) {
   await workspaceSymbolChecks(t, page, mount)
+  await completionChecks(t, page)
   const outline = () => page.evaluate(() => outlines.at(-1))
   const open = (text, path) => mount(text, path, 1, true)
   const jump = (line, requestId) => page.evaluate(request => window.jump(request), { line, requestId })

@@ -30,10 +30,10 @@ function preview(doc: Text, body: Node, first: number, last: number, fold: Fold,
   for (const gap of lineGaps(doc, first, last + 1, [guard, operation, result, ...lines], limit)) fold(gap.from, gap.to)
 }
 
-export function pythonReading(doc: Text, tree: Tree, level: 2 | 3, fold: Fold, limit: PreviewLines) {
+export function pythonReading(doc: Text, tree: Tree, level: 2 | 3, fold: Fold, limit: PreviewLines, parsed = 0) {
   let covered = 0
   visitPython(doc, tree, (_, kind, from, to, body) => {
-    if (from < covered) return
+    if (to <= parsed || from < covered) return
     let start = body.from + 1
     const comment = docstring(body)
     if (comment && comment.to - comment.from <= 2048 && pythonSentence(doc.sliceString(comment.from, comment.to))) {

@@ -265,3 +265,5 @@ The [desktop Rust reader](apps/desktop/src/editor/rustLanguage.ts) uses [@codemi
 Terminal guard and Python body corrections use existing Tree-sitter node traversal APIs and address review findings on #85 and #97. No new dependencies.
 
 Review corrections for #1, #5, #52, #70 and #86 use existing CodeMirror navigation, Lezer syntax analysis and the local browser harness. No new dependencies.
+
+[Reading progress](apps/desktop/src/editor/readingProgress.ts) tracks manual fold changes through existing CodeMirror state fields, fold effects and decorations. No new dependencies.

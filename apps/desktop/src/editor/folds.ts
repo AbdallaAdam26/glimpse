@@ -1,3 +1,4 @@
+import { readingProgress } from './readingProgress'
 import { foldedRanges, unfoldEffect } from '@codemirror/language'
 import { EditorState, Transaction } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
@@ -6,7 +7,7 @@ import { placeholders, refreshLabels } from './placeholders'
 import { replacementReview, reviewReplacements } from './replacementReview'
 
 export const folding = [
-  placeholders, refreshLabels,
+  placeholders, refreshLabels, readingProgress,
   EditorState.transactionExtender.of(tr => {
     if (!tr.isUserEvent('select.search') || tr.docChanged) return null
     const effects: ReturnType<typeof unfoldEffect.of>[] = []

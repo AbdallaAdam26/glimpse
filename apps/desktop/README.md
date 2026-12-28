@@ -189,6 +189,8 @@ In JavaScript, TypeScript, Python or Rust, use the numbered controls to change t
 | 3 · Preview | Read selected lines with gaps marked. |
 | 4 · Source | Show full code. |
 
+In larger files, **Preview** can finish folding functions as parsing continues. If you expand a fold while the file is opening, that code stays visible while Preview folds the remaining functions.
+
 The **Outline** button in the file bar toggles a separate sidebar. It starts closed. Select a symbol to focus its declaration. On narrow windows the sidebar closes after a jump.
 
 ### Reading profiles
@@ -478,6 +480,7 @@ npm run tauri:build
 
 - `npm run build` type-checks the frontend and builds `dist`. The Tauri configuration should use `frontendDist` of `../dist` and the dev URL above.
 - `npm test` runs the shell and editor tests in isolated Chromium. Shell tests use the real editor and simulated Tauri IPC to check context previews and simulated clipboard writes, command navigation, Quick Open, local notes and revision conflicts, appearance previews and persistence, folder browsing, import previews, source insights, caller navigation, block context, reading preferences, navigation, history preview, restore and clearing, shortcuts, save races, conflicts and close handling. The editor tests bundle their fixture with the desktop project’s pinned [esbuild](https://github.com/evanw/esbuild) dependency.
+- `node --test tests/preview-completion.test.mjs` checks all 200 fold locations after a partial initial parse. A second run opens the first fold during parsing and checks that exactly the other 199 functions fold.
 - `npm run tauri:build` runs the frontend build before the native release build. Append `-- --no-bundle` for an executable without installers.
 
 ## Native integration check

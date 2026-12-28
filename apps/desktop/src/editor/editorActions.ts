@@ -1,5 +1,5 @@
 import { redo, undo } from '@codemirror/commands'
-import { foldAll } from '@codemirror/language'
+import { foldEverything } from './readingProgress'
 import { openSearchPanel, selectNextOccurrence } from '@codemirror/search'
 import type { EditorView } from '@codemirror/view'
 import type { LineEdit } from './lineEdits'
@@ -13,7 +13,7 @@ export type EditorAction = 'copyVisibleSelection' | 'copyExactSelection' | LineE
 export const levels = { outline: 1, summary: 2, preview: 3, source: 4 } as const
 export const levelActions = Object.keys(levels) as Array<keyof typeof levels>
 export const commands = {
-  find: openSearchPanel, undo, redo, foldAll, toggleFold: toggleBlock,
+  find: openSearchPanel, undo, redo, foldAll: foldEverything, toggleFold: toggleBlock,
   selectNextOccurrence(view: EditorView) {
     selectNextOccurrence({
       state: view.state,
