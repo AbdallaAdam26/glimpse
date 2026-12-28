@@ -34,7 +34,7 @@ test('Rust checks only distinct sibling entry files on demand and opens the veri
   assert.deepEqual(await requests('peek_workspace_file'), [])
   await find.press('Enter')
   await results.getByText(/1 verified call.*Sibling main.rs, lib.rs or mod.rs only/).waitFor()
-  assert.deepEqual(await requests('search_workspace'), [{ id: 'root', query: 'run' }])
+  assert.deepEqual(await requests('search_workspace'), [{ id: 'root', query: 'run', callerFor: current }])
   assert.deepEqual((await requests('peek_workspace_file')).map(file => file.relativePath),
     [main, 'src/lib.rs', 'src/mod.rs'])
   assert.deepEqual(await requests('verify_workspace_import'), [verified(main), verified('src/mod.rs')])

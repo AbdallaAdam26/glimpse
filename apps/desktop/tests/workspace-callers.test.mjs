@@ -29,7 +29,7 @@ test('explicit lookup deduplicates files, verifies imports and opens the exact a
   await find.focus()
   await key('Enter')
   await results.getByText(/2 verified calls/).waitFor()
-  assert.deepEqual(await requests('search_workspace'), [{ id: 'root', query: 'run' }])
+  assert.deepEqual(await requests('search_workspace'), [{ id: 'root', query: 'run', callerFor: 'lib.ts' }])
   assert.deepEqual((await requests('peek_workspace_file')).map(item => item.relativePath),
     ['src/app.ts', 'other.ts', 'shadow.ts', 'comment.ts'])
   assert.deepEqual(await requests('verify_workspace_import'), [
@@ -180,7 +180,7 @@ test('saved direct function exports alone offer the action, scoped to the curren
   await page.evaluate(() => { window.paths = [] })
   await find.click()
   await results.getByText(/No verified calls/).waitFor()
-  assert.deepEqual(await requests('search_workspace'), [{ id: 'root', query: 'next' }])
+  assert.deepEqual(await requests('search_workspace'), [{ id: 'root', query: 'next', callerFor: 'lib.ts' }])
   await editor.getByText('run', { exact: true }).click()
   await key('Home')
   await page.keyboard.insertText(' ')

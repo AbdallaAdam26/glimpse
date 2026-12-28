@@ -397,7 +397,7 @@ These native commands are independent of the single-file picker. The frontend mu
 | `invoke("load_workspace_pins", { id })` | Returns the saved pin list and opaque revision for the currently granted workspace. A missing record returns an empty list without creating anything. |
 | `invoke("save_workspace_pins", { id, revision, pins })` | Replaces the ordered list and returns the new revision and eligible pins. Pass `pins: []` to clear saved paths and positions. |
 | `invoke("workspace_files", { id })` | Explicitly enumerates eligible files below the current root. Returns `{ files: string[], truncated: boolean }` with sorted, slash-separated relative paths. |
-| `invoke("search_workspace", { id, query, ignoreCase?, wholeWord?, pathContains? })` | Searches eligible disk text and returns `{ matches: Array<{ relativePath: string, line: number, column: number, preview: string, matched?: string }>, truncated: boolean, skipped: number }`. |
+| `invoke("search_workspace", { id, query, ignoreCase?, wholeWord?, pathContains?, callerFor? })` | Searches eligible disk text and returns `{ matches: Array<{ relativePath: string, line: number, column: number, preview: string, matched?: string }>, truncated: boolean, skipped: number }`. |
 | `invoke("workspace_symbol_candidates", { id, query, pathContains? })` | Returns eligible disk snapshots containing the literal query as `{ files: Array<{ relativePath: string, text: string }>, truncated: boolean, skipped: number }`. |
 | `invoke("open_workspace_file", { id, relativePath })` | Returns the same `{ path: string, text: string }` as `open_file`, with the same UTF-8, size, save and session history rules. Use the returned document path for save and history. |
 | `invoke("open_workspace_caller", { id, path, relativePath, specifier, reviewed })` | Opens a reviewed workspace caller as the primary document and returns `{ path: string, text: string }`. |
@@ -555,6 +555,14 @@ A leading `./` or `../` is required. Parent steps may not cross the root, even t
 Explicit files use `.js`, `.jsx`, `.mjs`, `.cjs`, `.ts`, `.tsx`, `.mts` or `.cts` without extension substitution. For an extensionless name, the resolver checks those eight suffixes on the name and on an optional directory’s `index`. A trailing slash requests only index candidates. No directory scan occurs. More than one match rejects the request, including a file alongside a matching directory index. Only the unique target’s contents are read.
 
 ### Verify workspace callers
+
+For caller discovery only, invoke `search_workspace` with `{ id, query: exported, callerFor: target.relativePath }`. The optional `callerFor` string is the slash-separated workspace-relative declaration file path. Omit it for ordinary Find in Files. It narrows the scan by filename before candidate, path-byte, content and hit limits. The declaration file itself is excluded. If supplied, `pathContains` also applies.
+
+- JS/TS targets allow supported JS/TS files anywhere in the workspace except `.d.ts`, `.d.cts` and `.d.mts` declarations, ignoring ASCII extension case.
+- Python targets allow only sibling `.py` files.
+- Rust targets allow only sibling `main.rs`, `lib.rs` and `mod.rs` files for simple nonreserved ASCII module names up to 100 characters.
+
+Invalid relative paths and unsupported target extensions reject the request. This filter checks path shape only. It grants no access and does not establish an import or call. Eligibility, exclusions, grant checks, traversal limits and partial reporting still apply. Reuse the verified results for list and map views.
 
 Pass the active **target** document’s exact absolute `path`, the candidate **importer** as a workspace-relative `relativePath`, the current workspace `id` and the unquoted relative `specifier` from the importer. For example, with `src/helper.ts` active, a candidate at `ui/view.tsx` can reference it using `../src/helper`. Resolution starts in `ui` and uses the same bounded extension and index checks as import peeks.
 

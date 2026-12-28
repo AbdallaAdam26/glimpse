@@ -70,7 +70,8 @@ export function WorkspaceCallers({ id, path, relativePath, text, block, openCall
     <div id="workspace-calls" role="region" aria-label="Workspace callers" hidden={!state}>
       {state && 'pending' in state && <div role="status">Checking imports on disk…{scope && ' · ' + scope}</div>}
       {state && 'error' in state && <p role="alert">{state.error}</p>}
-      {state && 'report' in state && <CallerResults scope={scope} id={id} path={path} current={relativePath} report={state.report} openCaller={openCaller} />}
+      {state && 'report' in state && <CallerResults scope={scope} id={id} path={path} current={relativePath}
+        declaration={block} report={state.report} openCaller={openCaller} />}
     </div>
   </div>
 }

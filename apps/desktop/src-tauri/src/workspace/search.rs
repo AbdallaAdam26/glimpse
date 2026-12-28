@@ -1,6 +1,6 @@
 mod matcher;
 
-use super::{PEEK_LIMIT, Peek, Root, scan};
+use super::{PEEK_LIMIT, Peek, Root, imports, scan};
 use glimpse_core::read_text;
 use matcher::Matcher;
 use serde::Serialize;
@@ -37,6 +37,7 @@ pub(super) struct Options {
     pub ignore_case: bool,
     pub whole_word: bool,
     pub path_contains: String,
+    pub caller_for: Option<String>,
 }
 
 pub(super) fn run(
@@ -47,8 +48,10 @@ pub(super) fn run(
 ) -> io::Result<Results> {
     let deadline = deadline_for(query)?;
     let include = path_filter(&options.path_contains)?;
+    let caller = imports::caller_filter(options.caller_for.as_deref())?;
     let matcher = Matcher::new(query, &options)?;
-    let candidates = scan::filtered_candidates(root, &current, include)?;
+    let candidates =
+        scan::filtered_candidates(root, &current, |path| include(path) && caller(path))?;
     search(root, &matcher, candidates, current, deadline, MAX_BYTES)
 }
 
