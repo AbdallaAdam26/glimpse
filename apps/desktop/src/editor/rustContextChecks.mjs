@@ -12,7 +12,7 @@ export async function rustContextChecks(t, page, { mount, click }) {
   const slice = (text, range) => page.evaluate(args => sliceSource(...args), [text, range])
   const fact = (kind, label, line) => ({ kind, label, line })
 
-  await t.test('Rust Context is separate from import, call path and reference analysis', async () => {
+  await t.test('Rust Context leaves imported calls unresolved and omits call paths', async () => {
     assert.deepEqual(await page.evaluate(() => ['x.rs', 'x.RS', 'x.ts', 'x.py', 'x.txt'].map(path =>
       [supportsContext(path), supportsAnalysis(path)])), [[true, false], [true, false], [true, true], [true, true], [false, false]])
     const text = 'fn main() { use crate::go; go(); }'

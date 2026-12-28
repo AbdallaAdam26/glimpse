@@ -48,7 +48,7 @@ export function contextUpdates(path: string, publish: (value: BlockContext | nul
         const fn = rustAt(tree, state.doc, head)
         if (!fn || last?.from !== fn.from || last.to !== fn.to) {
           last = fn && { from: fn.from, to: fn.to }
-          report(fn ? rustContext(state.doc, fn, revision) : null)
+          report(fn ? rustContext(state.doc, fn, revision, tree) : null)
         }
         return true
       }

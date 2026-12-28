@@ -99,14 +99,12 @@ export async function rustChecks(t, page, { mount, click, key, latest, selection
     assert.equal((await outline())[2].name, 'café')
   })
 
-  await t.test('Rust malformed bodies stay visible and fresh edits update the outline without local references', async () => {
+  await t.test('Rust malformed bodies stay visible and references activate only after repair', async () => {
     const text = 'fn read() {}\nfn main() { read(); }\nfn broken() { let x = ; }\nfn unfinished( {'
     await mount(text, 'broken.rs', 5703, true, 2, true)
     assert.deepEqual(await outline(), [item('read', 'function', 1), item('main', 'function', 2)])
     assert.match(await content(), /let x = ;/)
     await click('Source')
-    await page.evaluate(() => view.dispatch({ changes: { from: view.state.doc.line(3).from, to: view.state.doc.length, insert: 'fn fresh() {}' } }))
-    assert.equal((await outline()).at(-1).name, 'fresh')
     await page.evaluate(() => {
       view.focus()
       const pos = view.state.doc.toString().indexOf('read();')
@@ -121,5 +119,13 @@ export async function rustChecks(t, page, { mount, click, key, latest, selection
     await page.evaluate(() => select([[3, 7]]))
     assert.equal(await page.locator('.glimpse-reference-highlight').count(), 0)
     assert.equal(await page.evaluate(() => contexts.at(-1)?.name), 'read')
+    await page.evaluate(() => view.dispatch({ changes: { from: view.state.doc.line(3).from, to: view.state.doc.length, insert: 'fn fresh() {}' } }))
+    assert.equal((await outline()).at(-1).name, 'fresh')
+    assert.deepEqual(await page.evaluate(() => contexts.at(-1).callers), [{ name: 'main', line: 2 }])
+    await page.evaluate(() => select([[3, 3]]))
+    await key('Shift+F12')
+    assert.equal(await line(), 2)
+    await key('F12')
+    assert.equal(await line(), 1)
   })
 }

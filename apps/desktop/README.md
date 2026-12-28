@@ -104,7 +104,7 @@ Search covers JavaScript and TypeScript (`.js`, `.jsx`, `.mjs`, `.cjs`, `.ts`, `
 
 ### Preview a local function
 
-In JavaScript, TypeScript or Python, place the caret on a direct function call and press **Alt+F12** (Option+F12 on macOS). The preview shows the definition from the current buffer, including unsaved edits. It marks excerpts shortened to seven lines or 480 UTF-16 units. Press **Escape** to dismiss it without moving. Selecting a whole function identifier highlights its related calls. Both features skip ambiguous targets and stubs.
+In JavaScript, TypeScript, Python or [Rust](#rust-source), place the caret on a direct function call and press **Alt+F12** (Option+F12 on macOS). The preview shows the definition from the current buffer, including unsaved edits. It marks excerpts shortened to seven lines or 480 UTF-16 units. Press **Escape** to dismiss it without moving. Selecting a whole function identifier highlights its related calls. Both features skip ambiguous targets and stubs.
 
 With a single caret on a verified call, press **F12** to jump to its definition. **Shift+F12** from the definition or a call moves to the next verified call site, wrapping in source order. **Alt+←** returns to the previous location. Close search first.
 
@@ -196,7 +196,11 @@ Open a `.rs` file directly, through **Folder** or with **Quick Open**. Use **Out
 
 Press **F8** in a Rust function or `impl` method with a complete body. Context follows the current buffer, including unsaved edits and folded lines. Select the signature, a summary, an insight or an evidence row to jump to its source. Evidence can include direct calls, early-return guards, explicit returns and `.await`. **Diagram** links direct calls to their call sites and offers [Flow](#trace-early-exits) for supported early returns.
 
-**Preview context** includes the declaration’s attributes and full body. Attached Rust doc comments are optional and start unchecked. The signature jumps to the declaration line even when attributes start earlier. Rust Context does not expand macros, resolve imports or callers, or follow call paths.
+**Preview context** includes the declaration’s attributes and full body. Attached Rust doc comments are optional and start unchecked. The signature jumps to the declaration line even when attributes start earlier.
+
+For direct calls between top-level free functions in the same Rust file, **Definition** jumps to a unique declaration and **Callers in this file** lists up to 12 distinct call lines. In **Diagram → Relationships**, select a call for its definition or choose an incoming caller below the diagram. **Back** returns to the previous location. These links use the live buffer, including folded code and unsaved edits. [F12, Alt+F12 and Shift+F12](#preview-a-local-function) also work in read-only mode.
+
+Rust links require a bare call such as `tax(net)`. Methods, qualified paths such as `self::tax(net)`, indirect calls, shadowed names and ambiguous declarations are excluded. Imports, attributes, macros, incomplete syntax or analysis limits can prevent linking even when a call appears in evidence. Glimpse does not expand Rust macros or search other files for Rust callers.
 
 Syntax highlighting and reading use [@codemirror/lang-rust 6.0.2](https://github.com/codemirror/lang-rust) and [@lezer/rust 1.0.3](https://www.npmjs.com/package/@lezer/rust/v/1.0.3), both MIT-licensed. Reading a file does not compile or run it.
 
@@ -267,7 +271,7 @@ Place the caret in a JavaScript, TypeScript, Python or Rust function or method a
 
 When local analysis identifies behavior, it appears below the signature. Expand **Strengths** or **Trade-offs** to inspect additional observations. Each observation links to the source line that supports it. Groups without observations stay hidden.
 
-For JavaScript, TypeScript and Python, **Callers in this file** lists direct call sites the parser can resolve to this declaration. Select a caller to reveal the call, then choose **Back** to return to the declaration. Larger lists start collapsed. Use the separate workspace lookup to check other files.
+For JavaScript, TypeScript, Python and Rust, **Callers in this file** lists direct call sites the parser can resolve to this declaration. Select a caller to reveal the call, then choose **Back** to return to the declaration. Larger lists start collapsed. For JavaScript, TypeScript and Python, use the separate workspace lookup to check other files.
 
 - Select the signature or an evidence row to reveal its source line. **Definition** appears only for an unambiguous target in the same file.
 - Press **F8** again from the editor to focus the panel. **Back** returns from a definition to the call site, or from an import outside the block to the original block. Editing or closing the panel clears these return points.

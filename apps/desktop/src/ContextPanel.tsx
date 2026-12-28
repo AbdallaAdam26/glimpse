@@ -72,7 +72,7 @@ export function ContextPanel({ workspaceFile: workspace, original, path, text, n
         </div>
         {block.documentation && <p className="documentation">{block.documentation}</p>}
         {block.partial && <p className="partial" role="status">Partial context · Some details may be missing.</p>}
-        {analysis && <Callers block={block} follow={follow} />}
+        <Callers block={block} follow={follow} />
         {workspace && !dirty && block.kind === 'function' &&
           (path.endsWith('.py') || (sourceExtension.test(path) && /^export\b/.test(block.signature))) &&
           <WorkspaceCallers key={navigationId} {...workspace} path={path} text={text} block={block} />}

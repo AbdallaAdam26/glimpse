@@ -8,7 +8,8 @@ import { functionReferences, maxReferenceLength, verifiedGroup } from './functio
 const mark = Decoration.mark({ class: 'glimpse-reference-highlight' })
 
 function identifier(node: Node) {
-  return node.name === 'VariableName' || node.name === 'VariableDefinition'
+  return node.name === 'VariableName' || node.name === 'VariableDefinition' ||
+    node.name === 'Identifier' || node.name === 'BoundIdentifier'
 }
 
 export const referenceHighlights = ViewPlugin.define(() => {
