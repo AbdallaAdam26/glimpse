@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { Attachment, Request, Workspace } from './attachment'
-import { AttachmentPicker } from './AttachmentPicker'
+import { WorkspacePicker } from '../../navigation/WorkspacePicker'
 import { AttachmentRange } from './AttachmentRange'
 import './excerpt.css'
 
@@ -30,7 +30,7 @@ export function WorkspaceExcerpt({ workspace, item, change }: Props) {
       <button className="action" ref={button} onClick={() => finish()}>Remove excerpt</button>
     </> : request ? <AttachmentRange request={request} cancel={() => finish()} attach={finish} /> :
       <button className="action" ref={button} aria-haspopup="dialog" onClick={() => setPicking(true)}>Attach workspace excerpt…</button>}
-    {picking && <AttachmentPicker workspace={workspace} close={() => setPicking(false)}
+    {picking && <WorkspacePicker title="Attach workspace excerpt" id={workspace.id} current={workspace.current} close={() => setPicking(false)}
       select={relativePath => setRequest({ id: workspace.id, path: workspace.path, relativePath })} />}
   </div>
 }

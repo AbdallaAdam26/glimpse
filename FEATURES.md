@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Read-only reference split](apps/desktop/README.md#read-only-reference-split) opens another eligible workspace file up to 512 KiB beside the active buffer. Resize by pointer or keyboard. Refresh explicitly to read a new snapshot. All 280 desktop checks and 131 native tests passed separately with mocked IPC and disposable files.
+
 - [x] [Workspace pins](apps/desktop/README.md#workspace-pins) retain up to 12 relative paths and reading positions during a session. Switching reloads the file through the usual discard checks. The production build and 273 desktop tests passed with mocked IPC. Multiple live buffers remain pending.
 
 - [x] [Python notes](apps/desktop/tests/python-notes.test.mjs) distinguish identical lines in different methods and still resolve earlier line-based anchors. [Clipboard tests](apps/desktop/tests/context-clipboard.test.mjs) check immediate activation and delayed validation for workspace excerpts. All 262 desktop and 128 native checks passed. Clipboard tests used Chromium mocks. Native WebKit remains unverified.
@@ -162,7 +164,7 @@ Start with polished defaults. Offer a searchable visual settings page with live 
 
 ### Workspace
 
-- [ ] Open, pinned and preview tabs, resizable vertical and horizontal splits
+- [ ] Multiple live editable tabs, preview tabs and independently editable splits
 - [ ] Multiple repositories, workspace preferences and session restoration
 - [ ] Create and rename files, desktop windows and drag-and-drop organization
 - [ ] Optional integrated terminal

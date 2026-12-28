@@ -30,10 +30,12 @@ type Props = {
 }
 
 export function Navigation(props: Props) {
-  const [mode, setMode] = useState<'commands' | 'files' | 'search'>()
+  const [mode, setMode] = useState<'commands' | 'referenceCommands' | 'files' | 'search'>()
   const { open, browse, save, disabled, location, navigate, openFile } = props
   const close = () => setMode(undefined)
-  const palette = () => { if (!disabled) setMode('commands') }
+  function palette() {
+    if (!disabled) setMode(document.activeElement?.closest('[data-reference]') ? 'referenceCommands' : 'commands')
+  }
   const quick = () => { if (!disabled) setMode('files') }
   const search = () => { if (!disabled) setMode('search') }
   useFileShortcuts({ open, save, browse, palette, quick, search, workspace: disabled ? undefined : props.workspace })
@@ -47,8 +49,8 @@ export function Navigation(props: Props) {
       </svg>
       <span>Commands</span><kbd>{modifier}K</kbd>
     </button>
-    {mode === 'commands' && <Picker title="Command palette" placeholder="Search commands"
-      close={close} closeOnSelect choices={commands({ ...props, quick, search, save: props.dirty ? save : undefined })} />}
+    {(mode === 'commands' || mode === 'referenceCommands') && <Picker title="Command palette" placeholder="Search commands"
+      close={close} closeOnSelect choices={commands({ ...props, inReference: mode === 'referenceCommands', quick, search, save: props.dirty ? save : undefined })} />}
     {mode === 'search' && <FindInFiles key={location?.id} location={location} navigate={navigate}
       openMatch={props.openMatch} close={close} />}
     {mode === 'files' && <QuickOpen location={location} navigate={navigate} openFile={openFile} close={close} />}

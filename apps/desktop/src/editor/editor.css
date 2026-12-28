@@ -19,7 +19,7 @@
   padding: 4px 12px;
   border-bottom: 1px solid var(--line, #292e35);
 }
-.glimpse-tools button, .glimpse-editor .glimpse-fold {
+.glimpse-tools button, .glimpse-buffer .glimpse-fold {
   color: var(--dim, #a3acb7);
   background: transparent;
   border: 0;
@@ -28,19 +28,20 @@
   font: 12px/1.5 system-ui, sans-serif;
   cursor: pointer;
 }
-.glimpse-editor .glimpse-fold {
+.glimpse-buffer .glimpse-fold {
   padding-block: 0;
   margin-inline: 4px;
   background: var(--panel, #181b1f);
 }
 .glimpse-tools button:disabled { opacity: .55; cursor: default; }
-.glimpse-tools button:enabled:hover, .glimpse-editor .glimpse-fold:hover {
+.glimpse-tools button:enabled:hover, .glimpse-buffer .glimpse-fold:hover {
   color: var(--accent, #9cc5fe);
   background: var(--panel, #181b1f);
 }
 .glimpse-review { color: var(--accent, #9cc5fe); padding: 4px 18px; font: 13px/1.5 system-ui; }
 .glimpse-buffer { flex: 1; min-height: 0; overflow: hidden; }
-.glimpse-buffer, .glimpse-symbols { grid-area: 3 / 1; }
+.glimpse-reference { min-width: 0; height: 100%; }
+.glimpse-editor > .glimpse-buffer, .glimpse-symbols { grid-area: 3 / 1; }
 .glimpse-levels { display: flex; gap: 2px; margin-right: auto; }
 .glimpse-levels button { min-width: 26px; font-variant-numeric: tabular-nums; }
 .glimpse-levels span { margin-left: 5px; }
@@ -48,8 +49,8 @@
   color: var(--accent, #9cc5fe);
   background: color-mix(in srgb, currentColor 12%, transparent);
 }
-.glimpse-editor button:focus-visible { outline: 2px solid var(--accent, #9cc5fe); outline-offset: -2px; }
-.glimpse-editor .glimpse-doc {
+:is(.glimpse-editor, .glimpse-reference) button:focus-visible { outline: 2px solid var(--accent, #9cc5fe); outline-offset: -2px; }
+.glimpse-buffer .glimpse-doc {
   color: var(--dim, #a3acb7);
   background: none;
   border: 0;
@@ -57,7 +58,7 @@
   font: italic 0.95em/1.5 system-ui, sans-serif;
   cursor: pointer;
 }
-.glimpse-editor .glimpse-doc:hover { color: var(--accent, #9cc5fe); }
+.glimpse-buffer .glimpse-doc:hover { color: var(--accent, #9cc5fe); }
 .glimpse-editor[data-reading-level="1"] .glimpse-buffer { visibility: hidden; }
 .glimpse-symbols {
   flex: 1;

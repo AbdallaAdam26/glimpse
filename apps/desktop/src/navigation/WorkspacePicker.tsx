@@ -1,12 +1,17 @@
 import { useEffect, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
-import { Picker } from '../../navigation/Picker'
-import type { Workspace } from './attachment'
+import { Picker } from './Picker'
 
 type Listing = { files: string[]; truncated: boolean }
-type Props = { workspace: Workspace; close: () => void; select: (path: string) => void }
+type Props = {
+  title: string
+  id: string
+  current: string
+  close: () => void
+  select: (path: string) => void
+}
 
-export function AttachmentPicker({ workspace: { id, current }, close, select }: Props) {
+export function WorkspacePicker({ title, id, current, close, select }: Props) {
   const [listing, setListing] = useState<Listing>()
   const [error, setError] = useState('')
 
@@ -26,7 +31,7 @@ export function AttachmentPicker({ workspace: { id, current }, close, select }: 
   }) ?? []
 
   return <div onKeyDown={event => event.stopPropagation()}>
-    <Picker title="Attach workspace excerpt" placeholder="Search workspace files" choices={choices}
+    <Picker title={title} placeholder="Search workspace files" choices={choices}
       closeOnSelect close={close} truncated={listing?.truncated} error={error}
       busy={!listing && !error ? 'Listing files…' : undefined} empty="No other files found" />
   </div>
