@@ -11,6 +11,7 @@ export type BlockExplanationProps = {
   text: string
   jump: (line: number) => void
   expandTradeoffs?: boolean
+  dirty?: boolean
   workspace?: AccessWorkspace
   resolve?: ResolveExplanation
 }
@@ -29,7 +30,7 @@ export function BlockExplanation(props: BlockExplanationProps) {
   const insights = block.insights?.filter(supported)
   const local = summary || insights?.length
   const review = workspace && <AccessReview id={workspace.id} relativePath={workspace.relativePath}
-    path={props.path} block={block} text={props.text} />
+    path={props.path} block={block} text={props.text} dirty={props.dirty} />
   if (!local && !explanation) return review ?? null
   const range = block.sourceRanges?.find(item => item.kind === 'block')
   const key = JSON.stringify([props.path, block.revision, block.line, block.endLine, block.name, range?.from])
