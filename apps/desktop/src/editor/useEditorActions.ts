@@ -3,7 +3,7 @@ import type { EditorView } from '@codemirror/view'
 import { commands, levels, type EditorAction } from './editorActions'
 import { blockNavigation } from './blockNavigation'
 import { changeLevel, finishReading, type Level } from './reading'
-import { jumpToLine } from './navigation'
+import { jumpToLine, restoreLocation } from './navigation'
 
 type Command = (view: EditorView) => void
 
@@ -11,20 +11,21 @@ export function useEditorActions(editor: RefObject<EditorView | null>, supported
   const [level, setLevel] = useState<Level>(supported ? initial : 4)
   const [selected, setSelected] = useState<number>()
   const [blocks] = useState(blockNavigation)
-  const pending = useRef<Command | null>(null)
+  const visibleLevel = useRef<Level>(initial === 1 ? 4 : initial)
+  const pending = useRef<{ command: Command, expand: boolean } | null>(null)
   const controls = useRef<HTMLDivElement>(null)
 
   function navigate(next = level) {
     controls.current?.querySelector<HTMLButtonElement>(`[data-level="${next}"]`)?.focus()
   }
 
-  function run(command: Command) {
+  function run(command: Command, fromOutline: 'source' | 'jump' | 'resume' = 'source') {
     blocks.cancel()
     const view = editor.current
     if (!view) return
     if (level === 1) {
-      pending.current = command
-      setLevel(4)
+      pending.current = { command, expand: fromOutline === 'source' && visibleLevel.current !== 4 }
+      setLevel(fromOutline === 'resume' ? visibleLevel.current : 4)
     } else {
       view.focus()
       command(view)
@@ -34,6 +35,7 @@ export function useEditorActions(editor: RefObject<EditorView | null>, supported
   function act(action: EditorAction, navigating = false) {
     const view = editor.current
     if (!view) return
+    if (action === 'back' || action === 'forward') return run(view => restoreLocation(view, action), 'resume')
     if (action === 'find' || action === 'undo' || action === 'redo') return run(commands[action])
     if (!supported) return view.focus()
     if (action === 'nextBlock' || action === 'previousBlock') {
@@ -51,7 +53,10 @@ export function useEditorActions(editor: RefObject<EditorView | null>, supported
     } else {
       blocks.cancel()
       const next = levels[action]
-      if (next !== 1) changeLevel(view, next)
+      if (next !== 1) {
+        visibleLevel.current = next
+        changeLevel(view, next)
+      }
       setSelected(undefined)
       setLevel(next)
       navigate(next)
@@ -62,10 +67,11 @@ export function useEditorActions(editor: RefObject<EditorView | null>, supported
 
   useLayoutEffect(() => {
     if (level === 1) navigate()
-    const command = pending.current
-    if (level === 1 || !command || !editor.current) return
+    if (level === 1 || !pending.current || !editor.current) return
+    const { command, expand } = pending.current
     pending.current = null
-    changeLevel(editor.current, level)
+    if (expand) changeLevel(editor.current, level)
+    visibleLevel.current = level
     run(command)
   }, [level])
 
@@ -75,7 +81,7 @@ export function useEditorActions(editor: RefObject<EditorView | null>, supported
 
   return {
     controls, level, selected, navigate, act,
-    open: (line: number) => run(view => jumpToLine(view, line)),
+    open: (line: number) => run(view => jumpToLine(view, line), 'jump'),
     exit: () => run(view => view.focus()),
   }
 }

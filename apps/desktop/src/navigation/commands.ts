@@ -6,6 +6,9 @@ import type { Choice } from './rank'
 export type Panel = 'outline' | 'notes' | 'context'
 export type WorkspaceActions = {
   path: string
+  symbols?: () => void
+  canBack: boolean
+  canForward: boolean
   toggle: (panel: Panel) => void
   history: () => void
   editor: (action: EditorAction) => void
@@ -38,13 +41,16 @@ export function commands(actions: Commands) {
   add('Appearance', 'Settings', actions.appearance, undefined, 'theme colors dark light system')
   if (!workspace) return list
 
-  const { editor, toggle, history, path } = workspace
+  const { editor, toggle, history, symbols, canBack, canForward } = workspace
   add('Toggle notes', 'Panels', () => toggle('notes'), 'F9', 'bookmarks questions')
   if (isTauri()) add('Session history', 'Panels', history, undefined, 'revisions')
   add('Find in file', 'Editor', () => editor('find'), modifier + 'F', 'search')
   add('Undo', 'Editor', () => editor('undo'), modifier + 'Z')
   add('Redo', 'Editor', () => editor('redo'))
-  if (/\.(?:[cm]?[jt]s|[jt]sx)$/i.test(path)) {
+  if (canBack) add('Go Back', 'Editor', () => editor('back'), 'Alt+←', 'previous location')
+  if (canForward) add('Go Forward', 'Editor', () => editor('forward'), 'Alt+→', 'next location')
+  if (symbols) {
+    add('Go to Symbol', 'Editor', symbols, modifier === '⌘' ? '⇧⌘P' : 'Ctrl+Shift+P', 'declarations in file')
     add('Toggle block context', 'Panels', () => toggle('context'), 'F8', 'diagram evidence imports')
     add('Toggle outline sidebar', 'Panels', () => toggle('outline'), undefined, 'symbols')
     add('Next block', 'Editor', () => editor('nextBlock'), 'F6 J')

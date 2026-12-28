@@ -6,6 +6,7 @@ type Props = {
   title: string
   placeholder: string
   choices: Choice[]
+  empty?: string
   busy?: string
   closeOnSelect?: boolean
   locked?: boolean
@@ -14,7 +15,7 @@ type Props = {
   close: () => void
 }
 
-export function Picker({ title, placeholder, choices, busy, closeOnSelect, locked, error, truncated, close }: Props) {
+export function Picker({ title, placeholder, choices, empty, busy, closeOnSelect, locked, error, truncated, close }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLUListElement>(null)
@@ -97,18 +98,19 @@ export function Picker({ title, placeholder, choices, busy, closeOnSelect, locke
         }
       }}>
       {shown.map((choice, i) =>
-        <li role="option" id={'choice-' + i} key={choice.path ?? choice.title}
-          aria-selected={active === i} aria-disabled={locked} aria-label={choice.path} title={choice.path}
+        <li role="option" id={'choice-' + i} key={choice.id ?? choice.path ?? choice.title}
+          aria-selected={active === i} aria-disabled={locked} aria-label={choice.path} title={choice.path ?? (choice.location && choice.detail)}
           aria-posinset={i + 1} aria-setsize={results.length}
           onMouseDown={event => event.preventDefault()} onClick={() => choose(choice)}>
           <bdi>{choice.title}</bdi>
           {choice.detail && <small dir={choice.path ? 'rtl' : 'ltr'}><bdi>{choice.detail}</bdi></small>}
+          {choice.location && <span className="symbol-location">{choice.location}</span>}
           {choice.shortcut && <kbd>{choice.shortcut}</kbd>}
         </li>)}
     </ul>
     <div className="picker-footer">
       <span role="status">{busy || (selected ? results.length + (results.length === 1 ? ' result' : ' results')
-        : error ? '' : query ? 'No matches' : 'No files found')}</span>
+        : error ? '' : query ? 'No matches' : empty ?? 'No files found')}</span>
       <span>↑ ↓ Navigate</span><span>Enter Select</span>
     </div>
   </dialog>

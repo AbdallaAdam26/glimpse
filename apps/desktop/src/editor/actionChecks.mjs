@@ -145,6 +145,10 @@ export async function actionChecks(t, page, { mount, key, latest, sample }) {
     await run('nextBlock')
     await run('nextBlock')
     await page.waitForFunction(() => view.state.doc.lineAt(view.state.selection.main.head).number === 14003)
+    await run('back')
+    assert.equal(await line(), 14002)
+    await run('forward')
+    assert.equal(await line(), 14003)
     await page.evaluate(() => view.dispatch({
       changes: { from: view.state.doc.line(14002).from, insert: 'function inserted() {}\n' },
     }))

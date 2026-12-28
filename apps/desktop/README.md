@@ -24,6 +24,12 @@ Press **⌘P** or **Ctrl+P** for **Quick Open**. If no folder is selected, choos
 
 In either picker, use ↑ and ↓ to move, Home and End to reach the first and last result, and Enter to select. Escape returns focus to the previous control. Opening a result checks for unsaved source and note drafts. Canceling the discard prompt or encountering an unreadable file preserves your work and search. Close and reopen Quick Open for a fresh listing.
 
+### Go to Symbol and return to a location
+
+In a JavaScript or TypeScript file, press **⇧⌘P** or **Ctrl+Shift+P**, or choose **Go to Symbol** from Commands. The picker reads the current buffer, including unsaved changes. Search by declaration name, kind or enclosing scope. Exact names come first. Nested entries show their enclosing names where line ranges distinguish them. Use ↑ and ↓, then Enter to focus the declaration line. Escape returns to the previous control. Declarations on the same line share a jump target.
+
+Use **Alt+←** and **Alt+→** (Option on macOS) or **Go Back** and **Go Forward** in Commands to revisit locations after symbol and source jumps. Commands appear when a destination is available. A new jump clears forward history. Editing source or opening another file clears the location history. Context’s own **Back** still returns to the call or reference. Jumping leaves note drafts intact.
+
 ## Browse a folder
 
 Choose **Open folder…** at startup or **Folder** in the file bar. **⇧⌘O** on macOS or **Ctrl+Shift+O** elsewhere opens the same browser. Select a folder in the native picker. Glimpse lists one directory at a time and remembers the current location until you quit or choose **Change folder…**.

@@ -1,4 +1,6 @@
 export type Choice = {
+  id?: string
+  location?: string
   title: string
   detail?: string
   shortcut?: string
@@ -15,7 +17,7 @@ function score(choice: Choice, term: string) {
   if (name.startsWith(term)) return 2
   if (path?.startsWith(term)) return 3
   if (name.includes(term)) return 4
-  const text = path ?? [name, choice.detail, choice.keywords, choice.shortcut].join(' ').toLowerCase()
+  const text = path ?? [name, choice.detail, choice.keywords, choice.shortcut, choice.location].join(' ').toLowerCase()
   if (text.includes(term)) return 5
   if (term.includes(' ')) return term.split(/\s+/).every(word => text.includes(word)) ? 6 : Infinity
   if (!path || term.length < 2) return Infinity
@@ -29,9 +31,10 @@ function score(choice: Choice, term: string) {
 }
 
 export function ranked(choices: Choice[], query: string) {
-  const term = query.trim().toLowerCase().replaceAll('\\', '/')
+  const exact = query.trim()
+  const term = exact.toLowerCase().replaceAll('\\', '/')
   if (!term) return choices
-  return choices.map(choice => ({ choice, score: score(choice, term) }))
+  return choices.map(choice => ({ choice, score: choice.location && choice.title === exact ? -1 : score(choice, term) }))
     .filter(item => Number.isFinite(item.score))
     .sort((a, b) => a.score - b.score || (a.choice.path?.length ?? 0) - (b.choice.path?.length ?? 0))
     .map(item => item.choice)

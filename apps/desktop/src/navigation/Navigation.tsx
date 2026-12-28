@@ -25,7 +25,7 @@ export function Navigation(props: Props) {
   const close = () => setMode(undefined)
   const palette = () => { if (!disabled) setMode('commands') }
   const quick = () => { if (!disabled) setMode('files') }
-  useFileShortcuts(open, save, browse, palette, quick)
+  useFileShortcuts(open, save, browse, palette, quick, disabled ? undefined : props.workspace)
 
   return <>
     <button type="button" className="command-entry" aria-label="Commands" aria-haspopup="dialog"
