@@ -82,6 +82,7 @@ fn add_symbol<'a>(
         return None;
     }
     structure.symbols.push(Symbol {
+        body: body.byte_range(),
         name,
         name_position,
         line,

@@ -175,6 +175,7 @@ mod highlight;
 
 mod callers;
 mod context;
+mod insights;
 mod isolation;
 mod line_prompt;
 mod paths;

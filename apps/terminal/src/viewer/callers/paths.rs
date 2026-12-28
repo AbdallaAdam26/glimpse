@@ -92,7 +92,7 @@ impl<'a> Tree<'a> {
             let call = edge.call;
             sites.push(Site {
                 direction: format!("{indent}{branch} {}", edge.marker).into(),
-                name: call.name,
+                name: call.name.into(),
                 line: call.line,
                 column: call.column,
                 bytes: call.name.len(),
