@@ -1,0 +1,167 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+import { chromium, webkit } from 'playwright'
+
+const { build } = createRequire(import.meta.url)('../../../../prototypes/editor/node_modules/esbuild')
+const sample = [
+  'export function read(id: string) {', '  const a = "🌿"', '  const b = 2',
+  '  const hidden = "e\u0301"', '  const d = 4', '  return hidden', '}', '',
+].join('\r\n')
+
+test('desktop editor', async t => {
+  const { outputFiles } = await build({
+    bundle: true, write: false, outdir: 'memory', jsx: 'automatic',
+    stdin: { resolveDir: import.meta.dirname, loader: 'tsx', contents: `
+      import { createRoot } from 'react-dom/client'
+      import { flushSync } from 'react-dom'
+      import { EditorView } from '@codemirror/view'
+      import { foldedRanges } from '@codemirror/language'
+      import { EditorSelection } from '@codemirror/state'
+      import Editor from './Editor'
+      const root = createRoot(document.body.appendChild(document.createElement('div')))
+      window.mount = ([initialText, path='sample.ts', key=1]) => {
+        window.changes = []
+        flushSync(() => root.render(<Editor key={key} path={path} initialText={initialText}
+          onChange={text => window.changes.push(text)} />))
+        window.view = EditorView.findFromDOM(document.querySelector('.cm-content'))
+      }
+      window.foldCount = () => foldedRanges(view.state).size
+      window.select = pairs => view.dispatch({selection: EditorSelection.create(
+        pairs.map(([anchor, head]) => EditorSelection.range(anchor, head)))})
+    ` },
+  })
+  const browser = await (process.env.ENGINE === 'webkit' ? webkit : chromium).launch()
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  page.setDefaultTimeout(3000)
+  const errors = []
+  page.on('pageerror', error => errors.push(error.message))
+  for (const file of outputFiles) {
+    if (file.path.endsWith('.css')) await page.addStyleTag({ content: file.text })
+    else await page.addScriptTag({ content: file.text })
+  }
+  const mount = (...args) => page.evaluate(args => window.mount(args), args)
+  const latest = () => page.evaluate(() => changes.at(-1))
+  const selection = () => page.evaluate(() => view.state.selection.toJSON())
+  const click = name => page.getByRole('button', { name, exact: true }).click()
+  const folds = page.locator('.glimpse-fold')
+  const key = combo => page.keyboard.press(combo)
+
+  await t.test('preview, reverse selection, guarded deletion and undo', async () => {
+    await mount(sample)
+    assert.equal(await folds.count(), 1)
+    assert.equal(await page.locator('.cm-line').first().locator('span').count() > 0, true)
+    await page.evaluate(() => { view.focus(); select([[view.state.doc.length, 0]]) })
+    const before = await selection()
+    await page.keyboard.down('Backspace')
+    await page.locator('.glimpse-review').waitFor()
+    await page.keyboard.down('Backspace')
+    await page.keyboard.up('Backspace')
+    assert.equal(await latest(), undefined)
+    assert.equal(await folds.count(), 0)
+    assert.deepEqual(await selection(), before)
+    await key('Backspace')
+    assert.equal(await latest(), '')
+    await key('ControlOrMeta+z')
+    assert.equal(await latest(), sample)
+    assert.deepEqual(await selection(), before)
+  })
+
+  await t.test('multi-cursor replacement reveals only affected folds', async () => {
+    await mount(sample.repeat(3), 'multi.ts')
+    await page.evaluate(() => {
+      const line = n => view.state.doc.line(n)
+      select([[line(2).from, line(6).to], [line(9).from, line(13).to]])
+    })
+    const replace = () => page.evaluate(() => view.dispatch({
+      ...view.state.replaceSelection('X'), userEvent: 'input.paste',
+    }))
+    const before = await selection()
+    await replace()
+    assert.equal(await latest(), undefined)
+    assert.equal(await folds.count(), 1)
+    assert.deepEqual(await selection(), before)
+    await replace()
+    assert.equal(await latest(), sample.replace(/  const a[^]*?return hidden/, 'X').repeat(2) + sample)
+    await click('Undo')
+    assert.equal(await latest(), sample.repeat(3))
+  })
+
+  await t.test('preview boundaries stay editable and nested folds reveal together', async () => {
+    const nested = sample.replace('  const hidden', '  if (id) {\r\n  const hidden').replace('  return', '  }\r\n  return')
+    await mount(nested, 'nested.ts')
+    await page.evaluate(() => view.dispatch({ changes: { from: view.state.doc.line(3).to, insert: ';' } }))
+    assert.equal(await latest(), nested.replace('b = 2', 'b = 2;'))
+    assert.equal(await folds.count(), 1)
+    await folds.click()
+    assert.equal(await folds.count(), 0)
+    await page.evaluate(() => select([[view.state.doc.line(4).from, view.state.doc.line(4).from]]))
+    await key(process.platform === 'darwin' ? 'Meta+Alt+[' : 'Control+Shift+[')
+    assert.equal(await folds.count(), 1)
+    await page.evaluate(() => select([[0, 0]]))
+    await key(process.platform === 'darwin' ? 'Meta+Alt+[' : 'Control+Shift+[')
+    assert.equal(await page.evaluate(() => foldCount()), 2)
+    await key('ControlOrMeta+a')
+    await key('Backspace')
+    assert.equal(await folds.count(), 0)
+    assert.equal(await latest(), nested.replace('b = 2', 'b = 2;'))
+    await key('Backspace')
+    assert.equal(await latest(), '')
+    await click('Undo')
+    assert.equal(await latest(), nested.replace('b = 2', 'b = 2;'))
+  })
+
+  await t.test('find reveals a hidden match and undo cannot silently edit a refolded range', async () => {
+    await mount(sample, 'find.ts')
+    await page.locator('.cm-content').focus()
+    await key('ControlOrMeta+f')
+    await page.locator('input[name=search]').pressSequentially('const hidden')
+    await key('Enter')
+    await key('Escape')
+    assert.equal(await folds.count(), 0)
+    await page.keyboard.insertText('let hidden')
+    await page.waitForFunction(() => changes.length > 0)
+    assert.equal(await latest(), sample.replace('const hidden', 'let hidden'))
+    await click('Preview')
+    assert.equal(await folds.count(), 1)
+    await click('Undo')
+    assert.equal(await folds.count(), 0)
+    assert.equal(await latest(), sample.replace('const hidden', 'let hidden'))
+    await click('Undo')
+    assert.equal(await latest(), sample)
+  })
+
+  await t.test('typing over a fold only replaces source on a second attempt', async () => {
+    await mount(sample, 'typing.ts')
+    await click('Fold all')
+    assert.equal(await folds.count(), 1)
+    await key('ControlOrMeta+a')
+    await page.keyboard.type('q')
+    await page.locator('.glimpse-review').waitFor()
+    assert.equal(await latest(), undefined)
+    assert.equal(await page.evaluate(() => view.state.selection.main.to), sample.replaceAll('\r\n', '\n').length)
+    await page.keyboard.type('x')
+    await page.waitForFunction(() => changes.length > 0)
+    assert.equal(await latest(), 'x')
+    await click('Undo')
+    assert.equal(await latest(), sample)
+  })
+
+  await t.test('mixed endings, rerenders and reopening the same path', async () => {
+    const mixed = '🌿\r\nb\nc\rd\r\n'
+    await mount(mixed, 'notes.txt')
+    await page.evaluate(() => view.dispatch({ changes: { from: 3, to: 6, insert: 'x\ny' } }))
+    assert.equal(await latest(), '🌿\r\nx\r\ny\rd\r\n')
+    await mount('ignored', 'notes.txt')
+    await click('Undo')
+    assert.equal(await latest(), mixed)
+    await click('Redo')
+    assert.equal(await latest(), '🌿\r\nx\r\ny\rd\r\n')
+    await mount('fresh', 'notes.txt', 2)
+    await click('Undo')
+    assert.equal(await latest(), undefined)
+    assert.equal(await page.evaluate(() => view.state.doc.toString()), 'fresh')
+  })
+  assert.deepEqual(errors, [])
+})

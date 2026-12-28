@@ -13,3 +13,7 @@ The [offline editor](prototypes/editor/editor.js) uses [CodeMirror 6](https://co
 ## Contributions
 
 For any imported or adapted source, record the upstream URL, revision, destination, scope of changes and applicable license here. Preserve required notices with the material. List dependencies in the relevant manifest and lockfile.
+
+## Desktop reader
+
+The [desktop editor](apps/desktop/src/editor/) builds on the Glimpse editor study. It uses CodeMirror and Lezer for editing, syntax trees and highlighting. [React and React DOM](https://github.com/facebook/react) render the desktop shell. The [Tauri JavaScript API and CLI](https://github.com/tauri-apps/tauri) bridge the shell to the host. [Vite](https://vite.dev/), [its React plugin](https://github.com/vitejs/vite-plugin-react), [TypeScript](https://github.com/microsoft/TypeScript), [DefinitelyTyped](https://github.com/DefinitelyTyped/DefinitelyTyped) and Playwright support development and verification. See the [manifest](apps/desktop/package.json) and [resolved dependency tree](apps/desktop/package-lock.json) for exact versions, integrity hashes and license identifiers.

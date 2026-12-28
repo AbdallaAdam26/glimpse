@@ -2,7 +2,11 @@
 
 Explore a codebase at different levels of detail, from a one-sentence description of a function to the exact lines behind it.
 
-**Stage — interactive design prototype.** The current HTML demo uses sample TypeScript and prewritten commentary. The desktop editor, terminal client, live model integrations and Git tools are planned.
+**Desktop preview** · [Run Glimpse](apps/desktop/README.md) · [Feature tracker](FEATURES.md) · [Third-party credits](THIRD_PARTY.md)
+
+Open a source file, fold a function to skim it, search across hidden lines and edit the original text. Glimpse asks you to reveal a folded range before changing it. The desktop preview uses React, CodeMirror 6 and Tauri 2.
+
+The HTML studies below explore explanations with sample data. Live model integrations, the terminal client and Git tools remain on the roadmap.
 
 ## Try the editor
 

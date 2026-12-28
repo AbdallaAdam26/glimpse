@@ -8,6 +8,12 @@ Glimpse is a free, open-source development environment for reading, writing and 
 
 Update this tracker with each implementation. Split partially delivered rows. Mark a product item complete only after testing the actual user flow on the indicated platform. Record the test, evidence and remaining limitations. Keep prototype evidence separate. No production features have shipped.
 
+## Desktop preview
+
+- [x] CodeMirror editing, JavaScript and TypeScript highlighting, fold previews, find, undo and line ending preservation. See the [editor checks](apps/desktop/src/editor/Editor.test.mjs).
+- [x] React shell with dirty guards and keyboard commands. The [shell test](apps/desktop/tests/shell.test.mjs) simulates native file commands.
+- [ ] Complete the native file integration and validate the Mac bundle.
+
 ## HTML prototype 01
 
 These checks refer only to [index.html](index.html). The sample TypeScript snippets and commentary are authored fixtures. The current styling is superseded by the design decisions below.
