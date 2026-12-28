@@ -3,10 +3,10 @@ import { StateEffect, StateField, Transaction } from '@codemirror/state'
 import { Decoration, EditorView, WidgetType } from '@codemirror/view'
 import type { BlockContext } from './blockContext'
 
-export type InlineSummary = { block: BlockContext, open: () => void }
+export type InlineSummary = { block: BlockContext, open: () => void, hint?: { text: string, line: number } }
 
 class SummaryWidget extends WidgetType {
-  constructor(readonly block: BlockContext, readonly open: () => void) {
+  constructor(readonly block: BlockContext, readonly hint: InlineSummary['hint'], readonly open: () => void) {
     super()
   }
 
@@ -18,7 +18,11 @@ class SummaryWidget extends WidgetType {
     button.type = 'button'
     button.className = 'glimpse-inline-summary'
     button.textContent = button.title = text
-    button.setAttribute('aria-label', text + ' Open Context')
+    if (this.hint) {
+      button.dataset.tradeoff = 'true'
+      button.title += ' Trade-off on line ' + this.hint.line + ': ' + this.hint.text
+    }
+    button.setAttribute('aria-label', button.title + ' Open Context')
     button.setAttribute('aria-keyshortcuts', 'F8')
     button.setAttribute('aria-controls', 'context')
     button.onmousedown = event => event.preventDefault()
@@ -57,8 +61,11 @@ export function inlineSummaries(editor: { current: EditorView | null }) {
     const view = editor.current
     if (!view) return
     const block = request?.block === active && active?.summary?.text ? active : null
-    if ((view.state.field(summaryField)?.block ?? null) === block) return
-    const widget = block && new SummaryWidget(block, () => {
+    const current = view.state.field(summaryField)
+    const hint = block ? request?.hint : undefined
+    if ((current?.block ?? null) === block && current?.hint?.line === hint?.line &&
+        current?.hint?.text === hint?.text) return
+    const widget = block && new SummaryWidget(block, hint, () => {
       if (request?.block === block && active === block) request.open()
     })
     view.dispatch({ effects: show.of(widget), annotations: Transaction.addToHistory.of(false) })

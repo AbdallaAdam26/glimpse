@@ -76,6 +76,10 @@ export function Reading({ settings, status, save, appearance, trigger }: Props) 
             {Object.entries(summaryPlacements).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>}
+        {matches('Trade-off hints') && <label>Trade-off hints
+          <input type="checkbox" checked={settings.tradeoffHints}
+            onChange={event => save({ ...settings, tradeoffHints: event.target.checked })} />
+        </label>}
         {matches('Peek insights') && <label>Peek insights
           <input type="checkbox" checked={settings.peekInsights}
             onChange={event => save({ ...settings, peekInsights: event.target.checked })} />

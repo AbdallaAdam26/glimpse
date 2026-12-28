@@ -267,3 +267,5 @@ Terminal guard and Python body corrections use existing Tree-sitter node travers
 Review corrections for #1, #5, #52, #70 and #86 use existing CodeMirror navigation, Lezer syntax analysis and the local browser harness. No new dependencies.
 
 [Reading progress](apps/desktop/src/editor/readingProgress.ts) tracks manual fold changes through existing CodeMirror state fields, fold effects and decorations. No new dependencies.
+
+[Trade-off hints](apps/desktop/src/editor/tradeoffHint.ts) use existing local evidence, CodeMirror widgets, React disclosures and Serde settings. No new dependencies.

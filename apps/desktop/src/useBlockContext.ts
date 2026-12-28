@@ -1,21 +1,28 @@
-import { useLayoutEffect, useState } from 'react'
+import { useCallback, useLayoutEffect, useState } from 'react'
 import type { BlockContext } from './editor/blockContext'
 
 export function useBlockContext(enabled: boolean, jump: (line: number, offset?: number) => void) {
   const [block, setBlock] = useState<BlockContext | null>(null)
+  const [expandTradeoffs, setExpandTradeoffs] = useState(false)
   const [origins, setOrigins] = useState<number[]>([])
+
+  const onContextChange = useCallback((next: BlockContext | null) => {
+    setBlock(next)
+    setExpandTradeoffs(false)
+  }, [])
 
   useLayoutEffect(() => {
     if (!enabled) setBlock(null)
   }, [enabled])
 
-  function clearBack() {
+  function reset(expand = false) {
+    setExpandTradeoffs(expand)
     if (origins.length) setOrigins([])
   }
 
   function invalidate() {
     setBlock(null)
-    clearBack()
+    reset()
   }
 
   function follow(target: number, origin: number, offset?: number) {
@@ -33,5 +40,8 @@ export function useBlockContext(enabled: boolean, jump: (line: number, offset?: 
     setOrigins(lines => lines.slice(0, -1))
   }
 
-  return { block, onContextChange: enabled ? setBlock : undefined, invalidate, clearBack, follow, evidence, back: origins.length ? back : undefined }
+  return {
+    block, expandTradeoffs, onContextChange: enabled ? onContextChange : undefined,
+    invalidate, reset, follow, evidence, back: origins.length ? back : undefined,
+  }
 }

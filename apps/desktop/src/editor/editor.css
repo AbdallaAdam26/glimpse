@@ -111,6 +111,10 @@
   user-select: none;
   cursor: pointer;
 }
+.glimpse-editor .glimpse-inline-summary[data-tradeoff]::before {
+  content: "△";
+  margin-inline-end: 0.4em;
+}
 .glimpse-editor .glimpse-inline-summary:is(:hover, :focus-visible) {
   background: var(--panel, #181b1f);
   color: var(--accent, #9cc5fe);

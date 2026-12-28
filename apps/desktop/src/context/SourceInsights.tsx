@@ -2,6 +2,7 @@ import type { BlockContext } from '../editor/blockContext'
 
 type Props = {
   imported?: boolean
+  expandTradeoffs?: boolean
   summary?: BlockContext['summary']
   insights?: BlockContext['insights']
   jump: (line: number) => void
@@ -9,7 +10,7 @@ type Props = {
 
 const labels = { behavior: 'Behavior', strength: 'Strength', tradeoff: 'Trade-off' }
 
-export function SourceInsights({ insights = [], summary, jump, imported }: Props) {
+export function SourceInsights({ insights = [], summary, jump, imported, expandTradeoffs }: Props) {
   function link(label: string, { text, line }: { text: string; line: number }) {
     return <button key={label + line + text} className="action source-link" onClick={() => jump(line)}
       aria-label={(imported ? 'Imported ' : '') + label + ' · ' + text + ' · line ' + line}>
@@ -38,7 +39,7 @@ export function SourceInsights({ insights = [], summary, jump, imported }: Props
       <summary>Strengths</summary>
       {strengths}
     </details>}
-    {tradeoffs.length > 0 && <details>
+    {tradeoffs.length > 0 && <details open={expandTradeoffs}>
       <summary>Trade-offs</summary>
       {tradeoffs}
     </details>}
