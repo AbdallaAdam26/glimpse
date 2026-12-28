@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Selection copying](apps/desktop/tests/selection-copy.test.mjs) offers visible excerpts or exact selected source including folds. Desktop build and 353 editor and browser tests passed. Clipboard tests used mocks for denial, line endings and hidden ranges.
+
 - [x] [Block treatments](apps/desktop/tests/block-treatment.test.mjs) offer Minimal, Document, Bordered and Indent guides across both panes and portable profiles. Passed the desktop build, 347 editor and browser tests, 246 native tests, formatting and strict Clippy.
 
 - [x] [Reference reading levels](apps/desktop/tests/reference-split.test.mjs) switch between Summary, Preview and Source independently. The desktop build and 339 editor and browser tests passed, including keyboard access at narrow widths, target reveal and undo isolation.

@@ -1,27 +1,11 @@
 import { ensureSyntaxTree, syntaxTreeAvailable } from '@codemirror/language'
-import { StateEffect, StateField, Transaction, type EditorState } from '@codemirror/state'
-import { EditorView, showPanel } from '@codemirror/view'
+import { Transaction, type EditorState } from '@codemirror/state'
+import { feedback } from './commandFeedback'
+import type { EditorView } from '@codemirror/view'
 import type { Tree } from './enclosing'
 import { revealPosition } from './navigation'
 
-const report = StateEffect.define<string>()
 const positions = new WeakMap<Tree, number[]>()
-
-export const syntaxFeedback = StateField.define<string>({
-  create: () => '',
-  update(message, tr) {
-    if (tr.docChanged) return ''
-    for (const effect of tr.effects) if (effect.is(report)) return effect.value
-    return tr.selection ? '' : message
-  },
-  provide: field => showPanel.from(field, message => message ? () => {
-    const dom = document.createElement('div')
-    dom.className = 'glimpse-syntax-status'
-    dom.setAttribute('role', 'status')
-    dom.textContent = message
-    return { dom }
-  } : null),
-})
 
 function issues(state: EditorState) {
   const { length } = state.doc
@@ -42,10 +26,6 @@ function issues(state: EditorState) {
   } while (cursor.next())
   positions.set(tree, found)
   return found
-}
-
-function feedback(message: string) {
-  return [report.of(message), EditorView.announce.of(message)]
 }
 
 function neighbor(found: number[], head: number, forward: boolean) {

@@ -46,14 +46,16 @@ export function revisionEndings(source: string) {
   return replace.of(detect(source))
 }
 
-export function serialize(state: EditorState) {
+export function serialize(state: EditorState, from = 0, to = state.doc.length) {
   const { preferred, mixed } = state.field(endings)
-  if (!mixed) return state.doc.sliceString(0, undefined, preferred)
-  const source = state.doc.toString()
-  let index = 0
+  if (!mixed) return state.doc.sliceString(from, to, preferred)
+  const source = state.doc.sliceString(from, to)
+  let index = state.doc.lineAt(from).number - 1
   return source.replace(/\n/g, (_, offset) => {
     const previous = mixed[index - 1]
     const ending = mixed[index++]
-    return previous === '\r' && ending === '\n' && source[offset - 1] === '\n' ? '\r\n' : ending
+    if (previous !== '\r' || ending !== '\n') return ending
+    const adjacent = offset ? source[offset - 1] === '\n' : state.doc.lineAt(from).from === from
+    return adjacent ? '\r\n' : ending
   })
 }

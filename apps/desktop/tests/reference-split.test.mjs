@@ -85,10 +85,13 @@ test('read-only reference isolates shortcuts and preserves unsaved source, undo,
   await page.keyboard.type('x')
   for (const shortcut of ['Meta+n', 'Control+n', 'Meta+s', 'Control+s', 'Meta+z', 'Control+z', 'Control+Shift+p', 'F8']) await key(shortcut)
   assert.equal(await page.getByRole('dialog').count(), 0)
-  await key('Control+k')
-  await page.getByRole('dialog', { name: 'Command palette' }).waitFor()
-  assert.equal(await page.getByRole('option', { name: /New File|Save file|Undo|Redo|Go to Symbol|Move line|Copy line|Indent|Toggle comment|Select next occurrence|syntax issue/ }).count(), 0)
-  await key('Escape')
+  for (const palette of [() => key('Control+k'), () => click('Commands')]) {
+    await palette()
+    await page.getByRole('dialog', { name: 'Command palette' }).waitFor()
+    assert.equal(await page.getByRole('option', { name: /New File|Save file|Undo|Redo|Go to Symbol|Move line|Copy line|Indent|Toggle comment|Select next occurrence|syntax issue|Copy visible|Copy exact/ }).count(), 0)
+    await key('Escape')
+    assert.ok(await focused(reference))
+  }
   assert.equal(await reference.innerText(), python)
   assert.equal(await primary.innerText(), 'export ' + text)
   assert.equal((await calls()).some(([cmd]) => cmd === 'save_file' || cmd === 'create_file'), false)
