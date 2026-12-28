@@ -41,7 +41,8 @@ export function Navigation(props: Props) {
   const quick = () => { if (!disabled) setMode('files') }
   const search = () => { if (!disabled) setMode('search') }
   const workspaceSymbols = () => { if (!disabled) setMode('symbols') }
-  useFileShortcuts({ workspaceSymbols, create: props.create, open, save, browse, palette, quick, search, workspace: disabled ? undefined : props.workspace })
+  useFileShortcuts({ workspaceSymbols, create: props.create, open, save, browse, palette, quick, search,
+    workspace: disabled ? undefined : props.workspace })
 
   return <>
     <button type="button" className="command-entry" aria-label="Commands" aria-haspopup="dialog"
@@ -53,9 +54,10 @@ export function Navigation(props: Props) {
       <span>Commands</span><kbd>{modifier}K</kbd>
     </button>
     {(mode === 'commands' || mode === 'referenceCommands') && <Picker title="Command palette" placeholder="Search commands"
-      close={close} closeOnSelect choices={commands({ ...props, inReference: mode === 'referenceCommands', quick, search, workspaceSymbols, save: props.dirty ? save : undefined })} />}
-    {(mode === 'search' || mode === 'symbols') && <FindInFiles symbols={mode === 'symbols'} key={location?.id} location={location} navigate={navigate}
-      openMatch={props.openMatch} close={close} />}
+      close={close} closeOnSelect choices={commands({ ...props,
+        inReference: mode === 'referenceCommands', quick, search, workspaceSymbols, save: props.dirty ? save : undefined })} />}
+    {(mode === 'search' || mode === 'symbols') && <FindInFiles symbols={mode === 'symbols'} key={mode + location?.id}
+      location={location} navigate={navigate} openMatch={props.openMatch} close={close} />}
     {mode === 'files' && <QuickOpen location={location} navigate={navigate} openFile={openFile} close={close} />}
   </>
 }

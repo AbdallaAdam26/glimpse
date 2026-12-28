@@ -39,7 +39,7 @@ export function useFileShortcuts({ create, open, save, browse, palette, quick, s
     const keys = event.shiftKey ? ['o', 'p', 'f'] : ['n', 'o', 'p', 's', 'k', 't']
     if (!keys.includes(key)) return
     event.preventDefault()
-    if (key === 'n' || key === 'k' || key === 'p' || key === 'f' || key === 't') event.stopPropagation()
+    if (['n', 'k', 'p', 'f', 't'].includes(key)) event.stopPropagation()
     if (event.repeat || document.querySelector('dialog[open]')) return
     if (key === 'n') create()
     else if (key === 'k') palette()

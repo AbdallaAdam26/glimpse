@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
-import type { SearchResults, SymbolMatch } from './search'
+import type { SearchReport, SymbolMatch } from './search'
 
 type Candidates = {
   files: { relativePath: string; text: string }[]
@@ -9,7 +9,7 @@ type Candidates = {
 
 const limit = 100
 
-export async function findSymbols(id: string, query: string, current: () => boolean): Promise<SearchResults | undefined> {
+export async function findSymbols(id: string, query: string, current: () => boolean): Promise<SearchReport | undefined> {
   const { files, truncated, skipped } = await invoke<Candidates>('workspace_symbol_candidates', { id, query })
   if (!current()) return
   const matches: SymbolMatch[] = []
@@ -20,18 +20,22 @@ export async function findSymbols(id: string, query: string, current: () => bool
     if (index) await new Promise(resolve => setTimeout(resolve, 0))
     if (!current()) return
     const { relativePath, text } = file
-    const parsed = workspaceSymbols(relativePath, text, query)
+    let parsed
+    try {
+      parsed = workspaceSymbols(relativePath, text, query)
+    } catch {
+      parsed = null
+    }
     if (!parsed) {
       results.unparsed++
       continue
     }
     if (parsed.truncated) results.truncated = true
-    for (const symbol of parsed.matches) {
-      if (matches.length === limit) {
-        results.limited = true
-        return results
-      }
-      matches.push({ relativePath, ...symbol })
+    const remaining = limit - matches.length
+    for (const symbol of parsed.matches.slice(0, remaining)) matches.push({ relativePath, ...symbol })
+    if (matches.length === limit) {
+      results.limited = parsed.matches.length > remaining || parsed.truncated || index + 1 < files.length
+      break
     }
   }
   return results

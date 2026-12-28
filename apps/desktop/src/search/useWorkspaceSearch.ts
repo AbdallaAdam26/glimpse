@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { findSymbols } from './findSymbols'
-import { queryError, type Results, type SearchResults } from './search'
+import { queryError, type Results, type SearchReport } from './search'
 
 export function useWorkspaceSearch(id: string | undefined, symbols: boolean) {
   const [query, setQuery] = useState('')
-  const [results, setResults] = useState<SearchResults>()
+  const [results, setResults] = useState<SearchReport>()
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
   const [index, setIndex] = useState(0)

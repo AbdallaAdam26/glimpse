@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef } from 'react'
-import type { SearchResults as Results } from './search'
+import type { SearchReport } from './search'
 
 type Props = {
   symbols: boolean
-  results?: Results
+  results?: SearchReport
   query: string
   index: number
   choose: (row: number) => void
@@ -34,7 +34,7 @@ export function SearchResults({ symbols, results, query, index, choose }: Props)
   </ul>
 }
 
-export function resultSummary({ matches, truncated, skipped, unparsed, limited }: Results, symbols: boolean) {
+export function resultSummary({ matches, truncated, skipped, unparsed, limited }: SearchReport, symbols: boolean) {
   const count = matches.length
   const noun = symbols ? 'symbol' : 'matching line'
   const label = count ? count + ' ' + noun + (count === 1 ? '' : 's') : 'No matches'
