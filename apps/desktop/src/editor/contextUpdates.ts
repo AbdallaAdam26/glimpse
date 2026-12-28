@@ -6,7 +6,8 @@ import { pythonTree } from './pythonStructure'
 import { pythonAt, pythonContext } from './pythonContext'
 import { enclosing } from './enclosing'
 
-export function contextUpdates(publish: (value: BlockContext | null) => void) {
+export function contextUpdates(path: string, publish: (value: BlockContext | null) => void) {
+  const stub = /\.pyi$/i.test(path)
   let revision = 0
   let pending: ReturnType<typeof setTimeout> | undefined
   let bindings: Bindings | undefined
@@ -35,7 +36,7 @@ export function contextUpdates(publish: (value: BlockContext | null) => void) {
         const fn = pythonAt(tree, state.doc, head)
         if (!fn || last?.from !== fn.from || last.to !== fn.to) {
           last = fn && { from: fn.from, to: fn.to }
-          publish(fn ? pythonContext(state.doc, fn, revision) : null)
+          publish(fn ? pythonContext(state.doc, fn, revision, tree, stub) : null)
         }
         return true
       }

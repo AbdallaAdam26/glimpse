@@ -34,7 +34,7 @@ export function ContextPanel({ workspaceFile: workspace, dirty, path, text, navi
   const [diagram, setDiagram] = useState(false)
   const workspaceFile = sourceExtension.test(path) ? workspace : undefined
   const python = isPython(path)
-  const hasDiagram = block && (!python || block.facts.some(fact => fact.kind === 'call'))
+  const hasDiagram = block && (!python || block.branchFlow?.guards.length || block.facts.some(fact => fact.kind === 'call'))
   return <aside id="context" aria-labelledby="context-title" onKeyDown={event => {
     if (event.key === 'Escape') {
       event.preventDefault()
@@ -51,7 +51,7 @@ export function ContextPanel({ workspaceFile: workspace, dirty, path, text, navi
     </header>
     {!block ? <p role="status">Place the caret in a {python ? 'Python' : 'JavaScript or TypeScript'} function or method.</p>
       : hasDiagram && diagram ? <ContextDiagram key={[block.revision, block.line, block.endLine, block.name].join(':')}
-          block={block} jump={jump} follow={follow} />
+          block={block} pythonSource={python ? text : undefined} jump={jump} follow={follow} />
       : <section key={block.line + '-' + block.name} aria-label={block.name}>
         <button className="action declaration" onClick={() => jump(block.line)}
           aria-label={'Show ' + block.name + ' at line ' + block.line}>

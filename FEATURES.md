@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Python Flow](apps/desktop/tests/python-flow.test.mjs) traces supported if and elif branches to returns and raises. Guard summaries and trade-offs link to source. All 233 desktop checks passed in Chromium with mocked IPC. Complex branches and type stubs omit Flow.
+
 - [x] [Python Context](apps/desktop/tests/python-context.test.mjs) shows signatures, docstrings, source evidence, direct call diagrams and summaries of supported expressions. Source previews include decorators. All 224 desktop checks passed with the real parser and mocked native commands. Python source is never executed.
 
 - [x] [Python source and stubs](apps/desktop/README.md#python-source-and-stubs) support syntax highlighting, nested outlines, qualified symbol search, folding and four reading levels. The production build and 214 desktop checks passed in Chromium with mocked native commands.

@@ -44,7 +44,7 @@ export function useBuffer({
   const caret = useRef(onAnchorChange)
   const [anchors] = useState(() => anchorUpdates(path, value => caret.current?.(value)))
   const report = useRef(onContextChange)
-  const [context] = useState(() => contextUpdates(value => report.current?.(value)))
+  const [context] = useState(() => contextUpdates(path, value => report.current?.(value)))
   const [review, setReview] = useState(false)
   const supported = supportsReading(path)
 

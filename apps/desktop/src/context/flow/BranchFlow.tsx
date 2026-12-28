@@ -1,14 +1,16 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { BlockContext } from '../../editor/blockContext'
 import { Route } from './Route'
 
 type Props = {
   flow: NonNullable<BlockContext['branchFlow']>
+  conditions: string[]
   name: string
   jump: (line: number) => void
 }
 
-export function BranchFlow({ flow: { guards, fallback }, name, jump }: Props) {
+export function BranchFlow({ flow: { guards, fallback }, conditions, name, jump }: Props) {
+  const id = useId()
   const [target, setTarget] = useState(-1)
   const [expanded, expand] = useState(-1)
   const graph = useRef<HTMLElement>(null)
@@ -54,7 +56,7 @@ export function BranchFlow({ flow: { guards, fallback }, name, jump }: Props) {
     const decision = index < last && index % 2 === 0
     const open = expanded === index
     return <div className={decision ? 'flow-condition' : 'flow-exit'} data-current={index === target}>
-      <button className="flow-node" aria-expanded={open} aria-label={label + ', line ' + line}
+      <button id={id + index} className="flow-node" aria-expanded={open} aria-label={label + (label.endsWith(':') ? ' line ' : ', line ') + line}
         onClick={() => {
           setTarget(open ? -1 : index)
           expand(open ? -1 : index)
@@ -75,10 +77,10 @@ export function BranchFlow({ flow: { guards, fallback }, name, jump }: Props) {
         const step = i * 2
         const next = guards[i + 1] ?? fallback
         return <div className="flow-step" key={i} role="group" aria-label={'Condition ' + (i + 1)}>
-          {node(step, 'if (' + condition + ')', line)}
-          <Route answer="No" condition={condition} destination={next.line}
+          {node(step, conditions[i], line)}
+          <Route answer="No" condition={condition} destination={next.line} targetId={id + (step + 2)}
             taken={target >= step + 2} trace={() => trace(step + 2)} />
-          <Route answer="Yes" condition={condition} destination={exit.line}
+          <Route answer="Yes" condition={condition} destination={exit.line} targetId={id + (step + 1)}
             taken={target === step + 1} trace={() => trace(step + 1)} />
           {node(step + 1, exit.label, exit.line)}
         </div>

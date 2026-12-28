@@ -1,0 +1,84 @@
+import type { Text } from '@codemirror/state'
+import type { BranchFlow } from './branchFlow'
+import type { Node } from './enclosing'
+import { guardNotes } from './pythonGuardNotes'
+
+const unsupported = new Set([
+  'ConditionalExpression', 'NamedExpression', 'LambdaExpression', 'AwaitExpression',
+  'YieldExpression', 'Ellipsis', 'for', 'Comment', 'FormatString', 'StatementGroup',
+])
+
+function label(doc: Text, node: Node) {
+  if (node.to - node.from > 100) return
+  const text = doc.sliceString(node.from, node.to)
+  if (!text || /[\n\r\u2028\u2029]/.test(text)) return
+  let count = 0
+  let complex = false
+  node.cursor().iterate(ref => {
+    if (++count > 48 || ref.type.isError || unsupported.has(ref.name)) complex = true
+    if (complex) return false
+  })
+  if (!complex) return text
+}
+
+function children(node: Node, literal?: Node) {
+  const items: Node[] = []
+  for (let item = node.firstChild; item; item = item.nextSibling) {
+    if (item.name !== 'Comment' && item.name !== ':' && item.from !== literal?.from) items.push(item)
+  }
+  return items
+}
+
+function exit(doc: Text, node: Node): BranchFlow['fallback'] | undefined {
+  const kind = node.name === 'ReturnStatement' ? 'return' : 'throw'
+  const value = node.firstChild?.nextSibling
+  if (kind === 'throw' && (node.name !== 'RaiseStatement' || !value)) return
+  if (value?.nextSibling) return
+  const text = label(doc, node)
+  if (text) return { kind, label: text, line: doc.lineAt(node.from).number }
+}
+
+export function pythonFlow(doc: Text, body: Node, literal?: Node) {
+  if (body.to - body.from > 4096) return
+  const items = children(body, literal)
+  if (items[0]?.name !== 'IfStatement' || items.length > 5) return
+  const guards: BranchFlow['guards'] = []
+  let firstExit: Node | undefined
+  let last: Node | undefined
+  for (const item of items) {
+    if (last) return
+    if (item.name !== 'IfStatement') {
+      last = item
+      continue
+    }
+    const parts = children(item)
+    for (let i = 0; i < parts.length;) {
+      const keyword = parts[i++]
+      const otherwise = keyword.name === 'else'
+      const predicate = otherwise ? undefined : parts[i++]
+      const suite = parts[i++]
+      if (suite?.name !== 'Body') return
+      const statements = children(suite)
+      if (statements.length !== 1) return
+      const statement = statements[0]
+      if (otherwise) {
+        if (i !== parts.length) return
+        last = statement
+        break
+      }
+      if (!predicate || guards.length >= 4 || (keyword.name !== 'if' && keyword.name !== 'elif')) return
+      const line = doc.lineAt(keyword.from)
+      if (suite.from > line.to) return
+      const condition = label(doc, predicate)
+      const result = exit(doc, statement)
+      if (!condition || !result) return
+      firstExit ??= statement
+      guards.push({ condition, line: line.number, exit: result })
+    }
+  }
+  if (!firstExit || !last) return
+  const fallback = exit(doc, last)
+  if (!fallback) return
+  const branchFlow = { guards, fallback }
+  return { branchFlow, ...guardNotes(doc, branchFlow, firstExit, last) }
+}

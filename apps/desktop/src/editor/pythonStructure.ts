@@ -7,15 +7,17 @@ export function pythonTree(tree: Tree) {
   return tree.type.prop(languageDataProp) === pythonLanguage.data
 }
 
-const errors = new WeakMap<Tree, Set<number>>()
+const errors = new WeakMap<Tree, { invalid: Set<number>, malformed: boolean }>()
 
-function invalidStarts(tree: Tree) {
+export function pythonErrors(tree: Tree) {
   const cached = errors.get(tree)
   if (cached) return cached
   const invalid = new Set<number>()
+  const result = { invalid, malformed: false }
   tree.iterate({
     enter(ref) {
       if (!ref.type.isError) return
+      result.malformed = true
       for (let node = ref.node.parent; node; node = node.parent) {
         if (invalid.has(node.from)) break
         if (node.name === 'Body' || node.name === 'DecoratedStatement' ||
@@ -23,8 +25,8 @@ function invalidStarts(tree: Tree) {
       }
     },
   })
-  errors.set(tree, invalid)
-  return invalid
+  errors.set(tree, result)
+  return result
 }
 
 export function bodyRange(doc: Text, body: Node) {
@@ -37,7 +39,7 @@ export function bodyRange(doc: Text, body: Node) {
 function foldBody(body: Node, state: EditorState) {
   const tree = syntaxTree(state)
   if (tree.length !== state.doc.length) return null
-  const invalid = invalidStarts(tree)
+  const { invalid } = pythonErrors(tree)
   const owner = body.parent
   if (invalid.has(body.from) || (owner && invalid.has(owner.from)) ||
       (owner?.parent?.name === 'DecoratedStatement' && invalid.has(owner.parent.from))) return null
@@ -84,7 +86,7 @@ export function visitPython(doc: Text, tree: Tree, visit: (
   name: Node, kind: string, from: number, to: number, body: Node,
 ) => void) {
   if (tree.length !== doc.length) return
-  const invalid = invalidStarts(tree)
+  const { invalid } = pythonErrors(tree)
   tree.iterate({
     enter(ref) {
       if (ref.name !== 'ClassDefinition' && ref.name !== 'FunctionDefinition') return

@@ -4,11 +4,12 @@ type Props = {
   answer: 'Yes' | 'No'
   condition: string
   destination: number
+  targetId: string
   taken: boolean
   trace: () => void
 }
 
-export function Route({ answer, condition, destination, taken, trace }: Props) {
+export function Route({ answer, condition, destination, targetId, taken, trace }: Props) {
   const marker = useId()
   return <div className={'flow-route ' + answer.toLowerCase()} data-taken={taken}>
     <svg aria-hidden="true">
@@ -19,7 +20,7 @@ export function Route({ answer, condition, destination, taken, trace }: Props) {
       </defs>
       <line x1="50%" x2="50%" y2="100%" markerEnd={'url(#' + marker + ')'} />
     </svg>
-    <button aria-pressed={taken} aria-label={answer + ' · ' + condition + ', to line ' + destination}
+    <button aria-pressed={taken} aria-describedby={targetId} aria-label={answer + ' · ' + condition + ', to line ' + destination}
       onClick={trace}>{answer}</button>
   </div>
 }
