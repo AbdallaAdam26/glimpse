@@ -1,3 +1,4 @@
+import { locatedFact } from './callSite'
 import { callerExcerpts } from './callerSites'
 import type { SourceRange } from './sourceRanges'
 import { contextRanges } from './contextRanges'
@@ -71,9 +72,9 @@ export function blockContext(doc: Text, block: Enclosing, bindings: Bindings, re
   const comment = documentation(doc, block)
   const notes = comment && excerpt(comment.from, comment.to, 800)
     .replace(/^\/\*\*|\*\/$/g, '').replace(/^\s*(?:\/\/\/?|\*) ?/gm, '').trim()
-  const facts = evidence.ranges.map(({ from, to, ...fact }) => ({
+  const facts = evidence.ranges.map(({ from, to, nameEnd, ...fact }) => locatedFact({
     ...fact, line: doc.lineAt(from).number, label: excerpt(from, to, 100),
-  }))
+  }, from, nameEnd ?? to))
 
   const label = name ? excerpt(name.from, nameEnd ?? name.to, 100) : excerpt(start, body.from, 100)
   const references = contextReferences(doc, block, bindings)

@@ -34,6 +34,8 @@ Choose **Browse block summaries** in Commands to skim named functions and method
 
 When the local parser finds supporting evidence, switch from **Summaries** to **Strengths** or **Trade-offs**. Each result shows one observation and its source line. Press Tab from search and use ← or → to switch views. Shift+Tab returns to search. Your query filters both names and observations. Enter jumps to the cited evidence. Switching views reuses the same analysis.
 
+**Local calls** appears when the parser links calls to definitions in this file. Each row shows the caller → callee, call line and definition line. Search by either name and press Enter to jump to the call site. Repeated calls to the same definition on one line share a row. The list includes up to 12 calls per block and omits unresolved and external calls.
+
 The list reads the current buffer locally on demand, including unsaved and folded source. A block without a supported summary shows its name and line alone. The list covers up to 100 blocks and marks partial results. An incomplete parse or an oversized buffer can make the list unavailable. Editing closes the list so an old position can’t be selected.
 
 Choose **List syntax issues** in Commands to search local parser recovery points by excerpt, line or `line:column`. The list uses one-based lines and UTF-16 columns. Press Enter to reveal the selected position, including inside a fold, or Escape to return without moving. Editing the source invalidates the list. These results come from the parser alone and exclude compiler diagnostics.
