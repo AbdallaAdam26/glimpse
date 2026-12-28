@@ -6,6 +6,7 @@ import { describe, type Node } from './enclosing'
 import { directExport } from './exports'
 import { identifier, sourcePath } from './modulePaths'
 import { parseModule } from './parseModule'
+import { pythonCalls, pythonTarget } from './pythonWorkspaceCallers'
 
 type Call = { specifier: string; local: string; line: number; column: number }
 type Result = { calls: Call[]; partial: boolean }
@@ -15,6 +16,7 @@ function named(name: string) {
 }
 
 export function namedExport(text: string, path: string, block: BlockContext): string | undefined {
+  if (typeof path === 'string' && path.endsWith('.py')) return pythonTarget(text, path, block)
   if (block?.kind !== 'function' || !named(block.name) || !/^export\b/.test(block.signature)) return
   const parsed = parseModule(text, path)
   if (!parsed) return
@@ -44,6 +46,7 @@ function supportedScope(callee: Node) {
 }
 
 export function importedCalls(text: string, relativePath: string, exported: string): Result {
+  if (typeof relativePath === 'string' && relativePath.endsWith('.py')) return pythonCalls(text, relativePath, exported)
   const calls: Call[] = []
   if (!named(exported) || typeof relativePath !== 'string' || !sourcePath(relativePath.replace(/^\.\//, ''))) {
     return { calls, partial: true }

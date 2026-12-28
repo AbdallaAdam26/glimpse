@@ -23,7 +23,7 @@ export function WorkspaceCallers({ id, path, relativePath, text, block, openMatc
       const exported = namedExport(text, path, block)
       if (exported) setLookup({ exported, scan })
     }).catch(() => {
-      if (current) setState({ error: 'Couldn’t check this export.' })
+      if (current) setState({ error: 'Couldn’t check this declaration.' })
     })
     return () => {
       current = false
@@ -60,14 +60,16 @@ export function WorkspaceCallers({ id, path, relativePath, text, block, openMatc
     }
   }
 
+  const python = path.endsWith('.py')
   return <div className="workspace-callers">
-    <button ref={trigger} className="action" aria-expanded={!!state} aria-controls="workspace-calls" onClick={toggle}>
+    <button ref={trigger} className="action" aria-expanded={!!state} aria-controls="workspace-calls"
+      title={python ? 'Check direct calls in sibling .py files' : undefined} onClick={toggle}>
       {!state ? 'Find workspace callers' : 'pending' in state ? 'Cancel caller search' : 'Hide workspace callers'}
     </button>
     <div id="workspace-calls" role="region" aria-label="Workspace callers" hidden={!state}>
-      {state && 'pending' in state && <div role="status">Checking imports on disk…</div>}
+      {state && 'pending' in state && <div role="status">{python ? 'Checking sibling .py imports on disk…' : 'Checking imports on disk…'}</div>}
       {state && 'error' in state && <p role="alert">{state.error}</p>}
-      {state && 'report' in state && <CallerResults id={id} report={state.report} openMatch={openMatch} />}
+      {state && 'report' in state && <CallerResults python={python} id={id} report={state.report} openMatch={openMatch} />}
     </div>
   </div>
 }

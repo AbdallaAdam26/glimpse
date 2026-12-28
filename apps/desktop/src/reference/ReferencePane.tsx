@@ -6,6 +6,7 @@ import { ChangedTarget, readReference, type Request, type Snapshot } from './rea
 type Props = {
   id: string
   path: string
+  current: string
   request: Request
   size: number
   settings: Settings
@@ -14,7 +15,7 @@ type Props = {
   close: () => void
 }
 
-export function ReferencePane({ id, path, request, size, settings, settled, refresh, close }: Props) {
+export function ReferencePane({ id, path, current, request, size, settings, settled, refresh, close }: Props) {
   const [snapshot, setSnapshot] = useState<Snapshot>()
   const [error, setError] = useState('')
   const pending = !snapshot && !error
@@ -24,7 +25,7 @@ export function ReferencePane({ id, path, request, size, settings, settled, refr
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
-    readReference(id, path, request, signal).then(result => {
+    readReference(id, path, current, request, signal).then(result => {
       if (!signal.aborted) setSnapshot(result)
     }, reason => {
       if (!signal.aborted) setError(reason instanceof ChangedTarget && request.destination.kind !== 'file'
@@ -32,7 +33,7 @@ export function ReferencePane({ id, path, request, size, settings, settled, refr
         : 'Couldn’t read this reference. Choose another eligible workspace text file up to 512 KiB or refresh to retry.')
     }).finally(() => settled(request.requestId))
     return () => controller.abort()
-  }, [id, path, request, settled])
+  }, [id, path, current, request, settled])
 
   useLayoutEffect(() => {
     if (snapshot && pane.current?.contains(document.activeElement)) {

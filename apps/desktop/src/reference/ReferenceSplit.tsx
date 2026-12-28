@@ -24,7 +24,7 @@ export function ReferenceSplit({ id, path, current, reference, focus, settings }
       close={() => choose(false)} select={relativePath => open({ kind: 'file', relativePath })} />}
     {request && <>
       <SplitHandle size={size} change={resize} />
-      <ReferencePane key={request.requestId} id={id} path={path} request={request} settled={reference.settled}
+      <ReferencePane key={request.requestId} current={current} id={id} path={path} request={request} settled={reference.settled}
         size={100 - size} settings={settings} refresh={() => open(request.destination)}
         close={() => { close(); focus() }} />
     </>}

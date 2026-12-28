@@ -18,7 +18,7 @@ function relativeImport(doc: Text, node: Node, path: string) {
   return { item: { specifier: '.' + module, imported, local, line }, node, at: binding.from }
 }
 
-export function pythonImports(doc: Text, tree: Tree, body: Node, path: string) {
+export function siblingReferences(doc: Text, tree: Tree, path: string, scope: Node) {
   if (!path.endsWith('.py') || doc.length > 256000) return
   const candidates = new Map<string, number>()
   const rows = new Map<string, NonNullable<ReturnType<typeof relativeImport>>>()
@@ -31,14 +31,23 @@ export function pythonImports(doc: Text, tree: Tree, body: Node, path: string) {
     candidates.set(row.item.local, row.at)
     rows.set(row.item.local, row)
   }
-  const names = pythonNames(doc, tree, candidates, body)
+  if (!rows.size) return []
+  const names = pythonNames(doc, tree, candidates, scope)
   if (!names) return
+  return names.references.map(({ name, node }) => ({ row: rows.get(name)!, reference: node }))
+}
+
+export function pythonImports(doc: Text, tree: Tree, body: Node, path: string) {
+  const references = siblingReferences(doc, tree, path, body)
+  if (!references) return
   const imports: Import[] = []
   const ranges: SourceRange[] = []
-  for (const name of names.used) {
-    if (names.blocked.has(name)) continue
+  const seen = new Set<string>()
+  for (const { row: { item, node } } of references) {
+    const name = item.local
+    if (seen.has(name)) continue
+    seen.add(name)
     if (imports.length === 16) return { imports, ranges, partial: true }
-    const { item, node } = rows.get(name)!
     imports.push(item)
     ranges.push({ kind: 'import', label: name, from: node.from, to: node.to, line: item.line, endLine: item.line })
   }

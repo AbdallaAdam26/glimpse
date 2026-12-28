@@ -44,7 +44,7 @@ With a workspace file open, press **⌘K** or **Ctrl+K**, choose **Open referenc
 
 The reference is a disk snapshot. **Refresh** reads it again and rechecks workspace access. A failed refresh clears the old snapshot and lets you retry. **Close** returns focus to the primary source. Switching primary files or workspaces also closes the reference. No reference is watched or persisted. See [native reference scope](src-tauri/README.md#read-only-reference-split).
 
-**F8 → Context → Open in reference** opens a supported JavaScript, TypeScript or Python import, or a verified JavaScript or TypeScript workspace caller without moving the primary caret or discarding unsaved edits. On narrow windows Context closes to make room for the stacked editors. **Refresh** repeats the target checks. If the target can no longer be verified, reopen Peek or run the caller search again. A primary edit cancels a pending Context lookup. An already loaded reference remains independent.
+**F8 → Context → Open in reference** opens a supported JavaScript, TypeScript or Python import, or a verified workspace caller without moving the primary caret or discarding unsaved edits. On narrow windows Context closes to make room for the stacked editors. **Refresh** repeats the target checks. If the target can no longer be verified, reopen Peek or run the caller search again. A primary edit cancels a pending Context lookup. An already loaded reference remains independent.
 
 Drag the divider or tab to it and use ← and →. In a narrow editor area the reference stacks below the primary source, and ↑ and ↓ resize the panes. Hold Shift for smaller steps. Home and End move to the size limits.
 
@@ -131,7 +131,7 @@ Python reading uses [CodeMirror’s Python language package](https://github.com/
 
 Press **F8** inside a Python function or method to inspect its signature, docstring and source evidence such as calls, guards, returns, raises and awaits. Simple returns and calls can also show a one-line summary below the editor. Select it to open Context, then select the full sentence to jump to its evidence. A stub declaration with an ellipsis shows its signature and source without inferring an implementation.
 
-**Preview context** includes the function’s decorators and docstring in the selected source. Selecting the signature jumps to the declaration itself. **Diagram** links direct calls to their locations and shows [early exits](#trace-early-exits) for supported Python source. Workspace Python source also supports [Peek for sibling imports](#peek-at-an-imported-definition). Workspace caller search remains limited to JavaScript and TypeScript.
+**Preview context** includes the function’s decorators and docstring in the selected source. Selecting the signature jumps to the declaration itself. **Diagram** links direct calls to their locations and shows [early exits](#trace-early-exits) for supported Python source. Workspace Python source also supports [Peek for sibling imports](#peek-at-an-imported-definition). For saved functions, [Find workspace callers](#find-workspace-callers) can check direct calls in sibling Python files.
 
 ## Appearance
 
@@ -198,13 +198,16 @@ Choose **Yes** to trace a condition’s exit or **No** to continue to the next c
 
 ### Find workspace callers
 
-Open a JavaScript or TypeScript file from the current workspace and save any source edits. In **F8 → Context**, select a directly exported named function or a supported function assigned to an exported constant. Choose **Find workspace callers** in the evidence view. Only this action starts a disk search.
+Open a file from the current workspace and save any source edits. In **F8 → Context**, choose **Find workspace callers** in the evidence view. Only this action starts a disk search.
 
-Glimpse searches for the exported name, checks candidate files for calls bound to named imports (including aliases), then verifies each relative import against the active file. Results are grouped by path. Each excerpt highlights the callee and gives its one-based line and UTF-16 column. An ellipsis marks a shortened line. Select an excerpt to open the caller through the usual discard guard. The editor checks the text at that position again.
+- In JavaScript and TypeScript, select a directly exported named function or a supported function assigned to an exported constant.
+- In Python, select an unambiguous, undecorated top-level function in a `.py` file. For `foo` in `src/helpers.py`, Glimpse checks other `.py` files in `src/` for a single-name module-level import such as `from .helpers import foo as bar` and a direct call such as `bar()`. Unaliased imports work too. Methods, nested functions as targets, stubs, package imports and other directories are outside this lookup. A same-named sibling directory makes the import ambiguous. Glimpse checks source without executing Python or predicting runtime behavior.
+
+Glimpse searches for the function name, checks candidate files for calls bound to named imports (including aliases), then verifies each relative import against the active file. Results are grouped by path. Each excerpt highlights the callee and gives its one-based line and UTF-16 column. An ellipsis marks a shortened line. Select an excerpt to open the caller through the usual discard guard. The editor checks the text at that position again.
 
 Choose **Open in reference** below a call to keep the active file open. Glimpse rereads the caller from disk, checks the call at the same line and column against the original import and local name, then verifies that the module still resolves to the active file. The reference selects the callee.
 
-**Partial results** reports search limits, skipped entries, incomplete parsing or failed checks. The lookup examines up to 24 distinct JS/TS candidates within 2 MiB of UTF-8 source, stopping early if the next 512 KiB peek could exceed the budget. [Find in Files limits](src-tauri/README.md#find-in-files) also apply. Only unambiguous, [verified relative imports](src-tauri/README.md#verify-workspace-callers) are shown. Default exports, re-exports, package imports, indirect calls and dynamic dispatch are outside this lookup.
+**Partial results** reports search limits, skipped entries, incomplete parsing or failed checks. The lookup examines up to 24 distinct candidate files within 2 MiB of UTF-8 source, stopping early if the next 512 KiB peek could exceed the budget. [Find in Files limits](src-tauri/README.md#find-in-files) also apply. Only unambiguous, [verified relative imports](src-tauri/README.md#verify-workspace-callers) are shown. Default exports, re-exports, package imports, indirect calls and dynamic dispatch are outside this lookup.
 
 Results reflect disk snapshots and can become stale. **Cancel caller search** stops further checks. Hiding the results, changing blocks, editing, changing folders or closing Context discards them. No caller index is saved.
 

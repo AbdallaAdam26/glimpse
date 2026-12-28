@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { start } from './fixture.mjs'
+import { callerWorkspace } from './callerWorkspace.mjs'
 
 const target = 'export function run() { return 42 }\nfunction internal() { return 0 }\nexport const next = () => 5'
 const path = '/project/lib.ts'
@@ -11,60 +11,15 @@ const importer = [
   'const text = "<b>exec()</b>"',
 ].join('\r\n')
 
-async function setup(t, width = 990) {
-  const app = await start(t, target, width, { defaultLevel: 4, fontSize: 14 })
-  const { page, key, editor, calls } = app
-  await page.evaluate(({ target, importer }) => {
-    window.sources = {
-      'lib.ts': target,
-      'src/app.ts': importer,
-      'other.ts': 'import { run } from "./other"; run()',
-      'shadow.ts': 'import { run } from "./lib"; function f(run) { run() }',
-      'comment.ts': '// run()',
-      'readme.md': 'run()',
-    }
-    window.pending = []
-    const invoke = window.__TAURI_INTERNALS__.invoke
-    window.__TAURI_INTERNALS__.invoke = async (cmd, args) => {
-      if (!cmd.includes('workspace') && cmd !== 'load_notes') return invoke(cmd, args)
-      window.calls.push([cmd, structuredClone(args)])
-      if (cmd === 'open_workspace') return window.root ?? { id: 'root', name: 'project' }
-      if (cmd === 'list_workspace') return { entries: [], truncated: false }
-      if (cmd === 'workspace_files') return { files: ['lib.ts'], truncated: false }
-      if (cmd === 'load_notes') return { revision: 'abc', notes: [] }
-      if (cmd === 'open_workspace_file') {
-        if (window.failOpen) throw 'Caller unavailable'
-        return { path: '/project/' + args.relativePath, text: window.sources[args.relativePath] }
-      }
-      if (window.hold === cmd) await new Promise(resolve => window.pending.push(resolve))
-      if (cmd === 'search_workspace') {
-        if (window.failSearch) throw 'Workspace unavailable'
-        const matches = (window.paths ?? [...Object.keys(window.sources), 'src/app.ts']).map(relativePath =>
-          ({ relativePath, line: 1, column: 1, preview: 'search-only' }))
-        return { matches, truncated: !!window.truncated, skipped: window.skipped ?? 0 }
-      }
-      if (cmd === 'peek_workspace_file') {
-        const text = window.sources[args.relativePath]
-        if (text === undefined) throw 'Unreadable'
-        return { relativePath: args.relativePath, text }
-      }
-      if (cmd === 'verify_workspace_import') {
-        if (window.verifyError) throw 'Cannot check'
-        return args.specifier === '../lib'
-      }
-      throw Error(cmd)
-    }
-  }, { target, importer })
-  const panel = page.getByRole('complementary', { name: 'Context' })
-  const find = panel.getByRole('button', { name: 'Find workspace callers' })
-  const results = panel.getByRole('region', { name: 'Workspace callers' })
-  const requests = async name => (await calls()).filter(([cmd]) => cmd === name).map(([, args]) => args)
-  await key('Control+p')
-  await page.getByRole('option').first().click()
-  await editor.waitFor()
-  await key('F8')
-  await find.waitFor()
-  return { ...app, panel, find, results, requests }
+function setup(t, width = 990) {
+  return callerWorkspace(t, width, 'lib.ts', {
+    'lib.ts': target,
+    'src/app.ts': importer,
+    'other.ts': 'import { run } from "./other"; run()',
+    'shadow.ts': 'import { run } from "./lib"; function f(run) { run() }',
+    'comment.ts': '// run()',
+    'readme.md': 'run()',
+  }, '../lib', 'src/app.ts')
 }
 
 test('explicit lookup deduplicates files, verifies imports and opens the exact alias at its UTF-16 column', async t => {
