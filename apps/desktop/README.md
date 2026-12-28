@@ -326,6 +326,10 @@ Place the caret in a JavaScript, TypeScript, Python or Rust function or method a
 
 Tab to a local sentence or hover over it to preview its numbered source line below the group. The excerpt stays within the verified block and leaves the caret and folds in place. Move away or press Escape to dismiss it. Click the sentence or press Enter or Space to jump to the line, even inside a fold. Partial blocks and imported insights omit this preview.
 
+Open **Walkthrough** above the source evidence list to skim one cited line at a time. It groups local observations by line in source order. This order does not predict which lines run. Complete blocks with at least two supported lines show up to 12 steps. Imports are excluded.
+
+Use **Previous step**, **Next step**, the arrow keys, Home or End to browse without moving the editor caret or opening folds. **Show source** jumps to the current line. Escape collapses the walkthrough. Editing the source or selecting another block clears the current step.
+
 For a complete block in a file opened from the current workspace, choose **Review AI access** to check this build’s offline policy. The desktop app receives only the workspace ID, active file path and workspace-relative path. It verifies workspace access, file identity and exclusions locally. ChatGPT is disabled. Direct Claude and OpenCode subscription access is unsupported in this build.
 
 Expand **Review source** to see the exact block measured locally, including folded lines and unsaved edits. The review shows file line numbers and the file’s saved state. It normalizes line endings to LF for display and the UTF-8 byte count. The source is unredacted. Local checks flag up to ten possible private key headers or quoted credentials by line and category. They can miss sensitive text.

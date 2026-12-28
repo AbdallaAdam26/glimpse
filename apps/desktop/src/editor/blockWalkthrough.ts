@@ -1,0 +1,60 @@
+import type { BlockContext } from './blockContext'
+import { callerExcerpt } from './callerSites'
+import { explanationSource } from './explanationSource'
+
+type Fact = BlockContext['facts'][number]
+type Step = { line: number; excerpt: string; description: string }
+
+function describe(facts: Fact[]) {
+  const calls = facts.filter(fact => fact.kind === 'call')
+  const parts = new Set<string>()
+  for (const { kind, label } of facts) {
+    switch (kind) {
+      case 'guard': parts.add('Guard condition'); break
+      case 'return': parts.add('Return'); break
+      case 'throw': parts.add(/^raise\b/.test(label) ? 'Raise' : 'Throw'); break
+      case 'await': parts.add('Await'); break
+      case 'call':
+        if (calls.length > 1) parts.add(calls.length + ' calls')
+        else if (label.length <= 48 && /^[\p{ID_Start}_$][\p{ID_Continue}$.]*$/u.test(label)) parts.add('Call to ' + label)
+        else parts.add('Function call')
+    }
+  }
+  return [...parts].join(' · ')
+}
+
+export function blockWalkthrough(path: string, text: string, block: BlockContext): Step[] {
+  if (!Array.isArray(block?.facts) || block.facts.length < 2 || block.facts.length > 32) return []
+  const snapshot = explanationSource(path, text, block)
+  if (!snapshot) return []
+
+  const groups = new Map<number, Fact[]>()
+  for (const fact of block.facts) {
+    if (!fact || fact.kind === 'import' || !Number.isSafeInteger(fact.line) ||
+        fact.line < snapshot.line || fact.line > block.endLine ||
+        typeof fact.label !== 'string' || fact.label.length > 100 || !fact.label.trim()) continue
+    const group = groups.get(fact.line) ?? []
+    group.push(fact)
+    groups.set(fact.line, group)
+  }
+
+  const steps: Step[] = []
+  let line = snapshot.line
+  for (const [part] of snapshot.source.matchAll(/[^\n]+|\n/g)) {
+    if (part === '\n') {
+      line++
+      continue
+    }
+    const group = groups.get(line)
+    if (!group) continue
+    const row = part.trim()
+    if (!row) continue
+    const matches = group.filter(fact => row.includes(fact.label.split('\n', 1)[0].trim()))
+    const description = describe(matches)
+    if (!description) continue
+    const offset = row.indexOf(matches[0].label.split('\n', 1)[0].trim())
+    steps.push({ line, excerpt: callerExcerpt(row, offset), description })
+    if (steps.length === 12) break
+  }
+  return steps.length >= 2 ? steps : []
+}

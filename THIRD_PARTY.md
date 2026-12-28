@@ -327,3 +327,5 @@ Stream item handling follows [OpenAI streaming events](https://developers.openai
 Selection authorization combines the existing Glimpse consent, provider and stream modules. No additional libraries or external code.
 
 Escaped request validation uses existing Serde JSON. No third-party code added.
+
+The walkthrough reuses local parser facts, block snapshots and Glimpse React components. No external code added.

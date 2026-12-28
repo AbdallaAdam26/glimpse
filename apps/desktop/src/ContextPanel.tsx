@@ -13,6 +13,7 @@ import type { WorkspaceFile } from './search/search'
 import { WorkspaceCallers } from './context/workspace/WorkspaceCallers'
 import { Callers } from './context/Callers'
 import { BlockExplanation } from './intelligence'
+import { BlockWalkthrough } from './intelligence/BlockWalkthrough'
 import './context.css'
 
 type Props = {
@@ -79,6 +80,7 @@ export function ContextPanel({ workspaceFile: workspace, original, path, text, n
           <WorkspaceCallers key={navigationId} {...workspace} path={path} text={text} block={block} />}
         {workspace && block.imports?.length ? <ImportPeek key={workspace.id} items={block.imports}
           workspace={workspace} path={path} /> : null}
+        <BlockWalkthrough block={block} path={path} text={text} jump={jump} />
         <SourceEvidence facts={block.facts} language={language} jump={jump} follow={follow} />
       </section>}
   </aside>

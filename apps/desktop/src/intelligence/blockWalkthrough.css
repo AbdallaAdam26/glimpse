@@ -1,0 +1,36 @@
+#context .walkthrough-steps {
+  margin: 4px 6px 10px;
+  padding-block: 6px;
+  border-block: 1px solid var(--line);
+  color: var(--dim);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.walkthrough-controls, .walkthrough-position {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+}
+#context .walkthrough-steps .action {
+  padding-inline: 0;
+  min-height: 26px;
+  color: var(--accent);
+}
+#context .walkthrough-steps [aria-disabled=true] {
+  color: var(--dim);
+  cursor: default;
+  background: transparent;
+}
+.walkthrough-steps [role=status] { color: var(--ink) }
+.walkthrough-position { color: var(--dim); font-variant-numeric: tabular-nums }
+#context .walkthrough-steps code {
+  display: block;
+  margin-block: 4px;
+  padding: 6px;
+  background: var(--bg);
+  tab-size: 2;
+  unicode-bidi: isolate;
+}

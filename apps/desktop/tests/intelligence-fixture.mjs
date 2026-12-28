@@ -19,6 +19,7 @@ const { outputFiles } = await build({
     import { contextUpdates } from '../src/editor/contextUpdates'
     import { readingLanguage } from '../src/editor/languages'
     import { BlockExplanation } from '../src/intelligence'
+    import { BlockWalkthrough } from '../src/intelligence/BlockWalkthrough'
     import '../src/context.css'
 
     const root = createRoot(document.querySelector('#context'))
@@ -30,11 +31,12 @@ const { outputFiles } = await build({
     let props
     window.render = patch => {
       props = { ...props, ...patch }
-      flushSync(() => root.render(<BlockExplanation {...props} jump={line => jumps.push(line)} />))
+      const Panel = props.walkthrough ? BlockWalkthrough : BlockExplanation
+      flushSync(() => root.render(<Panel {...props} jump={line => jumps.push(line)} />))
     }
-    window.select = ({ text, path = 'sample.ts', line = 2, revision = 0, enabled, expandTradeoffs }) => {
+    window.select = ({ text, path = 'sample.ts', line = 2, revision = 0, enabled, expandTradeoffs, walkthrough }) => {
       const parser = contextUpdates(path, block => render({
-        block, path, text, expandTradeoffs, resolve: enabled ? resolve : undefined,
+        block, path, text, expandTradeoffs, walkthrough, resolve: enabled ? resolve : undefined,
       }))
       for (let i = 0; i < revision; i++) parser.changed()
       const state = EditorState.create({ doc: text, extensions: [readingLanguage(path)] })

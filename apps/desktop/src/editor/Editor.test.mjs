@@ -146,6 +146,8 @@ test('desktop editor', async t => {
       window.supportsContext = supportsContext
       window.supportsAnalysis = supportsAnalysis
       window.supportsReading = supportsReading
+      import { blockWalkthrough } from './blockWalkthrough'
+      window.blockWalkthrough = blockWalkthrough
       import { explanationEvidence } from './explanationEvidence'
       window.explanationEvidence = explanationEvidence
       import { explanationSource } from './explanationSource'
