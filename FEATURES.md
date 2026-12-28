@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Invalid injected responses show a validation failure without exposing rejected content. Verified the build and 539 combined checks offline.
+
 - [x] Find related tests or source searches eligible workspace filenames without running tests. The build and 539 combined checks passed.
 
 - [x] The folder guide prioritizes eligible JavaScript and TypeScript package main paths. Verified 173 native workspace tests, 19 guide and browser checks and the desktop build.

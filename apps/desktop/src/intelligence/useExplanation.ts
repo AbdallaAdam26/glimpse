@@ -60,7 +60,8 @@ export function useExplanation({ block, path, text, resolve, workspace }: BlockE
       }
       void requestExplanation(current, selection.resolve, controller, outcome => {
         if (active !== controller) return
-        const action = outcome === 'pending' ? cancel : outcome === 'unavailable' ? retry : undefined
+        const canRetry = outcome === 'unavailable' || outcome === 'invalid'
+        const action = outcome === 'pending' ? cancel : canRetry ? retry : undefined
         setResult(outcome ? { selection, outcome, action } : undefined)
       })
     }

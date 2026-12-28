@@ -64,7 +64,7 @@ test('a hung resolver is aborted at the deadline and a late answer cannot replac
   assert.deepEqual(await statuses(page), [unavailable])
 })
 
-test('malformed and rejected replies share a generic status without exposing payloads', async t => {
+test('malformed replies and transport failures have distinct statuses without exposing payloads', async t => {
   const page = await mountWithClock(t)
   await select(page)
   await page.clock.runFor(400)
@@ -75,9 +75,9 @@ test('malformed and rejected replies share a generic status without exposing pay
   await select(page, 1)
   await page.clock.runFor(400)
   await page.evaluate(() => requests[1].finish('{"private":"truncated'))
-  await page.getByText(unavailable).waitFor()
+  await page.getByRole('button', { name: 'Retry' }).waitFor()
   await page.clock.runFor(timeout)
-  assert.deepEqual(await statuses(page), [unavailable])
+  assert.deepEqual(await statuses(page), ['Response failed validation.'])
   assert.deepEqual(await signals(page), [true, false])
   assert.doesNotMatch(await page.locator('#context').textContent(), /private|truncated/)
   assert.match(await page.locator('#context').textContent(), /JSON.parse/)

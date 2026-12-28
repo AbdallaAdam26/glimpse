@@ -20,6 +20,7 @@ export type BlockExplanationProps = {
 
 const messages = {
   pending: 'Requesting explanation…',
+  invalid: 'Response failed validation.',
   unavailable: 'Explanation unavailable.',
   cancelled: 'Explanation cancelled.',
 }

@@ -439,3 +439,5 @@ Shortcut matching uses existing Glimpse command metadata and JavaScript string o
 Entry suggestions use existing verified workspace reads, Serde and original local ranking rules. No external implementation or additional dependencies.
 
 Related filename ranking is original code using existing workspace listings and the Quick Open picker. No new dependencies.
+
+Validation feedback reuses the local explanation contract and original offline regression fixtures. No external implementation or dependencies.
