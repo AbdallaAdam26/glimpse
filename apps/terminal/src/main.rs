@@ -50,7 +50,7 @@ fn run() -> io::Result<()> {
     if args.next_if(|s| s == "--help" || s == "-h").is_some() {
         return writeln!(
             io::stdout(),
-            "{USAGE}\nArrows or hjkl to scroll, / to search, n/N to repeat, q to quit.\nFolders: Enter open, h parent, r refresh, q back from file or quit folder.\nJS/TS/Python: f fold/unfold function, 1–4 density, [/] previous/next symbol, c callers, d definition, u back."
+            "{USAGE}\nArrows or hjkl to scroll, / to search, n/N to repeat, q to quit.\nFolders: Enter open, h parent, p pin/unpin, P pins, r refresh, q back from file or quit folder.\nJS/TS/Python: f fold/unfold function, 1–4 density, [/] previous/next symbol, c callers, d definition, u back."
         );
     }
     let plain = args.next_if(|s| s == "--plain").is_some();

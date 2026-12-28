@@ -177,6 +177,34 @@ def browse(master):
     os.write(master, b"q")
 
 
+def pins(master, root):
+    def frame(key, marker, expected):
+        if key:
+            os.write(master, key)
+        screen = until(master, marker)
+        assert expected in screen, (key, screen)
+        assert b"\x1b]52" not in screen and b"\x07" not in screen
+
+    folder = b"p pin/unpin   P pins"
+    listing = b"p unpin   P/Esc back"
+    frame(b"", folder, b"src/")
+    frame(b"\r", folder, b"demo.py")
+    frame(b"p", folder, b"\x1b[7m* demo.py")
+    frame(b"h", folder, b"src/")
+    frame(b"j", folder, b"\x1b[7m last")
+    frame(b"P", listing, b"\x1b[7m* src/demo.py")
+    source = root / "src/demo.py"
+    source.write_text("print('fresh content')\n")
+    frame(b"\r", b"q folder", b"fresh content")
+    frame(b"q", folder, b"\x1b[7m last")
+    frame(b"P", listing, b"src/demo.py")
+    (root / ".glimpseignore").write_text("src/\n")
+    frame(b"\r", b"Cannot open", b"Pinned files")
+    frame(b"p", listing, b"No pins yet")
+    frame(b"\x1b", folder, b"\x1b[7m last")
+    os.write(master, b"q")
+
+
 def exercise(source, action):
     master, slave = pty.openpty()
     try:
@@ -191,6 +219,8 @@ def exercise(source, action):
                     callers(master)
                 elif action == "python":
                     python_reader(master, source.suffix == ".pyi")
+                elif action == "pins":
+                    pins(master, source)
                 elif action == "folder":
                     browse(master)
                 elif action == "folding":
@@ -295,3 +325,12 @@ with tempfile.TemporaryDirectory() as directory:
     exercise(root, "folder")
     assert (src / "session.ts").read_bytes() == fixture.read_bytes()
     print("folder traversal and selection passed, terminal restored and source unchanged")
+
+    pinned = Path(directory) / "pins"
+    (pinned / "src").mkdir(parents=True)
+    (pinned / "src/demo.py").write_text("print('first version')\n")
+    (pinned / "last").write_text("last")
+    exercise(pinned, "pins")
+    assert (pinned / "src/demo.py").read_text() == "print('fresh content')\n"
+    assert (pinned / ".glimpseignore").read_text() == "src/\n"
+    print("session pins, fresh reads, exclusions and selection passed, terminal restored")

@@ -155,12 +155,16 @@ impl Root {
         Ok(Listing { entries, truncated })
     }
 
-    pub fn read(&self, trail: &[Entry], entry: &Entry) -> io::Result<String> {
+    pub fn open_file(&self, trail: &[Entry], entry: &Entry) -> io::Result<File> {
         let (dir, rules) = self.resolve(trail)?;
         if entry.folder || !rules.allows(entry) {
             return Err(changed());
         }
-        let text = read_text(&entry.open(&dir)?, SOURCE_LIMIT)?;
+        entry.open(&dir)
+    }
+
+    pub fn read(&self, trail: &[Entry], entry: &Entry) -> io::Result<String> {
+        let text = read_text(&self.open_file(trail, entry)?, SOURCE_LIMIT)?;
         let (dir, rules) = self.resolve(trail)?;
         if !rules.allows(entry) || inspect(&dir, &entry.name)? != *entry {
             return Err(changed());
