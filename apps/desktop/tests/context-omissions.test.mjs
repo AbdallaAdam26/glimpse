@@ -1,0 +1,123 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { focused, setup } from './attachmentFixture.mjs'
+
+const flagged = '  const password = "fixture-only 🌙"'
+const block = 'function read() {\r\n' + flagged + '\r  return 42\n}'
+const masked = block.replace(flagged, '[omitted]')
+const omit = (preview, line) => preview.getByRole('checkbox', { name: 'Omit preview line ' + line, exact: true })
+
+test('manual keyboard omission preserves mixed endings and leaves the editor unchanged', async t => {
+  const { preview, source, copy, copies, editor, calls, errors, click, status } = await setup(t, {
+    direct: true, source: '/** Example */\n' + block, symbol: 'read', width: 360,
+  })
+  const line = omit(preview, 2)
+  assert.equal(await source.textContent(), block)
+  assert.ok(!await line.isChecked())
+  assert.doesNotMatch(await preview.getByRole('group', { name: 'Omit from copy' }).innerText(), /fixture-only/)
+  await line.press('Space')
+  assert.ok(await focused(line))
+  assert.equal(await source.textContent(), masked)
+  await preview.getByText(Buffer.byteLength(masked) + ' UTF-8 bytes · 1 optional range omitted').waitFor()
+  assert.ok(await preview.evaluate(el => el.scrollWidth <= el.clientWidth))
+  assert.deepEqual(await copies(), [])
+  await copy.press('Enter')
+  await preview.getByText('Selected source copied.').waitFor()
+  assert.deepEqual(await copies(), [masked])
+  await line.uncheck()
+  assert.equal(await source.textContent(), block)
+  await line.check()
+  const docs = preview.getByRole('checkbox', { name: /Attached documentation/ })
+  await docs.check()
+  assert.equal(await source.textContent(), '/** Example */\n\n' + block)
+  assert.ok(!await omit(preview, 4).isChecked())
+  await omit(preview, 4).check()
+  await docs.uncheck()
+  assert.equal(await source.textContent(), block)
+  await click('Close preview')
+  await status('Saved')
+  assert.match(await editor.innerText(), /fixture-only 🌙/)
+  assert.deepEqual(await calls(), [['open_file', {}]])
+  assert.deepEqual(errors, [])
+})
+
+test('combined line numbers and budget track attachments while limit changes and canceled picks retain omissions', async t => {
+  const app = await setup(t, { source: block })
+  const { page, preview, source, attach, picker, key, include, reads, copy, copies, errors } = app
+  const header = '-----BEGIN PRIVATE KEY-----'
+  const padding = 'α'.repeat(4066)
+  const excerpt = padding + '\r\n' + header + '\r尾'
+  await page.evaluate(value => { window.disk = 'before\n' + value + '\nafter' }, excerpt)
+  await omit(preview, 2).check()
+  await include()
+  assert.equal(await source.textContent(), block + '\n\n' + excerpt)
+  const limit = preview.getByLabel('Copy limit')
+  await limit.selectOption('8')
+  assert.ok(await copy.isDisabled())
+  await omit(preview, 7).check()
+  await omit(preview, 2).check()
+  const expected = masked + '\n\n' + excerpt.replace(header, '[omitted]')
+  assert.equal(await source.textContent(), expected)
+  await preview.getByText(Buffer.byteLength(expected) + ' / 8192 UTF-8 bytes · 0 optional ranges omitted').waitFor()
+  assert.ok(await copy.isEnabled())
+  await limit.selectOption('32')
+  await attach.press('Enter')
+  await picker.waitFor()
+  await key('Escape')
+  assert.ok(await omit(preview, 2).isChecked())
+  assert.ok(await omit(preview, 7).isChecked())
+  assert.equal((await reads()).length, 1)
+  await copy.click()
+  await preview.getByText('Selected source copied.').waitFor()
+  assert.deepEqual(await copies(), [expected])
+  assert.equal((await reads()).length, 2)
+  await preview.getByRole('button', { name: 'Remove excerpt' }).click()
+  assert.equal(await source.textContent(), block)
+  assert.equal(await omit(preview, 7).count(), 0)
+  assert.deepEqual(errors, [])
+})
+
+test('only included imported lines are flagged and their module is rechecked before copying', async t => {
+  const primary = 'function read() { return run() }'
+  const { page, preview, source, copy, copies, calls, errors } = await setup(t, {
+    source: "import { run } from './lib'\n" + primary, symbol: 'read',
+  })
+  const definition = 'export function run() {\r\n' + flagged + '\r\n  return 7\r\n}'
+  await page.evaluate(text => {
+    window.importFile = { relativePath: 'lib.ts', text: text + '\nconst password = "outside-fixture"' }
+  }, definition)
+  assert.equal(await preview.getByRole('group', { name: 'Omit from copy' }).count(), 0)
+  await preview.getByRole('button', { name: /Attach imported/ }).click()
+  await preview.getByRole('button', { name: 'Include definition' }).click()
+  await omit(preview, 4).check()
+  assert.equal(await preview.getByRole('checkbox', { name: /^Omit preview line/ }).count(), 1)
+  const expected = primary + '\n\n' + definition.replace(flagged, '[omitted]')
+  assert.equal(await source.textContent(), expected)
+  await copy.click()
+  await preview.getByText('Selected source copied.').waitFor()
+  assert.deepEqual(await copies(), [expected])
+  assert.equal((await calls()).filter(([cmd]) => cmd === 'read_import_attachment').length, 2)
+  assert.deepEqual(errors, [])
+})
+
+test('toggling during a deferred copy aborts it and omitted lines still require a fresh file', async t => {
+  const { page, preview, include, copy, copies, reads, source, errors } = await setup(t)
+  await page.evaluate(() => { window.disk = 'before\none\napi_key = "fixture"\nthree' })
+  await include()
+  const line = omit(preview, 4)
+  await page.evaluate(() => { window.delayRead = true })
+  await copy.press('Enter')
+  await page.waitForFunction(() => !!window.resume)
+  await line.press('Space')
+  await page.waitForFunction(() => window.rejections === 1)
+  await page.evaluate(() => { window.delayRead = false; window.resume() })
+  assert.deepEqual(await copies(), [])
+  await page.evaluate(() => { window.disk = window.disk.replace('fixture', 'changed') })
+  await copy.press('Enter')
+  await preview.getByText(/Nothing copied/).waitFor()
+  assert.ok(await line.isChecked())
+  assert.match(await source.textContent(), /one\n\[omitted\]\nthree$/)
+  assert.equal((await reads()).length, 3)
+  assert.deepEqual(await copies(), [])
+  assert.deepEqual(errors, [])
+})
