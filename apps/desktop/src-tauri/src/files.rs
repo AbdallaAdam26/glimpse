@@ -1,3 +1,4 @@
+use crate::history::{History, Version};
 use same_file::Handle;
 use std::{
     fs::{self, OpenOptions},
@@ -21,7 +22,10 @@ struct Active {
 }
 
 #[derive(Default)]
-pub struct Session(Option<Active>);
+pub struct Session {
+    active: Option<Active>,
+    history: History,
+}
 
 fn regular_file(path: &Path, writable: bool) -> io::Result<Handle> {
     if !fs::symlink_metadata(path)?.is_file() || fs::canonicalize(path)? != path {
@@ -68,19 +72,43 @@ impl Session {
             .read_to_string(&mut text)?;
         check_text(&text)?;
         let document = Document { path, text };
-        self.0 = Some(Active {
+        if !self.active.as_ref().is_some_and(|active| {
+            active.document.path == document.path && active.identity == identity
+        }) {
+            self.history.clear();
+        }
+        self.active = Some(Active {
             document: document.clone(),
             identity,
         });
         Ok(Some(document))
     }
 
-    pub fn save(&mut self, path: &str, original: &str, text: String) -> io::Result<()> {
-        let active = self
-            .0
+    fn require_active(&mut self, path: &str) -> io::Result<&mut Active> {
+        self.active
             .as_mut()
             .filter(|a| a.document.path == path)
-            .ok_or_else(|| Error::other("Open this file before saving."))?;
+            .ok_or_else(|| Error::other("Open this file first."))
+    }
+
+    pub fn list_history(&mut self, path: &str) -> io::Result<Vec<Version>> {
+        self.require_active(path)?;
+        Ok(self.history.list())
+    }
+
+    pub fn read_history(&mut self, path: &str, id: &str) -> io::Result<String> {
+        self.require_active(path)?;
+        self.history.read(id)
+    }
+
+    pub fn clear_history(&mut self, path: &str) -> io::Result<()> {
+        self.require_active(path)?;
+        self.history.clear();
+        Ok(())
+    }
+
+    pub fn save(&mut self, path: &str, original: &str, text: String) -> io::Result<()> {
+        let active = self.require_active(path)?;
         if active.document.text != original {
             return Err(Error::other(CONFLICT));
         }
@@ -121,7 +149,10 @@ impl Session {
         }
         staged.persist(path).map_err(|err| err.error)?;
         active.identity = next;
-        active.document.text = text;
+        if active.document.text != text {
+            let previous = std::mem::replace(&mut active.document.text, text);
+            self.history.record(previous);
+        }
         Ok(())
     }
 }

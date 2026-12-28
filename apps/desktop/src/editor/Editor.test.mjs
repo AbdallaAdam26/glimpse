@@ -1,9 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createRequire } from 'node:module'
+import { build } from 'esbuild'
 import { chromium, webkit } from 'playwright'
+import { navigationChecks } from './navigationChecks.mjs'
 
-const { build } = createRequire(import.meta.url)('../../../../prototypes/editor/node_modules/esbuild')
 const sample = [
   'export function read(id: string) {', '  const a = "🌿"', '  const b = 2',
   '  const hidden = "e\u0301"', '  const d = 4', '  return hidden', '}', '',
@@ -20,10 +20,15 @@ test('desktop editor', async t => {
       import { EditorSelection } from '@codemirror/state'
       import Editor from './Editor'
       const root = createRoot(document.body.appendChild(document.createElement('div')))
-      window.mount = ([initialText, path='sample.ts', key=1]) => {
+      window.mount = ([initialText, path='sample.ts', key=1, withOutline=false]) => {
         window.changes = []
-        flushSync(() => root.render(<Editor key={key} path={path} initialText={initialText}
-          onChange={text => window.changes.push(text)} />))
+        window.outlines = []
+        window.jump = jumpTo => flushSync(() => root.render(
+          <Editor key={key} path={path} initialText={initialText} jumpTo={jumpTo}
+            onOutlineChange={withOutline ? items => outlines.push(items) : undefined}
+            onChange={text => changes.push(text)} />
+        ))
+        jump()
         window.view = EditorView.findFromDOM(document.querySelector('.cm-content'))
       }
       window.foldCount = () => foldedRanges(view.state).size
@@ -163,5 +168,6 @@ test('desktop editor', async t => {
     assert.equal(await latest(), undefined)
     assert.equal(await page.evaluate(() => view.state.doc.toString()), 'fresh')
   })
+  await navigationChecks(t, page, { mount, click, latest, sample })
   assert.deepEqual(errors, [])
 })
