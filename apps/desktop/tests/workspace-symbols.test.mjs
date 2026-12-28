@@ -1,47 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { start } from './fixture.mjs'
+import { symbolWorkspace } from './workspaceSymbolFixture.mjs'
 
 const python = { relativePath: 'app/types.pyi', text: 'class Store:\r\n    def readItem(self): ...' }
 const prefix = '\t/* 🌙 */ export function '
 const ts = { relativePath: 'src/service.ts', text: '// read\r' + prefix + 'readValue() { return 1 }' }
 const files = [python, ts, { relativePath: 'usage.js', text: 'readItem(); // readValue' }]
 
-async function setup(t, width = 900) {
-  const app = await start(t, '', width, { defaultLevel: 4, fontSize: 14 })
-  const { page, key, calls } = app
-  await page.evaluate(files => {
-    window.symbols = { files, truncated: false, skipped: 0 }
-    const invoke = window.__TAURI_INTERNALS__.invoke
-    window.__TAURI_INTERNALS__.invoke = async (cmd, args) => {
-      if (!cmd.includes('workspace') && cmd !== 'load_notes') return invoke(cmd, args)
-      window.calls.push([cmd, structuredClone(args)])
-      if (cmd === 'open_workspace') return { id: 'root', name: 'project' }
-      if (cmd === 'load_notes') return { revision: 'notes', notes: [] }
-      if (cmd === 'workspace_symbol_candidates') {
-        if (window.fail) throw 'Workspace unavailable'
-        if (window.delay) return new Promise(resolve => { window.finishSymbols = resolve })
-        return structuredClone(window.symbols)
-      }
-      if (cmd === 'open_workspace_file') {
-        if (window.blocked) throw 'File excluded'
-        return { path: '/project/' + args.relativePath, text: files.find(file => file.relativePath === args.relativePath).text }
-      }
-      throw Error(cmd)
-    }
-  }, files)
-  const dialog = page.getByRole('dialog', { name: 'Find Workspace Symbols' })
-  const input = dialog.getByRole('combobox', { name: 'Symbol name' })
-  const options = dialog.getByRole('option')
-  async function search() {
-    await key('Control+t')
-    await input.fill('read')
-    await key('Enter')
-    await options.first().waitFor()
-  }
-  const scans = async () => (await calls()).filter(([cmd]) => cmd === 'workspace_symbol_candidates')
-  return { ...app, dialog, input, options, search, scans }
-}
+const setup = (t, width) => symbolWorkspace(t, files, width)
 
 test('palette searches only on submit, filters references and opens the complete UTF-16 declaration by keyboard', async t => {
   const { page, key, input, dialog, options, calls, editor, errors } = await setup(t, 360)

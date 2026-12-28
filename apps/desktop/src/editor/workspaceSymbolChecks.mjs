@@ -77,12 +77,64 @@ export async function workspaceSymbolChecks(t, page, mount) {
     }
     assert.deepEqual(await search('', 'read'), none)
     assert.equal(await search(text, 'read', 'app.txt'), null)
-    assert.equal(await search('fn read() {}', 'read', 'src/lib.rs'), null)
+    assert.equal(await search('fn read() {}\nfn broken( {', 'read', 'src/lib.rs'), null)
+    assert.equal(await search('fn read() {}' + ' '.repeat(256000), 'read', 'lib.rs'), null)
     assert.equal(await search(text + ' function bad(', 'read'), null)
     assert.equal(await search('def read(): pass\ndef bad(', 'read', 'a.py'), null)
     assert.equal(await search(text + ' '.repeat(256000), 'read'), null)
     assert.equal(await search(text + '\0', 'read'), null)
     assert.equal(await search(text + ' // \uDFFF', 'read'), null)
+  })
+
+  await t.test('Rust workspace symbols target raw methods and nested Unicode names in the original source', async () => {
+    const prefix = '\t/* 🌿 match */ '
+    const nested = '\tlet _ = "🌿"; fn '
+    const text = [
+      'struct Reader;', 'impl Reader {', '    #[inline]', '    pub fn',
+      prefix + 'r#match(&self) {', nested + '𐐀match记录() {}', '    }', '}',
+    ].join('\r\n')
+    const result = await search(text, 'match', 'src/lib.rs')
+    assert.deepEqual(result, { matches: [
+      hit('r#match', 'method', 5, prefix.length + 1),
+      hit('𐐀match记录', 'function', 6, nested.length + 1),
+    ], truncated: false })
+    assert.deepEqual(await search(text, '记录', 'src/lib.rs'), { matches: [result.matches[1]], truncated: false })
+    assert.deepEqual(await search(text, 'Match', 'src/lib.rs'), none)
+    await mount(text, 'src/lib.rs', 2102, false, 2)
+    assert.ok(await page.evaluate(() => foldCount() > 0))
+    for (const { name, line, column } of result.matches) {
+      await page.evaluate(request => jump(undefined, false, undefined, undefined, request),
+        { requestId: line, query: name, line, column })
+      assert.equal(await page.evaluate(() => view.state.sliceDoc(view.state.selection.main.from, view.state.selection.main.to)), name)
+    }
+    assert.deepEqual(await page.evaluate(() => [foldCount(), searchResults, changes]), [0, [[5, null], [6, null]], []])
+  })
+
+  await t.test('Rust workspace symbols exclude comments, literals, macro bodies, imports and calls', async () => {
+    const text = [
+      'use crate::read;', '// fn read() {}', '/* /* nested */ struct read; */',
+      'const S: &str = "fn read() {}";', 'const RAW: &str = r#"fn read() {}"#;',
+      'macro_rules! generate { () => { fn read() {} } }', 'fn main() { read(); }',
+      'trait Reader { fn read(&self); }', 'impl Reader for Device { fn read(&self) {} }',
+    ].join('\r')
+    assert.deepEqual(await search(text, 'read', 'lib.rs'), { matches: [
+      hit('read', 'method', 8, 19), hit('read', 'method', 9, 29),
+    ], truncated: false })
+    assert.deepEqual(await search(text, 'Reader', 'lib.rs'), { matches: [
+      hit('Reader', 'trait', 8, 7),
+    ], truncated: false })
+  })
+
+  await t.test('Rust workspace symbols respect match and UTF-8 selection limits', async () => {
+    const text = Array.from({ length: 100 }, (_, i) => 'fn read' + i + '() {}').join('\n')
+    const full = await search(text, 'read', 'lib.rs')
+    assert.equal(full.matches.length, 100)
+    assert.equal(full.truncated, false)
+    assert.deepEqual(await search(text + '\nfn readMore() {}', 'read', 'lib.rs'), { ...full, truncated: true })
+    const name = 'é'.repeat(64)
+    assert.deepEqual(await search('fn ' + name + 'x() {}\nfn ' + name + '() {}', name, 'lib.rs'), {
+      matches: [hit(name, 'function', 2, 4)], truncated: true,
+    })
   })
 
   await t.test('workspace symbol caps distinguish exactly 100 hits and preserve later selectable names', async () => {

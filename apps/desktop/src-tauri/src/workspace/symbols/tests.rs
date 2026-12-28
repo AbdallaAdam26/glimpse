@@ -76,16 +76,55 @@ fn filters_extensions_rules_and_links_and_counts_only_failed_candidates() {
 }
 
 #[test]
+fn rust_candidates_share_path_and_byte_guards_without_enabling_imports() {
+    let (_temp, path, root) = fixture();
+    fs::create_dir(path.join("src")).unwrap();
+    fs::write(path.join(".gitignore"), "ignored.rs\n").unwrap();
+    fs::write(path.join(".glimpseignore"), "src/omit.RS\n").unwrap();
+    for name in [
+        "ignored.rs",
+        "src/omit.RS",
+        ".rs",
+        "backup.rs.txt",
+        "secret.rs",
+    ] {
+        fs::write(path.join(name), "needle").unwrap();
+    }
+    #[cfg(unix)]
+    for name in ["bad\\name.rs", "bad\nname.rs"] {
+        fs::write(path.join(name), "needle").unwrap();
+    }
+    let text = "pub fn needle() {}\r\n";
+    for name in ["lib.rs", "src/main.Rs", "src/例.RS"] {
+        assert!(!imports::supported(name));
+        fs::write(path.join(name), text).unwrap();
+    }
+    fs::write(path.join("case.rs"), "fn Needle() {}").unwrap();
+    fs::write(path.join("large.rS"), "needle".repeat(41_667)).unwrap();
+    let result = run(&root, "needle", || Ok(())).unwrap();
+    assert_eq!(result.skipped, 1);
+    assert!(!result.truncated);
+    assert_eq!(
+        json!(result.files),
+        json!([
+            {"relativePath":"lib.rs","text":text},
+            {"relativePath":"src/main.Rs","text":text},
+            {"relativePath":"src/例.RS","text":text}
+        ])
+    );
+}
+
+#[test]
 fn only_an_extra_matching_file_truncates_at_24() {
     let (_temp, path, root) = fixture();
     for i in 0..24 {
         fs::write(path.join(format!("{i:02}.py")), "match").unwrap();
     }
-    fs::write(path.join("z.py"), "absent").unwrap();
+    fs::write(path.join("z.rs"), "absent").unwrap();
     let exact = run(&root, "match", || Ok(())).unwrap();
     assert_eq!(exact.files.len(), 24);
     assert!(!exact.truncated);
-    fs::write(path.join("z.py"), "match").unwrap();
+    fs::write(path.join("z.rs"), "match").unwrap();
     let over = run(&root, "match", || Ok(())).unwrap();
     assert!(over.truncated);
     assert_eq!(over.files.len(), 24);

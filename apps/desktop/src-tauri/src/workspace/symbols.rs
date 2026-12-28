@@ -16,7 +16,9 @@ pub struct Candidates {
 fn supported(name: &str) -> bool {
     imports::supported(name)
         || name.rsplit_once('.').is_some_and(|(_, ext)| {
-            ext.eq_ignore_ascii_case("py") || ext.eq_ignore_ascii_case("pyi")
+            ["py", "pyi", "rs"]
+                .iter()
+                .any(|suffix| ext.eq_ignore_ascii_case(suffix))
         })
 }
 

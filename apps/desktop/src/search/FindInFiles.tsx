@@ -88,7 +88,7 @@ export function FindInFiles({ symbols, location, navigate, openMatch, close }: P
       <button disabled={locked} onClick={close} aria-label="Close search">Esc</button>
     </div>
     {location && <>
-      <div id="search-scope"><bdi>{location.trail[0].name}</bdi> · On disk · {symbols ? 'JS/TS and Python' : 'Literal'} · Case-sensitive</div>
+      <div id="search-scope"><bdi>{location.trail[0].name}</bdi> · On disk · {symbols ? 'JS/TS, Python and Rust' : 'Literal'} · Case-sensitive</div>
       <div className="search-query">
         <input ref={input} autoFocus role="combobox" aria-label={symbols ? 'Symbol name' : 'Search text'} aria-describedby="search-scope"
           aria-autocomplete="none" aria-controls="file-matches" aria-expanded={!!count}

@@ -165,3 +165,5 @@ The [reference pane](apps/desktop/src/editor/ReferenceEditor.tsx) uses React and
 The [terminal Rust reader](apps/terminal/src/language/index/rust.rs) uses the official [tree-sitter-rust 0.24.2](https://github.com/tree-sitter/tree-sitter-rust/tree/v0.24.2) grammar. The [MIT license notice](apps/terminal/notices/tree-sitter-rust.txt) is reproduced from the published crate. No external implementation was copied into the reader.
 
 The [desktop Rust reader](apps/desktop/src/editor/rustLanguage.ts) uses [@codemirror/lang-rust 6.0.2](https://www.npmjs.com/package/@codemirror/lang-rust/v/6.0.2) and [@lezer/rust 1.0.3](https://www.npmjs.com/package/@lezer/rust/v/1.0.3). The [CodeMirror MIT notice](apps/desktop/notices/codemirror-lang-rust.txt) and [Lezer MIT notice](apps/desktop/notices/lezer-rust.txt) are reproduced from the installed packages. No parser implementation was copied into the reader.
+
+[Rust workspace symbol lookup](apps/desktop/src/editor/workspaceSymbols.ts) uses the existing [Lezer Rust grammar](https://www.npmjs.com/package/@lezer/rust/v/1.0.3), Glimpse declaration visitor and native workspace scan. No new dependencies or copied code.
