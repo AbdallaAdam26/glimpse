@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Selection prompt](apps/desktop/src-tauri/src/providers/tests/preparation.rs) requests relevant code spans and absolute UTF-16 offsets. All 46 offline provider tests passed.
+
 - [x] [Go usage policy](docs/PROVIDERS.md) checks three synthetic usage windows and independently requires coverage, permission, privacy, consent and prevention of paid overflow. Nine focused tests passed. No live access.
 
 - [x] [Walkthrough defaults](apps/desktop/src/editor/blockWalkthroughChecks.mjs) distinguish nullish and falsy fallback in JS/TS. All 405 checks in the Chromium editor run passed.

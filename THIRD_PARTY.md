@@ -341,3 +341,5 @@ OpenCode Go status uses the [Go decision record](docs/OPENCODE-GO.md) and existi
 Fallback observations reuse the existing Lezer syntax tree and CodeMirror document. No external code added.
 
 The offline meter parser follows the [OpenCode Go usage contract](https://opencode.ai/docs/console/go/#usage). Glimpse uses its own test fixtures and freshness policy.
+
+Original evidence instructions use the existing [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs) schema.

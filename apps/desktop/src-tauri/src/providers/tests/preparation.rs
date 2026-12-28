@@ -47,6 +47,28 @@ fn direct_body_has_one_literal_selection_and_no_extra_fields() {
 }
 
 #[test]
+fn prompt_requires_relevant_code_and_absolute_utf16_spans() {
+    let source = "{\n  return \"🦀\";\n}";
+    let request = prepare(selection(source)).unwrap();
+    let body: Value = serde_json::from_str(request.body()).unwrap();
+    let prompt = body["instructions"].as_str().unwrap();
+    for rule in [
+        "relevant code that directly supports the claim",
+        "Never cite a closing brace or other delimiters alone",
+        "zero-based UTF-16 code units",
+        "top-level from",
+        "exclusive end",
+        "Never split a surrogate pair",
+    ] {
+        assert!(prompt.contains(rule), "missing evidence rule: {rule}");
+    }
+    assert_eq!(body["input"][0]["content"], source);
+    let fields = &body["text"]["format"]["schema"]["properties"];
+    assert_eq!(fields["from"]["enum"], json!([12]));
+    assert_eq!(fields["to"]["enum"], json!([30]));
+}
+
+#[test]
 fn schema_pins_target_and_requires_bounded_evidence() {
     let request = prepare(selection("a🦀")).unwrap();
     let body: Value = serde_json::from_str(request.body()).unwrap();
