@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import { build } from 'esbuild'
 import { chromium, webkit } from 'playwright'
 import { accessChecks } from './accessChecks.mjs'
+import { replacementChecks } from './replacementChecks.mjs'
 import { displayChecks } from './displayChecks.mjs'
 import { focusChecks } from './focusChecks.mjs'
 import { searchHitChecks } from './searchHitChecks.mjs'
@@ -281,6 +282,7 @@ test('desktop editor', async t => {
   await anchorChecks(t, page, { mount, click, sample, latest })
   await pythonAnchorChecks(t, page, { mount, click, latest })
   await accessChecks(t, page, { mount, sample, selection, key, click })
+  await replacementChecks(t, page, { mount, sample, selection, key, click })
   await displayChecks(t, page, { mount, click, sample, selection, key })
   await focusChecks(t, page, { mount, click, selection, key, latest })
   await appearanceChecks(t, page, { mount, click, sample, selection, latest })

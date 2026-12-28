@@ -13,6 +13,7 @@ import { contextUpdates } from './contextUpdates'
 import { availability, locationHistory, type LocationState } from './locationHistory'
 import { lineEndings, serialize } from './endings'
 import { dispatchSafely, folding, reviewMessage } from './folds'
+import { replacementReview } from './replacementReview'
 import { focusExtension, updateFocus, type FocusDimming } from './focusDimming'
 import { displayExtensions, updateDisplay, type ReaderDisplay } from './readerDisplay'
 import type { Level } from './reading'
@@ -74,7 +75,7 @@ export function useBuffer({
           readingLanguage(path), focusExtension(focusDimming),
           syntaxColors, bracketMatching(), folding, foldGutter(),
         ] : plainTextMetrics,
-        search({ top: true }),
+        search({ top: true }), replacementReview,
         keymap.of([...searchKeymap, ...historyKeymap, ...foldKeymap, ...defaultKeymap, indentWithTab]),
         EditorView.contentAttributes.of({ 'aria-label': path, spellcheck: 'false' }),
         EditorView.domEventObservers({
@@ -101,7 +102,8 @@ export function useBuffer({
             if (caret.current) anchors.refresh(update.state)
             if (supported && report.current) context.refresh(update.state)
           }
-          if (update.transactions.some(tr => tr.effects.some(effect =>
+          if (update.state.field(replacementReview)) setReview(false)
+          else if (update.transactions.some(tr => tr.effects.some(effect =>
             effect.is(EditorView.announce) && effect.value === reviewMessage))) setReview(true)
         }),
       ],
