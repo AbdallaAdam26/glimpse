@@ -5,6 +5,7 @@ import { SinceLastSave } from './context/SinceLastSave'
 import { SourceEvidence } from './context/SourceEvidence'
 import type { BlockContext } from './editor/blockContext'
 import { ContextDiagram } from './context/flow/ContextDiagram'
+import { BlockIsolation } from './context/BlockIsolation'
 import { ContextPreview } from './context/preview/ContextPreview'
 import { ImportPeek } from './context/ImportPeek'
 import type { WorkspaceFile } from './search/search'
@@ -63,9 +64,12 @@ export function ContextPanel({ workspaceFile: workspace, original, path, text, n
         </button>
         <SourceInsights summary={block.summary} insights={block.insights} jump={jump} />
         {dirty && supportsContext(path) && <SinceLastSave path={path} original={original} current={text} block={block} jump={jump} />}
-        <ContextPreview key={[block.revision, navigationId, workspace?.id].join(':')} block={block} text={text}
-          workspace={workspace && { id: workspace.id, path, current: workspace.relativePath }}
-          filename={path.split(/[\\/]/).at(-1) ?? ''} />
+        <div className="block-tools">
+          <BlockIsolation path={path} text={text} block={block} jump={jump} />
+          <ContextPreview key={[block.revision, navigationId, workspace?.id].join(':')} block={block} text={text}
+            workspace={workspace && { id: workspace.id, path, current: workspace.relativePath }}
+            filename={path.split(/[\\/]/).at(-1) ?? ''} />
+        </div>
         {block.documentation && <p className="documentation">{block.documentation}</p>}
         {block.partial && <p className="partial" role="status">Partial context · Some details may be missing.</p>}
         {analysis && <Callers block={block} follow={follow} />}

@@ -1,5 +1,5 @@
 import { ensureSyntaxTree } from '@codemirror/language'
-import type { EditorState, Text } from '@codemirror/state'
+import type { EditorState } from '@codemirror/state'
 import { blockContext, type BlockContext } from './blockContext'
 import { contextBindings, type Bindings } from './contextBindings'
 import { pythonTree } from './pythonStructure'
@@ -8,13 +8,9 @@ import { rustTree } from './rustLanguage'
 import { rustAt, rustContext } from './rustContext'
 import { supportsContext } from './languages'
 import { enclosing } from './enclosing'
+import { rememberContext } from './contextSnapshot'
 
-const snapshots = new WeakMap<BlockContext, { path: string, doc: Text, revision: number }>()
-
-export function matchesSnapshot(block: BlockContext, path: string, doc: Text) {
-  const saved = snapshots.get(block)
-  return !saved || (saved.path === path && saved.revision === block.revision && saved.doc.eq(doc))
-}
+export { matchesSnapshot } from './contextSnapshot'
 
 export function contextUpdates(path: string, publish: (value: BlockContext | null) => void) {
   const stub = /\.pyi$/i.test(path)
@@ -38,7 +34,7 @@ export function contextUpdates(path: string, publish: (value: BlockContext | nul
     clearTimeout(pending)
     if (!supportsContext(path)) return publish(null)
     function report(block: BlockContext | null) {
-      if (block) snapshots.set(block, { path, doc: state.doc, revision })
+      if (block) rememberContext(block, path, state.doc)
       publish(block)
     }
     function read() {

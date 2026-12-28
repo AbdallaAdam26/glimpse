@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Isolate block](apps/desktop/tests/block-isolation.test.mjs) opens the active function or method from F8 in a read-only view with original line numbers. Find stays within the block. Enter reveals a line in the editor. Escape returns without changing folds. The build and 266 focused checks passed, followed by five browser workflows including unavailable ranges. Chromium used simulated native IPC.
+
 - [x] [Rust Since last save](apps/desktop/tests/rust-block-changes.test.mjs) compares source evidence for uniquely matched functions and methods, including trait implementations. Added facts jump to current lines. Moved evidence alone does not count as changed. Build and 269 focused editor and desktop tests passed with simulated native IPC.
 
 - [x] [Theme import and export](apps/desktop/tests/portable-themes.test.mjs) preview a Glimpse JSON theme as one undoable change. Apply saves the draft separately. Export creates a new file. The production build, 17 appearance tests with simulated dialogs and 229 native tests passed. Live native dialogs remain unverified.
