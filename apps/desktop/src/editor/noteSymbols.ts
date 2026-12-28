@@ -2,10 +2,14 @@ import { javascript } from '@codemirror/lang-javascript'
 import { Text } from '@codemirror/state'
 import type { Tree } from './enclosing'
 import { visitSymbols } from './outline'
+import { pythonReader, pythonTree, visitPython } from './pythonStructure'
 
 export const maxCodeLength = 2 * 1024 * 1024
+export const pythonMode = 5
 
 export function symbolLines(doc: Text, tree: Tree) {
+  if (tree.length !== doc.length) return null
+  const python = pythonTree(tree)
   const cursor = tree.cursor()
   let count = 0
   do {
@@ -13,7 +17,7 @@ export function symbolLines(doc: Text, tree: Tree) {
   } while (cursor.next())
 
   const scopes: Array<{ path: string, end: number, to: number }> = []
-  const names = new Set<string>()
+  const names = new Map<string, string>()
   const repeated = new Set<string>()
   const lines: string[] = ['']
   let invalid = false
@@ -25,20 +29,40 @@ export function symbolLines(doc: Text, tree: Tree) {
     }
   }
 
-  visitSymbols(doc, tree, (item, from, to) => {
+  function add(name: string, from: number, to: number, line: number, end: number) {
     if (invalid) return
-    fillBefore(item.line)
+    fillBefore(line)
     while (scopes.length && scopes.at(-1)!.to <= from) scopes.pop()
     const parent = scopes.at(-1)
-    const path = parent ? parent.path + '.' + item.name : item.name
+    const path = parent ? parent.path + '.' + name : name
     if (scopes.length >= 64 || path.length > 1024 || /[\r\n]/.test(path)) {
       invalid = true
       return
     }
-    if (names.has(path)) repeated.add(path)
-    names.add(path)
-    scopes.push({ path, end: item.endLine, to })
-  })
+    const key = python ? path.normalize('NFKC') : path
+    const previous = names.get(key)
+    if (previous !== undefined) {
+      repeated.add(previous)
+      repeated.add(path)
+    } else names.set(key, path)
+    scopes.push({ path, end, to })
+  }
+
+  if (python) {
+    visitPython(doc, tree, (identifier, _, from, to) => {
+      const name = doc.sliceString(identifier.from, identifier.to)
+      if (!/^[\p{ID_Start}_]\p{ID_Continue}*$/u.test(name)) invalid = true
+      add(name, from, to, doc.lineAt(from).number, doc.lineAt(to - 1).number)
+    }, true)
+    if (repeated.size) {
+      for (const path of names.values()) {
+        const dot = path.lastIndexOf('.')
+        if (dot >= 0 && repeated.has(path.slice(0, dot))) repeated.add(path)
+      }
+    }
+  } else {
+    visitSymbols(doc, tree, (item, from, to) => add(item.name, from, to, item.line, item.endLine))
+  }
   if (invalid) return null
   fillBefore(doc.lines + 1)
   return { lines, repeated }
@@ -49,7 +73,8 @@ export type SymbolLines = NonNullable<ReturnType<typeof symbolLines>>
 export function parseSymbols(rows: string[], mode: number) {
   const source = rows.join('\n')
   if (source.length > maxCodeLength) return null
-  const parser = javascript({ typescript: mode % 2 === 0, jsx: mode > 2 }).language.parser
+  const parser = mode === pythonMode ? pythonReader.parser
+    : javascript({ typescript: mode % 2 === 0, jsx: mode > 2 }).language.parser
   const pending = parser.startParse(source)
   const deadline = performance.now() + 75
   while (performance.now() < deadline) {

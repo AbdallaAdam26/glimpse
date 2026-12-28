@@ -84,7 +84,7 @@ export function pythonRegion(state: EditorState, head: number) {
 
 export function visitPython(doc: Text, tree: Tree, visit: (
   name: Node, kind: string, from: number, to: number, body: Node,
-) => void) {
+) => void, includeDecorators = false) {
   if (tree.length !== doc.length) return
   const { invalid } = pythonErrors(tree)
   tree.iterate({
@@ -102,7 +102,7 @@ export function visitPython(doc: Text, tree: Tree, visit: (
       const scope = decorated ? parent.parent : parent
       const kind = node.name === 'ClassDefinition' ? 'class'
         : scope?.parent?.name === 'ClassDefinition' ? 'method' : 'function'
-      visit(name, kind, node.from, range.to, body)
+      visit(name, kind, includeDecorators && decorated ? parent.from : node.from, range.to, body)
     },
   })
 }

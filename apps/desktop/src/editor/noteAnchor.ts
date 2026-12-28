@@ -1,4 +1,5 @@
-import { parseSymbols } from './noteSymbols'
+import { parseSymbols, pythonMode } from './noteSymbols'
+import { isPython } from './languages'
 
 export type NoteAnchor = {
   line: number
@@ -27,6 +28,7 @@ function checksum(value: string) {
 }
 
 export function anchorMode(path: string) {
+  if (isPython(path)) return pythonMode
   if (!/\.[cm]?[jt]sx?$/i.test(path)) return 0
   return 1 + Number(/\.[cm]?tsx?$/i.test(path)) + 2 * Number(/x$/i.test(path))
 }
@@ -44,8 +46,7 @@ export function lineAnchor(line: number, source: string, path: string, mode: num
   }
 }
 
-function index(text: string, mode: number) {
-  const rows = text.split(/\r\n?|\n/, maxLines + 1)
+function index(rows: string[], mode: number) {
   if (rows.length > maxLines) return null
   const scopes = mode ? parseSymbols(rows, mode) : null
   if (mode && !scopes) return null
@@ -63,18 +64,19 @@ function index(text: string, mode: number) {
     const key = checksum(rows[i]) + scope
     matches.set(key, matches.has(key) ? null : i + 1)
   }
-  return { rows, matches, scopes }
+  return { matches, scopes }
 }
 
-let cache: { text: string, mode: number, data: ReturnType<typeof index> } | undefined
+let cache: { text: string, rows: string[], modes: Map<number, ReturnType<typeof index>> } | undefined
 
 export function resolveAnchor(text: string, anchor: NoteAnchor): number | null {
   if (!Number.isSafeInteger(anchor?.line) || anchor.line < 1 || typeof anchor.fingerprint !== 'string' ||
-      !/^1[0-4][a-f0-9]{32}$/.test(anchor.fingerprint) || text.length > maxTextLength) return null
+      !/^1[0-5][a-f0-9]{32}$/.test(anchor.fingerprint) || text.length > maxTextLength) return null
   const mode = Number(anchor.fingerprint[1])
-  if (cache?.text !== text || cache.mode !== mode) cache = { text, mode, data: index(text, mode) }
-  const data = cache.data
+  if (cache?.text !== text) cache = { text, rows: text.split(/\r\n?|\n/, maxLines + 1), modes: new Map() }
+  if (!cache.modes.has(mode)) cache.modes.set(mode, index(cache.rows, mode))
+  const data = cache.modes.get(mode)
   const line = data?.matches.get(anchor.fingerprint.slice(2))
-  if (!data || !line || !anchor.excerpt || excerpt(data.rows[line - 1]) !== anchor.excerpt) return null
+  if (!data || !line || !anchor.excerpt || excerpt(cache.rows[line - 1]) !== anchor.excerpt) return null
   return prefix(data.scopes?.lines[line] ?? '', 128) === anchor.symbol ? line : null
 }

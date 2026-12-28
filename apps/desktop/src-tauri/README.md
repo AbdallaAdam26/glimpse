@@ -58,6 +58,8 @@ type Note = {
 
 Each file accepts up to 200 unique lowercase UUIDv4 IDs from `crypto.randomUUID()`. Bodies hold up to 4,000 Unicode code points. A line is a positive 32-bit integer. Excerpts hold one line of up to 240 code points. Symbols may be empty and hold up to 128 code points. Fingerprints contain 8–64 lowercase hexadecimal digits. All fields are required. Extra fields and duplicate IDs reject the entire update.
 
+Python F9 notes can mix legacy line anchors (`10` followed by 32 lowercase hex digits) and symbol anchors (`15` followed by 32 lowercase hex digits) in one collection. Rust treats fingerprints as opaque values within the 8–64 digit limit. It does not validate their checksums, parse Python or migrate older anchors. A qualified name such as `Café.計算` uses the same 128-code-point symbol limit, including dots. The editor resolves jumps against current text. A source save can move a jump target without changing the saved line number, notes revision or anchor.
+
 Rust uses Tauri’s local app data directory and refuses overlap between its hidden `.notes-v1` directory and a selected workspace. Each filename is the SHA-256 digest of the canonical UTF-8 document path in lowercase hex plus `.json`. Notes follow the path across saves and restarts. A rename starts a separate collection. Reopening a different file at a previously used path can show that path’s notes.
 
 Each local UTF-8 JSON record contains `{ file, generation, notes }`. `file` is the hashed filename. The store writes no source path, full document or history. User notes and anchor fields are plaintext. New directories and records are private to the user on Unix. The 6 MiB record limit accommodates fully escaped text at the stated limits. Malformed, oversized, mismatched or linked records fail closed.
@@ -73,6 +75,8 @@ Call `invoke("export_notes", { path, revision })` with the active document’s e
 Choose a new `.md` file in an existing folder. The suggested filename is `notes.md`. The command accepts neither a destination nor note content from the frontend. No session, workspace or notes lock is held during the dialog. Rust checks the active file identity and persisted revision again after selection and before publishing the staged file. A destination that already exists, even one created during export, is never replaced. Linked destinations and redirected parent directories are refused.
 
 The UTF-8 document lists saved notes in order with kind and original line number. Symbol, excerpt and body are literal Markdown code blocks with fences longer than any backtick run in the field. The export adds no source path, ID, fingerprint, revision, draft or document text. Text explicitly present in saved fields is preserved, including any paths a user wrote there. Glimpse performs no upload. The chosen folder may have its own sync policy.
+
+Source read-only mode permits export. If a source save replaces the active file while the dialog is open, that export fails even when the notes revision is unchanged. Start a new export after the save. Run `cargo test --locked --offline notes::tests::python` for mixed anchors, source replacement, a fresh session and read-only Markdown export.
 
 Run `cargo test --locked --offline export` for temporary-file tests with an injected dialog selection. The implementation reuses [rfd](https://github.com/PolyMeilex/rfd) for the native Save dialog and [tempfile](https://github.com/Stebalien/tempfile) for same-directory staging and no-overwrite publication.
 

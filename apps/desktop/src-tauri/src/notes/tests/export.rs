@@ -8,7 +8,7 @@ impl Fixture {
             .revision
     }
 
-    fn export(
+    pub(super) fn export(
         &mut self,
         revision: &str,
         dialog: impl FnOnce(&Mutex<Session>) -> Option<PathBuf>,

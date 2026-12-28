@@ -113,6 +113,8 @@ Place the caret on a nonblank line and choose **Notes** in the file bar or press
 - Escape in Notes returns to the editor. Closing the panel or switching to Context or Outline retains the draft for this open file. A dot on Notes indicates a draft or pending save. Switching files or quitting prompts before discarding a draft. Canceling the picker keeps it.
 - If saving fails, the draft stays available. Choose **Reload notes** after a revision conflict. If the same entry changed or disappeared, **Save as new** keeps the draft separate. The app blocks file switches while a note save is pending.
 
+Python notes in `.py` and `.pyi` files use the enclosing symbol path when available. This lets **Jump** distinguish identical lines in different methods after code moves. New Python anchors use mode 5 (fingerprint prefix `15`). Earlier mode 0 line anchors remain readable and keep their original fingerprints until you explicitly relocate them.
+
 Notes are stored independently of source and history. The local app data contains plaintext note bodies, symbols and single-line source excerpts of up to 240 Unicode code points, including excerpts captured from unsaved code. Saving a note does not insert or save source. Notes follow the file path across restarts. Renaming a file starts a separate collection. See [native notes storage](src-tauri/README.md#anchored-notes).
 
 ### Export saved notes
