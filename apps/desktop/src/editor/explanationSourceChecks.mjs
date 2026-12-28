@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { explanationEvidenceChecks } from './explanationEvidenceChecks.mjs'
 
 export async function explanationSourceChecks(t, page, { mount, sample }) {
   let id = 28100
@@ -10,6 +11,8 @@ export async function explanationSourceChecks(t, page, { mount, sample }) {
     })
     await page.waitForFunction(() => contexts.at(-1)?.name === 'read')
   }
+
+  await explanationEvidenceChecks(t, page, open)
 
   await t.test('Explanation isolates folded source and revalidates same-length unsaved edits', async () => {
     const before = 'const secret = "😀";\r\n'

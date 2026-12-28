@@ -313,3 +313,5 @@ The [source review](apps/desktop/src/intelligence/SourceReview.tsx) reuses Glimp
 Workspace consent uses Rust standard library Arc, Weak and atomic cancellation. No third-party code added.
 
 The [offline request builder](apps/desktop/src-tauri/src/providers/request.rs) follows [OpenAI model selection and inference](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference) and [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs) using existing serde_json. No external source copied.
+
+[Evidence extraction](apps/desktop/src/editor/explanationEvidence.ts) reuses the local block snapshot and Unicode clipping helpers. No external source or dependencies added.

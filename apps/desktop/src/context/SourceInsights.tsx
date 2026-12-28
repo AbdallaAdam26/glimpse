@@ -1,3 +1,4 @@
+import { useEffect, useRef, type PointerEvent, type SyntheticEvent } from 'react'
 import type { BlockContext } from '../editor/blockContext'
 
 type Props = {
@@ -6,13 +7,62 @@ type Props = {
   summary?: BlockContext['summary']
   insights?: BlockContext['insights']
   jump: (line: number) => void
+  onEvidence?: (line: number | undefined) => void
 }
 
 const labels = { behavior: 'Behavior', strength: 'Strength', tradeoff: 'Trade-off' }
 
-export function SourceInsights({ insights = [], summary, jump, imported, expandTradeoffs }: Props) {
+function useEvidenceHandlers(evidence: Props['onEvidence']) {
+  const active = useRef<HTMLButtonElement | null>(null)
+  const hovered = useRef<HTMLButtonElement | null>(null)
+
+  useEffect(() => {
+    if (!evidence) return
+    function dismiss(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || event.isComposing || !active.current?.isConnected) return
+      const group = active.current.closest('.block-explanation')
+      if (group && !group.querySelector('.explanation-evidence')) return
+      event.preventDefault()
+      event.stopPropagation()
+      active.current = null
+      evidence?.(undefined)
+    }
+    document.addEventListener('keydown', dismiss, true)
+    return () => {
+      active.current = null
+      document.removeEventListener('keydown', dismiss, true)
+    }
+  }, [evidence])
+
+  return (line: number) => {
+    if (!evidence) return
+    const show = (event: SyntheticEvent<HTMLButtonElement>) => {
+      if (active.current === event.currentTarget) return
+      active.current = event.currentTarget
+      evidence(line)
+    }
+    const hide = (event: SyntheticEvent<HTMLButtonElement>) => {
+      if (event.currentTarget !== active.current) return
+      active.current = null
+      evidence(undefined)
+    }
+    const onPointerMove = (event: PointerEvent<HTMLButtonElement>) => {
+      if (hovered.current === event.currentTarget || event.pointerType === 'touch') return
+      hovered.current = event.currentTarget
+      show(event)
+    }
+    const onPointerLeave = (event: PointerEvent<HTMLButtonElement>) => {
+      hovered.current = null
+      hide(event)
+    }
+    return { onFocus: show, onBlur: hide, onPointerMove, onPointerLeave }
+  }
+}
+
+export function SourceInsights({ insights = [], summary, jump, imported, expandTradeoffs, onEvidence }: Props) {
+  const handlers = useEvidenceHandlers(imported ? undefined : onEvidence)
   function link(label: string, { text, line }: { text: string; line: number }) {
-    return <button key={label + line + text} className="action source-link" onClick={() => jump(line)}
+    return <button key={label + line + text} className="action source-link" {...handlers(line)} onClick={() => jump(line)}
       aria-label={(imported ? 'Imported ' : '') + label + ' · ' + text + ' · line ' + line}>
       <span>{text}</span><small>L{line}</small>
     </button>
