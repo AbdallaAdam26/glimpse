@@ -27,7 +27,7 @@ function unmatched(facts: Facts, other: Facts) {
 }
 
 function evidence({ doc, tree }: Parsed, fn: Node, stub: boolean) {
-  if (fn.name === 'FunctionItem') return rustContext(doc, fn, 0)
+  if (fn.name === 'FunctionItem') return rustContext(doc, fn, 0, tree)
   if (fn.name === 'FunctionDefinition') return pythonContext(doc, fn, 0, tree, stub)
   const owner = describe(fn)
   return owner && blockContext(doc, owner, contextBindings(doc, tree), 0)

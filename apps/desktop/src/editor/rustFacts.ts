@@ -20,7 +20,7 @@ export function guardEnd(node: Node) {
   if (after?.name === '}') return branch.from
 }
 
-export function rustFacts(doc: Text, body: Node, asyncFn: boolean) {
+export function rustFacts(doc: Text, body: Node, asyncFn: boolean, targets?: ReadonlyMap<number, number>) {
   const ranges: { kind: Kind, from: number, to: number }[] = []
   let partial = false
   let invalid = false
@@ -66,7 +66,8 @@ export function rustFacts(doc: Text, body: Node, asyncFn: boolean) {
   const facts = ranges.filter(r => r.to > r.from).map(({ kind, from, to }) => {
     if (to - from > 100) partial = true
     const label = doc.sliceString(from, Math.min(to, from + 100)).replace(/[\uD800-\uDBFF]$/, '').trim()
-    return { kind, label, line: doc.lineAt(from).number }
+    const targetLine = kind === 'call' ? targets?.get(from) : undefined
+    return { kind, label, line: doc.lineAt(from).number, ...(targetLine && { targetLine }) }
   })
   return { facts, partial }
 }

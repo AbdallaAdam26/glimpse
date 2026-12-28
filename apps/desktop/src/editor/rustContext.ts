@@ -2,6 +2,7 @@ import type { Text } from '@codemirror/state'
 import type { BlockContext } from './blockContext'
 import { completeBlock, maxBlockLength } from './completeBlock'
 import type { Node, Tree } from './enclosing'
+import { rustCalls } from './rustCalls'
 import { rustFlow } from './rustFlow'
 import { rustInsights } from './rustInsights'
 import { rustDocumentation } from './rustDocumentation'
@@ -33,7 +34,7 @@ function localFunction(block: Node) {
   return false
 }
 
-export function rustContext(doc: Text, fn: Node, revision: number): BlockContext | null {
+export function rustContext(doc: Text, fn: Node, revision: number, tree?: Tree): BlockContext | null {
   const root = fn.parent?.name === 'AttributeItem' ? fn.parent : fn
   if (!completeBlock(root)) return null
   const parent = root.parent
@@ -45,9 +46,11 @@ export function rustContext(doc: Text, fn: Node, revision: number): BlockContext
   const identifier = fn.getChild('BoundIdentifier')
   const body = fn.getChild('Block')
   if (!identifier || !body || body.firstChild?.name !== '{' || body.lastChild?.name !== '}') return null
-  const evidence = rustFacts(doc, body, !!fn.getChild('async'))
+  const links = tree && scope === 'SourceFile' ? rustCalls(doc, tree) : undefined
+  const incoming = links?.incoming.get(fn.from)
+  const evidence = rustFacts(doc, body, !!fn.getChild('async'), links?.targets)
   if (!evidence) return null
-  let partial = evidence.partial
+  let partial = evidence.partial || !!incoming?.partial
   function clipped(text: string, limit: number) {
     if (text.length > limit) partial = true
     return text.slice(0, limit).replace(/[\uD800-\uDBFF]$/, '').trim()
@@ -67,6 +70,7 @@ export function rustContext(doc: Text, fn: Node, revision: number): BlockContext
   partial ||= !!notes?.partial
   const flow = !partial && rustFlow(doc, body)
   return {
+    ...(incoming && { callers: incoming.callers }),
     ...(flow && { branchFlow: flow }),
     ...(!partial && rustInsights(doc, body)),
     name, kind: method ? 'method' : 'function', line: doc.lineAt(fn.from).number, endLine,

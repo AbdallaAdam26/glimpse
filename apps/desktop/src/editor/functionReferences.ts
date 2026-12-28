@@ -2,6 +2,8 @@ import type { Text } from '@codemirror/state'
 import { supportedCallScope } from './callers'
 import { contextBindings } from './contextBindings'
 import { describe, type Node, type Tree } from './enclosing'
+import { rustCalls } from './rustCalls'
+import { rustTree } from './rustLanguage'
 import { pythonCallSites } from './pythonCalls'
 import { bodyRange, pythonTree } from './pythonStructure'
 
@@ -50,6 +52,11 @@ function pythonReferences(doc: Text, tree: Tree): Lookup | undefined {
 }
 
 export function functionReferences(doc: Text, tree: Tree): Lookup | undefined {
+  if (rustTree(tree)) {
+    const links = rustCalls(doc, tree)
+    if (links) return selected => links.references.get(selected.from)
+    return
+  }
   if (!safeTree(doc, tree)) return
   if (pythonTree(tree)) return pythonReferences(doc, tree)
   const bindings = contextBindings(doc, tree)

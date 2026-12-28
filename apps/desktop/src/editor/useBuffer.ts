@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
-import { readingLanguage, supportsAnalysis, supportsContext, supportsReading } from './languages'
+import { readingLanguage, supportsContext, supportsReading } from './languages'
 import { bracketMatching, foldGutter, foldKeymap } from '@codemirror/language'
 import { search, searchKeymap } from '@codemirror/search'
 import { EditorState } from '@codemirror/state'
@@ -62,7 +62,6 @@ export function useBuffer({
   const [context] = useState(() => contextUpdates(path, value => report.current?.(value)))
   const [review, setReview] = useState(false)
   const supported = supportsReading(path)
-  const analysis = supportsAnalysis(path)
   const contextSupported = supportsContext(path)
 
   useLayoutEffect(() => {
@@ -81,7 +80,7 @@ export function useBuffer({
         EditorState.allowMultipleSelections.of(true),
         supported ? [
           readingLanguage(path), focusExtension(focusDimming),
-          !analysis || /\.(?:pyi|d\.[cm]?ts)$/i.test(path) ? [] : [referenceHighlights, definitionPeek, referenceNavigation],
+          /\.(?:pyi|d\.[cm]?ts)$/i.test(path) ? [] : [referenceHighlights, definitionPeek, referenceNavigation],
           syntaxColors, bracketMatching(), folding, foldGutter(),
         ] : plainTextMetrics,
         pairExtension(path, smartPairs), search({ top: true }), replacementReview, syntaxFeedback,

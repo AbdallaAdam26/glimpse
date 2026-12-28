@@ -39,7 +39,7 @@ export function ContextDiagram({ path, text, views, ...props }: Props) {
     if (view === 'Flow' && branches) return <BranchFlow flow={branches} name={props.block.name} jump={props.jump}
       conditions={conditionLabels(props.block, branches.guards, path, text)} />
     const relationships = <BlockDiagram {...props} />
-    if (!isPython(path) || !props.block.callers?.length) return relationships
+    if (!props.block.callers?.length || !(isPython(path) || isRust(path))) return relationships
     return <div className="relationships-with-callers">
       {relationships}
       <Callers block={props.block} follow={props.follow} />
