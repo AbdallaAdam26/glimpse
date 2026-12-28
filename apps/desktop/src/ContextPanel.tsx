@@ -12,9 +12,8 @@ import { ImportPeek } from './context/ImportPeek'
 import type { WorkspaceFile } from './search/search'
 import { WorkspaceCallers } from './context/workspace/WorkspaceCallers'
 import { Callers } from './context/Callers'
-import { SourceInsights } from './context/SourceInsights'
+import { BlockExplanation } from './intelligence'
 import './context.css'
-import './context/insights.css'
 
 type Props = {
   workspaceFile?: WorkspaceFile
@@ -64,7 +63,7 @@ export function ContextPanel({ workspaceFile: workspace, original, path, text, n
           <span>{block.kind}</span><span>{range(block.line, block.endLine)}</span>
           <code>{block.signature || block.name}</code>
         </button>
-        <SourceInsights expandTradeoffs={expandTradeoffs} summary={block.summary} insights={block.insights} jump={jump} />
+        <BlockExplanation block={block} path={path} text={text} jump={jump} expandTradeoffs={expandTradeoffs} />
         {dirty && supportsContext(path) && <SinceLastSave path={path} original={original} current={text} block={block} jump={jump} />}
         <div className="block-tools">
           <BlockIsolation path={path} text={text} block={block} jump={jump} />

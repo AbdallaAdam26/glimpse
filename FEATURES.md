@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Block explanations](apps/desktop/tests/block-explanation.test.mjs) label local parser evidence. An offline-tested validator rejects stale or invalid provider results. No provider is connected. Production build and 18 focused JS tests passed using mocked shell IPC and test-only responses.
+
 - [x] [Workspace caller map](apps/desktop/tests/workspace-caller-map.test.mjs) displays up to 12 verified caller files, with the full results in List. Native filtering narrows eligible files before content budgets. Desktop build, 154 native workspace tests and 24 focused JS checks with mocked IPC passed.
 
 - [x] [Workspace caller opens](apps/desktop/tests/caller-open.test.mjs) recheck parsed call sites, workspace grants, module resolution and the reviewed text before replacing the active file. Desktop build, 314 native tests and 17 browser checks with mocked IPC passed.
