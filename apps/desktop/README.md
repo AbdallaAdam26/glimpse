@@ -181,7 +181,7 @@ Open a `.rs` file directly, through **Folder** or with **Quick Open**. Use **Out
 
 Press **F8** in a Rust function or `impl` method with a complete body. Context follows the current buffer, including unsaved edits and folded lines. Select the signature, a summary, an insight or an evidence row to jump to its source. Evidence can include direct calls, early-return guards, explicit returns and `.await`. **Diagram** appears for direct calls and links to their call sites.
 
-**Preview context** includes the declaration’s attributes and full body. Attached Rust doc comments are optional and start unchecked. The signature jumps to the declaration line even when attributes start earlier. Rust Context does not expand macros, resolve imports or callers, follow call paths or compare evidence since the last save.
+**Preview context** includes the declaration’s attributes and full body. Attached Rust doc comments are optional and start unchecked. The signature jumps to the declaration line even when attributes start earlier. Rust Context does not expand macros, resolve imports or callers, or follow call paths.
 
 Syntax highlighting and reading use [@codemirror/lang-rust 6.0.2](https://github.com/codemirror/lang-rust) and [@lezer/rust 1.0.3](https://www.npmjs.com/package/@lezer/rust/v/1.0.3), both MIT-licensed. Reading a file does not compile or run it.
 
@@ -256,7 +256,7 @@ Context and Outline share the available space. Opening either closes the other. 
 
 ### Since last save
 
-With unsaved JavaScript, TypeScript or Python edits, choose **F8 → Since last save** to compare the active block’s source evidence with the version opened or last saved successfully. This local comparison runs only when expanded. It uses the editor’s saved text, so external changes on disk are outside this view.
+With unsaved JavaScript, TypeScript, Python or Rust edits, choose **F8 → Since last save** to compare the active block’s source evidence with the version opened or last saved successfully. This local comparison runs only when expanded. It uses the editor’s saved text, so external changes on disk are outside this view.
 
 **Added · Current** links to lines in the live editor. **Removed · Saved** shows line numbers from the saved version for reference only. Each group shows up to six rows and reports any omissions. Evidence is matched by kind and label, including repeated occurrences. Moving a line alone does not count as a change. Edits outside the tracked evidence may leave both groups empty.
 

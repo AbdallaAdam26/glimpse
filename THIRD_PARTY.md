@@ -177,3 +177,5 @@ The [desktop Rust reader](apps/desktop/src/editor/rustLanguage.ts) uses [@codemi
 [Rust note scopes](apps/desktop/src/editor/rustNoteSymbols.ts) reuse the installed [Lezer Rust grammar](https://www.npmjs.com/package/@lezer/rust/v/1.0.3) and existing Glimpse note matching logic. No new dependencies or copied code.
 
 [Portable themes](apps/desktop/src-tauri/src/settings/appearance/portable.rs) reuse the Glimpse file safeguards, [rfd](https://github.com/PolyMeilex/rfd), [Serde](https://serde.rs/) and [same-file](https://github.com/BurntSushi/same-file). No new dependencies or copied code.
+
+[Rust block comparison](apps/desktop/src/editor/qualifiedRustBlocks.ts) uses existing Glimpse scope matching and the [Lezer Rust grammar](https://www.npmjs.com/package/@lezer/rust/v/1.0.3). No new dependencies or copied code.

@@ -2,11 +2,14 @@ import { blockContext, type BlockContext } from './blockContext'
 import { contextBindings } from './contextBindings'
 import { matchesSnapshot } from './contextUpdates'
 import { describe, type Node } from './enclosing'
-import { isPython } from './languages'
+import { isPython, isRust } from './languages'
 import { parseModule, parseSource } from './parseModule'
 import { pythonContext } from './pythonContext'
 import { pythonReader } from './pythonStructure'
 import { qualifiedBlocks } from './qualifiedBlocks'
+import { qualifiedRustBlocks } from './qualifiedRustBlocks'
+import { rustContext } from './rustContext'
+import { rustReader } from './rustLanguage'
 
 type Facts = BlockContext['facts']
 type Parsed = NonNullable<ReturnType<typeof parseSource>>
@@ -24,6 +27,7 @@ function unmatched(facts: Facts, other: Facts) {
 }
 
 function evidence({ doc, tree }: Parsed, fn: Node, stub: boolean) {
+  if (fn.name === 'FunctionItem') return rustContext(doc, fn, 0)
   if (fn.name === 'FunctionDefinition') return pythonContext(doc, fn, 0, tree, stub)
   const owner = describe(fn)
   return owner && blockContext(doc, owner, contextBindings(doc, tree), 0)
@@ -54,10 +58,14 @@ export function blockChanges(path: string, original: string, current: string, bl
   if (!range || typeof path !== 'string' || !Number.isSafeInteger(block.revision) || block.revision < 0) return null
   const python = isPython(path)
   const stub = /\.pyi$/i.test(path)
-  const parse = (text: string) => python ? parseSource(text, pythonReader.parser) : parseModule(text, path)
+  const rust = isRust(path)
+  const parser = rust ? rustReader.parser : python ? pythonReader.parser : undefined
+  const parse = (text: string) => parser ? parseSource(text, parser) : parseModule(text, path)
+  const declarations = ({ doc, tree, source }: Parsed) =>
+    rust ? qualifiedRustBlocks(doc, tree) : qualifiedBlocks(tree, source, python)
   const now = parse(current)
   if (!now || !matchesSnapshot(block, path, now.doc)) return null
-  const blocks = qualifiedBlocks(now.tree, now.source, python)
+  const blocks = declarations(now)
   if (!blocks) return null
   for (const [key, fn] of blocks) {
     if (fn.from < range.from || fn.to <= range.from || fn.from >= range.to) continue
@@ -65,7 +73,7 @@ export function blockChanges(path: string, original: string, current: string, bl
     if (!fresh || !matches(block, fresh)) return null
     const before = parse(original)
     if (!before) return null
-    const prior = qualifiedBlocks(before.tree, before.source, python)?.get(key)
+    const prior = declarations(before)?.get(key)
     if (!prior) return null
     const old = evidence(before, prior, stub)
     if (!old || !complete(old) || old.kind !== fresh.kind || old.name !== fresh.name) return null

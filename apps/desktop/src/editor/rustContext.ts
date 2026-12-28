@@ -37,7 +37,8 @@ export function rustContext(doc: Text, fn: Node, revision: number): BlockContext
   if (!completeBlock(root)) return null
   const parent = root.parent
   const scope = parent?.name === 'DeclarationList' ? parent.parent?.name : parent?.name
-  if (scope !== 'ImplItem' && scope !== 'ModItem' && scope !== 'SourceFile' && scope !== 'Block') return null
+  const method = scope === 'ImplItem' || scope === 'TraitItem'
+  if (!method && scope !== 'ModItem' && scope !== 'SourceFile' && scope !== 'Block') return null
   if (parent?.name === 'Block' && !localFunction(parent)) return null
   if (parent?.name === 'DeclarationList' && parent.lastChild?.name !== '}') return null
   const identifier = fn.getChild('BoundIdentifier')
@@ -65,7 +66,7 @@ export function rustContext(doc: Text, fn: Node, revision: number): BlockContext
   partial ||= !!notes?.partial
   return {
     ...(!partial && rustInsights(doc, body)),
-    name, kind: scope === 'ImplItem' ? 'method' : 'function', line: doc.lineAt(fn.from).number, endLine,
+    name, kind: method ? 'method' : 'function', line: doc.lineAt(fn.from).number, endLine,
     signature, revision, ...(documentation ? { documentation } : {}),
     facts: evidence.facts, partial, sourceRanges, rangesPartial: !!notes?.partial,
   }

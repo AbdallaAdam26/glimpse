@@ -24,10 +24,10 @@ function implName(doc: Text, impl: Node) {
 }
 
 export function visitRustScopes(doc: Text, tree: Tree, add: (
-  name: string, from: number, to: number, line: number, end: number, unsupported: boolean,
+  name: string, root: Node, item: Node, unsupported: boolean,
 ) => void) {
   const owners = new Map<number, string | undefined>()
-  visitRust(doc, tree, (id, kind, _, to, item) => {
+  visitRust(doc, tree, (id, kind, _from, _to, item) => {
     if (!['function', 'method', 'module', 'trait'].includes(kind)) return
     const root = item.parent?.name === 'AttributeItem' ? item.parent : item
     const owner = root.parent?.parent
@@ -41,7 +41,7 @@ export function visitRustScopes(doc: Text, tree: Tree, add: (
     }
     if (kind === 'module') name = 'mod ' + name
     if (kind === 'trait') name = 'trait ' + name
-    add(name, root.from, to, doc.lineAt(root.from).number, doc.lineAt(to - 1).number, unsupported)
+    add(name, root, item, unsupported)
   })
 }
 
