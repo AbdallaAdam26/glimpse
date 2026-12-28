@@ -10,7 +10,7 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
-- [x] [Context copy limits](apps/desktop/tests/context-budget.test.mjs) count exact UTF-8 bytes across ranges and attachments. Choose 8, 32 or 128 KiB or leave copying unlimited. Over-limit previews remain complete. The production build, 24 focused checks and 142 native tests passed. A wider concurrent run exposed an intermittent caret failure after closing a refreshed reference.
+- [x] [Context copy limits](apps/desktop/tests/context-budget.test.mjs) count exact UTF-8 bytes across ranges and attachments. Choose 8, 32 or 128 KiB or leave copying unlimited. Over-limit previews remain complete. The production build, 24 focused checks and 142 native tests passed. The subsequent [caret regression checks](apps/desktop/tests/reference-caret.test.mjs) cover immediate typing and undo after a reference refresh. The production build and all 189 concurrent editor, context and reference checks passed after the fix in Chromium. WebKit remains unverified.
 
 - [x] [New File](apps/desktop/README.md#new-file) creates an empty standalone file with Cmd/Ctrl+N and opens it in Source. Existing destinations are rejected. The production build, nine focused browser checks and ten native checks passed. The live Save dialog remains unverified.
 

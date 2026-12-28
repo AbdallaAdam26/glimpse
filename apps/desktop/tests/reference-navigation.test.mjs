@@ -1,63 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { start } from './fixture.mjs'
-
-const path = '/project/api.ts'
-const source = "import { helper as work } from './lib'\nexport function run() { return work() }"
-const definition = 'export function helper() { return 7 }'
-const caller = 'import { run as exec } from "./api"\r\n"🌙";\texec(); exec()'
-const link = region => region.getByRole('button', { name: /Open in reference/ })
-
-async function setup(t, width = 1200) {
-  const app = await start(t, source, width, { defaultLevel: 4, fontSize: 14 })
-  const { page, key, calls, click } = app
-  await page.evaluate(({ path, definition, caller }) => {
-    window.definition = { relativePath: 'lib.ts', text: definition }
-    window.caller = caller
-    window.verified = true
-    const invoke = window.__TAURI_INTERNALS__.invoke
-    window.__TAURI_INTERNALS__.invoke = async (cmd, args) => {
-      if (!cmd.includes('workspace')) return invoke(cmd, args)
-      window.calls.push([cmd, args])
-      if (cmd === 'open_workspace') return { id: 'root', name: 'project' }
-      if (cmd === 'workspace_files') return { files: ['api.ts'], truncated: false }
-      if (cmd === 'open_workspace_file') return { ...window.next, path }
-      if (cmd === 'search_workspace') return { matches: [{ relativePath: 'user.ts' }], truncated: false, skipped: 0 }
-      if (window.delay === cmd) await new Promise(resolve => { window.release = resolve })
-      if (cmd === 'peek_workspace_import') return window.definition
-      if (cmd === 'peek_workspace_file' || cmd === 'read_workspace_reference') {
-        return { relativePath: 'user.ts', text: window.caller }
-      }
-      if (cmd === 'verify_workspace_import') return window.verified
-      throw Error(cmd)
-    }
-  }, { path, definition, caller })
-  const requests = async cmd => (await calls()).filter(([name]) => name === cmd).map(([, args]) => args)
-  const primary = page.locator('.source-pane .cm-content')
-  const pane = page.getByRole('region', { name: 'Read-only reference' })
-  const reference = pane.locator('.cm-content')
-  const peek = page.getByRole('region', { name: 'Imported source' })
-  const results = page.getByRole('region', { name: 'Workspace callers' })
-  async function selected() {
-    await page.waitForFunction(() => {
-      const selection = getSelection()
-      return !selection.isCollapsed && document.querySelector('#reference .cm-content')?.contains(selection.anchorNode)
-    })
-    return page.evaluate(() => getSelection().toString())
-  }
-  const refresh = () => pane.getByRole('button', { name: 'Refresh' }).click()
-  async function scan() {
-    await click('Find workspace callers')
-    await results.getByText('2 verified calls').waitFor()
-  }
-  await key('Control+p')
-  await page.getByRole('option').first().click()
-  await primary.waitFor()
-  await key('ArrowDown')
-  await key('F8')
-  await page.getByRole('button', { name: 'Peek work' }).waitFor()
-  return { ...app, requests, primary, pane, reference, peek, results, selected, refresh, scan }
-}
+import { setup, link, path, source, definition, caller } from './referenceFixture.mjs'
 
 test('import links select the fresh export, keep unsaved edits and reject moved paths or renamed exports', async t => {
   const { page, key, click, primary, pane, reference, peek, requests, selected, refresh, status, errors } = await setup(t)

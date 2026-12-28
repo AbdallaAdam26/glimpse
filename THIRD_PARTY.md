@@ -105,3 +105,5 @@ The [reference pane](apps/desktop/src/editor/ReferenceEditor.tsx) uses React and
 [File creation](apps/desktop/src-tauri/src/files/create.rs) uses the existing rfd picker, tempfile for no-clobber writes and same-file for identity checks. The initial editing state uses React and CodeMirror. No dependencies were added.
 
 [Context copy limits](apps/desktop/src/editor/contextBudget.ts) use the browser TextEncoder API, existing CodeMirror source ranges and Serde preferences. No additional dependencies were introduced.
+
+[Primary caret restoration](apps/desktop/src/editor/useBuffer.ts) uses CodeMirror’s view focus API. Playwright drives the Chromium regression checks. No dependencies were added.
