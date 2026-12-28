@@ -5,16 +5,16 @@ import type { OpenMatch, SearchHit } from './search/search'
 import type { NoteStatus } from './notes/model'
 import { useDiskStatus } from './recovery/useDiskStatus'
 import { useDiskRecovery } from './recovery/useDiskRecovery'
-import { loadDocument, type BufferState, type Source } from './document'
+import { loadDocument, reloadDocument, type BufferState, type Source } from './document'
 import { useDiscardDialog } from './dialogs'
 
-export function useFile(readOnly: boolean) {
+export function useFile(readOnly: boolean, workspaceId?: string) {
   const [file, setFile] = useState<BufferState | null>(null)
   const hitId = useRef(0)
   const recovery = useDiskRecovery(file, readOnly)
   const operating = useRef(false)
   const restore = useRef<HTMLElement | null>(null)
-  const [operation, setOperation] = useState<'Opening' | 'Creating' | 'Saving' | null>(null)
+  const [operation, setOperation] = useState<'Opening' | 'Creating' | 'Reloading' | 'Saving' | null>(null)
   const busy = recovery.copying ? 'Copying' as const : operation
   const [error, setError] = useState('')
   const disk = useDiskStatus(file?.path, !!busy, setError)
@@ -36,6 +36,36 @@ export function useFile(readOnly: boolean) {
     }
   }, [operation])
 
+  function activate(next: BufferState) {
+    restore.current = null
+    disk.dismiss()
+    recovery.dismiss()
+    recovery.close()
+    setNoteStatus('clean')
+    setFile(next)
+    setError('')
+  }
+
+  const reloadBlocked = pendingNotes ? 'Wait for notes to finish saving.'
+    : noteStatus === 'draft' ? 'Save or discard the note draft before reloading.'
+    : file?.workspaceId && file.workspaceId !== workspaceId ? 'The original workspace is no longer active.'
+    : undefined
+
+  async function reload(reviewed: string) {
+    if (!file || !recovery.comparing || operating.current || busy || reloadBlocked) {
+      throw Error(reloadBlocked || 'File unavailable for reload.')
+    }
+    operating.current = true
+    disk.invalidate()
+    setOperation('Reloading')
+    try {
+      activate(await reloadDocument(file, reviewed))
+    } finally {
+      operating.current = false
+      setOperation(null)
+    }
+  }
+
   async function openDocument(source: Source) {
     if (operating.current || busy || pendingNotes) return false
     operating.current = true
@@ -47,13 +77,7 @@ export function useFile(readOnly: boolean) {
       setOperation(creating ? 'Creating' : 'Opening')
       const next = await loadDocument(source, (fileId ?? 0) + 1)
       if (!next) return false
-      restore.current = null
-      disk.dismiss()
-      recovery.dismiss()
-      recovery.close()
-      setNoteStatus('clean')
-      setFile(next)
-      setError('')
+      activate(next)
       return true
     } finally {
       operating.current = false
@@ -133,7 +157,7 @@ export function useFile(readOnly: boolean) {
   }, [unsaved])
 
   return {
-    file, recovery, disk, busy, dirty, pendingNotes, setNoteStatus, openWorkspaceFile, openMatch, save, change,
+    file, recovery, reload, reloadBlocked, disk, busy, dirty, pendingNotes, setNoteStatus, openWorkspaceFile, openMatch, save, change,
     open: () => pick('open'), create: () => pick('new'), error, dismiss: () => setError(''), prompt,
   }
 }

@@ -124,26 +124,18 @@ impl Workspace {
         Ok(result)
     }
 
-    fn with_verified_file<T>(
-        &self,
-        id: &str,
-        relative: &str,
-        read: impl FnOnce(PathBuf, Handle) -> io::Result<T>,
-    ) -> io::Result<T> {
-        let (path, identity) = self.current(id)?.verified_file(relative)?;
-        read(path, identity)
+    pub(crate) fn verified_file(&self, id: &str, relative: &str) -> io::Result<(PathBuf, Handle)> {
+        self.current(id)?.verified_file(relative)
     }
 
     fn open(&self, id: &str, relative: &str, session: &mut Session) -> io::Result<Document> {
-        self.with_verified_file(id, relative, |path, identity| {
-            session.open_verified(path, identity)
-        })
+        let (path, identity) = self.verified_file(id, relative)?;
+        session.open_verified(path, identity, Some((id, relative)))
     }
 
     fn peek(&self, id: &str, relative: &str) -> io::Result<Peek> {
-        self.with_verified_file(id, relative, |_, identity| {
-            Peek::read(relative, identity, PEEK_LIMIT)
-        })
+        let (_, identity) = self.verified_file(id, relative)?;
+        Peek::read(relative, identity, PEEK_LIMIT)
     }
 }
 

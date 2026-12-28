@@ -25,6 +25,7 @@ fn main() {
             commands::set_source_read_only,
             files::disk::status::check_active_disk,
             files::disk::read_active_disk,
+            files::disk::reload::reload_active_file,
             files::disk::save_copy,
             commands::list_history,
             commands::read_history,

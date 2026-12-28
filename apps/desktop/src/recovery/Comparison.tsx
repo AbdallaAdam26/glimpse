@@ -15,10 +15,12 @@ class ComparisonBoundary extends Component<{ children: ReactNode }> {
   }
 }
 
-export function Comparison(props: ComponentProps<typeof Diff>) {
+type Props = ComponentProps<typeof Diff> & { displayRef?: (node: HTMLDivElement | null) => void }
+
+export function Comparison({ displayRef, ...props }: Props) {
   return <ComparisonBoundary>
     <Suspense fallback={<p role="status">Preparing comparison…</p>}>
-      <Diff {...props} />
+      {displayRef ? <div className="reviewed-diff" ref={displayRef}><Diff {...props} /></div> : <Diff {...props} />}
     </Suspense>
   </ComparisonBoundary>
 }

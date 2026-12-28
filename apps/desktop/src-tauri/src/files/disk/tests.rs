@@ -225,3 +225,4 @@ fn status_releases_session_and_discards_results_after_save_or_reopen() {
     assert_eq!(pending, Err(STALE));
     assert_eq!(check(&state, &path, snapshot), Ok(Unchanged));
 }
+mod reload;
