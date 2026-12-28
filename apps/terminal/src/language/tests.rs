@@ -1,6 +1,10 @@
 use super::*;
 use serde_json::{Value, json};
 
+fn parse<'a>(path: &str, text: &'a str) -> Option<Structure<'a>> {
+    analyze(path, text, false)?.structure
+}
+
 #[test]
 fn shared_fixture_matches_all_ranges_and_calls() {
     let text = include_str!("../../../../tests/fixtures/reader/session.ts");
@@ -96,3 +100,35 @@ fn falls_back_on_errors_unsupported_ambiguous_ranges_and_limits() {
 }
 
 mod python;
+
+#[test]
+fn highlights_use_grammar_captures_even_without_symbols() {
+    for (path, text, keyword) in [
+        ("a.js", "const x = 'ok'; // end", "const"),
+        ("a.ts", "const x: string = 'ok'; // end", "const"),
+        ("a.tsx", "const x = <p title='ok'/>; // end", "const"),
+        ("a.py", "if 'ok': pass # end", "if"),
+    ] {
+        let result = analyze(path, text, true).unwrap();
+        let has = |tone, token: &str| {
+            result
+                .spans
+                .iter()
+                .any(|s| s.tone == tone && &text[s.start..s.end] == token)
+        };
+        assert!(has(Tone::Keyword, keyword), "{path}: {:?}", result.spans);
+        assert!(has(Tone::Literal, "'ok'"), "{path}");
+        assert!(result.spans.iter().any(|s| s.tone == Tone::Comment));
+        if path == "a.ts" {
+            assert!(has(Tone::Type, "string"));
+        }
+        assert!(analyze(path, text, false).unwrap().spans.is_empty());
+    }
+}
+
+#[test]
+fn dense_input_drops_highlighting_without_partial_spans() {
+    let text = format!("const x = [{}];", "1,".repeat(8500));
+    let result = analyze("dense.js", &text, true).unwrap();
+    assert!(result.spans.is_empty());
+}

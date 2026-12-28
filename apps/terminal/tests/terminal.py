@@ -2,6 +2,7 @@ import fcntl
 import os
 from pathlib import Path
 import pty
+import re
 import select
 import signal
 import struct
@@ -232,6 +233,31 @@ def pins(master, root):
     os.write(master, b"q")
 
 
+def highlighting(master, color):
+    def frame(key, marker):
+        if key:
+            os.write(master, key)
+        screen = until(master, marker).rsplit(b"\x1b[2J", 1)[-1]
+        if not color:
+            assert not re.search(rb"\x1b\[(?:\d+;)*[349]\dm", screen), screen
+        assert b"\x1b]52" not in screen and b"\x07" not in screen
+        return screen
+
+    frame(b"", b"1/4 ")
+    source = frame(b"4", b"1/4 ")
+    assert b"\\x1b]52;test\\x07" in source
+    assert ("\x1b[35mreturn\x1b[39m".encode() in source) == color
+    assert ("\x1b[32m'中👩‍💻'\x1b[39m".encode() in source) == color
+    focus = frame(b"j", b"2/4 ")
+    assert "\x1b[7m 2 │  return '中👩‍💻'".encode() in focus
+    folded = frame(b"f", b"1/4 ")
+    assert "▸ L1".encode() in folded and "👩‍💻".encode() not in folded
+    found = frame(b"/return\r", b"n next")
+    assert "return '中👩‍💻'".encode() in found
+    assert (b"\x1b[33m 4 " if color else b"\x1b[4m 4 ") in found
+    os.write(master, b"q")
+
+
 def exercise(source, action):
     master, slave = pty.openpty()
     try:
@@ -239,10 +265,12 @@ def exercise(source, action):
         original = termios.tcgetattr(slave)
         with subprocess.Popen(
             [sys.argv[1], source], stdin=slave, stdout=slave, stderr=slave,
-            env={**os.environ, "TERM": "xterm-256color"},
+            env={**os.environ, "TERM": "xterm-256color", "NO_COLOR": "" if action == "color" else "1"},
         ) as child:
             try:
-                if action == "callers":
+                if action in ("color", "no_color"):
+                    highlighting(master, action == "color")
+                elif action == "callers":
                     callers(master)
                 elif action == "python":
                     python_reader(master, source.suffix == ".pyi")
@@ -311,6 +339,16 @@ with tempfile.TemporaryDirectory() as directory:
         assert path.read_bytes() == content
         print(f"{action} passed, terminal restored and source unchanged")
 
+
+    for ext in ("js", "ts", "py"):
+        sample = Path(directory) / f"highlight.{ext}"
+        header, closing, comment = ("def demo():", "", "#") if ext == "py" else ("function demo() {", "}", "//")
+        content = f"{header}\n  return '中👩‍💻'\n{closing}{comment} \x1b]52;test\x07\n{comment} return\n".encode()
+        sample.write_bytes(content)
+        for action in ("color", "no_color"):
+            exercise(sample, action)
+            assert sample.read_bytes() == content
+        print(f"{ext} highlighting, NO_COLOR, focus, folding and search passed")
 
     fixture = Path(__file__).resolve().parents[3] / "tests/fixtures/reader/session.ts"
     source = Path(directory) / "session.ts"

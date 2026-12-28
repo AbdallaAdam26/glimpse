@@ -82,6 +82,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Terminal preview
 
+- [x] [Terminal syntax colors](apps/terminal/src/language/highlight.rs) for interactive JavaScript, TypeScript and Python. Search and selection take priority. Nonempty `NO_COLOR` disables foreground colors. Over-budget queries fall back to plain source. Verified 48 unit tests, 5 CLI tests and [Unix pseudo-terminal workflows](apps/terminal/tests/terminal.py), including clipping, control escaping and terminal restoration.
+
 - [x] [Go to line](apps/terminal/src/viewer/line_prompt.rs) accepts a colon followed by a one-based line number. Enter reveals the destination and u returns. All 49 Rust tests and eleven pseudo-terminal scenarios passed.
 
 - [x] [Session pins](apps/terminal/README.md#session-pins) keep up to 64 file references while browsing. Use p to pin and P to list. Opening a pin rechecks file identity and exclusions. All 44 Rust tests and ten pseudo-terminal scenarios passed.

@@ -1,5 +1,9 @@
 use super::*;
 
+fn monochrome<'a>(path: &str, text: &'a str) -> Viewer<'a> {
+    Viewer::new(path, text, false)
+}
+
 fn search(view: &mut Viewer, term: &str) {
     view.handle(Key::Char('/'), 4);
     for ch in term.chars() {
@@ -10,7 +14,7 @@ fn search(view: &mut Viewer, term: &str) {
 
 #[test]
 fn short_viewport_reveals_far_matches_and_recovers_after_resizing() {
-    let mut view = Viewer::new("demo", "zero\n01234567890123456789hit\nend");
+    let mut view = monochrome("demo", "zero\n01234567890123456789hit\nend");
     view.frame("demo", 10, 3);
     search(&mut view, "hit");
     assert!(view.frame("demo", 10, 3).contains("hit"));
@@ -28,7 +32,7 @@ fn short_viewport_reveals_far_matches_and_recovers_after_resizing() {
 
 #[test]
 fn search_wraps_in_both_directions_and_does_not_change_on_cancel() {
-    let mut view = Viewer::new("demo", "🦀\nother\r\n🦀\n");
+    let mut view = monochrome("demo", "🦀\nother\r\n🦀\n");
     search(&mut view, "🦀");
     assert_eq!(view.row, 0);
     view.handle(Key::Char('N'), 3);
@@ -44,7 +48,7 @@ fn search_wraps_in_both_directions_and_does_not_change_on_cancel() {
 
 #[test]
 fn empty_document_and_grapheme_backspace_are_safe() {
-    let mut view = Viewer::new("demo", "");
+    let mut view = monochrome("demo", "");
     view.handle(Key::End, 2);
     for c in "/e\u{301}".chars() {
         view.handle(Key::Char(c), 2);
@@ -64,7 +68,7 @@ fn press(view: &mut Viewer, keys: &str) {
 
 #[test]
 fn density_keeps_source_coordinates_and_reveals_return_sites() {
-    let mut view = Viewer::new("session.ts", SESSION);
+    let mut view = monochrome("session.ts", SESSION);
     let preview = view.frame("session.ts", 140, 24);
     assert!(preview.contains("3 Preview") && preview.contains("return validateSession"));
     assert!(!preview.contains("const expiry ="));
@@ -108,7 +112,7 @@ fn density_keeps_source_coordinates_and_reveals_return_sites() {
 
 #[test]
 fn hidden_search_uses_physical_lines_and_jump_rejects_ambiguous_sites() {
-    let mut view = Viewer::new("session.ts", SESSION);
+    let mut view = monochrome("session.ts", SESSION);
     press(&mut view, "1");
     search(&mut view, "const expiry");
     assert_eq!(view.row, 9);
@@ -123,7 +127,7 @@ fn hidden_search_uses_physical_lines_and_jump_rejects_ambiguous_sites() {
     press(&mut view, "d");
     assert_eq!(view.row, 14);
     assert!(view.frame("session.ts", 80, 8).contains("No unique local"));
-    let mut view = Viewer::new("a.js", "function a(){ b(); b() }\nfunction b() {}");
+    let mut view = monochrome("a.js", "function a(){ b(); b() }\nfunction b() {}");
     press(&mut view, "d");
     assert!(view.back.is_empty());
 }
@@ -131,7 +135,7 @@ fn hidden_search_uses_physical_lines_and_jump_rejects_ambiguous_sites() {
 #[test]
 fn masked_text_and_untrusted_signatures_never_emit_terminal_commands() {
     let text = "export function show(value = '\x1b]52;bad\x07') {\n return value\n}";
-    let mut view = Viewer::new("demo.js", text);
+    let mut view = monochrome("demo.js", text);
     assert!(view.reading.is_some());
     for mode in "1234".chars() {
         view.handle(Key::Char(mode), 4);
@@ -144,7 +148,7 @@ fn masked_text_and_untrusted_signatures_never_emit_terminal_commands() {
 
 #[test]
 fn back_reveals_the_full_call_across_a_wide_prefix_in_a_narrow_terminal() {
-    let mut view = Viewer::new(
+    let mut view = monochrome(
         "site.ts",
         "function first() {\n  const 値 = '🦀'; return destination()\n}\nfunction destination() {}",
     );
@@ -155,7 +159,7 @@ fn back_reveals_the_full_call_across_a_wide_prefix_in_a_narrow_terminal() {
 
 #[test]
 fn outline_actions_follow_visible_heading_instead_of_hidden_global_call() {
-    let mut view = Viewer::new(
+    let mut view = monochrome(
         "demo.js",
         "other()\nfunction first() { return second() }\nfunction second() {}\nfunction other() {}",
     );
@@ -166,6 +170,7 @@ fn outline_actions_follow_visible_heading_instead_of_hidden_global_call() {
 }
 
 mod folds;
+mod highlight;
 
 mod callers;
 mod line_prompt;

@@ -74,7 +74,7 @@ fn next(
 }
 
 fn view(stop: &AtomicBool, path: &str, text: &str, nested: bool) -> io::Result<bool> {
-    let mut viewer = Viewer::new(path, text);
+    let mut viewer = Viewer::new(path, text, crate::display::color_enabled());
     viewer.from_folder = nested;
     loop {
         let (key, rows) = next(stop, |w, h| viewer.frame(path, w, h))?;

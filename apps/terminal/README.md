@@ -82,7 +82,7 @@ Type `:42` and press Enter to reveal source line 42 at the current density. The 
 
 Line jumps work in every interactive file, including unstructured text. Only the destination fold opens. Press `u` to return to your previous position. The last 64 jumps share one history per open file.
 
-The current line uses reverse video. Other matching lines appear in yellow. Search moves between lines and reveals the first occurrence on each line. It uses the original text, without case folding or Unicode normalization. The viewport resizes with the terminal. Long lines pan horizontally. Width calculations respect grapheme boundaries, but font and emulator choices can affect emoji width.
+The current line uses reverse video. Other matching lines appear in yellow or underlined with `NO_COLOR`. Search moves between lines and reveals the first occurrence on each line. It uses the original text, without case folding or Unicode normalization. The viewport resizes with the terminal. Long lines pan horizontally. Width calculations respect grapheme boundaries, but font and emulator choices can affect emoji width.
 
 ## Reading JavaScript, TypeScript and Python
 
@@ -94,6 +94,14 @@ Interactive Unix sessions use Tree-sitter to parse each snapshot once. Outline, 
 Signatures hides the body. Preview opens by default and adds the starting lines of the first two and last body statements where available, plus surrounding source. Source shows every line outside manual folds.
 
 Try the Python example above. Press `1` to see `fetch` on lines 1–9, `format_label` on 11–12 and `outer` on 18–21. Use `]` and `[` to jump between functions. Press `4` then `f` to fold a function, and press `f` again to expand it.
+
+### Syntax colors
+
+Interactive source rows use the terminal palette for keywords, literals, comments and selected types. The current row and search matches take priority. Generated signatures, outline entries and fold labels stay uncolored. A valid file can have colors even without outline symbols. Nested expressions inside a highlighted string share the string color.
+
+Set a nonempty `NO_COLOR` value to skip highlighting and disable foreground colors throughout the terminal client. Reverse video still marks the current row. For example, run `NO_COLOR=1 cargo run --locked -- tests/fixtures/reader.py` from `apps/terminal`. Plain output never includes styling.
+
+The reader uses the highlight queries bundled with the grammar crates below, combining the JavaScript and TypeScript queries for TS and TSX. Queries compile once per grammar per process. Matching reuses the parsed tree and has a cooperative 75 ms budget after compilation, a 256 in-progress match limit and a 16,384 capture cap. A failed or over-budget query discards all colors for that snapshot and preserves navigation. The viewer caches only the resulting byte ranges and styles for highlighting, then clips and escapes whole graphemes on each redraw.
 
 ### Manual folds
 
@@ -125,7 +133,7 @@ The Unix client saves the terminal settings, enters the alternate screen and res
 
 ## Verification
 
-Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies folder traversal, pinning, fresh reads, root exclusions, selection restoration, failed opens, manual folds, file switching, Python and stub views, density changes, caller selection and cancellation, local jumps, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
+Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies syntax colors, `NO_COLOR`, folder traversal, pinning, fresh reads, root exclusions, selection restoration, failed opens, manual folds, file switching, Python and stub views, density changes, caller selection and cancellation, local jumps, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
 
 ```sh
 cargo fmt --check

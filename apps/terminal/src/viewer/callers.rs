@@ -83,7 +83,7 @@ impl Callers<'_> {
             .min(self.sites.len().saturating_sub(rows));
         if height >= 3 {
             let title = format!(" Callers of {}", self.sites[0].call.name);
-            write!(out, "\x1b[1;36m{}\x1b[0m", crop(&title, 0, width)).unwrap();
+            crate::display::write_title(&mut out, &title, width, viewer.color);
         }
         for (i, site) in self.sites.iter().skip(top).take(rows).enumerate() {
             let y = i + 1 + usize::from(height >= 3);

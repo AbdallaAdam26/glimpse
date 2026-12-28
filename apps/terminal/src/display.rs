@@ -23,24 +23,54 @@ pub fn escape(text: &str) -> Cow<'_, str> {
 
 #[cfg(unix)]
 pub fn crop(text: &str, left: usize, width: usize) -> String {
+    crop_styled(text, left, width, |_| "").0
+}
+
+#[cfg(unix)]
+pub fn color_enabled() -> bool {
+    std::env::var_os("NO_COLOR").is_none_or(|value| value.is_empty())
+}
+
+#[cfg(unix)]
+pub fn write_title(out: &mut String, title: &str, width: usize, color: bool) {
+    let style = if color { "\x1b[1;36m" } else { "\x1b[1m" };
+    write!(out, "{style}{}\x1b[0m", crop(title, 0, width)).unwrap();
+}
+
+#[cfg(unix)]
+pub fn crop_styled(
+    text: &str,
+    left: usize,
+    width: usize,
+    mut style: impl FnMut(usize) -> &'static str,
+) -> (String, usize) {
     use unicode_segmentation::UnicodeSegmentation;
     use unicode_width::UnicodeWidthStr;
     let mut out = String::new();
     let mut column = 0;
-    for cluster in text.graphemes(true) {
+    let mut current = "";
+    for (byte, cluster) in text.grapheme_indices(true) {
         let shown = escape(cluster);
         let end = column + shown.width();
         if end > left.saturating_add(width) {
             break;
         }
         if column >= left {
+            let next = style(byte);
+            if next != current {
+                out.push_str(if next.is_empty() { "\x1b[39m" } else { next });
+                current = next;
+            }
             out.push_str(&shown);
         } else if end > left {
             out.push_str(&" ".repeat(end - left));
         }
         column = end;
     }
-    out
+    if !current.is_empty() {
+        out.push_str("\x1b[39m");
+    }
+    (out, column.saturating_sub(left))
 }
 
 #[cfg(all(test, unix))]

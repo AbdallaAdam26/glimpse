@@ -9,7 +9,7 @@ fn go(view: &mut Viewer, input: &str) {
 #[test]
 fn jumps_use_physical_lines_and_reveal_only_target_folds() {
     for level in ["1", "2", "3", "4"] {
-        let mut view = Viewer::new("session.ts", SESSION);
+        let mut view = monochrome("session.ts", SESSION);
         press(&mut view, "4f]f]fg");
         press(&mut view, level);
         go(&mut view, "10");
@@ -26,7 +26,7 @@ fn jumps_use_physical_lines_and_reveal_only_target_folds() {
 
 #[test]
 fn line_jumps_share_history_with_definitions_and_reveal_raw_headings_and_gaps() {
-    let mut view = Viewer::new("session.ts", SESSION);
+    let mut view = monochrome("session.ts", SESSION);
     press(&mut view, "1d");
     go(&mut view, "5");
     assert_eq!(view.row, 4);
@@ -47,7 +47,7 @@ fn line_jumps_share_history_with_definitions_and_reveal_raw_headings_and_gaps() 
 
 #[test]
 fn invalid_input_and_escape_preserve_search_and_never_run_shortcuts() {
-    let mut view = Viewer::new("sample", "first\r\nsecond\r\n01234567890123456789hit\r\n");
+    let mut view = monochrome("sample", "first\r\nsecond\r\n01234567890123456789hit\r\n");
     search(&mut view, "hit");
     let before = view.frame("sample", 12, 3);
     for input in [
@@ -82,7 +82,7 @@ fn invalid_input_and_escape_preserve_search_and_never_run_shortcuts() {
 
 #[test]
 fn narrow_prompt_is_bounded_and_editable_in_unstructured_files() {
-    let mut view = Viewer::new("plain", "a\nb\nc");
+    let mut view = monochrome("plain", "a\nb\nc");
     press(&mut view, ":00000002");
     assert!(view.frame("plain", 3, 1).contains("02▏"));
     assert!(view.frame("plain", 1, 1).contains("\x1b[7m2\x1b[0m"));
@@ -100,7 +100,7 @@ fn narrow_prompt_is_bounded_and_editable_in_unstructured_files() {
 
 #[test]
 fn unstructured_history_is_bounded_and_restores_pan() {
-    let mut view = Viewer::new("file.txt", "0123456789\nend");
+    let mut view = monochrome("file.txt", "0123456789\nend");
     press(&mut view, "l");
     go(&mut view, "2");
     press(&mut view, "u");
