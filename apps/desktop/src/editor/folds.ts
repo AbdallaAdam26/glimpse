@@ -3,6 +3,7 @@ import { EditorState, Transaction } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 
 import { placeholders, refreshLabels } from './placeholders'
+import { replacementReview, reviewReplacements } from './replacementReview'
 
 export const folding = [
   placeholders, refreshLabels,
@@ -26,20 +27,26 @@ export function dispatchSafely(transactions: readonly Transaction[], view: Edito
     if (!tr.docChanged) continue
     if (view.state.readOnly || tr.startState.readOnly) return
     const folds = foldedRanges(tr.startState)
-    if (!folds.size) continue
+    const replaceAll = tr.isUserEvent('input.replace.all')
+    if (replaceAll && tr.startState.field(replacementReview, false)) {
+      view.dom.querySelector<HTMLButtonElement>('.glimpse-replacements button')?.focus()
+      return
+    }
+    if (!folds.size && !replaceAll) continue
     const hits = new Map<string, { from: number, to: number }>()
-    tr.changes.iterChangedRanges((a, b) => {
+    if (folds.size) tr.changes.iterChangedRanges((a, b) => {
       folds.between(a, b, (from, to) => {
         if (a < to && b > from) hits.set(from + ':' + to, { from, to })
       })
     })
     const affected = [...hits.values()]
-    if (affected.length) {
+    const preview = replaceAll ? reviewReplacements(tr, affected.length > 0) : undefined
+    if (affected.length || preview) {
       const reveal = tr.startState.update({
         effects: [
           ...affected.map(range => unfoldEffect.of(range)),
-          EditorView.announce.of(reviewMessage),
-          EditorView.scrollIntoView(affected[0].from, { y: 'nearest' }),
+          ...(preview ?? [EditorView.announce.of(reviewMessage)]),
+          ...(affected.length ? [EditorView.scrollIntoView(affected[0].from, { y: 'nearest' })] : []),
         ],
         annotations: Transaction.addToHistory.of(false),
       })

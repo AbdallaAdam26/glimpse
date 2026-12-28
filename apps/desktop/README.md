@@ -56,6 +56,16 @@ Editing starts enabled each time you launch Glimpse. From startup or an open fil
 
 Locking keeps unsaved edits and undo history. Opening another file or closing still prompts before discarding changes. Source editing, Undo, Redo, Save, Save a Copy and restoring revisions are unavailable while locked. You can search, navigate, fold, preview history, compare with disk, save and export notes, and change preferences. If Glimpse cannot confirm the session mode, source editing stays blocked. Choose a mode again in Commands to retry.
 
+### Review Replace All
+
+In an editable file, press **⌘F** or **Ctrl+F**, or choose **Find in file** in Commands. Enter the search and replacement text, then choose **replace all**. A single visible match changes immediately. Multiple matches or a match inside folded code open **Review replacements** first. Glimpse reveals affected folds so you can inspect the source.
+
+The review shows the total count and up to three **Before** and **After** samples with original line numbers. **Empty** marks empty text. Each sample side shows up to 120 UTF-16 units and flags any truncation. These limits affect only the samples.
+
+**Cancel** starts focused. Press Enter or Escape to cancel, or Tab to **Apply all** and press Enter to confirm. Focus returns to **replace all**. Changing the search or replacement, editing the source, closing Find, entering read-only mode or opening another file dismisses the pending review.
+
+**Apply all** changes the editor in one undoable step. Save separately with **⌘S** or **Ctrl+S** to write the source file. Saving during review writes only edits already in the buffer. If you apply replacements while that save is in progress, they remain unsaved.
+
 ### Find in Files
 
 Press **⇧⌘F** on macOS or **Ctrl+Shift+F** elsewhere, or choose **Find in Files** in Commands. Choose a workspace folder if needed. Search covers eligible files on disk throughout that folder, including when the folder browser was last inside a subdirectory. Unsaved edits are outside the search. Use **⌘F** or **Ctrl+F** to search the active editor.

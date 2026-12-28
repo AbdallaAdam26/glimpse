@@ -83,6 +83,8 @@ export async function accessChecks(t, page, { mount, sample, selection, key, cli
     assert.equal(await find.inputValue(), 'hidden')
     assert.equal(await replace.first().inputValue(), 'changed')
     await page.locator('.cm-search [name=replaceAll]').click()
+    assert.equal((await state())[0], sample)
+    await click('Apply all')
     assert.equal((await state())[0], sample.replaceAll('hidden', 'changed'))
   })
 

@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Replace All review](apps/desktop/tests/replace-review.test.mjs) previews multiple replacements or folded targets before changing the buffer. Cancel is initially focused. Apply creates one undo step and saves remain explicit. Verified the frontend build and 210 focused Chromium checks across editor, replacement and reading workflows, including short windows. Native WebKit remains unverified.
+
 - [x] [Folder reading guide](apps/desktop/tests/folder-guide.test.mjs) shows a short attributed README introduction when available and up to three filename-based suggestions. Direct opens bypass it. Scans are bounded and respect workspace exclusions. Verified the production frontend build, 187 native tests, 221 focused browser and editor checks and 11 folder and Quick Open workflows. Chromium uses simulated IPC. Hints do not verify runtime entry points.
 
 - [x] [Python workspace callers](apps/desktop/tests/python-workspace-callers.test.mjs) show direct calls to a saved, unambiguous top-level function from sibling Python files. Reference jumps verify the import and current alias position. This bounded syntax search excludes dynamic resolution and packages. Verified the production frontend build, 207 focused Chromium checks using simulated IPC and 181 native tests.
