@@ -10,6 +10,31 @@ export function profileName(input: string) {
   if (name && Array.from(name).length <= 40) return name
 }
 
+function readProfile(entry: unknown): Profile {
+  if (entry && typeof entry === 'object' && 'name' in entry && 'settings' in entry && Object.keys(entry).length === 2) {
+    const settings = readSettings(entry.settings)
+    if (settings && typeof entry.name === 'string' && profileName(entry.name) === entry.name) {
+      return { name: entry.name, settings }
+    }
+  }
+  throw Error('Invalid reading profile')
+}
+
+function storedProfile({ name, settings }: Profile) {
+  return { name, settings: storedSettings(settings) }
+}
+
+export async function importProfile() {
+  const value = await invoke('import_reader_profile')
+  return value === null ? null : readProfile(value)
+}
+
+export async function exportProfile(profile: Profile) {
+  const result = await invoke('export_reader_profile', { profile: storedProfile(profile) })
+  if (typeof result !== 'boolean') throw Error('Invalid export response')
+  return result
+}
+
 function snapshot(value: unknown) {
   if (!value || typeof value !== 'object' || !('revision' in value) || typeof value.revision !== 'string'
     || !('profiles' in value) || !Array.isArray(value.profiles) || value.profiles.length > capacity) {
@@ -17,13 +42,9 @@ function snapshot(value: unknown) {
   }
   const profiles: Profile[] = []
   for (const entry of value.profiles) {
-    const settings = readSettings(entry?.settings)
-    const name = entry?.name
-    if (!settings || typeof name !== 'string' || profileName(name) !== name ||
-      Object.keys(entry).length !== 2 || profiles.some(profile => profile.name === name)) {
-      throw Error('Invalid reading profile')
-    }
-    profiles.push({ name, settings })
+    const profile = readProfile(entry)
+    if (profiles.some(p => p.name === profile.name)) throw Error('Duplicate reading profile')
+    profiles.push(profile)
   }
   return { revision: value.revision, profiles }
 }
@@ -35,6 +56,6 @@ export async function loadProfiles() {
 export async function saveProfiles(revision: string, profiles: Profile[]) {
   return snapshot(await invoke('save_reader_profiles', {
     revision,
-    profiles: profiles.map(({ name, settings }) => ({ name, settings: storedSettings(settings) })),
+    profiles: profiles.map(storedProfile),
   }))
 }

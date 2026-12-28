@@ -2,15 +2,22 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { ConfirmHistory } from '../history/ConfirmHistory'
 import type { useReaderSettings } from '../useReaderSettings'
 import { capacity, loadProfiles, profileName, saveProfiles, type Profile } from './profileStore'
+import { ImportReview } from './ImportReview'
+import { useProfileFiles } from './useProfileFiles'
 import './profiles.css'
 
 type Props = Omit<ReturnType<typeof useReaderSettings>, 'focus'> & { close: () => void }
 
 export function Profiles({ settings, save, status, close }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const importer = useRef<HTMLButtonElement>(null)
+  const saved = useRef<HTMLSelectElement>(null)
   const [data, setData] = useState<Awaited<ReturnType<typeof loadProfiles>>>()
   const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const files = useProfileFiles()
+  const busy = saving || !!files.pending
   const [input, setInput] = useState('')
   const [selection, setSelection] = useState('')
   const [confirm, setConfirm] = useState<'Replace' | 'Delete'>()
@@ -34,63 +41,93 @@ export function Profiles({ settings, save, status, close }: Props) {
     return () => node.close()
   }, [])
 
+  useLayoutEffect(() => {
+    if (files.preview || error) {
+      dialog.current?.scrollTo(0, 0)
+      heading.current?.focus()
+    }
+  }, [files.preview, error])
+
   async function write(next: Profile[], added?: string) {
     if (!data || busy) return
-    setBusy(true)
+    setSaving(true)
     try {
       setData(await saveProfiles(data.revision, next))
       if (confirm === 'Delete') setSelection('')
       if (added) {
         setSelection(added)
-        setInput('')
+        if (files.preview) {
+          files.dismiss(added)
+          requestAnimationFrame(() => saved.current?.focus())
+        } else setInput('')
       }
     } catch {
       setData(undefined)
       setError('Couldn’t save profiles. They may have changed. Reload and review before retrying.')
     } finally {
-      setBusy(false)
+      setSaving(false)
       setConfirm(undefined)
     }
   }
 
+  function back() {
+    if (busy) return
+    if (files.preview) {
+      files.dismiss()
+      requestAnimationFrame(() => (full ? saved : importer).current?.focus())
+    } else close()
+  }
+
   return <dialog id="profiles" ref={dialog} aria-labelledby="profiles-title"
-    onCancel={event => { event.preventDefault(); if (!busy) close() }}>
+    onCancel={event => { event.preventDefault(); back() }}>
     <div className="profile-heading">
-      <h2 id="profiles-title">Reading profiles</h2>
-      <button className="action" disabled={busy} onClick={close}>Back</button>
+      <h2 tabIndex={-1} ref={heading} id="profiles-title">{files.preview ? 'Import profile' : 'Reading profiles'}</h2>
+      <button className="action" disabled={busy} onClick={back}>{files.preview ? 'Cancel' : 'Back'}</button>
     </div>
-    <p>Save Reading settings locally. Themes and source stay separate. The default level applies on next open.</p>
     {error ? <>
       <p role="alert">{error}</p>
       <button className="action" onClick={reload}>Reload profiles</button>
-    </> : !data ? <p role="status">Loading profiles…</p> : <>
-      {selected && <section>
-        <label>Saved profile
-          <select value={selected.name} disabled={busy} onChange={e => setSelection(e.target.value)}>
-            {profiles.map(p => <option key={p.name} value={p.name}>{p.name}</option>)}
-          </select>
-        </label>
-        <p aria-live="polite">{selected.name} · Level {selected.settings.defaultLevel} · {selected.settings.fontSize} px</p>
-        <div className="choices">
-          <button className="action danger" disabled={busy} onClick={() => setConfirm('Delete')}>Delete</button>
-          <button className="action" disabled={busy || status === 'loading'} onClick={() => setConfirm('Replace')}>Replace</button>
-          <button className="action" disabled={busy} onClick={() => { save(selected.settings); close() }}>Apply</button>
-        </div>
-      </section>}
-      {full ? <p>12 profiles saved. Delete one to add another.</p> :
-        <form onSubmit={event => {
-          event.preventDefault()
-          if (name && !invalid && status !== 'loading') void write([...profiles, { name, settings }], name)
-        }}>
-          <label>New profile name
-            <input value={input} disabled={busy} autoComplete="off" aria-describedby="profile-hint"
-              aria-invalid={!!input && !!invalid} onChange={event => setInput(event.target.value)} />
-          </label>
-          <p id="profile-hint" aria-live="polite">{invalid && input ? invalid : 'Names are stored as plain text.'}</p>
-          <button className="action" disabled={busy || !!invalid || status === 'loading'}>Save current</button>
-        </form>}
-      {busy && <p role="status">Saving profiles…</p>}
-    </>}
+    </> : !data ? <p role="status">Loading profiles…</p>
+      : files.preview ? <ImportReview profile={files.preview} profiles={profiles} input={files.input} rename={files.rename}
+          busy={busy} add={profile => void write([...profiles, profile], profile.name)} />
+      : <>
+          <p>Save Reading settings locally. The default level applies on next open.</p>
+          {selected && <section>
+            <label>Saved profile
+              <select ref={saved} value={selected.name} disabled={busy} onChange={e => setSelection(e.target.value)}>
+                {profiles.map(p => <option key={p.name} value={p.name}>{p.name}</option>)}
+              </select>
+            </label>
+            <p aria-live="polite">{selected.name} · Level {selected.settings.defaultLevel} · {selected.settings.fontSize} px</p>
+            <div className="choices">
+              <button className="action danger" disabled={busy} onClick={() => setConfirm('Delete')}>Delete</button>
+              <button className="action" disabled={busy || status === 'loading'} onClick={() => setConfirm('Replace')}>Replace</button>
+              <button className="action" disabled={busy} onClick={() => { save(selected.settings); close() }}>Apply</button>
+            </div>
+          </section>}
+          {full ? <p>12 profiles saved. Delete one to add another.</p> :
+            <form onSubmit={event => {
+              event.preventDefault()
+              if (name && !invalid && status !== 'loading') void write([...profiles, { name, settings }], name)
+            }}>
+              <label>New profile name
+                <input value={input} disabled={busy} autoComplete="off" aria-describedby="profile-hint"
+                  aria-invalid={!!input && !!invalid} onChange={event => setInput(event.target.value)} />
+              </label>
+              <p id="profile-hint" aria-live="polite">{invalid && input ? invalid : 'Names are stored as plain text.'}</p>
+              <button className="action" disabled={busy || !!invalid || status === 'loading'}>Save current</button>
+            </form>}
+          <footer>
+            <div className="choices">
+              <button ref={importer} className="action" disabled={busy || full} onClick={event => void files.choose(event.currentTarget)}>Import profile</button>
+              {selected && <button className="action" disabled={busy} onClick={event => void files.choose(event.currentTarget, selected)}>Export selected</button>}
+            </div>
+            {selected && <p>Exports include the saved name and settings in plain text.</p>}
+            {files.error && <p role="alert">{files.error}</p>}
+            {(files.pending || files.message) && <p role="status">{files.pending || files.message}</p>}
+          </footer>
+      </>}
+    {saving && <p role="status">Saving profiles…</p>}
     {confirm && selected && <ConfirmHistory title={confirm + ' “' + selected.name + '”?'}
       details={confirm === 'Replace' ? 'Replace this profile with your current Reading settings?' : 'Your current Reading settings will stay unchanged.'}
       label={confirm} danger={confirm === 'Delete'} busy={busy} cancel={() => setConfirm(undefined)}

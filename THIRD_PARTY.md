@@ -147,3 +147,5 @@ The [reference pane](apps/desktop/src/editor/ReferenceEditor.tsx) uses React and
 [Terminal reload](apps/terminal/src/browser/scope.rs) and immediate terminal restoration use the existing [rustix](https://github.com/bytecodealliance/rustix) dependency and Glimpse reader. The [PTY driver](apps/terminal/tests/pty_driver.py) uses the Python standard library. No new dependency or copied implementation.
 
 [Call path diagrams](apps/desktop/src/editor/callPath.ts) use existing Glimpse bindings, [CodeMirror](https://codemirror.net/) language packages and [Lezer](https://lezer.codemirror.net/) syntax trees. The React tree and keyboard controls use existing project components. No new dependencies or copied implementation.
+
+[Reading profile exchange](apps/desktop/src-tauri/src/settings/profiles/portable.rs) reuses [rfd](https://github.com/PolyMeilex/rfd), [Serde](https://serde.rs/), [same-file](https://github.com/BurntSushi/same-file) and Glimpse storage helpers. No dependencies or external implementations were added.

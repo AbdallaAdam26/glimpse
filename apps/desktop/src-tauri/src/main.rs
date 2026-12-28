@@ -46,6 +46,8 @@ fn main() {
             commands::save_reader_settings,
             commands::load_reader_profiles,
             commands::save_reader_profiles,
+            settings::profiles::portable::import_reader_profile,
+            settings::profiles::portable::export_reader_profile,
             commands::load_appearance,
             commands::save_appearance,
             workspace::commands::open_workspace,
