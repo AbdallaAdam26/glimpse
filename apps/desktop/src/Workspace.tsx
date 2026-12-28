@@ -6,13 +6,15 @@ import type { Level } from './editor/reading'
 import type { OutlineItem } from './editor/outline'
 import { ContextPanel } from './ContextPanel'
 import { useBlockContext } from './useBlockContext'
+import { FileBar } from './navigation/FileBar'
+import type { Panel, WorkspaceActions } from './navigation/commands'
+import type { EditorAction } from './editor/editorActions'
 import { History } from './History'
 import { Outline } from './Outline'
 import './workspace.css'
 
 const Editor = lazy(() => import('./editor/Editor'))
 const Notes = lazy(() => import('./notes/Notes'))
-type Panel = 'outline' | 'context' | 'notes'
 const narrow = () => matchMedia('(max-width: 760px)').matches
 
 function focusEditor(workspace: HTMLElement | null) {
@@ -30,7 +32,7 @@ type Props = {
   defaultLevel: Level
   onChange: (text: string) => void
   busy: 'Opening' | 'Saving' | null
-  actions: ReactNode
+  actions: (workspace: WorkspaceActions) => ReactNode
 }
 
 export function Workspace({ workspaceId, path, initialText, text, onNoteStatus, defaultLevel, onChange, busy, actions }: Props) {
@@ -49,7 +51,7 @@ export function Workspace({ workspaceId, path, initialText, text, onNoteStatus, 
   }, [])
   const [jumpTo, setJump] = useState<{ line: number; requestId: number }>()
   const [history, setHistory] = useState(false)
-  const name = path.split(/[\\/]/).pop() ?? path
+  const [command, setCommand] = useState<{ action: EditorAction; requestId: number }>()
 
   function jump(line: number) {
     setJump(last => ({ line, requestId: (last?.requestId ?? 0) + 1 }))
@@ -76,27 +78,14 @@ export function Workspace({ workspaceId, path, initialText, text, onNoteStatus, 
   }
 
   return <>
-    <header className="filebar" onKeyDown={panelKey}>
-      <div className="filepath" title={path}>
-        <span dir="rtl"><bdi>{path.slice(0, -name.length)}</bdi></span>
-        <strong>{name}</strong>
-      </div>
-      <button className="action" aria-controls="outline" aria-expanded={expanded}
-        onClick={() => toggle('outline')}>Outline</button>
-      <button className="action" aria-controls="context" aria-expanded={inspecting}
-        aria-keyshortcuts="F8" title="Block context (F8)" onClick={() => toggle('context')}>Context</button>
-      <button className="action notes-toggle" aria-controls="notes" aria-expanded={annotating}
-        aria-keyshortcuts="F9" title="Local notes (F9)" data-status={notes.status}
-        onClick={() => toggle('notes')}>Notes</button>
-      <button className="action" disabled={!!busy} aria-haspopup="dialog"
-        onClick={() => setHistory(true)}>History</button>
-      {actions}
-    </header>
+    <FileBar path={path} panel={panel} panelKey={panelKey} toggle={toggle} actions={actions}
+      busy={!!busy} noteStatus={notes.status} history={() => setHistory(true)}
+      editor={action => setCommand(last => ({ action, requestId: (last?.requestId ?? 0) + 1 }))} />
     <Suspense fallback={<span role="status">Loading editor…</span>}>
       <main ref={mount} className="workspace" inert={busy === 'Opening'}
         onKeyDown={panelKey}>
         <Outline items={items} expanded={expanded} jump={jump} />
-        <Editor initialText={initialText} path={path} onChange={inspecting ? context.change : annotating ? anchor.change : onChange}
+        <Editor command={command} initialText={initialText} path={path} onChange={inspecting ? context.change : annotating ? anchor.change : onChange}
           onAnchorChange={anchor.onAnchorChange}
           onContextChange={inspecting ? context.setBlock : undefined}
           initialLevel={initialLevel} onOutlineChange={expanded ? setItems : undefined} jumpTo={jumpTo} />

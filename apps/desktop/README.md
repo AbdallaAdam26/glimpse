@@ -16,6 +16,14 @@ The local CLI merges `dev.config.json` to start Vite on `http://localhost:1420`.
 
 Open a local file with **⌘O** on macOS or **Ctrl+O** elsewhere. Edit and save with **⌘S** or **Ctrl+S**. Opening another file or closing the window prompts before discarding unsaved changes. Canceling the picker keeps the current buffer. There is no automatic recovery after a forced quit.
 
+## Commands and Quick Open
+
+Press **⌘K** on macOS or **Ctrl+K** elsewhere, or choose **Commands** at startup or the **›_** button in the file bar. Type part of an action, category or shortcut. The palette offers file and folder actions, Reading settings and Appearance. With a file open, it also offers Find, Undo, Redo, Notes and session history. Save appears for unsaved source. JavaScript and TypeScript files add reading levels, block navigation, folds, Outline and Context.
+
+Press **⌘P** or **Ctrl+P** for **Quick Open**. If no folder is selected, choose one in the native picker. Each opening requests one bounded list of relative paths. Typing searches that list locally. Exact filenames and paths rank first, followed by prefixes, substrings, words and letters in order. **Partial results** means the scan hit a limit. Use **Folder** to browse a specific directory. There is no background index. See [native Quick Open limits](src-tauri/README.md#quick-open).
+
+In either picker, use ↑ and ↓ to move, Home and End to reach the first and last result, and Enter to select. Escape returns focus to the previous control. Opening a result checks for unsaved source and note drafts. Canceling the discard prompt or encountering an unreadable file preserves your work and search. Close and reopen Quick Open for a fresh listing.
+
 ## Browse a folder
 
 Choose **Open folder…** at startup or **Folder** in the file bar. **⇧⌘O** on macOS or **Ctrl+Shift+O** elsewhere opens the same browser. Select a folder in the native picker. Glimpse lists one directory at a time and remembers the current location until you quit or choose **Change folder…**.
@@ -32,7 +40,7 @@ Choose **Reading** on the startup screen or in the file bar. **Default level** a
 
 If settings arrive after a file opens, its current level and edits stay in place. Missing or unreadable preferences use the defaults. If saving fails, the changes still work for this session. Reopen Reading and choose **Retry save** to try again. See [local settings storage](src-tauri/README.md#reader-preferences).
 
-In JavaScript or TypeScript, use the numbered controls to change the current view. Press **F6** in the editor to focus the controls, then press **1** through **4**. Escape returns to editing. Numbers typed in the editor remain ordinary text.
+In JavaScript or TypeScript, use the numbered controls to change the current view. Press **F6** in the editor to focus the controls, then press **1** through **4**. With the reading controls focused, use **J** or **K** to move between blocks and **Space** to toggle the current fold. Escape returns to editing. Numbers typed in the editor remain ordinary text.
 
 | Level | View |
 | --- | --- |
@@ -104,7 +112,7 @@ npm run tauri:build
 ```
 
 - `npm run build` type-checks the frontend and builds `dist`. The Tauri configuration should use `frontendDist` of `../dist` and the dev URL above.
-- `npm test` runs the shell and editor tests in isolated Chromium. Shell tests use the real editor and simulated Tauri IPC to check local notes and revision conflicts, appearance previews and persistence, folder browsing, import previews, source insights, caller navigation, block context, reading preferences, navigation, read-only history, shortcuts, save races, conflicts and close handling. The editor tests bundle their fixture with the desktop project’s pinned [esbuild](https://github.com/evanw/esbuild) dependency.
+- `npm test` runs the shell and editor tests in isolated Chromium. Shell tests use the real editor and simulated Tauri IPC to check command navigation, Quick Open, local notes and revision conflicts, appearance previews and persistence, folder browsing, import previews, source insights, caller navigation, block context, reading preferences, navigation, read-only history, shortcuts, save races, conflicts and close handling. The editor tests bundle their fixture with the desktop project’s pinned [esbuild](https://github.com/evanw/esbuild) dependency.
 - `npm run tauri:build` runs the frontend build before the native release build. Append `-- --no-bundle` for an executable without installers.
 
 ## Native integration check

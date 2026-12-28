@@ -5,6 +5,7 @@ mod imports;
 #[cfg_attr(windows, path = "workspace/windows.rs")]
 mod platform;
 mod policy;
+mod scan;
 mod scope;
 
 use crate::files::{Document, Session, read_text};
@@ -14,6 +15,7 @@ use serde::Serialize;
 use std::{
     io::{self, Error},
     path::PathBuf,
+    sync::Arc,
 };
 
 const PEEK_LIMIT: u64 = 512 * 1024;
@@ -49,7 +51,7 @@ pub struct Listing {
 
 #[derive(Default)]
 pub struct Workspace {
-    root: Option<Root>,
+    root: Option<Arc<Root>>,
     generation: u64,
 }
 
@@ -68,14 +70,14 @@ impl Workspace {
         };
         let (root, name) = Root::new(selected)?;
         self.generation += 1;
-        self.root = Some(root);
+        self.root = Some(Arc::new(root));
         Ok(Some(Selection {
             name,
             id: self.generation.to_string(),
         }))
     }
 
-    fn current(&self, id: &str) -> io::Result<&Root> {
+    fn current(&self, id: &str) -> io::Result<&Arc<Root>> {
         self.root
             .as_ref()
             .filter(|_| self.generation.to_string() == id)
@@ -90,26 +92,14 @@ impl Workspace {
                 result.truncated = true;
                 break;
             }
-            let name = item?;
-            let relative_path = format!("{}{name}", dir.prefix);
-            if policy::validate(&relative_path).is_err() {
-                continue;
-            }
-            let Ok(directory) = platform::directory(dir.file(), &dir.path, &name) else {
+            let Some(entry) = dir.entry(item?) else {
                 continue;
             };
-            if dir.rules.ignored(&relative_path, directory) {
-                continue;
-            }
             if result.entries.len() == MAX_ENTRIES {
                 result.truncated = true;
                 break;
             }
-            result.entries.push(Entry {
-                name,
-                relative_path,
-                directory,
-            });
+            result.entries.push(entry);
         }
         result.entries.sort_unstable_by(|a, b| {
             b.directory

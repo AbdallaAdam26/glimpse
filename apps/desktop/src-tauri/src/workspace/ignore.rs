@@ -4,13 +4,14 @@ use std::{
     fs::File,
     io::{self, Error, ErrorKind, Read},
     path::Path,
+    sync::Arc,
 };
 
 const MAX_BYTES: u64 = 64 * 1024;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct Rules {
-    groups: Vec<Group>,
+    groups: Vec<Arc<Group>>,
     bytes: u64,
 }
 
@@ -69,11 +70,11 @@ impl Rules {
             .size_limit(2 * 1024 * 1024)
             .build()
             .map_err(|_| invalid())?;
-        self.groups.push(Group {
+        self.groups.push(Arc::new(Group {
             patterns,
             rules,
             prefix_len,
-        });
+        }));
         Ok(())
     }
 

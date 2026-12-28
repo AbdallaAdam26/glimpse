@@ -1,9 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { invoke, isTauri } from '@tauri-apps/api/core'
+import { pickFolder, type Location } from './pickFolder'
 import { Directory, type Entry } from './Directory'
-
-type Selection = { name: string; id: string }
-export type Location = { id: string; trail: Array<{ name: string; relativePath: string }> }
 
 type Props = {
   location?: Location
@@ -35,14 +32,10 @@ export function FolderBrowser({ location, navigate, openFile, close }: Props) {
 
   async function choose() {
     setError('')
-    if (!isTauri()) {
-      setError('Folder access requires the desktop app. Start it with npm run tauri:dev.')
-      return
-    }
     setPending('Choosing folder…')
     try {
-      const root = await invoke<Selection | null>('open_workspace')
-      if (root) navigate({ id: root.id, trail: [{ name: root.name, relativePath: '' }] })
+      const root = await pickFolder()
+      if (root) navigate(root)
       else if (!location) dismiss()
     } catch (reason) {
       setError(`Couldn’t choose a folder. ${reason}`)

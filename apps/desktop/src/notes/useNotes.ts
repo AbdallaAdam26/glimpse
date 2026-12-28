@@ -13,7 +13,7 @@ export function useNotes(path: string, visible: boolean, report: (status: NoteSt
   const changed = !!original && !sameNote(original, notes.find(item => item.id === original.id))
   const full = notes.length >= limit
   const dirty = draft && !sameNote(draft.note, original)
-  const status = busy === 'saving' ? 'saving' : dirty ? 'draft' : 'clean'
+  const status: NoteStatus = busy === 'saving' ? 'saving' : dirty ? 'draft' : 'clean'
 
   useLayoutEffect(() => { report(status) }, [report, status])
 

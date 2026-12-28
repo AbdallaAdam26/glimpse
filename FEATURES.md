@@ -30,7 +30,10 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 - [x] **Reading → Appearance** supports Midnight, Porcelain and system appearance, separate light and dark overrides, searchable color controls, preview, reset, undo, redo and contrast warnings. [Browser checks](apps/desktop/tests/appearance.test.mjs) exercise the studio. [Native storage](apps/desktop/src-tauri/src/settings/appearance.rs) validates the 22 supported color keys before writing.
 - [x] A disposable macOS app retained Light appearance after restart. The native color picker remains unverified and contrast warnings cover common combinations only.
 - [x] **F9** opens [local notes, questions and bookmarks](apps/desktop/tests/notes.test.mjs). Search and navigate by source line, relocate an unresolved note manually and keep drafts through failed saves. [Native storage](apps/desktop/src-tauri/README.md#anchored-notes) uses plaintext notes and excerpts tied to the file path.
-- [ ] Verify native note persistence after restart and add Markdown export. Renamed files start a separate collection.
+- [x] An isolated macOS app restored a saved note and its anchor after restart. Renaming a file starts a separate collection.
+- [ ] Export notes to Markdown.
+- [x] **Cmd/Ctrl+K** searches [available commands](apps/desktop/src/navigation/commands.ts). **F6** enables block navigation using J/K or arrows and folding with Space. [Editor checks](apps/desktop/src/editor/actionChecks.mjs) cover repeated actions, nested folds and ordinary typing.
+- [x] **Cmd/Ctrl+P** ranks workspace paths locally after a bounded, on-demand filename scan. Partial listings are marked. A disposable macOS workspace verified nested files, ignore rules and cancellation with unsaved changes. [Browser checks](apps/desktop/tests/quick-open.test.mjs) use simulated native calls.
 
 ## HTML prototype 01
 

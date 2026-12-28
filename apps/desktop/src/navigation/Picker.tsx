@@ -1,0 +1,115 @@
+import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { ranked, type Choice } from './rank'
+import './picker.css'
+
+type Props = {
+  title: string
+  placeholder: string
+  choices: Choice[]
+  busy?: string
+  closeOnSelect?: boolean
+  locked?: boolean
+  error?: string
+  truncated?: boolean
+  close: () => void
+}
+
+export function Picker({ title, placeholder, choices, busy, closeOnSelect, locked, error, truncated, close }: Props) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const input = useRef<HTMLInputElement>(null)
+  const list = useRef<HTMLUListElement>(null)
+  const [query, setQuery] = useState('')
+  const [index, setIndex] = useState(0)
+  const [limit, setLimit] = useState(60)
+  const results = useMemo(() => ranked(choices, query), [choices, query])
+  const active = Math.min(index, results.length - 1)
+  const selected = results[active]
+  const shown = results.slice(0, Math.max(limit, active + 1))
+
+  useLayoutEffect(() => {
+    const node = dialog.current!
+    node.showModal()
+    return () => node.close()
+  }, [])
+
+  useLayoutEffect(() => {
+    if (!locked) input.current?.focus()
+  }, [locked])
+
+  useLayoutEffect(() => {
+    list.current?.children[active]?.scrollIntoView({ block: 'nearest' })
+  }, [active, query])
+
+  function dismiss() {
+    if (locked) return
+    dialog.current?.close()
+    close()
+  }
+
+  function choose(choice: Choice) {
+    if (locked) return
+    if (closeOnSelect) dismiss()
+    choice.run()
+  }
+
+  function move(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.nativeEvent.isComposing || event.ctrlKey || event.metaKey || event.altKey) return
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      dismiss()
+      return
+    }
+    if (!selected || locked) return
+    const last = results.length - 1
+    switch (event.key) {
+      case 'ArrowDown': setIndex(active === last ? 0 : active + 1); break
+      case 'ArrowUp': setIndex(active === 0 ? last : active - 1); break
+      case 'Home': setIndex(0); break
+      case 'End': setIndex(last); break
+      case 'Enter': if (!event.repeat) choose(selected); break
+      default: return
+    }
+    event.preventDefault()
+  }
+
+  return <dialog className="picker" ref={dialog} aria-labelledby="picker-title"
+    onCancel={event => { event.preventDefault(); dismiss() }}>
+    <div className="picker-heading">
+      <h2 id="picker-title">{title}</h2>
+      <button type="button" disabled={locked} onClick={dismiss} aria-label="Close picker">Esc</button>
+    </div>
+    <input ref={input} autoFocus role="combobox" autoComplete="off" spellCheck={false}
+      aria-label={placeholder} aria-controls="picker-list" aria-expanded="true" aria-autocomplete="list"
+      aria-activedescendant={selected ? 'choice-' + active : undefined}
+      placeholder={placeholder} readOnly={locked} value={query} onKeyDown={move}
+      onChange={event => {
+        setQuery(event.target.value)
+        setIndex(0)
+        setLimit(60)
+        if (list.current) list.current.scrollTop = 0
+      }} />
+    {truncated && <p className="partial" role="status">Partial results · Some workspace files were omitted.</p>}
+    {error && <p role="alert">{error}</p>}
+    <ul id="picker-list" ref={list} role="listbox" aria-label={title} aria-busy={!!busy}
+      onScroll={({ currentTarget: node }) => {
+        if (node.scrollTop + node.clientHeight >= node.scrollHeight - 100 && shown.length < results.length) {
+          setLimit(shown.length + 60)
+        }
+      }}>
+      {shown.map((choice, i) =>
+        <li role="option" id={'choice-' + i} key={choice.path ?? choice.title}
+          aria-selected={active === i} aria-disabled={locked} aria-label={choice.path} title={choice.path}
+          aria-posinset={i + 1} aria-setsize={results.length}
+          onMouseDown={event => event.preventDefault()} onClick={() => choose(choice)}>
+          <bdi>{choice.title}</bdi>
+          {choice.detail && <small dir={choice.path ? 'rtl' : 'ltr'}><bdi>{choice.detail}</bdi></small>}
+          {choice.shortcut && <kbd>{choice.shortcut}</kbd>}
+        </li>)}
+    </ul>
+    <div className="picker-footer">
+      <span role="status">{busy || (selected ? results.length + (results.length === 1 ? ' result' : ' results')
+        : error ? '' : query ? 'No matches' : 'No files found')}</span>
+      <span>↑ ↓ Navigate</span><span>Enter Select</span>
+    </div>
+  </dialog>
+}

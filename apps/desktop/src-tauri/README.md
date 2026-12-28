@@ -79,19 +79,28 @@ These native commands are independent of the single-file picker. The frontend mu
 | --- | --- |
 | `invoke("open_workspace")` | Opens the native directory picker. Returns `{ name: string, id: string }` or `null` on cancel. Selection does not enumerate the tree. |
 | `invoke("list_workspace", { id, relativePath: "" })` | Lists the selected root. Pass a returned directory’s `relativePath` to list just that directory. Returns `{ entries: Array<{ name: string, relativePath: string, directory: boolean }>, truncated: boolean }`. |
+| `invoke("workspace_files", { id })` | Explicitly enumerates eligible files below the current root. Returns `{ files: string[], truncated: boolean }` with sorted, slash-separated relative paths. |
 | `invoke("open_workspace_file", { id, relativePath })` | Returns the same `{ path: string, text: string }` as `open_file`, with the same UTF-8, size, save and session history rules. Use the returned document path for save and history. |
 | `invoke("peek_workspace_file", { id, relativePath })` | Returns `{ relativePath: string, text: string }` for an eligible workspace file up to 512 KiB (524,288 bytes). The response contains only the requested relative path and the full disk text. |
 | `invoke("peek_workspace_import", { id, fromPath, specifier })` | Resolves a relative JS/TS import from the active document. Returns `{ relativePath: string, text: string }` with the matched workspace-relative path and the complete disk text, subject to the same 512 KiB peek limit. |
 
 Only the latest successful selection grants workspace access. Treat its ID as an opaque session value. A canceled or failed selection preserves the previous grant. A replaced root requires reselection. Selecting a directory, listing it or failing to open a document leaves the active file and its history alone. Nothing records the workspace on disk.
 
-A listing returns up to 200 visible children, with directories first and names sorted within each group. It stops at an extra visible child or after examining 4,096 names if more remain. In either case `truncated` is true. The subset depends on filesystem order. There is no recursive scan, index or pagination. An eligible direct request can still open a file beyond the returned subset.
+A listing returns up to 200 visible children, with directories first and names sorted within each group. It stops at an extra visible child or after examining 4,096 names if more remain. In either case `truncated` is true. The subset depends on filesystem order. This single-directory listing never recurses or builds an index. An eligible direct request can still open a file beyond the returned subset.
 
 A peek uses the same root identity, path, ignore, name and link checks as a workspace open. Only UTF-8 text without NUL bytes is accepted. Oversized files reject the request without returning partial text. The ordinary editor limit remains 16 MiB. A peek reads from disk even for the active file. It leaves unsaved edits, the save grant, the last confirmed disk text and session history untouched. To edit a peeked file, open it explicitly.
 
-Listings and direct file peeks can overlap each other and a workspace file open. Import peeks hold the document session to keep the active file stable. Concurrent operations that require the session can return a busy error. While the native folder picker is visible, the current workspace stays available and another folder picker cannot open. A new selection waits for in-flight workspace reads before replacing the grant.
+Listings and direct file peeks can overlap each other and a workspace file open. Import peeks hold the document session to keep the active file stable. Concurrent operations that require the session can return a busy error. While the native folder picker is visible, the current workspace stays available and another folder picker cannot open. A new selection waits for ordinary workspace reads. Quick Open releases the workspace lock before traversal and rejects results if the grant changes or the root is replaced.
 
 On macOS, a selected root under `/tmp`, `/var` or `/etc` may resolve to the corresponding `/private` directory only when the remaining path is identical. This exception applies only to the system prefix at selection. Links within a workspace remain excluded.
+
+### Quick Open
+
+Call `workspace_files` once when opening the file picker. Filter the returned paths locally. Choosing a result uses the existing unsaved-document and note checks, followed by `open_workspace_file` with the same ID and relative path. Opening rechecks access and text eligibility. A binary or oversized file can appear in search because enumeration never reads document contents. Only directory metadata and scoped `.gitignore` rules are needed.
+
+The native command walks depth-first on a blocking worker. It permits one explicit scan at a time, with no background index, cache or watcher. The limits are 512 directories including the root, 32,768 inspected names including exclusions, 4,096 files and 512 KiB of combined UTF-8 path bytes. A cooperative 750 ms deadline bounds traversal between operations. Individual filesystem calls and rule compilation can take longer. When a limit cuts the walk short, `truncated` is true. Filesystem order determines the subset before sorting.
+
+Run `cargo test --locked --offline workspace::scan` and `cargo test --locked --offline workspace_files` for traversal, limits and grant changes.
 
 ### Read-only import lookup
 
@@ -107,7 +116,7 @@ Paths are UTF-8, slash-separated, at most 4,096 bytes and 64 components. Empty p
 
 The same name exclusions apply to direct requests and listings. They cover common dependency, VCS, cache and build directories, dot names except `.gitignore`, `.gitattributes` and `.editorconfig`, and common secret names such as environment files, credentials, tokens and private keys. See [the name policy](src/workspace/policy.rs). Exclusions are conservative and can hide ordinary source files. They cannot identify sensitive content stored under an unrelated name.
 
-Each request reads only local `.gitignore` files along its route, starting at the selected root. Later matches and deeper files take precedence. Rules support comments, anchored and directory-only patterns, escapes, wildcards, simple character classes, recursive `**` and `!` exceptions. Exceptions cannot reopen excluded parents or override the name policy. Linked, unreadable, malformed or over-budget rule files fail the request. The combined UTF-8 rule budget is 64 KiB per request.
+Each request reads only local `.gitignore` files along its route, starting at the selected root. Later matches and deeper files take precedence. Rules support comments, anchored and directory-only patterns, escapes, wildcards, simple character classes, recursive `**` and `!` exceptions. Exceptions cannot reopen excluded parents or override the name policy. Linked, unreadable, malformed or over-budget rule files fail the request. The combined UTF-8 rule budget is 64 KiB along each root-to-directory route. Quick Open shares inherited rules across siblings.
 
 This is a bounded Git-style matcher. It omits global excludes, Git metadata, tracked-file exceptions and advanced bracket syntax. It matches Unicode characters and conservatively treats exclusion patterns as case-insensitive on macOS and Windows. No Git process runs.
 
