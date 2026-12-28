@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Explanation validation](apps/desktop/tests/intelligence-validation.test.mjs) rejects claims citing only closing braces or similar delimiters. Five offline tests passed.
+
 - [x] [F8 Walkthrough](apps/desktop/tests/block-walkthrough.test.mjs) steps through up to 12 parser facts in source order for JS/TS, Python and Rust. No runtime execution. Production build and 26 combined JS checks with mocked IPC passed.
 
 - [x] [Escaped request IDs](apps/desktop/src-tauri/src/explanation_gate/tests/candidate.rs) compare by decoded value. All seven gate tests passed offline.

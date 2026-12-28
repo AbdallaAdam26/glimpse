@@ -16,6 +16,33 @@ test('uses the trusted normalized UTF-16 range to derive one-based evidence line
     [{ kind: 'strength', line: 4, text: claim.text }])
 })
 
+test('rejects a Go trade-off citing only the closing brace', () => {
+  const block = 'func read(in <-chan int) int {\n  return <-in\n}'
+  const scope = { ...target, to: target.from + block.length }
+  const start = target.from + block.indexOf('return')
+  const result = {
+    ...response, ...scope,
+    behavior: { from: start, to: start + 11, text: 'Reads from the channel.' },
+    tradeoffs: [{ from: scope.to - 1, to: scope.to, text: 'The receive can block.' }],
+  }
+  assert.equal(validateExplanation(JSON.stringify(result), scope, block, 4), undefined)
+  const receive = target.from + block.indexOf('<-in')
+  result.tradeoffs[0] = { ...result.tradeoffs[0], from: receive, to: receive + 2 }
+  assert.equal(validateExplanation(JSON.stringify(result), scope, block, 4)?.insights[0].line, 5)
+})
+
+test('distinguishes structural delimiters from expressions, Unicode and operators', () => {
+  function check(excerpt) {
+    const scope = { ...target, to: target.from + excerpt.length }
+    const claim = { ...behavior, from: scope.from, to: scope.to }
+    return validateExplanation(JSON.stringify({ ...response, ...scope, behavior: claim }), scope, excerpt, 1)
+  }
+  for (const span of ['};', '  } ;\n', '({', ']);', ',\n  })', '\t[\n']) assert.equal(check(span), undefined, span)
+  for (const span of ['return f();', 'arr[i]', '"}"', '値', '🌿', '??', '!=', '++', '=>', '?.', '::']) {
+    assert.ok(check(span), span)
+  }
+})
+
 test('requires an exact request, revision and whole block with a bounded JSON envelope', () => {
   for (const raw of [null, {}, response, 'null', '[]', '{', JSON.stringify(response).padEnd(8193)]) {
     assert.equal(validateExplanation(raw, target, source, 4), undefined)
