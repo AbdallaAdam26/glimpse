@@ -71,3 +71,23 @@ fn fails_cleanly_for_untrusted_paths_and_unsupported_files() {
         .unwrap();
     assert!(!run(&path).status.success());
 }
+
+#[test]
+fn plain_and_piped_directory_requests_never_list_files() {
+    let temp = tempfile::tempdir().unwrap();
+    fs::write(temp.path().join("unlisted"), "content").unwrap();
+    for result in [
+        run(temp.path()),
+        Command::new(env!("CARGO_BIN_EXE_glimpse-terminal"))
+            .arg("--plain")
+            .arg(temp.path())
+            .output()
+            .unwrap(),
+    ] {
+        assert!(!result.status.success());
+        assert!(result.stdout.is_empty());
+        let error = String::from_utf8(result.stderr).unwrap();
+        assert!(error.contains("interactive Unix terminal"));
+        assert!(!error.contains("unlisted"));
+    }
+}

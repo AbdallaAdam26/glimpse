@@ -1,15 +1,34 @@
 # Glimpse terminal
 
-Open a local file from the repository root with Rust 1.96.0. Unix builds also need a C compiler for Tree-sitter. Substitute the path you want to read for the example.
+Open a local file or folder from the repository root with Rust 1.96.0. Unix builds also need a C compiler for Tree-sitter. Substitute the path you want to read for the example.
 
 ```sh
+cargo run --manifest-path apps/terminal/Cargo.toml -- tests/fixtures/reader
 cargo run --manifest-path apps/terminal/Cargo.toml -- tests/fixtures/reader/session.ts
 cargo run --manifest-path apps/terminal/Cargo.toml -- --plain tests/fixtures/reader/session.ts
 ```
 
 For paths named like options, use `--` before the filename, for example `cargo run --manifest-path apps/terminal/Cargo.toml -- -- --help`. To use the directory’s Rustup pin automatically, run `cargo run --locked -- <path>` inside `apps/terminal`. Rustup selects toolchains from your working directory. Each client has its own manifest and lockfile.
 
-## Controls
+## Browsing a folder
+
+Pass a directory in an interactive Unix terminal to list its immediate children, folders first. Select with ↑/↓ or `k`/`j`. Page and first/last controls work as in the reader.
+
+| Keys | Action |
+| --- | --- |
+| Enter, → or l | Enter a directory or inspect a file |
+| ←, h, Backspace or Escape | Return to the parent, stopping at the chosen root |
+| r | Reload the current listing and keep the selected name if available |
+| q | Return from a file to its folder selection, or quit from a folder |
+| Q | Quit from either view outside search |
+
+Only the chosen directory and folders you enter are listed. The browser remembers each parent selection and scroll position. Listings are snapshots. Use `r` after external changes. A failed open keeps the listing usable. A directory argument in plain mode, with redirected input or output, or on a non-Unix platform reports an error.
+
+Folder browsing anchors access to the starting directory identity and opens each component with no-follow checks. It skips symlinks, multiply linked files, special files, non-UTF-8 names, dot entries and common generated folders such as `target`, `node_modules`, `dist`, `build` and `coverage`. On macOS the standard /tmp, /var and /etc aliases map to their physical locations under /private. Selected file identities and ignore rules are rechecked before displaying text. The browser does not provide a sandbox against concurrent filesystem mutation or mounted filesystems.
+
+The `ignore` crate matches local `.gitignore` then `.ignore` patterns in each directory, even outside repositories. Deeper matches take precedence. Rules outside the root, global Git configuration and repository exclude files are skipped. Unsafe or unreadable rule files and rule compilation errors prevent opening that directory. The active path allows at most 64 KiB of rules, 1,024 lines and 4 KiB per line. Listings stop at 1,024 visible entries or 8,192 inspected directory records and indicate truncation. Descent stops at 32 levels. There is no recursive scan or file watching.
+
+## File controls
 
 | Keys | Action |
 | --- | --- |
@@ -25,7 +44,7 @@ For paths named like options, use `--` before the filename, for example `cargo r
 | / then text then Enter | Find a literal, case-sensitive match starting at the current line |
 | n / N | Next / previous matching line, wrapping around |
 | Escape | Cancel a pending query or clear a completed search |
-| q or Q | Quit while browsing |
+| q or Q | Return to the folder with q when applicable. Otherwise quit |
 | Ctrl-C or Ctrl-D | Quit even during search |
 
 The current line uses reverse video. Other matching lines appear in yellow. Search moves between lines and reveals the first occurrence on each line. It uses the original text, without case folding or Unicode normalization. The viewport resizes with the terminal. Long lines pan horizontally. Width calculations respect grapheme boundaries, but font and emulator choices can affect emoji width.
@@ -42,7 +61,7 @@ Unsupported files, syntax errors, overlapping declaration lines, missing symbols
 
 ## Input and output
 
-The viewer takes one read-only snapshot of a regular file. It resolves links to the selected target. The [shared reader](../../crates/core/README.md) accepts UTF-8 without NUL up to 16 MiB. There is no editing, file watching, persistence or connection to a live desktop buffer.
+The viewer takes one read-only snapshot of a regular file. A direct file argument resolves links to the selected target. Folder browsing uses the stricter checks above. The [shared reader](../../crates/core/README.md) accepts UTF-8 without NUL up to 16 MiB. There is no editing, file watching, persistence or connection to a live desktop buffer.
 
 Interactive mode needs an ANSI-compatible Unix terminal on both standard input and standard output. Other platforms, redirected streams, `TERM=dumb` and `--plain` use plain output. That mode writes one numbered row per source line to stdout with no terminal commands. LF and CRLF become row breaks. A final newline adds no extra row. An empty file produces no plain rows. Errors go to stderr with a nonzero exit status. Tabs display as four spaces. Source text, paths and queries have control characters and directional overrides escaped before display.
 
@@ -50,7 +69,7 @@ The Unix client saves the terminal settings, enters the alternate screen and res
 
 ## Verification
 
-Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies density changes, local jumps, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
+Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies folder traversal, selection restoration, failed opens, density changes, local jumps, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
 
 ```sh
 cargo fmt --check
@@ -66,6 +85,7 @@ This client uses the repository’s [MIT license](../../LICENSE). Third-party pa
 
 | Direct dependency | Purpose | License options |
 | --- | --- | --- |
+| [ignore 0.4.35](https://github.com/BurntSushi/ripgrep/tree/master/crates/ignore) | Local ignore patterns for Unix folders | Unlicense or MIT |
 | [rustix 1.1.6](https://github.com/bytecodealliance/rustix) | Unix file handles, terminal attributes and size | Apache-2.0 with LLVM exception, Apache-2.0 or MIT |
 | [signal-hook 0.3.18](https://github.com/vorner/signal-hook) | Unix termination flags | Apache-2.0 or MIT |
 | [unicode-segmentation 1.13.3](https://github.com/unicode-rs/unicode-segmentation) | Grapheme boundaries | MIT or Apache-2.0 |

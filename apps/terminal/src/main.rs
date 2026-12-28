@@ -1,3 +1,5 @@
+#[cfg(unix)]
+mod browser;
 mod display;
 #[cfg(unix)]
 mod input;
@@ -21,6 +23,11 @@ const USAGE: &str = "Usage: glimpse-terminal [--plain] [--] <path>";
 
 fn open(path: &Path) -> io::Result<String> {
     let path = path.canonicalize()?;
+    if path.is_dir() {
+        return Err(io::Error::other(
+            "Folders require an interactive Unix terminal.",
+        ));
+    }
     if !path.is_file() {
         return Err(io::Error::other("Expected a regular file."));
     }
@@ -43,7 +50,7 @@ fn run() -> io::Result<()> {
     if args.next_if(|s| s == "--help" || s == "-h").is_some() {
         return writeln!(
             io::stdout(),
-            "{USAGE}\nArrows or hjkl to scroll, / to search, n/N to repeat, q to quit.\nJS/TS: 1–4 density, [/] previous/next symbol, d definition, u back."
+            "{USAGE}\nArrows or hjkl to scroll, / to search, n/N to repeat, q to quit.\nFolders: Enter open, h parent, r refresh, q back from file or quit folder.\nJS/TS: 1–4 density, [/] previous/next symbol, d definition, u back."
         );
     }
     let plain = args.next_if(|s| s == "--plain").is_some();
@@ -52,7 +59,7 @@ fn run() -> io::Result<()> {
         return Err(io::Error::other(USAGE));
     };
     let path = Path::new(&arg);
-    let text = open(path).map_err(|err| io::Error::other(format!("{}: {err}", path.display())))?;
+    let contextual = |err| io::Error::other(format!("{}: {err}", path.display()));
     #[cfg(unix)]
     {
         use std::io::IsTerminal;
@@ -61,11 +68,15 @@ fn run() -> io::Result<()> {
             && io::stdout().is_terminal()
             && env::var_os("TERM").is_none_or(|term| term != "dumb")
         {
-            return terminal::run(&path.to_string_lossy(), &text);
+            if path.is_dir() {
+                return terminal::browse(browser::Browser::new(path).map_err(contextual)?);
+            }
+            return terminal::run(&path.to_string_lossy(), &open(path).map_err(contextual)?);
         }
     }
     #[cfg(not(unix))]
     let _ = plain;
+    let text = open(path).map_err(contextual)?;
     let mut out = io::BufWriter::new(io::stdout().lock());
     for (index, line) in text.lines().enumerate() {
         writeln!(out, "{:>6}  {}", index + 1, display::escape(line))?;
