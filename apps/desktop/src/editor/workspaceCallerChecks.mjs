@@ -17,6 +17,40 @@ export async function workspaceCallerChecks(t, page, mount) {
   await pythonWorkspaceCallerChecks(t, page, target, scan)
   await rustWorkspaceCallerChecks(t, page, target, scan)
 
+  await t.test('caller rechecks reject moved, rebound and shadowed sites even with identical call spelling', async () => {
+    for (const [file, specifier, local, declaration, owner, end] of [
+      ['client.js', './helper', 'exec', 'import { run as exec } from "./helper"', 'function start() {', '}'],
+      ['client.ts', './helper', 'exec', 'import { run as exec } from "./helper"', 'function start() {', '}'],
+      ['client.py', '.helper', 'exec', 'from .helper import run as exec', 'def start():', ''],
+      ['main.rs', 'self::helper', 'run', 'mod helper; use self::helper::run;', 'fn start() {', '}'],
+    ]) {
+      const prefix = '    "🌿";\t'
+      const text = [declaration, owner, prefix + local + '();', end].join('\r\n')
+      const site = { specifier, exported: 'run', local, line: 3, column: prefix.length + 1 }
+      const check = (source, changes = {}) => page.evaluate(args => hasCallerSite(...args),
+        [source, 'src/' + file, { ...site, ...changes }])
+      assert.equal(await check(text), true, file)
+      assert.equal(await check(text.replaceAll('helper', 'second')), false, file)
+      assert.equal(await check(text.replace('start()', file === 'main.rs' ? 'start(run: fn())' : 'start(exec)')), false, file)
+      assert.equal(await check('\n' + text), false, file)
+      assert.equal(await check(text.replace(prefix, prefix + ' ')), false, file)
+      assert.equal(await check(text.replace(local + '();', local + ';')), false, file)
+      assert.equal(await check(text, { exported: 'other' }), false, file)
+      assert.equal(await check(text, { local: 'other' }), false, file)
+      if (local === 'exec') assert.equal(await check(text.replace('run as exec', 'newFn as exec')), false, file)
+    }
+  })
+
+  await t.test('caller rechecks only accept verified sites within the existing scan budget', async () => {
+    const text = header + '\nexec()'.repeat(129)
+    const check = (source, line) => page.evaluate(args => hasCallerSite(...args), [source, 'src/main.ts',
+      { specifier: '../lib', exported: 'run', local: 'exec', line, column: 1 }])
+    assert.equal(await check(text, 129), true)
+    assert.equal(await check(text, 130), false)
+    assert.equal(await check(text + '\nfunction broken(', 2), false)
+    assert.equal(await check(text + ' '.repeat(256000), 2), false)
+  })
+
   await t.test('workspace target matches a direct exported function or const in the active block', async () => {
     assert.equal(await target('export async function run() {\r\n  return 1\r}', undefined, 2), 'run')
     assert.equal(await target('export const run = () => <section/>;', 'C:\\work\\ui.tsx'), 'run')

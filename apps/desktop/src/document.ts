@@ -3,7 +3,8 @@ import type { SearchHit } from './search/search'
 
 type DiskFile = { path: string; text: string }
 type WorkspaceSource = { workspaceId: string; relativePath: string; searchHit?: SearchHit }
-export type Source = 'open' | 'new' | WorkspaceSource
+type CallerReview = { path: string; specifier: string; reviewed: string; signal: AbortSignal }
+export type Source = 'open' | 'new' | (WorkspaceSource & { caller?: CallerReview })
 export type BufferState = DiskFile & Partial<WorkspaceSource> & {
   id: number
   initialText: string
@@ -11,9 +12,18 @@ export type BufferState = DiskFile & Partial<WorkspaceSource> & {
   startEditing?: true
 }
 
+async function openWorkspace({ workspaceId: id, relativePath, caller }: WorkspaceSource & { caller?: CallerReview }) {
+  if (!caller) return invoke<DiskFile>('open_workspace_file', { id, relativePath })
+  const { signal, path, specifier, reviewed } = caller
+  signal.throwIfAborted()
+  const file = await invoke<DiskFile>('open_workspace_caller', { id, path, relativePath, specifier, reviewed })
+  if (file?.text !== reviewed) throw Error('The caller changed. Search again.')
+  return file
+}
+
 export async function loadDocument(source: Source, id: number): Promise<BufferState | null> {
   const file = typeof source === 'object'
-    ? await invoke<DiskFile>('open_workspace_file', { id: source.workspaceId, relativePath: source.relativePath })
+    ? await openWorkspace(source)
     : await invoke<DiskFile | null>(source === 'new' ? 'create_file' : 'open_file')
   if (file === null) return null
   const { path, text } = file
@@ -22,7 +32,9 @@ export async function loadDocument(source: Source, id: number): Promise<BufferSt
   }
   const buffer = { id, path, text, initialText: text, original: text }
   if (source === 'new') return { ...buffer, startEditing: true }
-  return source === 'open' ? buffer : { ...buffer, ...source }
+  if (source === 'open') return buffer
+  const { workspaceId, relativePath, searchHit } = source
+  return { ...buffer, workspaceId, relativePath, searchHit }
 }
 
 export async function reloadDocument(file: BufferState, reviewed: string): Promise<BufferState> {

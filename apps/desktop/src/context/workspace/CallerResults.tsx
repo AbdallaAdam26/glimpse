@@ -1,36 +1,49 @@
 import { ReferenceLink } from '../../reference/ReferenceLink'
-import { useState } from 'react'
-import type { OpenMatch } from '../../search/search'
+import { ChangedTarget, readCaller } from '../../reference/readReference'
+import { useLayoutEffect, useRef, useState } from 'react'
+import type { OpenCaller } from '../../search/search'
 import type { Report, Site } from './scan'
 
-type Props = { id: string; scope?: string; report: Report; openMatch: OpenMatch }
+type Props = { id: string; path: string; current: string; scope?: string; report: Report; openCaller: OpenCaller }
 
 function Excerpt({ preview, local, offset }: Site) {
   return <code>{preview.slice(0, offset)}<mark>{local}</mark>{preview.slice(offset + local.length)}</code>
 }
 
-export function CallerResults({ id, scope, report, openMatch }: Props) {
+export function CallerResults({ id, path, current, scope, report, openCaller }: Props) {
+  const activate = useRef(openCaller)
+  const pending = useRef<AbortController | null>(null)
+  useLayoutEffect(() => { activate.current = openCaller }, [openCaller])
+  useLayoutEffect(() => () => pending.current?.abort(), [report, id, path, current])
   const [opening, setOpening] = useState(false)
   const [error, setError] = useState('')
   const { groups, omissions } = report
   const count = groups.reduce((sum, group) => sum + group.sites.length, 0)
 
   async function open(site: Site) {
-    if (opening) return
+    if (pending.current) return
+    const request = new AbortController()
+    pending.current = request
+    const { signal } = request
     setOpening(true)
     setError('')
     try {
-      await openMatch(id, site, site.local)
+      const reviewed = await readCaller(id, path, current, site, signal)
+      if (!signal.aborted && !document.querySelector('dialog[open]')) await activate.current(site, reviewed, signal)
     } catch (reason) {
-      setError('Couldn’t open the caller. ' + String(reason))
+      if (!signal.aborted) setError(reason instanceof ChangedTarget
+        ? 'This caller no longer matches. Search again.'
+        : 'Couldn’t open the caller. ' + String(reason))
     } finally {
-      setOpening(false)
+      pending.current = null
+      if (!signal.aborted) setOpening(false)
     }
   }
 
   return <>
     <div role="status">
       {count ? count + (count === 1 ? ' verified call' : ' verified calls') : 'No verified calls found.'}
+      {opening && ' · Checking caller…'}
       {scope && ' · ' + scope}
       {omissions.length > 0 && <div className="partial">Partial results · {omissions.join(' · ')}</div>}
     </div>

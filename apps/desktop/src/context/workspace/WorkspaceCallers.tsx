@@ -8,7 +8,7 @@ import './callers.css'
 type Props = WorkspaceFile & { path: string; text: string; block: BlockContext }
 type State = { pending: true } | { report: Report } | { error: string }
 
-export function WorkspaceCallers({ id, path, relativePath, text, block, openMatch }: Props) {
+export function WorkspaceCallers({ id, path, relativePath, text, block, openCaller }: Props) {
   const [lookup, setLookup] = useState<{ exported: string; scan: typeof import('./scan').scan }>()
   const [state, setState] = useState<State>()
   const trigger = useRef<HTMLButtonElement>(null)
@@ -70,7 +70,7 @@ export function WorkspaceCallers({ id, path, relativePath, text, block, openMatc
     <div id="workspace-calls" role="region" aria-label="Workspace callers" hidden={!state}>
       {state && 'pending' in state && <div role="status">Checking imports on disk…{scope && ' · ' + scope}</div>}
       {state && 'error' in state && <p role="alert">{state.error}</p>}
-      {state && 'report' in state && <CallerResults scope={scope} id={id} report={state.report} openMatch={openMatch} />}
+      {state && 'report' in state && <CallerResults scope={scope} id={id} path={path} current={relativePath} report={state.report} openCaller={openCaller} />}
     </div>
   </div>
 }

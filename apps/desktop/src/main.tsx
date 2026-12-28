@@ -24,9 +24,9 @@ const Workspace = lazy(() => import('./Workspace'))
 function App() {
   const source = useSourceMode()
   const [location, setLocation] = useState<Location>()
-  const { file, recovery, reload, reloadBlocked, disk, busy, dirty, pendingNotes, setNoteStatus, open, create, openWorkspaceFile, openMatch, save, change, error, dismiss, prompt } = useFile(source.readOnly, location?.id)
+  const { file, recovery, reload, reloadBlocked, disk, busy, dirty, pendingNotes, setNoteStatus, open, create, openWorkspaceFile, openMatch, openCaller, save, change, error, dismiss, prompt } = useFile(source.readOnly, location?.id)
   const workspaceFile = location && file?.workspaceId === location.id && file.relativePath
-    ? { id: location.id, relativePath: file.relativePath, openMatch } : undefined
+    ? { id: location.id, relativePath: file.relativePath, openCaller } : undefined
   const pins = useWorkspacePins(location?.id, workspaceFile?.relativePath, openWorkspaceFile, !!busy || pendingNotes)
   const [browsing, setBrowsing] = useState(false)
   function browse() {

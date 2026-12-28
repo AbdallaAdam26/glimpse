@@ -90,3 +90,9 @@ export function importedCalls(text: string, relativePath: string, exported: stri
   } while (cursor.next())
   return { calls, partial }
 }
+
+export function hasCallerSite(text: string, relativePath: string, site: Call & { exported: string }): boolean {
+  const { calls } = importedCalls(text, relativePath, site.exported)
+  return calls.some(call => call.specifier === site.specifier && call.local === site.local &&
+    call.line === site.line && call.column === site.column)
+}

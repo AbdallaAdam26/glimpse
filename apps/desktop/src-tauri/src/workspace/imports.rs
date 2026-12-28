@@ -1,6 +1,7 @@
 mod lookup;
 mod python;
 mod rust;
+mod verify;
 
 use super::{
     PEEK_LIMIT, Workspace, denied, platform, policy,
@@ -20,76 +21,6 @@ fn ascii_identifier(name: &str) -> bool {
 pub(super) fn supported(path: &str) -> bool {
     path.rsplit_once('.')
         .is_some_and(|(_, ext)| EXTENSIONS.iter().any(|e| ext.eq_ignore_ascii_case(e)))
-}
-
-impl Workspace {
-    pub(super) fn verify_import(
-        &self,
-        id: &str,
-        path: &str,
-        importer: &str,
-        specifier: &str,
-        session: &Session,
-    ) -> bool {
-        let Ok(root) = self.current(id) else {
-            return false;
-        };
-        if path.ends_with(".py") || path.ends_with(".rs") {
-            return verify_sibling(root, path, importer, specifier, session).unwrap_or(false);
-        }
-        let Ok(target) = active_module(root, path, session) else {
-            return false;
-        };
-        if !supported(importer) || importer == target {
-            return false;
-        }
-        let Ok((_, source)) = root.verified_file(importer) else {
-            return false;
-        };
-        source
-            .as_file()
-            .metadata()
-            .is_ok_and(|meta| meta.len() <= PEEK_LIMIT)
-            && resolve(root, importer, specifier).is_ok_and(|resolved| resolved == target)
-    }
-}
-
-fn verify_sibling(
-    root: &Root,
-    path: &str,
-    importer: &str,
-    specifier: &str,
-    session: &Session,
-) -> io::Result<bool> {
-    let (target, active) = root.verified_active(path, session)?;
-    let sibling = if target.ends_with(".rs") && rust::importer(importer) {
-        if active.as_file().metadata()?.len() > PEEK_LIMIT {
-            return Ok(false);
-        }
-        rust::sibling
-    } else if target.ends_with(".py") && importer.ends_with(".py") {
-        python::sibling
-    } else {
-        return Ok(false);
-    };
-    if importer.rsplit_once('/').map(|(dir, _)| dir) != target.rsplit_once('/').map(|(dir, _)| dir)
-    {
-        return Ok(false);
-    }
-    let (_, caller) = root.verified_file(importer)?;
-    if caller == active || caller.as_file().metadata()?.len() > PEEK_LIMIT {
-        return Ok(false);
-    }
-    let (relative, resolved) = sibling(root, importer, &caller, specifier)?;
-    Ok(relative == target && resolved == active)
-}
-
-fn active_module(root: &Root, path: &str, session: &Session) -> io::Result<String> {
-    let (relative, _) = root.verified_active(path, session)?;
-    if !supported(&relative) {
-        return Err(denied());
-    }
-    Ok(relative)
 }
 
 fn resolve(root: &Root, source: &str, specifier: &str) -> io::Result<String> {

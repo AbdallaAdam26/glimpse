@@ -150,9 +150,10 @@ test('desktop editor', async t => {
       import { rustReader } from './rustLanguage'
       window.rustParser = rustReader.parser
       window.resolveAnchor = resolveAnchor
-      import { namedExport, importedCalls } from './workspaceCallers'
+      import { namedExport, importedCalls, hasCallerSite } from './workspaceCallers'
       window.namedExport = namedExport
       window.importedCalls = importedCalls
+      window.hasCallerSite = hasCallerSite
       import { findExport, findExportTarget } from './exports'
       window.findExport = findExport
       window.findExportTarget = findExportTarget

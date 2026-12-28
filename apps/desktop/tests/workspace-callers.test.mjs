@@ -50,7 +50,10 @@ test('explicit lookup deduplicates files, verifies imports and opens the exact a
   await key('Enter')
   await page.locator('.cm-content[aria-label="/project/src/app.ts"]').waitFor()
   assert.equal(await page.evaluate(() => getSelection().toString()), 'exec')
-  assert.deepEqual((await requests('open_workspace_file')).at(-1), { id: 'root', relativePath: 'src/app.ts' })
+  assert.deepEqual(await requests('open_workspace_file'), [{ id: 'root', relativePath: 'lib.ts' }])
+  assert.deepEqual(await requests('open_workspace_caller'), [
+    { id: 'root', path, relativePath: 'src/app.ts', specifier: '../lib', reviewed: importer },
+  ])
   assert.ok(await editor.evaluate(el => el === document.activeElement))
   assert.deepEqual(errors, [])
 })

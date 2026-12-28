@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { getCurrentWindow } from '@tauri-apps/api/window'
-import type { OpenMatch, SearchHit } from './search/search'
+import type { OpenCaller, OpenMatch, SearchHit } from './search/search'
 import type { NoteStatus } from './notes/model'
 import { useDiskStatus } from './recovery/useDiskStatus'
 import { useDiskRecovery } from './recovery/useDiskRecovery'
@@ -112,6 +112,14 @@ export function useFile(readOnly: boolean, workspaceId?: string) {
     return openWorkspaceFile(id, relativePath, searchHit)
   }
 
+  const openCaller: OpenCaller = async ({ relativePath, specifier, line, column, local }, reviewed, signal) => {
+    if (signal.aborted || !file || !workspaceId || file.workspaceId !== workspaceId || dirty) return false
+    return openDocument({
+      workspaceId, relativePath, searchHit: { requestId: ++hitId.current, line, column, query: local },
+      caller: { path: file.path, specifier, reviewed, signal },
+    })
+  }
+
   async function save() {
     if (readOnly || !file || !dirty || busy || operating.current) return
     operating.current = true
@@ -157,7 +165,7 @@ export function useFile(readOnly: boolean, workspaceId?: string) {
   }, [unsaved])
 
   return {
-    file, recovery, reload, reloadBlocked, disk, busy, dirty, pendingNotes, setNoteStatus, openWorkspaceFile, openMatch, save, change,
+    file, recovery, reload, reloadBlocked, disk, busy, dirty, pendingNotes, setNoteStatus, openWorkspaceFile, openMatch, openCaller, save, change,
     open: () => pick('open'), create: () => pick('new'), error, dismiss: () => setError(''), prompt,
   }
 }
