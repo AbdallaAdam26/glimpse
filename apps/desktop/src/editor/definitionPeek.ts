@@ -1,6 +1,7 @@
 import { searchPanelOpen } from '@codemirror/search'
 import { StateEffect, StateField, type EditorState } from '@codemirror/state'
-import { EditorView, keymap, showTooltip, type Tooltip } from '@codemirror/view'
+import { EditorView, keymap, showTooltip, ViewPlugin, type Tooltip } from '@codemirror/view'
+import { importAtCaret, type PeekImport } from './importAtCaret'
 import { serialize } from './endings'
 import { referenceAtCaret } from './referenceHighlights'
 import { sliceSource } from './sourceRanges'
@@ -25,11 +26,7 @@ function excerpt(state: EditorState, from: number, end: number) {
   return { title, source: sliceSource(serialize(state), { from, to }) }
 }
 
-function open(view: EditorView) {
-  const reference = referenceAtCaret(view)
-  if (!reference || reference.index === 0) return false
-  const { title, source } = excerpt(view.state, reference.from, reference.to)
-  if (!source) return false
+function display(view: EditorView, title: string, source: string) {
   const tooltip: Tooltip = {
     pos: view.state.selection.main.head,
     create() {
@@ -49,17 +46,80 @@ function open(view: EditorView) {
   return true
 }
 
-function dismiss(view: EditorView) {
-  if (!view.state.field(peek)) return false
-  view.dispatch({ effects: setPeek.of(null) })
-  return true
-}
+export function definitionPeek(path: string) {
+  let lookup: PeekImport | undefined
+  let imported = false
+  let pending: AbortController | undefined
 
-export const definitionPeek = [
-  peek,
-  keymap.of([{ key: 'Alt-F12', run: open }, { key: 'Escape', run: dismiss }]),
-  EditorView.domEventObservers({
-    scroll(_, view) { dismiss(view) },
-    blur(_, view) { dismiss(view) },
-  }),
-]
+  function cancel() {
+    pending?.abort()
+    pending = undefined
+  }
+
+  function dismiss(view: EditorView) {
+    const waiting = !!pending
+    cancel()
+    if (!view.state.field(peek)) return waiting
+    view.dispatch({ effects: setPeek.of(null) })
+    return true
+  }
+
+  async function request(view: EditorView, read: PeekImport, item: Parameters<PeekImport>[0]) {
+    const controller = new AbortController()
+    pending = controller
+    let result
+    try {
+      result = await read(item, controller.signal)
+    } catch {
+      return
+    } finally {
+      if (pending === controller) pending = undefined
+    }
+    if (!result || controller.signal.aborted || !view.hasFocus || lookup !== read) return
+    const { relativePath, line, truncated, source } = result
+    imported = true
+    display(view, relativePath + ' · Line ' + line + (truncated ? ' · Truncated' : ''), source)
+  }
+
+  function open(view: EditorView) {
+    cancel()
+    const reference = referenceAtCaret(view)
+    if (reference) {
+      if (reference.index === 0) return false
+      const { title, source } = excerpt(view.state, reference.from, reference.to)
+      imported = false
+      return !!source && display(view, title, source)
+    }
+    if (!lookup) return false
+    const item = importAtCaret(view, path)
+    if (!item) return false
+    dismiss(view)
+    void request(view, lookup, item)
+    return true
+  }
+
+  const extension = [
+    peek,
+    ViewPlugin.define(() => ({
+      update(update) {
+        if (pending && (update.docChanged || update.selectionSet || searchPanelOpen(update.state) ||
+          update.transactions.some(tr => tr.reconfigured))) cancel()
+      },
+      destroy: cancel,
+    })),
+    keymap.of([{ key: 'Alt-F12', run: open }, { key: 'Escape', run: dismiss }]),
+    EditorView.domEventObservers({
+      scroll(_, view) { dismiss(view) },
+      blur(_, view) { dismiss(view) },
+    }),
+  ]
+
+  function configure(view: EditorView | null, next?: PeekImport) {
+    if (lookup === next) return
+    lookup = next
+    if (view && imported) dismiss(view)
+    else cancel()
+  }
+
+  return { extension, configure }
+}

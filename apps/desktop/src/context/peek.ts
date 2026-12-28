@@ -43,11 +43,9 @@ export function validTarget(path: string, current: string, specifier: string, ta
   return sourceExtension.test(path) && sourceExtension.test(target)
 }
 
-const maxLines = 24
-const maxColumns = 240
-
 export async function readDefinition(workspace: Pick<WorkspaceFile, 'id' | 'relativePath'>, fromPath: string,
   item: SymbolImport, signal: AbortSignal, expected?: string) {
+  signal.throwIfAborted()
   const { id, relativePath: current } = workspace
   if (!relativeSource(fromPath, item.specifier)) throw Error()
   const { relativePath, text } = await invoke<Target>('peek_workspace_import', {
@@ -59,6 +57,14 @@ export async function readDefinition(workspace: Pick<WorkspaceFile, 'id' | 'rela
   const { findExport } = await import('../editor/exports')
   signal.throwIfAborted()
   const range = findExport(text, relativePath, item.imported)
+  return { relativePath, range, text }
+}
+
+const maxLines = 24
+const maxColumns = 240
+
+export async function readPanelDefinition(...args: Parameters<typeof readDefinition>) {
+  const { relativePath, range, text } = await readDefinition(...args)
   if (!range) return { relativePath }
 
   const { line, endLine } = range

@@ -480,6 +480,10 @@ Pass the current workspace ID, the exact absolute `path` returned for the active
 
 Both source and target must pass the workspace checks. The source file must still have the active document’s identity. Peeking grants no save access and leaves the active buffer, conflict baseline and history untouched.
 
+Alt+F12 uses the existing `peek_workspace_import` command for imported definitions. Each lookup, including each Diagram dependency, keeps both file handles open during one bounded target read (512 KiB maximum). After reading, it rechecks the importer and resolves the original specifier again under current workspace rules. Both file identities and the resolved relative path must still match. A new link, exclusion or ambiguous candidate invalidates the preview. This is a snapshot. Identity checks cannot detect every in-place edit or prevent changes after verification.
+
+Run `cargo test --locked --offline workspace::imports::lookup` for deterministic changes during lookup using disposable files.
+
 #### F8 Diagram dependencies
 
 Call `invoke("resolve_workspace_imports", { id, fromPath, specifiers })` on demand with the current workspace ID, exact active absolute file path and up to 16 distinct unquoted specifier strings. Each string must be nonempty and at most 4,096 UTF-8 bytes. Duplicate strings, invalid batches, stale grants and unsupported, excluded or replaced active files reject the request. An empty array still checks the active file and returns `[]`.

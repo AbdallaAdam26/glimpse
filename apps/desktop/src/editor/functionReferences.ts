@@ -12,7 +12,7 @@ type Lookup = (selected: Node) => Group | undefined
 const limit = 128
 export const maxReferenceLength = 128000
 
-function safeTree(doc: Text, tree: Tree) {
+export function safeTree(doc: Text, tree: Tree) {
   if (tree.length !== doc.length || doc.length > maxReferenceLength) return false
   const cursor = tree.cursor()
   let count = 0, depth = 0

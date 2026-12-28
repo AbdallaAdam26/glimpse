@@ -123,6 +123,7 @@
   padding: 7px 10px;
   gap: 5px;
 }
+.glimpse-definition-peek > div { overflow-wrap: anywhere; overflow: auto; }
 .glimpse-definition-peek pre {
   margin: 0;
   color: var(--ink, #d9dce2);

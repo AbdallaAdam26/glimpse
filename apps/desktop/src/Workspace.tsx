@@ -6,6 +6,7 @@ import { useReaderPreferences } from './useReaderSettings'
 import Editor from './editor/Editor'
 import { SymbolPicker } from './navigation/SymbolPicker'
 import { useReaderNavigation } from './navigation/useReaderNavigation'
+import { useImportPeek } from './context/useImportPeek'
 import { BlockSummary } from './context/BlockSummary'
 import { ContextPanel } from './ContextPanel'
 import { useBlockContext } from './useBlockContext'
@@ -53,6 +54,7 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
   const [initialPosition] = useState(() => searchHit ? undefined : pins.active?.read())
   const [initialLevel] = useState(startEditing ? 4 : defaultLevel)
   const reference = useReference()
+  const peekImport = useImportPeek(workspaceFile, path)
   const [panel, setPanel] = useState<Panel | null>(null)
   const expanded = panel === 'outline'
   const inspecting = panel === 'context'
@@ -129,7 +131,7 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
             initialPosition={initialPosition} onPositionChange={pins.active?.remember}
             searchHit={searchHit} onSearchHitResult={onSearchHitResult}
             onAnchorChange={anchor.onAnchorChange}
-            onContextChange={context.onContextChange} inlineSummary={inlineSummary}
+            onContextChange={context.onContextChange} inlineSummary={inlineSummary} peekImport={peekImport}
             initialLevel={initialLevel} previewLines={settings.previewLines} smartPairs={settings.smartPairs}
             display={display} blockTreatment={settings.blockTreatment} focusDimming={focusDimming} jumpTo={jumpTo} />
           {showSummary && summaryPlacement === 'bottom' &&

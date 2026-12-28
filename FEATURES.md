@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Alt+F12 imported previews](apps/desktop/tests/import-tooltip.test.mjs) show bounded definitions for supported workspace calls with local definitions taking priority. Production build, Rust formatting, 264 native tests and 375 editor and browser checks passed with mocked browser IPC.
+
 - [x] [Inline summaries](apps/desktop/tests/inline-summary.test.mjs) optionally place the active summary above its declaration. Select it to open Context. Profiles remember placement. Production build, formatting, 259 native tests and 370 Chromium editor and shell checks passed using mocked shell IPC.
 
 - [x] [Rust sibling Peek](apps/desktop/tests/rust-peek.test.mjs) links simple self imports in main.rs, lib.rs and mod.rs to public sibling functions through Evidence, Dependencies and reference. Desktop build, formatting, 258 native tests and 369 editor and browser checks passed with mocked browser IPC.

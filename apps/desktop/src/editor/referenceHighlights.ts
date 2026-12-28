@@ -59,7 +59,7 @@ export const referenceHighlights = ViewPlugin.define(() => {
   }
 }, { decorations: plugin => plugin.decorations })
 
-export function referenceAtCaret(view: EditorView) {
+export function caretIdentifier(view: EditorView) {
   const { state } = view
   const { main, ranges } = state.selection
   if (view.composing || !main.empty || ranges.length !== 1 || searchPanelOpen(state) ||
@@ -68,5 +68,10 @@ export function referenceAtCaret(view: EditorView) {
   const right = tree.resolveInner(main.head, 1)
   const token = identifier(right) ? right : tree.resolveInner(main.head, -1)
   if (!identifier(token) || token.to - token.from > 100) return
-  return view.plugin(referenceHighlights)?.references(state, token)
+  return token
+}
+
+export function referenceAtCaret(view: EditorView) {
+  const token = caretIdentifier(view)
+  return token && view.plugin(referenceHighlights)?.references(view.state, token)
 }

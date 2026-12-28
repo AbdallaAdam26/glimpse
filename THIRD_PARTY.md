@@ -251,3 +251,5 @@ The [desktop Rust reader](apps/desktop/src/editor/rustLanguage.ts) uses [@codemi
 [Rust module analysis](apps/desktop/src/editor/rustModules.ts) reuses the existing Lezer Rust grammar and binding checks. The [native resolver](apps/desktop/src-tauri/src/workspace/imports/rust.rs) reuses workspace file identity and text limits. No new dependencies.
 
 [Inline summary widget](apps/desktop/src/editor/inlineSummary.ts) uses existing CodeMirror decorations and transaction APIs. Preference storage reuses Serde. No new dependencies.
+
+[Import detection](apps/desktop/src/editor/importAtCaret.ts) uses the existing Lezer syntax trees and CodeMirror tooltips. The native reader rechecks file identity using same-file and existing workspace guards. No new dependencies.

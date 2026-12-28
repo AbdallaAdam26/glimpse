@@ -111,11 +111,13 @@ Results show declaration names, kinds, relative paths and one-based lines and UT
 
 Search covers JavaScript and TypeScript (`.js`, `.jsx`, `.mjs`, `.cjs`, `.ts`, `.tsx`, `.mts`, `.cts`), Python (`.py`, `.pyi`) and Rust (`.rs`). It checks on-disk syntax locally, without a persistent index. Comments, strings and references can use candidate slots but only declarations appear in results. **Partial results** indicates skipped entries, incomplete parsing or a search limit. Each search examines up to 24 candidate files totaling at most 2 MiB and displays up to 100 declarations. See [native scan limits](src-tauri/README.md#find-workspace-symbols). Use **Go to Symbol** for unsaved declarations in the open file.
 
-### Preview a local function
+### Preview a definition
 
-In JavaScript, TypeScript, Python or [Rust](#rust-source), place the caret on a direct function call and press **Alt+F12** (Option+F12 on macOS). The preview shows the definition from the current buffer, including unsaved edits. It marks excerpts shortened to seven lines or 480 UTF-16 units. Press **Escape** to dismiss it without moving. Selecting a whole function identifier highlights its related calls. Both features skip ambiguous targets and stubs.
+In JavaScript, TypeScript, Python or [Rust](#rust-source), place the caret on a direct function call and press **Alt+F12** (Option+F12 on macOS). Local definitions take priority and include unsaved edits. The tooltip marks excerpts shortened to seven lines or 480 UTF-16 units. Press **Escape** to dismiss it without moving. Selecting a whole function identifier highlights its related calls. Both features skip ambiguous targets and stubs.
 
-With a single caret on a verified call, press **F12** to jump to its definition. **Shift+F12** from the definition or a call moves to the next verified call site, wrapping in source order. **Alt+←** returns to the previous location. Close search first.
+For a file opened through **Folder** or **Quick Open**, **Alt+F12** also checks [supported imported calls](#peek-at-an-imported-definition). With a single caret on the called name, the shortcut reads the imported definition from disk on demand. The tooltip shows its workspace-relative path and starting line, even with Context closed and block summaries off. Unavailable or ambiguous imports show no preview.
+
+Press **F12** on a verified call to jump to its definition in the same file. **Shift+F12** from the definition or a call moves to the next verified call site, wrapping in source order. **Alt+←** returns to the previous location. Close search first.
 
 ### Go to Symbol and return to a location
 
@@ -216,7 +218,7 @@ Press **F8** in a Rust function or `impl` method with a complete body. Context f
 
 **Preview context** includes the declaration’s attributes and full body. Attached Rust doc comments and [same-file definitions](#preview-local-context) are optional and start unchecked. The signature jumps to the declaration line even when attributes start earlier.
 
-For direct calls between top-level free functions in the same Rust file, **Definition** jumps to a unique declaration and **Callers in this file** lists up to 12 distinct call lines. In **Diagram → Relationships**, select a call for its definition or choose an incoming caller below the diagram. **Back** returns to the previous location. These links use the live buffer, including folded code and unsaved edits. [F12, Alt+F12 and Shift+F12](#preview-a-local-function) also work in read-only mode.
+For direct calls between top-level free functions in the same Rust file, **Definition** jumps to a unique declaration and **Callers in this file** lists up to 12 distinct call lines. In **Diagram → Relationships**, select a call for its definition or choose an incoming caller below the diagram. **Back** returns to the previous location. These links use the live buffer, including folded code and unsaved edits. [F12, Alt+F12 and Shift+F12](#preview-a-definition) also work in read-only mode.
 
 Same-file Rust links require a bare call such as `tax(net)`. Methods, qualified paths such as `self::tax(net)`, indirect calls, shadowed names and ambiguous declarations are excluded. Imports, attributes, macros, incomplete syntax or analysis limits can prevent linking even when a call appears in evidence. Glimpse does not expand Rust macros or search other files for Rust callers.
 
