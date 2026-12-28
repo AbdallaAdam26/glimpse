@@ -21,16 +21,18 @@ export function Studio({ saved, status, sample, close, apply }: Props) {
   const [query, setQuery] = useState('')
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [comparing, setComparing] = useState(false)
   const draft = useDraft(saved)
   const { current } = draft
-  const { colors, styles, theme, issues } = useTheme(current)
+  const preview = comparing ? saved : current
+  const { colors, styles, theme, issues } = useTheme(preview)
   const files = useThemeFiles(current, theme, next => {
     draft.change(next)
     setFailed(false)
     setQuery('')
   })
   const locked = saving || !!files.pending
-  const busy = locked || status === 'loading'
+  const busy = locked || status === 'loading' || comparing
   const invalid = (['dark', 'light'] as const).flatMap(mode => fields
     .filter(key => current[mode][key] !== undefined && !hex(current[mode][key]))
     .map(key => mode + ' ' + labels[key]))
@@ -59,11 +61,12 @@ export function Studio({ saved, status, sample, close, apply }: Props) {
   return <dialog id="appearance" aria-labelledby="studio-title" ref={dialog}
     onCancel={event => { event.preventDefault(); if (!locked) dismiss() }}
     onKeyDown={event => {
-      if (busy || !(event.metaKey || event.ctrlKey) || event.altKey || event.nativeEvent.isComposing) return
+      if (!(event.metaKey || event.ctrlKey) || event.altKey || event.nativeEvent.isComposing) return
       if (event.target instanceof HTMLInputElement && event.target.type === 'search') return
       const key = event.key.toLowerCase()
       if (key !== 'z' && key !== 'y') return
       event.preventDefault()
+      if (busy) return
       if (event.shiftKey || key === 'y') draft.redo()
       else draft.undo()
     }}>
@@ -71,18 +74,23 @@ export function Studio({ saved, status, sample, close, apply }: Props) {
     <div className="studio" style={variables(palettes[theme]) as CSSProperties}>
       <header>
         <h2 id="studio-title">Appearance</h2>
+        <button className="studio-compare" disabled={locked || current === saved}
+          title={comparing ? 'Return to the draft preview' : 'Compare with the applied appearance'}
+          onClick={() => setComparing(!comparing)}>
+          {comparing ? 'Show draft' : 'Compare'}
+        </button>
         <button disabled={busy || !draft.canUndo} onClick={draft.undo}>Undo</button>
         <button disabled={busy || !draft.canRedo} onClick={draft.redo}>Redo</button>
       </header>
       <div className="studio-mode" role="group" aria-label="Color mode">
         {(['dark', 'light', 'system'] as const).map(mode =>
-          <button key={mode} aria-pressed={current.mode === mode} disabled={busy}
+          <button key={mode} aria-pressed={preview.mode === mode} disabled={busy}
             onClick={() => { if (mode !== current.mode) draft.change({ ...current, mode }) }}>
             {mode[0].toUpperCase() + mode.slice(1)}
           </button>)}
       </div>
       <div className="studio-base">
-        <span>{base} · {theme} palette</span>
+        <span aria-live="polite">{comparing ? 'Applied' : base} · {theme} palette</span>
         {isTauri() && <button disabled={busy} onClick={event => files.run('vscode', event.currentTarget)}
           title={`Preview supported colors and token styles in the ${theme} palette. Strict JSON up to 256 KiB. Includes are ignored.`}>
           Import VS Code theme
@@ -91,15 +99,15 @@ export function Studio({ saved, status, sample, close, apply }: Props) {
       <input type="search" disabled={locked} placeholder="Search colors and styles" aria-label="Search colors and styles"
         value={query} onChange={event => setQuery(event.target.value)} />
       {status === 'loading' ? <p role="status">Loading…</p> :
-        <Fields inert={locked} colors={colors} values={current[theme]} theme={theme} query={query}
+        <Fields inert={locked || comparing} colors={colors} values={preview[theme]} theme={theme} query={query}
           styles={styles ?? {}} changeStyle={(key, value) => draft.style(theme, key, value)}
           finish={draft.finish} change={(key, value) => draft.color(theme, key, value)} />}
       <div className="studio-notices">
         {saving && <p role="status">Saving…</p>}
         {files.pending && <p role="status">{files.pending === 'export' ? 'Exporting…' : 'Importing…'}</p>}
-        {files.notice && <p role={files.notice.failed ? 'alert' : 'status'}>{files.notice.message}</p>}
-        {failed && <p role="alert">Couldn’t save. Apply again to retry or cancel to revert.</p>}
-        {invalid.length > 0 && <p role="alert" id="hex-error">Use #RRGGBB for {invalid.join(', ')}.</p>}
+        {!comparing && files.notice && <p role={files.notice.failed ? 'alert' : 'status'}>{files.notice.message}</p>}
+        {!comparing && failed && <p role="alert">Couldn’t save. Apply again to retry or cancel to revert.</p>}
+        {!comparing && invalid.length > 0 && <p role="alert" id="hex-error">Use #RRGGBB for {invalid.join(', ')}.</p>}
         {issues.length > 0 && <details>
           <summary><span role="status">Low contrast · {issues.length} {issues.length === 1 ? 'pair' : 'pairs'}</span></summary>
           {issues.map(issue => <div key={issue}>{issue}</div>)}
