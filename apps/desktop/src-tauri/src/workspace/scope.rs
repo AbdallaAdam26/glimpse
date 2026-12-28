@@ -1,20 +1,51 @@
-use super::{denied, ignore::Rules, platform, policy};
+use super::{Entry, denied, ignore::Rules, platform, policy};
 use same_file::Handle;
-use std::{fs::File, io, path::PathBuf};
+use std::{fs::File, io, path::PathBuf, sync::Arc};
 
 pub(super) struct Root {
     pub(super) path: PathBuf,
     identity: Handle,
 }
 
+#[derive(Clone)]
 pub(super) struct Directory {
     pub path: PathBuf,
-    handles: Vec<File>,
+    handles: Vec<Arc<File>>,
     pub prefix: String,
     pub rules: Rules,
 }
 
 impl Directory {
+    pub fn entry(&self, name: String) -> Option<Entry> {
+        let relative_path = format!("{}{name}", self.prefix);
+        policy::validate(&relative_path).ok()?;
+        let directory = platform::directory(self.file(), &self.path, &name).ok()?;
+        if self.rules.ignored(&relative_path, directory) {
+            return None;
+        }
+        Some(Entry {
+            name,
+            relative_path,
+            directory,
+        })
+    }
+
+    pub fn descend(&mut self, name: &str) -> io::Result<()> {
+        self.prefix.push_str(name);
+        if self.rules.ignored(&self.prefix, true) {
+            return Err(denied());
+        }
+        let next = platform::child(self.file(), &self.path, name, true)?;
+        self.path.push(name);
+        if self.path.canonicalize()? != self.path {
+            return Err(denied());
+        }
+        self.prefix.push('/');
+        self.rules.add(&next, &self.path, self.prefix.len())?;
+        self.handles.push(Arc::new(next));
+        Ok(())
+    }
+
     pub fn file(&self) -> &File {
         self.handles.last().unwrap()
     }
@@ -73,36 +104,30 @@ impl Root {
         Ok(value.replace(std::path::MAIN_SEPARATOR, "/"))
     }
 
-    pub fn resolve(&self, relative: &str) -> io::Result<Directory> {
-        if !relative.is_empty() {
-            policy::validate(relative)?;
-        }
+    pub fn verified_root(&self) -> io::Result<File> {
         let file = platform::root(&self.path)?;
         if Handle::from_file(file.try_clone()?)? != self.identity
             || self.path.canonicalize()? != self.path
         {
             return Err(denied());
         }
+        Ok(file)
+    }
+
+    pub fn resolve(&self, relative: &str) -> io::Result<Directory> {
+        if !relative.is_empty() {
+            policy::validate(relative)?;
+        }
+        let file = self.verified_root()?;
         let mut dir = Directory {
             path: self.path.clone(),
-            handles: vec![file],
+            handles: vec![Arc::new(file)],
             prefix: String::new(),
             rules: Rules::default(),
         };
         dir.rules.add(&dir.handles[0], &dir.path, 0)?;
         for name in relative.split('/').filter(|n| !n.is_empty()) {
-            dir.prefix.push_str(name);
-            if dir.rules.ignored(&dir.prefix, true) {
-                return Err(denied());
-            }
-            let next = platform::child(dir.file(), &dir.path, name, true)?;
-            dir.path.push(name);
-            if dir.path.canonicalize()? != dir.path {
-                return Err(denied());
-            }
-            dir.prefix.push('/');
-            dir.rules.add(&next, &dir.path, dir.prefix.len())?;
-            dir.handles.push(next);
+            dir.descend(name)?;
         }
         Ok(dir)
     }

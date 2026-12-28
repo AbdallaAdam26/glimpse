@@ -43,3 +43,48 @@ fn listings_and_opens_can_overlap_without_allowing_a_second_picker() {
     );
     assert!(state.read().unwrap().list(&id, "").is_ok());
 }
+
+#[test]
+fn workspace_files_rejects_busy_and_stale_grants_but_allows_reselection() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().canonicalize().unwrap().join("project");
+    fs::create_dir(&path).unwrap();
+    fs::write(path.join("demo.ts"), "fixture").unwrap();
+    let state = WorkspaceState::default();
+    assert!(state.files("1").is_err());
+    let id = state.choose(|| Some(path.clone())).unwrap().unwrap().id;
+    let scan_guard = state.enumeration.try_lock().unwrap();
+    assert!(state.files(&id).is_err());
+    assert!(state.read().unwrap().list(&id, "").is_ok());
+    let next = state.choose(|| Some(path)).unwrap().unwrap().id;
+    drop(scan_guard);
+    assert!(state.files(&id).is_err());
+    assert_eq!(
+        serde_json::to_value(state.files(&next).unwrap()).unwrap(),
+        serde_json::json!({"files":["demo.ts"],"truncated":false})
+    );
+}
+
+#[test]
+fn workspace_files_discards_results_when_grant_changes_before_return() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().canonicalize().unwrap().join("project");
+    fs::create_dir(&path).unwrap();
+    fs::write(path.join("previous.ts"), "fixture").unwrap();
+    let state = WorkspaceState::default();
+    let id = state.choose(|| Some(path.clone())).unwrap().unwrap().id;
+    let root = state.read().unwrap().current(&id).unwrap().clone();
+    let started = std::cell::Cell::new(false);
+    let result = scan::collect(&root, || {
+        if started.replace(true) {
+            state
+                .current
+                .try_write()
+                .unwrap()
+                .select(Some(path.clone()))?;
+        }
+        state.read()?.current(&id).map(|_| ())
+    });
+    assert!(result.is_err());
+    assert!(state.files(&id).is_err());
+}

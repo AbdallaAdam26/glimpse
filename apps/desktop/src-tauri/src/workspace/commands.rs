@@ -1,4 +1,7 @@
-use super::{Listing, Peek, Selection, Workspace};
+use super::{
+    Listing, Peek, Selection, Workspace,
+    scan::{self, Files},
+};
 use crate::files::{Document, Session};
 use std::{
     io,
@@ -10,6 +13,7 @@ use tauri::{AppHandle, Manager};
 pub struct WorkspaceState {
     current: RwLock<Workspace>,
     picker: Mutex<()>,
+    enumeration: Mutex<()>,
 }
 
 impl WorkspaceState {
@@ -17,6 +21,22 @@ impl WorkspaceState {
         self.current
             .read()
             .map_err(|_| io::Error::other("Workspace unavailable."))
+    }
+
+    fn files(&self, id: &str) -> io::Result<Files> {
+        let _scan = self
+            .enumeration
+            .try_lock()
+            .map_err(|_| io::Error::other("File search already in progress."))?;
+        let grant = || {
+            self.current
+                .try_read()
+                .map_err(|_| io::Error::other("Workspace changing."))?
+                .current(id)
+                .cloned()
+        };
+        let root = grant()?;
+        scan::collect(&root, || grant().map(|_| ()))
     }
 
     fn choose(
@@ -65,6 +85,11 @@ pub async fn list_workspace(
         workspace.read()?.list(&id, &relative_path)
     })
     .await
+}
+
+#[tauri::command]
+pub async fn workspace_files(app: AppHandle, id: String) -> Result<Files, String> {
+    run(app, move |workspace, _| workspace.files(&id)).await
 }
 
 #[tauri::command]

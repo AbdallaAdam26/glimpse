@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { build } from 'esbuild'
 import { chromium, webkit } from 'playwright'
+import { actionChecks } from './actionChecks.mjs'
 import { anchorChecks } from './anchorChecks.mjs'
 import { appearanceChecks } from './appearanceChecks.mjs'
 import { importChecks } from './importChecks.mjs'
@@ -42,8 +43,8 @@ test('desktop editor', async t => {
         window.anchors = []
         window.changes = []
         window.outlines = []
-        window.jump = (jumpTo, enabled=withAnchor) => flushSync(() => root.render(
-          <Editor key={key} path={path} initialText={initialText} jumpTo={jumpTo} initialLevel={initialLevel}
+        window.jump = (jumpTo, enabled=withAnchor, command) => flushSync(() => root.render(
+          <Editor key={key} path={path} initialText={initialText} jumpTo={jumpTo} command={command} initialLevel={initialLevel}
             onAnchorChange={enabled ? value => anchors.push(value) : undefined}
             onContextChange={withContext ? value => contexts.push(value) : undefined}
             onOutlineChange={withOutline ? items => outlines.push(items) : undefined}
@@ -194,6 +195,7 @@ test('desktop editor', async t => {
   await contextChecks(t, page, mount)
   await insightChecks(t, page, mount)
   await importChecks(t, page, mount)
+  await actionChecks(t, page, { mount, key, latest, sample })
   await anchorChecks(t, page, { mount, click, sample, latest })
   await appearanceChecks(t, page, { mount, click, sample, selection, latest })
   assert.deepEqual(errors, [])

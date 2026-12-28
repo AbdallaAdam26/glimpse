@@ -1,0 +1,60 @@
+import { isTauri } from '@tauri-apps/api/core'
+import type { EditorAction } from '../editor/editorActions'
+import { modifier } from '../shortcuts'
+import type { Choice } from './rank'
+
+export type Panel = 'outline' | 'notes' | 'context'
+export type WorkspaceActions = {
+  path: string
+  toggle: (panel: Panel) => void
+  history: () => void
+  editor: (action: EditorAction) => void
+}
+
+type Commands = {
+  workspace?: WorkspaceActions
+  open: () => void
+  browse: () => void
+  save?: () => void
+  quick: () => void
+  reading: () => void
+  appearance: () => void
+}
+
+export function commands(actions: Commands) {
+  const list: Choice[] = []
+  function add(title: string, detail: string, run: () => void, shortcut?: string, keywords?: string) {
+    list.push({ title, detail, run, shortcut, keywords })
+  }
+
+  const { workspace, save } = actions
+  if (isTauri()) {
+    add('Quick Open', 'Files', actions.quick, modifier + 'P', 'search workspace files')
+    add('Open file…', 'Files', actions.open, modifier + 'O')
+    add('Browse folder…', 'Files', actions.browse, modifier === '⌘' ? '⇧⌘O' : 'Ctrl+Shift+O', 'open folder workspace')
+    if (save) add('Save file', 'Files', save, modifier + 'S')
+  }
+  add('Reading settings', 'Settings', actions.reading, undefined, 'font text size default level')
+  add('Appearance', 'Settings', actions.appearance, undefined, 'theme colors dark light system')
+  if (!workspace) return list
+
+  const { editor, toggle, history, path } = workspace
+  add('Toggle notes', 'Panels', () => toggle('notes'), 'F9', 'bookmarks questions')
+  if (isTauri()) add('Session history', 'Panels', history, undefined, 'revisions')
+  add('Find in file', 'Editor', () => editor('find'), modifier + 'F', 'search')
+  add('Undo', 'Editor', () => editor('undo'), modifier + 'Z')
+  add('Redo', 'Editor', () => editor('redo'))
+  if (/\.(?:[cm]?[jt]s|[jt]sx)$/i.test(path)) {
+    add('Toggle block context', 'Panels', () => toggle('context'), 'F8', 'diagram evidence imports')
+    add('Toggle outline sidebar', 'Panels', () => toggle('outline'), undefined, 'symbols')
+    add('Next block', 'Editor', () => editor('nextBlock'), 'F6 J')
+    add('Previous block', 'Editor', () => editor('previousBlock'), 'F6 K')
+    add('Toggle fold', 'Editor', () => editor('toggleFold'), 'F6 Space', 'unfold')
+    add('Fold all', 'Editor', () => editor('foldAll'))
+    add('Symbol outline', 'Reading level 1', () => editor('outline'), 'F6 1')
+    add('Summary', 'Reading level 2', () => editor('summary'), 'F6 2')
+    add('Preview', 'Reading level 3', () => editor('preview'), 'F6 3')
+    add('Source', 'Reading level 4', () => editor('source'), 'F6 4')
+  }
+  return list
+}

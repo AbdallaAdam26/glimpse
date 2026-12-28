@@ -1,12 +1,15 @@
-import { useState, type CSSProperties } from 'react'
+import { useRef, useState, type CSSProperties } from 'react'
 import { createRoot } from 'react-dom/client'
 import folio from '../../../brand/silver-folio.svg'
-import { FolderBrowser, type Location } from './folders/FolderBrowser'
+import { Navigation } from './navigation/Navigation'
+import type { WorkspaceActions } from './navigation/commands'
+import type { Location } from './folders/pickFolder'
+import { FolderBrowser } from './folders/FolderBrowser'
 import { Appearance } from './appearance/Appearance'
 import { Reading } from './Reading'
 import { useReaderSettings } from './useReaderSettings'
 import { useFile } from './useFile'
-import { modifier, useFileShortcuts } from './shortcuts'
+import { modifier } from './shortcuts'
 import { Workspace } from './Workspace'
 import './shell.css'
 import './folders/folders.css'
@@ -18,7 +21,7 @@ function App() {
   function browse() {
     if (!busy && !pendingNotes) setBrowsing(true)
   }
-  useFileShortcuts(open, save, browse)
+  const trigger = useRef<HTMLButtonElement>(null)
   const [appearance, setAppearance] = useState(false)
   const reader = useReaderSettings()
   const style = { '--glimpse-font-size': reader.settings.fontSize + 'px' } as CSSProperties
@@ -34,24 +37,34 @@ function App() {
     {!file && <kbd>{folderShortcut}</kbd>}
   </button>
 
+  function actions(workspace?: WorkspaceActions) {
+    const appearance = () => setAppearance(true)
+    const navigation = <Navigation workspace={workspace} disabled={!!busy || pendingNotes}
+      location={location} navigate={setLocation} openFile={openWorkspaceFile}
+      open={open} save={save} dirty={dirty} browse={browse}
+      reading={() => trigger.current?.click()} appearance={appearance} />
+    const settings = <Reading {...reader} trigger={trigger} appearance={appearance} />
+    if (!workspace) return <>{opener}{folder}{navigation}{settings}</>
+    return <>
+      {folder}
+      {settings}
+      {navigation}
+      <span className="status" role="status">{busy ? busy + '…' : dirty ? 'Unsaved' : 'Saved'}</span>
+      {opener}
+      <button className="action" disabled={!dirty || !!busy} onClick={save}>Save <kbd>{modifier}S</kbd></button>
+    </>
+  }
+
   return <div className="shell" style={style}>
     {file ? <Workspace key={file.id} path={file.path} initialText={file.initialText}
       text={file.text} onNoteStatus={setNoteStatus}
       workspaceId={file.workspaceId === location?.id ? file.workspaceId : undefined}
       onChange={change} busy={busy} defaultLevel={reader.settings.defaultLevel}
-      actions={<>
-        {folder}
-        <Reading {...reader} appearance={() => setAppearance(true)} />
-        <span className="status" role="status">{busy ? busy + '…' : dirty ? 'Unsaved' : 'Saved'}</span>
-        {opener}
-        <button className="action" disabled={!dirty || !!busy} onClick={save}>Save <kbd>{modifier}S</kbd></button>
-      </>}
+      actions={actions}
     /> : <main className="start">
       <img src={folio} width="84" height="84" alt="" />
       <h1>Glimpse</h1>
-      {opener}
-      {folder}
-      <Reading {...reader} appearance={() => setAppearance(true)} />
+      {actions()}
     </main>}
     {error && <div className="notice" role="alert">
       <span>{error}</span>

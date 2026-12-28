@@ -1,11 +1,11 @@
-import { useRef } from 'react'
+import { useRef, type Ref } from 'react'
 import type { Level } from './editor/reading'
 import { defaults, sizes, type useReaderSettings } from './useReaderSettings'
 import './reading.css'
 
-type Props = ReturnType<typeof useReaderSettings> & { appearance: () => void }
+type Props = ReturnType<typeof useReaderSettings> & { appearance: () => void; trigger: Ref<HTMLButtonElement> }
 
-export function Reading({ settings, status, save, appearance }: Props) {
+export function Reading({ settings, status, save, appearance, trigger }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
 
   function show(button: HTMLButtonElement) {
@@ -17,7 +17,7 @@ export function Reading({ settings, status, save, appearance }: Props) {
   }
 
   return <>
-    <button className="action reading-toggle" aria-haspopup="dialog" aria-controls="reading"
+    <button ref={trigger} className="action reading-toggle" aria-haspopup="dialog" aria-controls="reading"
       aria-describedby={status === 'failed' ? 'settings-error' : undefined}
       onClick={event => show(event.currentTarget)}>Reading</button>
     <dialog id="reading" ref={dialog} aria-labelledby="reading-title"

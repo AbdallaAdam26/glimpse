@@ -1,0 +1,81 @@
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import type { EditorView } from '@codemirror/view'
+import { commands, levels, type EditorAction } from './editorActions'
+import { blockNavigation } from './blockNavigation'
+import { changeLevel, finishReading, type Level } from './reading'
+import { jumpToLine } from './navigation'
+
+type Command = (view: EditorView) => void
+
+export function useEditorActions(editor: RefObject<EditorView | null>, supported: boolean, initial: Level) {
+  const [level, setLevel] = useState<Level>(supported ? initial : 4)
+  const [selected, setSelected] = useState<number>()
+  const [blocks] = useState(blockNavigation)
+  const pending = useRef<Command | null>(null)
+  const controls = useRef<HTMLDivElement>(null)
+
+  function navigate(next = level) {
+    controls.current?.querySelector<HTMLButtonElement>(`[data-level="${next}"]`)?.focus()
+  }
+
+  function run(command: Command) {
+    blocks.cancel()
+    const view = editor.current
+    if (!view) return
+    if (level === 1) {
+      pending.current = command
+      setLevel(4)
+    } else {
+      view.focus()
+      command(view)
+    }
+  }
+
+  function act(action: EditorAction, navigating = false) {
+    const view = editor.current
+    if (!view) return
+    if (action === 'find' || action === 'undo' || action === 'redo') return run(commands[action])
+    if (!supported) return view.focus()
+    if (action === 'nextBlock' || action === 'previousBlock') {
+      if (level === 1) navigate()
+      else if (!navigating) view.focus()
+      blocks.move(view, action === 'nextBlock' ? 1 : -1, setSelected)
+    } else if (action === 'foldAll' || action === 'toggleFold') {
+      blocks.cancel()
+      if (!navigating) return run(commands[action])
+      if (level !== 1) return commands[action](view)
+      run(view => {
+        commands[action](view)
+        navigate(4)
+      })
+    } else {
+      blocks.cancel()
+      const next = levels[action]
+      if (next !== 1) changeLevel(view, next)
+      setSelected(undefined)
+      setLevel(next)
+      navigate(next)
+    }
+  }
+
+  useLayoutEffect(() => blocks.cancel, [blocks])
+
+  useLayoutEffect(() => {
+    if (level === 1) navigate()
+    const command = pending.current
+    if (level === 1 || !command || !editor.current) return
+    pending.current = null
+    changeLevel(editor.current, level)
+    run(command)
+  }, [level])
+
+  useLayoutEffect(() => {
+    if (editor.current) return finishReading(editor.current, level)
+  }, [level])
+
+  return {
+    controls, level, selected, navigate, act,
+    open: (line: number) => run(view => jumpToLine(view, line)),
+    exit: () => run(view => view.focus()),
+  }
+}
