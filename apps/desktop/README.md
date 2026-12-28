@@ -220,6 +220,8 @@ Place the caret on a nonblank line and choose **Notes** in the file bar or press
 
 Python notes in `.py` and `.pyi` files use the enclosing symbol path when available. This lets **Jump** distinguish identical lines in different methods after code moves. New Python anchors use mode 5 (fingerprint prefix `15`). Earlier mode 0 line anchors remain readable and keep their original fingerprints until you explicitly relocate them.
 
+Rust notes use the enclosing function or method when available. For example, `Device.read` and `<Device as Reader>.read` distinguish methods with the same name. **Jump** follows unchanged lines when a declaration moves. Ambiguous matches and unsupported impl forms stay unresolved. New anchors use fingerprint prefix `16`. Earlier line anchors remain readable.
+
 Notes are stored independently of source and history. The local app data contains plaintext note bodies, symbols and single-line source excerpts of up to 240 Unicode code points, including excerpts captured from unsaved code. Saving a note does not insert or save source. Notes follow the file path across restarts. Renaming a file starts a separate collection. See [native notes storage](src-tauri/README.md#anchored-notes).
 
 ### Export saved notes

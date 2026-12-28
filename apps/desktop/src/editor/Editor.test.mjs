@@ -24,6 +24,7 @@ import { callPathChecks } from './callPathChecks.mjs'
 import { actionChecks } from './actionChecks.mjs'
 import { anchorChecks } from './anchorChecks.mjs'
 import { pythonAnchorChecks } from './pythonAnchorChecks.mjs'
+import { rustAnchorChecks } from './rustAnchorChecks.mjs'
 import { appearanceChecks } from './appearanceChecks.mjs'
 import { tokenStyleChecks } from './tokenStyleChecks.mjs'
 import { typographyChecks } from './typographyChecks.mjs'
@@ -95,6 +96,8 @@ test('desktop editor', async t => {
       import { resolveAnchor } from './noteAnchor'
       import { pythonReader } from './pythonStructure'
       window.pythonParser = pythonReader.parser
+      import { rustReader } from './rustLanguage'
+      window.rustParser = rustReader.parser
       window.resolveAnchor = resolveAnchor
       import { namedExport, importedCalls } from './workspaceCallers'
       window.namedExport = namedExport
@@ -296,6 +299,7 @@ test('desktop editor', async t => {
   await actionChecks(t, page, { mount, key, latest, sample })
   await anchorChecks(t, page, { mount, click, sample, latest })
   await pythonAnchorChecks(t, page, { mount, click, latest })
+  await rustAnchorChecks(t, page, { mount, click, latest })
   await accessChecks(t, page, { mount, sample, selection, key, click })
   await replacementChecks(t, page, { mount, sample, selection, key, click })
   await displayChecks(t, page, { mount, click, sample, selection, key })

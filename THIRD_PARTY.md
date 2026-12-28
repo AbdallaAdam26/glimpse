@@ -173,3 +173,5 @@ The [desktop Rust reader](apps/desktop/src/editor/rustLanguage.ts) uses [@codemi
 [Rust block evidence](apps/desktop/src/editor/rustContext.ts) and [insights](apps/desktop/src/editor/rustInsights.ts) use the installed [CodeMirror Rust language](https://github.com/codemirror/lang-rust), Lezer syntax trees and Glimpse Context components. No new dependencies or copied code.
 
 [Reviewed reload](apps/desktop/src-tauri/src/files/disk/reload.rs) uses Glimpse file session and workspace checks, [same-file](https://github.com/BurntSushi/same-file) and existing Tauri IPC. No new dependencies or copied source.
+
+[Rust note scopes](apps/desktop/src/editor/rustNoteSymbols.ts) reuse the installed [Lezer Rust grammar](https://www.npmjs.com/package/@lezer/rust/v/1.0.3) and existing Glimpse note matching logic. No new dependencies or copied code.
