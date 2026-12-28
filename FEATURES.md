@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Go message parsing](docs/PROVIDERS.md) rejects unexpected response or billing details offline. 81 Rust library tests passed. Live compatibility is unverified.
+
 - [x] [Python exception clauses](apps/desktop/src/editor/pythonExceptionChecks.mjs) appear in F8 Walkthrough. The Chromium editor suite passed 451 checks.
 
 - [x] [Open block diagram](apps/desktop/tests/diagram-command.test.mjs) is available from Cmd/Ctrl+K for supported blocks. Verified with browser tests.

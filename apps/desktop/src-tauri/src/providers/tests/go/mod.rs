@@ -1,6 +1,7 @@
 use super::super::{Provider, go::*};
 use serde_json::{Value, json};
 
+mod message;
 mod meters;
 
 const NOW: u64 = 1_709_164_800_000;

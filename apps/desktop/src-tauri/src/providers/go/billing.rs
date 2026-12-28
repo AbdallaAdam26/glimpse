@@ -1,0 +1,78 @@
+use super::json::object;
+use serde::Deserialize;
+use serde_json::value::RawValue;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Usage<'a> {
+    input_tokens: u64,
+    output_tokens: u64,
+    cost: &'a RawValue,
+    opencode: &'a RawValue,
+    #[serde(default, borrow)]
+    server_tool_use: Option<&'a RawValue>,
+    #[serde(rename = "cache_creation_input_tokens")]
+    _cache_creation: Option<u64>,
+    #[serde(rename = "cache_read_input_tokens")]
+    _cache_read: Option<u64>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Report {
+    billing_source: String,
+    allowance: f64,
+    #[serde(default)]
+    estimated: bool,
+    list_cost: Option<f64>,
+    tokens: Option<std::collections::BTreeMap<String, u64>>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ServerTools {
+    #[serde(default)]
+    web_search_requests: u64,
+    #[serde(default)]
+    web_fetch_requests: u64,
+}
+
+fn exact_zero(cost: &str) -> bool {
+    cost == "0"
+        || cost
+            .strip_prefix("0.")
+            .is_some_and(|s| s.bytes().all(|b| b == b'0'))
+}
+
+pub(super) fn reported_go_usage(json: &str) -> bool {
+    let Some(usage) = object::<Usage>(json) else {
+        return false;
+    };
+    if usage.input_tokens == 0 || usage.output_tokens == 0 || !exact_zero(usage.cost.get()) {
+        return false;
+    }
+    if let Some(tools) = usage.server_tool_use {
+        let Some(counts) = object::<ServerTools>(tools.get()) else {
+            return false;
+        };
+        if counts.web_search_requests != 0 || counts.web_fetch_requests != 0 {
+            return false;
+        }
+    }
+    let Some(report) = object::<Report>(usage.opencode.get()) else {
+        return false;
+    };
+    matches!(report.billing_source.as_str(), "go" | "go-plus")
+        && !report.estimated
+        && report.list_cost.is_none_or(|cost| cost >= 0.0)
+        && report.tokens.is_none_or(|counts| {
+            counts.get("output").is_some_and(|&output| {
+                output > 0
+                    && counts
+                        .get("reasoning")
+                        .is_none_or(|&reasoning| reasoning <= output)
+            })
+        })
+        && report.allowance.is_finite()
+        && report.allowance > 0.0
+}
