@@ -30,6 +30,8 @@ With a file open, choose **Enter distraction-free mode** in Commands to hide the
 
 Choose **Exit** in the file bar or **Exit distraction-free mode** in Commands to restore the controls. The mode starts off for each opened document and stays out of preferences and profiles.
 
+Choose **List syntax issues** in Commands to search local parser recovery points by excerpt, line or `line:column`. The list uses one-based lines and UTF-16 columns. Press Enter to reveal the selected position, including inside a fold, or Escape to return without moving. Editing the source invalidates the list. These results come from the parser alone and exclude compiler diagnostics.
+
 Choose **Next syntax issue** or **Previous syntax issue** to jump between places where the local Lezer parser recovered from unexpected or missing syntax. Both commands inspect the current JavaScript, TypeScript, Python or Rust buffer, including unsaved edits, and work in read-only mode. Navigation wraps at either end. Each stop reports a line and column.
 
 A recovery point can follow the original mistake, and one mistake can produce several stops. The parser can miss errors and does no type checking or code execution. **Parser check incomplete** means the syntax tree was unavailable or the check exceeded its limits of 256,000 UTF-16 code units, 100,000 tree nodes or 512 distinct positions.

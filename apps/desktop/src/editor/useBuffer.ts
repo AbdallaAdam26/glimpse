@@ -32,6 +32,7 @@ import { openingState, positionUpdates, type ReadingPosition } from './readingPo
 import type { NoteAnchor } from './noteAnchor'
 import type { OutlineItem } from './outline'
 import { symbolTrailUpdates } from './symbolTrailUpdates'
+import { syntaxIssues, type SyntaxIssue } from './syntaxIssues'
 import { outlineUpdates } from './outlineUpdates'
 
 export type BufferProps = {
@@ -40,6 +41,7 @@ export type BufferProps = {
   onChange: (text: string) => void
   onLocationChange?: (state: LocationState) => void
   onSymbolTrailChange?: (items: OutlineItem[]) => void
+  onSyntaxIssues?: (items: SyntaxIssue[] | null) => void
   onOutlineChange?: (items: OutlineItem[]) => void
   initialLevel?: Level
   previewLines?: PreviewLines
@@ -62,7 +64,8 @@ export type BufferProps = {
 
 export function useBuffer({
   initialText, path, display, blockTreatment, focusDimming, readOnly = false, smartPairs = false, onChange, onLocationChange, onOutlineChange,
-  localCompletions = false, onSymbolTrailChange, peekImport, openImport, inlineSummary, evidenceLine, onContextChange, onAnchorChange, initialLevel = 3, previewLines, initialPosition, startEditing,
+  onSyntaxIssues, localCompletions = false, onSymbolTrailChange, peekImport, openImport, inlineSummary, evidenceLine,
+  onContextChange, onAnchorChange, initialLevel = 3, previewLines, initialPosition, startEditing,
 }: BufferProps) {
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView | null>(null)
@@ -70,6 +73,7 @@ export function useBuffer({
   const notify = useRef(onChange)
   const trail = useRef(onSymbolTrailChange)
   const [breadcrumbs] = useState(() => symbolTrailUpdates(items => trail.current?.(items)))
+  const issueList = useRef(onSyntaxIssues)
   const publish = useRef(onOutlineChange)
   const [updates] = useState(() => outlineUpdates(items => publish.current?.(items)))
   const [positions] = useState(positionUpdates)
@@ -91,10 +95,11 @@ export function useBuffer({
     location.current = onLocationChange
     notify.current = onChange
     trail.current = onSymbolTrailChange
+    issueList.current = onSyntaxIssues
     publish.current = onOutlineChange
     caret.current = onAnchorChange
     report.current = onContextChange
-  }, [onChange, onLocationChange, onSymbolTrailChange, onOutlineChange, onContextChange, onAnchorChange])
+  }, [onChange, onLocationChange, onSyntaxIssues, onSymbolTrailChange, onOutlineChange, onContextChange, onAnchorChange])
 
   useLayoutEffect(() => {
     const state = EditorState.create({
@@ -126,6 +131,7 @@ export function useBuffer({
           if (update.docChanged) {
             if (contextSupported) context.changed()
             notify.current(serialize(update.state))
+            issueList.current?.(syntaxIssues(update.state, supported))
             if (supported && publish.current) updates.refresh(update.state)
           }
           if (update.docChanged || update.selectionSet) {
@@ -220,6 +226,11 @@ export function useBuffer({
     else trail.current?.([])
     return breadcrumbs.cancel
   }, [trailEnabled, supported, breadcrumbs])
+
+  const issuesEnabled = !!onSyntaxIssues
+  useLayoutEffect(() => {
+    if (issuesEnabled) issueList.current?.(syntaxIssues(editor.current!.state, supported))
+  }, [issuesEnabled, supported])
 
   const outlineEnabled = !!onOutlineChange
   useLayoutEffect(() => {

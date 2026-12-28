@@ -62,6 +62,7 @@
 .picker li[aria-selected=true] :is(small, kbd) { color: inherit }
 .picker kbd { margin-left: auto }
 .picker p { margin: 5px 16px; font-size: 13px; color: var(--warning); overflow-wrap: anywhere }
+.picker #picker-hint { color: var(--dim); font-size: 12px }
 .picker-footer { padding: 10px 16px; border-top: 1px solid var(--line); margin-top: 6px; font-size: 12px; color: var(--dim); flex-wrap: wrap }
 .picker-footer span:first-child { margin-right: auto }
 @media (max-width: 560px) {
