@@ -2,6 +2,7 @@ import type { Text } from '@codemirror/state'
 import type { BlockContext } from './blockContext'
 import type { Bindings } from './contextBindings'
 import type { Enclosing, Node } from './enclosing'
+import { promiseAll } from './promiseAll'
 import { exitText, guardExit, operation, resultText, simpleName } from './insightSyntax'
 
 type Insights = NonNullable<BlockContext['insights']>
@@ -30,6 +31,15 @@ export function sourceInsights(doc: Text, { body, fn }: Enclosing, bindings: Bin
   const exit = statements.find(node => node.name === 'ReturnStatement' || node.name === 'ThrowStatement')
   const parse = calls.find(call => call.from < (exit?.to ?? fn.to) &&
     simpleName(doc, call.firstChild) === 'JSON.parse' && bindings.isGlobal('JSON', call) && !call.getChild('?.'))
+  let combined
+  for (const call of calls) {
+    if (call.from >= (exit?.to ?? fn.to)) break
+    const candidate = promiseAll(doc, fn, bindings, call)
+    if (!candidate) continue
+    const caught = candidate.awaited && locallyCaught(call, fn)
+    if (!combined || !caught) combined = { call, caught }
+    if (!caught) break
+  }
   const index = statements.findIndex(node => !['ExpressionStatement', 'VariableDeclaration'].includes(node.name))
   const branch = statements[index]
   const guard = branch && guardExit(doc, branch)
@@ -52,6 +62,13 @@ export function sourceInsights(doc: Text, { body, fn }: Enclosing, bindings: Bin
     }
   }
 
+  if (combined) {
+    add('behavior', 'Promise.all fulfills with an array of values in input order.', combined.call)
+    if (!combined.caught) {
+      add('tradeoff', 'If any input rejects, the combined promise rejects.', combined.call)
+    }
+  }
+
   let previous
   for (const statement of statements) {
     const current = directOperation(doc, statement)
@@ -66,7 +83,7 @@ export function sourceInsights(doc: Text, { body, fn }: Enclosing, bindings: Bin
     previous = current
   }
 
-  if (!guard && !parse) {
+  if (!guard && !parse && !combined) {
     const behavior = body.name !== 'Block' ? resultText(doc, body)
       : exit && exit.from === branch?.from ? exitText(doc, exit) : undefined
     if (behavior) add('behavior', behavior + '.', exit ?? body)

@@ -42,6 +42,27 @@ function writeTarget(cursor: ReturnType<Tree['cursor']>, doc: Text) {
   }
 }
 
+function writtenGlobal(doc: Text, member: Node) {
+  let node: Node | null = member
+  let property: Node | null = null
+  for (let depth = 0; node && depth < 32; depth++) {
+    if (node.name === 'ParenthesizedExpression') node = node.getChild('Expression')
+    else if (node.name === 'MemberExpression') {
+      property = node.getChild('PropertyName') ?? node.getChild('String')
+      node = node.firstChild
+    } else {
+      if (node.name !== 'VariableName' || node.to - node.from > 10) return
+      let name = doc.sliceString(node.from, node.to)
+      if (['globalThis', 'window', 'self'].includes(name) && property && property.to - property.from <= 9) {
+        const quote = property.name === 'String' ? 1 : 0
+        name = doc.sliceString(property.from + quote, property.to - quote)
+      }
+      if (name === 'Promise' || name === 'JSON') return name
+      return
+    }
+  }
+}
+
 function shadowScope(node: Node) {
   let scope = node.parent
   if (scope?.name === 'FunctionDeclaration') scope = scope.parent
@@ -74,8 +95,8 @@ export function contextBindings(doc: Text, tree: Tree) {
     while (left?.name === 'ParenthesizedExpression') left = left.getChild('Expression')
     if (left?.name === 'VariableName') blocked.add(doc.sliceString(left.from, left.to))
     if (left?.name === 'MemberExpression') {
-      const receiver = doc.sliceString(left.from, Math.min(left.from + 128, left.to))
-      if (/^(?:(?:globalThis|window|self)\s*(?:\.\s*JSON\b|\[\s*['"]JSON['"])|JSON\b)/.test(receiver)) blocked.add('JSON')
+      const global = writtenGlobal(doc, left)
+      if (global) blocked.add(global)
     }
     if (left?.name === 'ObjectPattern' || left?.name === 'ArrayPattern') unsafe = true
     if (cursor.name !== 'VariableDefinition' && cursor.name !== 'TypeDefinition') continue

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { promiseAllChecks } from './promiseAllChecks.mjs'
 
 export async function insightChecks(t, page, mount) {
   let key = 500
@@ -12,6 +13,8 @@ export async function insightChecks(t, page, mount) {
     return current()
   }
   const tradeoffs = block => block.insights?.filter(item => item.kind === 'tradeoff') ?? []
+
+  await promiseAllChecks(t, page, { open, at, current })
 
   await t.test('guard and throw explanations use real lines across reading levels', async () => {
     const source = [
@@ -88,7 +91,10 @@ export async function insightChecks(t, page, mount) {
     assert.equal(timing[0].line, 3)
     assert.match(timing[0].text, /second.*first/)
     assert.doesNotMatch(timing[0].text, /independent|parallel|should|must/i)
-    for (const line of [5, 6, 7, 8, 9]) assert.deepEqual(tradeoffs(await at(line)), [], 'line ' + line)
+    assert.deepEqual(tradeoffs(await at(8)), [
+      { kind: 'tradeoff', line: 8, text: 'If any input rejects, the combined promise rejects.' },
+    ])
+    for (const line of [5, 6, 7, 9]) assert.deepEqual(tradeoffs(await at(line)), [], 'line ' + line)
   })
 
   await t.test('callers resolve exact targets, nearest named owners and call-site lines only', async () => {

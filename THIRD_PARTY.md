@@ -377,3 +377,5 @@ Forwarded definitions reuse the existing Lezer parser and workspace resolution l
 Go access copy follows the [documented provider decision](docs/OPENCODE-GO.md) and the [Go guide](https://opencode.ai/docs/console/go/).
 
 Native selection filtering follows the existing [editor warning heuristics](apps/desktop/src/editor/sourceWarnings.ts) with Rust regex. Test values are synthetic.
+
+Promise observations use the existing Lezer parser and local binding resolution.
