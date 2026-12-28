@@ -84,7 +84,7 @@ test('stale inputs, same-name replacements and incomplete contexts cannot retain
     new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))))
 })
 
-test('workspace changes clear hover without preflight and provider links never show parser excerpts', async t => {
+test('workspace changes clear hover without preflight and provider evidence stays outside local insights', async t => {
   const { page, summary, excerpt } = await setup(t)
   await page.evaluate(() => {
     window.calls = []
@@ -100,6 +100,7 @@ test('workspace changes clear hover without preflight and provider links never s
   await page.evaluate(() => answer(0, 'Provider claim'))
   await page.getByText('Provider explanation').click()
   await page.getByRole('button', { name: /Provider claim/ }).focus()
-  assert.equal(await page.locator('.explanation-evidence').count(), 0)
+  assert.equal(await excerpt.count(), 0)
+  assert.equal(await page.locator('details .explanation-evidence code').textContent(), 'return JSON.parse(raw)')
   assert.deepEqual(await page.evaluate(() => [calls, jumps]), [[], []])
 })

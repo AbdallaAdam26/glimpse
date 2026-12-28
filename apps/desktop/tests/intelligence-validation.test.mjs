@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { validateExplanation } from '../src/intelligence/explanation.ts'
+import selection from '../src-tauri/tests/fixtures/selection.json' with { type: 'json' }
 
 const source = 'function key() {\n  return "🌿"\n}'
 const target = { requestId: 'a', revision: 0, from: 15, to: 15 + source.length }
@@ -8,6 +9,22 @@ const from = target.from + source.indexOf('return')
 const behavior = { from, to: from + 6, text: 'Returns a leaf.' }
 const response = { ...target, behavior, strengths: [], tradeoffs: [] }
 const validate = value => validateExplanation(JSON.stringify(value), target, source, 4)
+
+test('shared native selection maps UTF-16 citations to document lines and rejects stale answers', () => {
+  const { source, firstLine, answer } = selection
+  const current = { requestId: '7-2-4-9', revision: 12, from: 20, to: 20 + source.length }
+  const read = target => validateExplanation(JSON.stringify(answer), target, source, firstLine)
+  assert.deepEqual(read(current), {
+    summary: { text: answer.behavior.text, line: 6 },
+    insights: [
+      { kind: 'strength', text: answer.strengths[0].text, line: 5 },
+      { kind: 'tradeoff', text: answer.tradeoffs[0].text, line: 6 },
+    ],
+  })
+  assert.equal(read({ ...current, revision: 13 }), undefined)
+  assert.equal(read({ ...current, requestId: '7-2-4-10' }), undefined)
+  assert.equal(read({ ...current, from: 21, to: current.to + 1 }), undefined)
+})
 
 test('uses the trusted normalized UTF-16 range to derive one-based evidence lines', () => {
   assert.deepEqual(validate(response), { summary: { line: 5, text: behavior.text }, insights: [] })
