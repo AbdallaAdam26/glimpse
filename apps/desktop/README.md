@@ -168,6 +168,7 @@ Display preferences update the open editor immediately and keep your current rea
 - **Ligatures** lets the selected font combine supported character sequences without changing source text.
 - **Line numbers** shows absolute numbers, relative distances from the caret or no numbers. Relative mode keeps the current line’s absolute number.
 - **Whitespace** marks trailing spaces and tabs, all spaces and tabs, or neither.
+- **Cursor appearance** in Reading changes the caret immediately without changing source, selection or undo history. Choose **Standard**, **Wide** or **Underline**, or search for “caret”. Named and portable profiles retain the choice. **Standard** and **Reset** omit `display.cursorStyle`.
 - **Reading width** defaults to **Full width**. Choose **80**, **100** or **120 columns** to center the code in each primary and reference pane. The width allows roughly that many monospace characters plus gutters and shrinks to fit narrower panes. Long lines scroll horizontally unless **Wrap long lines** is on. Changing width preserves source, folds and reading level. Named and portable profiles retain the choice. **Full width** and **Reset** omit `display.readingWidth`.
 - **Wrap long lines** fits code to the available width without adding line breaks.
 - **Highlight active line** shades the line containing the caret.

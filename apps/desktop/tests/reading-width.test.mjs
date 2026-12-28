@@ -101,7 +101,7 @@ test('each split centers independently and fits stacked narrow panes without rem
 
 test('loaded width survives tab reset and profile export, and applying it preserves folds', async t => {
   const source = 'function skim() {\n  return 42\n}'
-  const display = { ...standard, readingWidth: 80 }
+  const display = { ...standard, readingWidth: 80, cursorStyle: 'wide' }
   const profile = { name: 'Skim', settings: { ...legacy, display } }
   const { page, editor, click, errors } = await launch(t, source, 1280,
     { ...legacy, display: { ...display, tabWidths: { default: 8 } } })
@@ -118,6 +118,7 @@ test('loaded width survives tab reset and profile export, and applying it preser
   await page.getByLabel('New profile name').fill(profile.name)
   await click('Save current')
   await page.getByText(/Reading width · 80 columns/).waitFor()
+  await page.getByText(/Cursor appearance · Wide/).waitFor()
   await page.evaluate(() => { window.exported = true })
   await click('Export selected')
   await page.getByText(/Exported “Skim”/).waitFor()
@@ -125,6 +126,7 @@ test('loaded width survives tab reset and profile export, and applying it preser
   await click('Back')
   await click('Reset')
   assert.equal(await control(page).inputValue(), '')
+  assert.equal(await page.getByLabel('Cursor appearance').inputValue(), '')
   await viewport(editor)
   await click('Profiles')
   await click('Apply')

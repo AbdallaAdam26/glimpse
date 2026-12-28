@@ -24,7 +24,7 @@ fn legacy_and_complete_profiles_round_trip_without_other_state() {
             "localCompletions":true,"symbolBreadcrumbs":true,"peekInsights":false,"tradeoffHints":false,
             "blockTreatment":"guides","focusDimming":"medium","contextLimitKiB":32,
             "display":{"wrap":true,"lineNumbers":"relative","activeLine":false,"whitespace":"all",
-                "readingWidth":100,"tabWidths":{"default":2,"python":8,"rust":4}}
+                "cursorStyle":"wide","readingWidth":100,"tabWidths":{"default":2,"python":8,"rust":4}}
         }
     });
     for (index, expected) in [profile(), full].into_iter().enumerate() {
@@ -256,16 +256,20 @@ fn links_redirected_parents_and_special_files_are_rejected() {
 }
 
 #[test]
-fn portable_display_widths_reject_duplicates_and_invalid_values() {
+fn portable_display_rejects_duplicates_and_invalid_values() {
     let dir = tempdir().unwrap();
     let path = dir.path().join("tabs.json");
     let mut value = profile();
     value["settings"]["display"] = json!({
         "wrap":false,"lineNumbers":"absolute","activeLine":true,"whitespace":"off",
-        "readingWidth":80,"tabWidths":{"rust":2}
+        "cursorStyle":"underline","readingWidth":80,"tabWidths":{"rust":2}
     });
     let valid = json!({"version":1,"profile":value}).to_string();
     for raw in [
+        valid.replace(
+            r#""cursorStyle":"underline""#,
+            r#""cursorStyle":"underline","cursorStyle":"wide""#,
+        ),
         valid.replace(
             r#""readingWidth":80"#,
             r#""readingWidth":80,"readingWidth":100"#,
@@ -276,6 +280,11 @@ fn portable_display_widths_reject_duplicates_and_invalid_values() {
         fs::write(&path, &raw).unwrap();
         assert!(import(|| Some(path.clone())).is_err());
         assert_eq!(fs::read_to_string(&path).unwrap(), raw);
+    }
+    for style in [Value::Null, json!("block"), json!({"wide":null})] {
+        let mut bad = value.clone();
+        bad["settings"]["display"]["cursorStyle"] = style;
+        reject(&path, bad);
     }
     for width in [Value::Null, json!("80"), json!(90)] {
         let mut bad = value.clone();

@@ -221,6 +221,7 @@ fn duplicate_display_keys_on_disk_are_rejected() {
 mod block_summaries;
 mod block_treatment;
 mod context_limit;
+mod cursor_style;
 mod focus_dimming;
 mod local_completions;
 mod peek_insights;

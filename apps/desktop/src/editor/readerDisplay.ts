@@ -1,11 +1,13 @@
 import { Compartment, EditorState, Transaction, type Extension, type Text } from '@codemirror/state'
 import { EditorView, highlightActiveLine, highlightTrailingWhitespace, highlightWhitespace, lineNumbers } from '@codemirror/view'
+import { cursorStyles } from './cursorStyle'
 import { isPython, isRust } from './languages'
 import { sourceExtension } from './modulePaths'
 import { relativeNumbers } from './relativeNumbers'
 
 export type ReaderDisplay = {
   wrap: boolean
+  cursorStyle?: 'wide' | 'underline'
   readingWidth?: 80 | 100 | 120
   lineNumbers: 'absolute' | 'relative' | 'off'
   activeLine: boolean
@@ -22,6 +24,7 @@ const whitespace = { off: [], trailing: highlightTrailingWhitespace(), all: high
 const active = highlightActiveLine()
 const disabled: Extension = []
 const wrapping = new Compartment()
+const caret = new Compartment()
 const viewport = new Compartment()
 const gutter = new Compartment()
 const highlight = new Compartment()
@@ -55,6 +58,7 @@ function settings(path: string, display: ReaderDisplay): [Compartment, Extension
   const width = display.tabWidths?.[tabLanguage(path)] ?? display.tabWidths?.default ?? 4
   return [
     [tabs, widths[width]],
+    [caret, display.cursorStyle ? cursorStyles[display.cursorStyle] : disabled],
     [viewport, display.readingWidth ? limits[display.readingWidth] : disabled],
     [wrapping, display.wrap ? EditorView.lineWrapping : disabled],
     [gutter, numbers[display.lineNumbers]],

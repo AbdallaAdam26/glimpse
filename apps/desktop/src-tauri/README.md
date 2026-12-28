@@ -217,6 +217,7 @@ await invoke("save_reader_settings", {
     contextLimitKiB: 32,
     display: {
       wrap: true, lineNumbers: "absolute", activeLine: true, whitespace: "trailing",
+      cursorStyle: "wide",
       readingWidth: 100,
       tabWidths: { default: 2, python: 4, rust: 4 }
     }
@@ -230,14 +231,17 @@ await invoke("save_reader_settings", {
 | `lineNumbers` | `"absolute"`, `"relative"`, `"off"` | `"absolute"` |
 | `activeLine` | Boolean | `true` |
 | `whitespace` | `"off"`, `"trailing"`, `"all"` | `"off"` |
+| `cursorStyle` (optional) | Exact string `"wide"` or `"underline"` | Standard caret (omitted) |
 | `readingWidth` (optional) | Integer `80`, `100` or `120` | Full width (omitted) |
 | `tabWidths` (optional) | Object with any subset of `default`, `javascript`, `typescript`, `python`, `rust`. Each value must be the integer `2`, `4` or `8` | `{}` |
+
+Omit `display.cursorStyle` to restore the standard caret. Older settings and profiles use this default. Reader settings, named profiles and version 1 portable profiles preserve either custom style. Explicit `"standard"`, `null`, unknown values and duplicate keys in stored or imported JSON are invalid. Cursor appearance affects only the visual caret and leaves source text unchanged.
 
 Set `display.readingWidth` to center the code viewport in each primary and reference pane at approximately that many monospace columns plus gutters, within the available space. Omit it for full width. Wrapping remains independent. Long lines scroll horizontally with Wrap off and soft-wrap with Wrap on. Reader settings, named profiles and version 1 portable profiles preserve the width without changing source text.
 
 Tab widths affect visual tab stops only. They never change source text or indentation. An absent `default` means four columns. Each missing language inherits the default. The example uses two columns except for Python and Rust, which use four. Explicit overrides survive reader settings, named profiles and version 1 portable profile round trips, even when equal to the inherited width. Empty maps are omitted.
 
-Legacy two-key files and existing four-field displays remain valid. Saving replaces the full settings object, so omitting `display` resets it to defaults. A supplied `display` still requires `wrap`, `lineNumbers`, `activeLine` and `whitespace`. The saved JSON and load response omit `display` when these four fields have their defaults, reading width is full and there are no tab overrides. Nulls, arrays, unknown fields, numeric strings and duplicate keys in stored or imported JSON are rejected.
+Legacy two-key files and existing four-field displays remain valid. Saving replaces the full settings object, so omitting `display` resets it to defaults. A supplied `display` still requires `wrap`, `lineNumbers`, `activeLine` and `whitespace`. The saved JSON and load response omit `display` when these four fields have their defaults, the caret is standard, reading width is full and there are no tab overrides. Nulls, arrays, unknown fields, numeric strings and duplicate keys in stored or imported JSON are rejected.
 
 The native app stores these preferences in `reader-settings.json` under Tauri’s app config directory. Neither command accepts a destination path or grants filesystem access. Document contents, file paths, session history and personal details stay out of the file.
 

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { cursorStyleChecks } from './cursorStyleChecks.mjs'
 import { readingWidthChecks } from './readingWidthChecks.mjs'
 
 const relative = { lineNumbers: 'relative', activeLine: false, whitespace: 'all', wrap: true }
@@ -11,6 +12,7 @@ export async function displayChecks(t, page, { mount, click, sample, selection, 
   const settle = () => page.evaluate(() => new Promise(resolve =>
     requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve)))))
 
+  await cursorStyleChecks(t, page, { mount, sample, key, settle })
   await readingWidthChecks(t, page, { mount, sample, key, settle })
 
   await t.test('relative numbers follow the main head on cursor moves, selections and edits', async () => {
