@@ -139,3 +139,22 @@
   color: var(--dim, #a3acb7);
   overflow-wrap: anywhere;
 }
+
+.glimpse-editor .cm-tooltip.cm-tooltip-autocomplete {
+  background: var(--panel, #181b1f);
+  color: var(--ink, #d9dce2);
+  border: 1px solid var(--line, #292e35);
+  border-radius: 5px;
+  overflow: hidden;
+}
+.glimpse-editor .cm-tooltip.cm-tooltip-autocomplete > ul {
+  min-width: min(16rem, 90vw);
+  max-width: min(40rem, 90vw);
+  font: 13px/1.5 var(--glimpse-code-font, ui-monospace, Menlo, monospace);
+}
+.glimpse-editor .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] {
+  background: var(--selection, #304663);
+  color: var(--ink, #d9dce2);
+  outline: 1px solid var(--accent, #9cc5fe);
+  outline-offset: -1px;
+}

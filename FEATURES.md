@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [File completions](apps/desktop/tests/local-completions.test.mjs) suggest symbols from the editable JS/TS, Python or Rust buffer on Ctrl+Space or palette request. Off by default, portable with profiles. Build, 295 native tests and 45 focused browser checks passed serially with mocked shell IPC. No language server or provider requests.
+
 - [x] [Root replacement regression](apps/desktop/src-tauri/src/workspace/tests/peek/revalidation.rs) runs on Unix because Windows holds the workspace directory against rename. All 11 macOS preview tests and formatting passed. Windows was not run.
 
 - [x] [Find in Files options](apps/desktop/tests/search-options.test.mjs) support literal case-insensitive and whole-word matches with live buffer boundary checks. Production build, Rust formatting, 293 native tests and 411 editor and browser checks passed with mocked browser IPC.

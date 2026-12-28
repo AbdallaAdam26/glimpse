@@ -44,6 +44,7 @@ export function ImportReview({ profile, profiles, input, rename, add, busy }: Pr
       <dt>Block treatment</dt><dd>{blockTreatments[settings.blockTreatment]}</dd>
       <dt>Focus dimming</dt><dd>{settings.focusDimming}</dd>
       <dt>Auto-close pairs</dt><dd>{enabled(settings.smartPairs)}</dd>
+      <dt>Local completions</dt><dd>{enabled(settings.localCompletions)}</dd>
       <dt>Context limit</dt><dd>{settings.contextLimitKiB ? settings.contextLimitKiB + ' KiB' : 'Off'}</dd>
     </dl>
     <label>Import as

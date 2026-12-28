@@ -281,3 +281,5 @@ Workspace preview revalidation uses existing same-file identities, workspace sco
 [Search matching](apps/desktop/src-tauri/src/workspace/search/matcher.rs) uses the existing [regex](https://crates.io/crates/regex/1.13.2) crate (MIT or Apache-2.0) with escaped literal input. No new dependencies.
 
 The platform guard follows existing workspace tests and addresses [review #126](https://github.com/AbdallaAdam26/glimpse/pull/126#discussion_r5078424125). No third-party code added.
+
+[File symbol suggestions](apps/desktop/src/editor/localCompletions.ts) use existing [@codemirror/autocomplete](https://www.npmjs.com/package/@codemirror/autocomplete) 6.20.4 (MIT) and local Lezer outline visitors. No new dependencies.

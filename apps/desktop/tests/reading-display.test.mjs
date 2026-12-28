@@ -163,6 +163,8 @@ test('explicit display defaults compact on save and controls stay reachable in a
   assert.ok(await dialog.getByLabel('Focus dimming').evaluate(el => el === document.activeElement))
   await key('Tab')
   assert.ok(await dialog.getByLabel('Auto-close pairs').evaluate(el => el === document.activeElement))
+  await key('Tab')
+  assert.ok(await dialog.getByLabel('Local completions').evaluate(el => el === document.activeElement && !el.checked))
   for (let i = 0; i < 3; i++) await key('Tab')
   assert.ok(await done.evaluate(el => el === document.activeElement && el.getBoundingClientRect().bottom <= innerHeight))
   await key('Enter')

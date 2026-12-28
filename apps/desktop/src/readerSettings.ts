@@ -29,6 +29,7 @@ export type Settings = Typography & {
   peekInsights: boolean
   symbolBreadcrumbs: boolean
   smartPairs: boolean
+  localCompletions: boolean
   focusDimming: FocusDimming
   contextLimitKiB: typeof contextLimits[number]
 }
@@ -45,6 +46,7 @@ export const defaults: Settings = {
   peekInsights: true,
   symbolBreadcrumbs: false,
   smartPairs: false,
+  localCompletions: false,
   focusDimming: 'off',
   contextLimitKiB: 0,
   display: { wrap: false, lineNumbers: 'absolute', activeLine: true, whitespace: 'off' },
@@ -91,6 +93,8 @@ export function readSettings(value: unknown): Settings | undefined {
   const peekInsights = !('peekInsights' in value)
   if ('symbolBreadcrumbs' in value && value.symbolBreadcrumbs !== true) return
   const symbolBreadcrumbs = 'symbolBreadcrumbs' in value
+  if ('localCompletions' in value && value.localCompletions !== true) return
+  const localCompletions = 'localCompletions' in value
   const smartPairs = 'smartPairs' in value ? value.smartPairs : defaults.smartPairs
   if (typeof smartPairs !== 'boolean') return
   const focusDimming = 'focusDimming' in value ? value.focusDimming : defaults.focusDimming
@@ -103,7 +107,7 @@ export function readSettings(value: unknown): Settings | undefined {
   return {
     defaultLevel, previewLines, fontSize, ...typography, display,
     blockTreatment, blockSummaries, summaryPlacement, tradeoffHints, peekInsights,
-    symbolBreadcrumbs, smartPairs, focusDimming, contextLimitKiB,
+    symbolBreadcrumbs, smartPairs, localCompletions, focusDimming, contextLimitKiB,
   }
 }
 
@@ -111,7 +115,7 @@ export function storedSettings(settings: Settings) {
   const {
     defaultLevel, previewLines, fontSize, display,
     blockTreatment, blockSummaries, summaryPlacement, tradeoffHints, peekInsights,
-    symbolBreadcrumbs, smartPairs, focusDimming, contextLimitKiB,
+    symbolBreadcrumbs, smartPairs, localCompletions, focusDimming, contextLimitKiB,
   } = settings
   const base = {
     defaultLevel,
@@ -126,6 +130,7 @@ export function storedSettings(settings: Settings) {
     ...(!peekInsights && { peekInsights }),
     ...(symbolBreadcrumbs && { symbolBreadcrumbs }),
     ...(smartPairs && { smartPairs }),
+    ...(localCompletions && { localCompletions }),
     ...(focusDimming !== 'off' && { focusDimming }),
   }
   const { tabWidths, ...options } = display
