@@ -93,6 +93,7 @@ test('invalid, incomplete or extended display settings fail as a unit without wr
     const { readSettings } = await import('/src/readerSettings.ts')
     const invalid = [null, false, [], {}, { ...standard, wrap: 1 }, { ...standard, activeLine: 'true' },
       { ...standard, lineNumbers: 'Relative' }, { ...standard, whitespace: 'spaces' }, { ...standard, extra: true }]
+    for (const cursorStyle of [null, false, 1, '', 'standard', 'Wide', 'constructor', ['wide']]) invalid.push({ ...standard, cursorStyle })
     for (const readingWidth of [null, false, '80', 0, 81, 100.5, 121, [120]]) invalid.push({ ...standard, readingWidth })
     for (const key of Object.keys(standard)) {
       const partial = { ...standard }
@@ -141,7 +142,7 @@ test('explicit display defaults compact on save and controls stay reachable in a
   assert.deepEqual(await saved(), ['save_reader_settings', { settings: { defaultLevel: 2, fontSize: 16 } }])
   const done = dialog.getByRole('button', { name: 'Done' })
   for (const label of ['Preview lines', 'Font family', 'Text size', 'Line spacing', 'Ligatures', 'Line numbers',
-    'Whitespace', 'Reading width', 'Wrap long lines', 'Highlight active line']) {
+    'Whitespace', 'Reading width', 'Cursor appearance', 'Wrap long lines', 'Highlight active line']) {
     await key('Tab')
     assert.ok(await dialog.getByLabel(label).evaluate(el => el === document.activeElement), label)
   }
@@ -169,5 +170,44 @@ test('explicit display defaults compact on save and controls stay reachable in a
   assert.ok(await done.evaluate(el => el === document.activeElement && el.getBoundingClientRect().bottom <= innerHeight))
   await key('Enter')
   await dialog.waitFor({ state: 'hidden' })
+  assert.deepEqual(errors, [])
+})
+
+test('keyboard cursor choices update the live caret and preserve edits, position and undo', async t => {
+  const { page, editor, key, click, status, errors, calls } = await launch(t, text, 360, legacy)
+  const initial = await editor.elementHandle()
+  const { dialog, saved } = controls(page)
+  const cursor = dialog.getByLabel('Cursor appearance')
+  await key('ArrowRight')
+  await page.keyboard.insertText('x')
+  await status('Unsaved')
+  await click('Reading')
+  assert.equal(await cursor.inputValue(), '')
+  await cursor.focus()
+  for (const [cursorStyle, edge] of [['wide', 'borderLeftWidth'], ['underline', 'borderBottomWidth']]) {
+    if (cursorStyle === 'wide') await key('w')
+    else await cursor.selectOption(cursorStyle)
+    assert.equal(await cursor.inputValue(), cursorStyle)
+    const caret = page.locator('[data-cursor-style="' + cursorStyle + '"] .cm-cursor')
+    await caret.waitFor({ state: 'attached' })
+    assert.ok(await caret.evaluate((el, edge) => parseFloat(getComputedStyle(el)[edge]) > 1, edge))
+    assert.deepEqual(await saved(), ['save_reader_settings', { settings: { ...legacy, display: { ...standard, cursorStyle } } }])
+  }
+  await cursor.selectOption('')
+  assert.equal(await cursor.inputValue(), '')
+  assert.deepEqual(await saved(), ['save_reader_settings', { settings: legacy }])
+  await click('Done')
+  assert.equal(await page.locator('[data-cursor-style]').count(), 0)
+  assert.ok(await initial.evaluate(el => el === document.querySelector('.cm-content')))
+  await editor.focus()
+  assert.match(await editor.innerText(), /^cxonst/)
+  assert.equal(await editor.evaluate(el => {
+    const range = getSelection().getRangeAt(0).cloneRange()
+    range.setStart(el, 0)
+    return range.toString()
+  }), 'cx')
+  await click('Undo')
+  await status('Saved')
+  assert.deepEqual(await calls(), [['open_file', {}]])
   assert.deepEqual(errors, [])
 })

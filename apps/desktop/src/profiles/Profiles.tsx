@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { blockTreatments, summaryPlacements, widthLabel } from '../readerSettings'
+import { blockTreatments, cursorLabel, summaryPlacements, widthLabel } from '../readerSettings'
 import { tabSummary } from '../tabWidths'
 import { ConfirmHistory } from '../history/ConfirmHistory'
 import type { useReaderSettings } from '../useReaderSettings'
@@ -110,6 +110,7 @@ export function Profiles({ settings, save, status, close }: Props) {
               <br />Block treatment · {blockTreatments[selected.settings.blockTreatment]}
               <br />Auto-close pairs · {selected.settings.smartPairs ? 'On' : 'Off'}
               <br />Local completions · {selected.settings.localCompletions ? 'On' : 'Off'}
+              <br />Cursor appearance · {cursorLabel(selected.settings.display.cursorStyle)}
               <br />Reading width · {widthLabel(selected.settings.display.readingWidth)}
               <br />Tab widths · {tabSummary(selected.settings.display.tabWidths)}
             </p>

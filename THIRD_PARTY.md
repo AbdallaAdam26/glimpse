@@ -285,3 +285,5 @@ The platform guard follows existing workspace tests and addresses [review #126](
 [File symbol suggestions](apps/desktop/src/editor/localCompletions.ts) use existing [@codemirror/autocomplete](https://www.npmjs.com/package/@codemirror/autocomplete) 6.20.4 (MIT) and local Lezer outline visitors. No new dependencies.
 
 The distraction-free scroll test uses browser requestAnimationFrame and existing Playwright fixtures. No external code added.
+
+[Cursor appearance](apps/desktop/src/editor/cursorStyle.ts) reuses [CodeMirror drawSelection](https://codemirror.net/docs/ref/#view.drawSelection) and existing Serde preferences. No new dependencies or copied sources.

@@ -12,6 +12,8 @@ export const blockTreatments = {
 }
 
 export const summaryPlacements = { bottom: 'Bottom line', inline: 'Inline' }
+export const cursorStyles = { wide: 'Wide', underline: 'Underline' }
+export const cursorLabel = (style?: ReaderDisplay['cursorStyle']) => style ? cursorStyles[style] : 'Standard'
 export const readingWidths = [80, 100, 120] as const
 export const widthLabel = (width?: ReaderDisplay['readingWidth']) => width ? width + ' columns' : 'Full width'
 export const previewCounts = [1, 2, 3, 4, 5] as const
@@ -60,7 +62,8 @@ function validTreatment(value: unknown): value is Settings['blockTreatment'] {
 
 function validDisplay(value: unknown): value is ReaderDisplay {
   return !!value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).every(key =>
-    Object.hasOwn(defaults.display, key) || key === 'tabWidths' || key === 'readingWidth')
+    Object.hasOwn(defaults.display, key) || key === 'tabWidths' || key === 'readingWidth' || key === 'cursorStyle')
+    && (!('cursorStyle' in value) || (typeof value.cursorStyle === 'string' && Object.hasOwn(cursorStyles, value.cursorStyle)))
     && (!('readingWidth' in value) || readingWidths.some(width => width === value.readingWidth))
     && (!('tabWidths' in value) || validTabWidths(value.tabWidths))
     && 'wrap' in value && typeof value.wrap === 'boolean'
@@ -136,7 +139,8 @@ export function storedSettings(settings: Settings) {
   const { tabWidths, ...options } = display
   if (tabWidths && Object.keys(tabWidths).length) return { ...base, display }
   const standard = defaults.display
-  if (display.readingWidth === undefined && display.wrap === standard.wrap && display.lineNumbers === standard.lineNumbers &&
+  if (display.readingWidth === undefined && display.cursorStyle === undefined &&
+      display.wrap === standard.wrap && display.lineNumbers === standard.lineNumbers &&
       display.activeLine === standard.activeLine && display.whitespace === standard.whitespace) {
     return base
   }

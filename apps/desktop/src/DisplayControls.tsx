@@ -1,4 +1,4 @@
-import { readingWidths, widthLabel } from './readerSettings'
+import { cursorLabel, cursorStyles, readingWidths, widthLabel } from './readerSettings'
 import type { ReadingMatch } from './readingSearch'
 import type { TabWidths } from './tabWidths'
 import { TabWidthControls } from './TabWidthControls'
@@ -8,6 +8,11 @@ type Props = { matches: ReadingMatch; tabs?: (keyof TabWidths)[]; display: Reade
 
 export function DisplayControls({ matches, tabs, display, change }: Props) {
   const { readingWidth, ...rest } = display
+  function setCursor(value: string) {
+    const { cursorStyle, ...other } = display
+    change(value === 'wide' || value === 'underline' ? { ...other, cursorStyle: value } : other)
+  }
+
   function setWidth(value: string) {
     const width = readingWidths.find(size => String(size) === value)
     change(width ? { ...rest, readingWidth: width } : rest)
@@ -34,6 +39,12 @@ export function DisplayControls({ matches, tabs, display, change }: Props) {
       <select value={readingWidth ?? ''} onChange={event => setWidth(event.target.value)}>
         <option value="">{widthLabel()}</option>
         {readingWidths.map(width => <option key={width} value={width}>{widthLabel(width)}</option>)}
+      </select>
+    </label>}
+    {matches('Cursor appearance') && <label>Cursor appearance
+      <select value={display.cursorStyle ?? ''} onChange={event => setCursor(event.target.value)}>
+        <option value="">{cursorLabel()}</option>
+        {Object.entries(cursorStyles).map(([style, label]) => <option key={style} value={style}>{label}</option>)}
       </select>
     </label>}
     {matches('Wrap long lines') && <label>Wrap long lines

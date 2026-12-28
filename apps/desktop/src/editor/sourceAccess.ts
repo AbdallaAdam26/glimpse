@@ -1,6 +1,7 @@
 import { closeSearchPanel, getSearchQuery, openSearchPanel, searchPanelOpen, setSearchQuery } from '@codemirror/search'
 import { Compartment, EditorState, Transaction } from '@codemirror/state'
-import { drawSelection, EditorView } from '@codemirror/view'
+import { EditorView } from '@codemirror/view'
+import { drawnSelection } from './cursorStyle'
 
 const access = new Compartment()
 const locked = [
@@ -9,7 +10,7 @@ const locked = [
   EditorView.editable.of(false),
   EditorView.contentAttributes.of({ tabindex: '0' }),
   EditorView.domEventHandlers({ beforeinput: () => true }),
-  drawSelection({ cursorBlinkRate: 0 }),
+  drawnSelection,
 ]
 
 export function sourceAccess(readOnly: boolean) {

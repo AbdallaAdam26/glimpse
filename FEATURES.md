@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Cursor appearance](apps/desktop/tests/reading-width.test.mjs) switches between standard, wide and underline without remounting the reader. Profiles store overrides. Build, 79 native settings tests, 16 shell checks with mock IPC and eight focused Chromium editor checks passed.
+
 - [x] [Distraction-free scroll regression](apps/desktop/src/editor/distractionFreeChecks.mjs) waits for selection layout before positioning the viewport. Three focused checks and 404 combined editor and completion checks passed.
 
 - [x] [File completions](apps/desktop/tests/local-completions.test.mjs) suggest symbols from the editable JS/TS, Python or Rust buffer on Ctrl+Space or palette request. Off by default, portable with profiles. Build, 295 native tests and 45 focused browser checks passed serially with mocked shell IPC. No language server or provider requests.
