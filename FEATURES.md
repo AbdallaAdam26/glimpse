@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Rust workspace symbols](apps/desktop/tests/rust-workspace-symbols.test.mjs) find saved declarations and methods across the chosen folder. Matches preserve raw identifiers and UTF-16 coordinates. Stale targets require a fresh search. Production build, six workspace browser workflows with simulated IPC and six native scanner tests passed.
+
 - [x] [Rust reader](apps/desktop/tests/rust-reader.test.mjs) supports syntax highlighting, four reading levels, folds, Outline and Go to Symbol on the current .rs buffer. The desktop build and 241 Chromium editor and Rust checks passed with simulated native IPC. F8 analysis and macro expansion are outside this slice.
 
 - [x] [Function jumps](apps/desktop/src/editor/referenceNavigation.ts) let a single caret follow a verified local call with F12 and cycle through direct call sites with Shift+F12. Targets reveal through folds and support Back and Forward. Build and 264 Chromium editor and integration checks passed.

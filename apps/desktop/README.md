@@ -92,7 +92,7 @@ Press **⌘T** on macOS or **Ctrl+T** elsewhere, or choose **Find Workspace Symb
 
 Results show declaration names, kinds, relative paths and one-based lines and UTF-16 columns. Use ↑ and ↓ or Page Up and Page Down, then Enter to select the **full name** in the editor. Escape cancels. As in Find in Files, the current workspace file keeps its open buffer and other files use the normal discard checks. If the exact name no longer matches at that position, the editor reports it. Choose **Search** again to refresh from disk.
 
-Search covers JavaScript and TypeScript (`.js`, `.jsx`, `.mjs`, `.cjs`, `.ts`, `.tsx`, `.mts`, `.cts`) and Python (`.py`, `.pyi`). It checks on-disk syntax locally, without a persistent index. Comments and references can use candidate slots but only declarations appear in results. **Partial results** indicates skipped entries, incomplete parsing or a search limit. Each search examines up to 24 candidate files totaling at most 2 MiB and displays up to 100 declarations. See [native scan limits](src-tauri/README.md#find-workspace-symbols). Use **Go to Symbol** for unsaved declarations in the open file.
+Search covers JavaScript and TypeScript (`.js`, `.jsx`, `.mjs`, `.cjs`, `.ts`, `.tsx`, `.mts`, `.cts`), Python (`.py`, `.pyi`) and Rust (`.rs`). It checks on-disk syntax locally, without a persistent index. Comments, strings and references can use candidate slots but only declarations appear in results. **Partial results** indicates skipped entries, incomplete parsing or a search limit. Each search examines up to 24 candidate files totaling at most 2 MiB and displays up to 100 declarations. See [native scan limits](src-tauri/README.md#find-workspace-symbols). Use **Go to Symbol** for unsaved declarations in the open file.
 
 ### Preview a local function
 
@@ -177,7 +177,7 @@ At 12 profiles, delete one before importing. If the list changes during an impor
 
 Open a `.rs` file directly, through **Folder** or with **Quick Open**. Use **Outline** or **Go to Symbol** (⇧⌘P or Ctrl+Shift+P) to jump to declarations in the current buffer, including unsaved changes. Press **F6** to switch reading levels, move between blocks with **J** and **K**, or toggle a fold with **Space**. These controls also work in read-only mode.
 
-**Summary** folds function bodies and supported data declarations. **Preview** shows selected lines from longer bodies. **Source** reveals the full text. Rust support is limited to structural reading and editing. F8 Context, block summaries and Find Workspace Symbols do not analyze Rust.
+**Summary** folds function bodies and supported data declarations. **Preview** shows selected lines from longer bodies. **Source** reveals the full text. Use **Find Workspace Symbols** (⌘T or Ctrl+T) to search saved Rust declarations across a folder. A match inside a raw identifier selects the entire name, including `r#`. Rust files have no F8 Context, block summaries or import navigation.
 
 Syntax highlighting and reading use [@codemirror/lang-rust 6.0.2](https://github.com/codemirror/lang-rust) and [@lezer/rust 1.0.3](https://www.npmjs.com/package/@lezer/rust/v/1.0.3), both MIT-licensed. Reading a file does not compile or run it.
 

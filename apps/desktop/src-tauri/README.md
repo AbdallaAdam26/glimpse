@@ -348,7 +348,7 @@ Run `cargo test --locked --offline search` for disposable workspace checks. The 
 
 Call `workspace_symbol_candidates` only for an explicit query. It uses the current workspace grant and the same literal query rules, traversal, exclusions, protected reads and shared scan slot as Find in Files. The command reads disk snapshots without opening files, changing the active session or writing an index. A busy scan, stale ID or replaced root rejects the request.
 
-Only `.js`, `.jsx`, `.ts`, `.tsx`, `.mjs`, `.cjs`, `.mts`, `.cts`, `.py` and `.pyi` qualify, ignoring ASCII case in the extension. The query is case-sensitive. Unsupported files consume no candidate slots or source byte budget. The command considers at most 1,024 eligible paths and scans up to 16 MiB, including files without hits. The 750 ms traversal and two-second overall deadlines are cooperative.
+Only `.js`, `.jsx`, `.ts`, `.tsx`, `.mjs`, `.cjs`, `.mts`, `.cts`, `.py`, `.pyi` and `.rs` qualify, ignoring ASCII case in the extension. Rust eligibility applies only to this candidate scan. Import resolution and caller verification remain unchanged. The query is case-sensitive. Unsupported files consume no candidate slots or source byte budget. The command considers at most 1,024 eligible paths and scans up to 16 MiB, including files without hits. The 750 ms traversal and two-second overall deadlines are cooperative.
 
 Each returned file contains the literal query somewhere in its full source, possibly in a comment or reference. Editor checks declared names and computes one-based lines and UTF-16 columns. Recheck the destination before navigating because unsaved edits or later disk changes can affect the match.
 
