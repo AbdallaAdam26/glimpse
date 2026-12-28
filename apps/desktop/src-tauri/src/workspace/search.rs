@@ -36,6 +36,7 @@ pub struct Results {
 pub(super) struct Options {
     pub ignore_case: bool,
     pub whole_word: bool,
+    pub path_contains: String,
 }
 
 pub(super) fn run(
@@ -45,8 +46,16 @@ pub(super) fn run(
     current: impl Fn() -> io::Result<()>,
 ) -> io::Result<Results> {
     let deadline = deadline_for(query)?;
-    let matcher = Matcher::new(query, options)?;
-    let candidates = scan::candidates(root, &current)?;
+    if options.path_contains.len() > QUERY_BYTES
+        || options.path_contains.contains(['\r', '\n', '\0'])
+    {
+        return Err(io::Error::other(
+            "Enter a single-line path filter of at most 128 UTF-8 bytes.",
+        ));
+    }
+    let matcher = Matcher::new(query, &options)?;
+    let candidates =
+        scan::filtered_candidates(root, &current, |path| path.contains(&options.path_contains))?;
     search(root, &matcher, candidates, current, deadline, MAX_BYTES)
 }
 

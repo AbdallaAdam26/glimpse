@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
+import { pathFilterError } from '../editor/searchPath'
 import { findText } from './findText'
 import { findSymbols } from './findSymbols'
 import { queryError, type SearchOptions, type SearchReport } from './search'
 
 export function useWorkspaceSearch(id: string | undefined, symbols: boolean) {
   const [query, setQuery] = useState('')
+  const [path, setPath] = useState('')
   const [options, setOptions] = useState<SearchOptions>({})
   const [results, setResults] = useState<SearchReport>()
   const [error, setError] = useState('')
@@ -14,12 +16,13 @@ export function useWorkspaceSearch(id: string | undefined, symbols: boolean) {
 
   useEffect(() => () => { sequence.current++ }, [id])
 
-  function edit(next: string) {
+  function edit(next: string, filter = path) {
     sequence.current++
     setQuery(next)
+    setPath(filter)
     setIndex(0)
     setResults(undefined)
-    setError(next ? queryError(next) : '')
+    setError(pathFilterError(filter) ?? (next ? queryError(next) : ''))
     setPending(false)
   }
 
@@ -33,7 +36,7 @@ export function useWorkspaceSearch(id: string | undefined, symbols: boolean) {
 
   async function submit() {
     if (!id || pending) return
-    const problem = queryError(query)
+    const problem = pathFilterError(path) ?? queryError(query)
     if (problem) return setError(problem)
     const request = ++sequence.current
     setPending(true)
@@ -43,7 +46,7 @@ export function useWorkspaceSearch(id: string | undefined, symbols: boolean) {
     try {
       const response = symbols
         ? await findSymbols(id, query, () => request === sequence.current)
-        : await findText(id, query, options, () => request === sequence.current)
+        : await findText(id, query, options, path, () => request === sequence.current)
       if (request === sequence.current) setResults(response)
     } catch (reason) {
       if (request === sequence.current) setError('Couldn’t search this folder. ' + String(reason))
@@ -52,5 +55,5 @@ export function useWorkspaceSearch(id: string | undefined, symbols: boolean) {
     }
   }
 
-  return { query, edit, options, toggle, submit, results, error, setError, pending, index, setIndex }
+  return { query, edit, path, options, toggle, submit, results, error, setError, pending, index, setIndex }
 }

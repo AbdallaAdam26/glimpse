@@ -291,3 +291,5 @@ The distraction-free scroll test uses browser requestAnimationFrame and existing
 [Multi-file preview](apps/desktop/src/context/preview/ContextPreview.tsx) extends local range checks and uses the [Clipboard API](https://developer.mozilla.org/en-US/docs/Web/API/Clipboard_API). No new dependencies or external source code.
 
 The sequential copy fix uses the existing AbortSignal and Clipboard APIs. No third-party code added.
+
+[Search path filtering](apps/desktop/src/editor/searchPath.ts) uses existing workspace traversal and native Rust and JavaScript substring operations. No third-party code added.

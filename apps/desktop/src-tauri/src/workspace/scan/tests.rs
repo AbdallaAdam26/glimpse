@@ -99,6 +99,23 @@ fn output_caps_are_exact_and_count_utf8_bytes() {
 }
 
 #[test]
+fn filtered_out_names_still_consume_the_inspection_budget() {
+    let (_temp, path, root) = fixture();
+    for name in ["a.txt", "b.txt"] {
+        fs::write(path.join(name), "").unwrap();
+    }
+    let result = limited(
+        &root,
+        Budget {
+            examined: 1,
+            include: &|relative| relative.contains(".rs"),
+            ..Budget::default()
+        },
+    );
+    assert!(result.truncated && result.files.is_empty());
+}
+
+#[test]
 fn inspection_directory_and_time_limits_stop_work() {
     let (_temp, path, root) = fixture();
     fs::create_dir_all(path.join("a/b")).unwrap();

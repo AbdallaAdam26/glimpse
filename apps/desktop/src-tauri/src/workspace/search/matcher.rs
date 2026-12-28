@@ -16,7 +16,7 @@ pub(super) enum Matcher<'a> {
 }
 
 impl<'a> Matcher<'a> {
-    pub(super) fn new(query: &'a str, options: Options) -> io::Result<Self> {
+    pub(super) fn new(query: &'a str, options: &Options) -> io::Result<Self> {
         if !options.ignore_case && !options.whole_word {
             return Ok(Self::Literal(query));
         }

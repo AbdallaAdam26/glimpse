@@ -163,6 +163,7 @@ pub async fn search_workspace(
     query: String,
     ignore_case: Option<bool>,
     whole_word: Option<bool>,
+    path_contains: Option<String>,
 ) -> Result<Results, String> {
     if ignore_case == Some(false) || whole_word == Some(false) {
         return Err("Pass true or omit disabled search options.".into());
@@ -170,6 +171,7 @@ pub async fn search_workspace(
     let options = search::Options {
         ignore_case: ignore_case.is_some(),
         whole_word: whole_word.is_some(),
+        path_contains: path_contains.unwrap_or_default(),
     };
     run(app, move |workspace, _| {
         workspace.search(&id, &query, options)

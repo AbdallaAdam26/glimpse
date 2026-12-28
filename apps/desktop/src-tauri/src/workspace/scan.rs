@@ -16,21 +16,21 @@ pub struct Files {
     pub(super) skipped: usize,
 }
 
-struct Budget {
+struct Budget<'a> {
     directories: usize,
     examined: usize,
     files: usize,
     bytes: usize,
     deadline: Instant,
     skip_unreadable: bool,
-    include: fn(&str) -> bool,
+    include: &'a dyn Fn(&str) -> bool,
 }
 
-impl Default for Budget {
+impl Default for Budget<'_> {
     fn default() -> Self {
         Self {
             skip_unreadable: false,
-            include: |_| true,
+            include: &|_| true,
             directories: 512,
             examined: 32_768,
             files: 4096,
@@ -51,14 +51,14 @@ pub(super) fn candidates(root: &Root, current: impl Fn() -> io::Result<()>) -> i
 pub(super) fn filtered_candidates(
     root: &Root,
     current: impl Fn() -> io::Result<()>,
-    include: fn(&str) -> bool,
+    include: impl Fn(&str) -> bool,
 ) -> io::Result<Files> {
     walk(
         root,
         current,
         Budget {
             files: 1024,
-            include,
+            include: &include,
             skip_unreadable: true,
             ..Budget::default()
         },
@@ -68,7 +68,7 @@ pub(super) fn filtered_candidates(
 fn walk(
     root: &Root,
     current: impl Fn() -> io::Result<()>,
-    mut budget: Budget,
+    mut budget: Budget<'_>,
 ) -> io::Result<Files> {
     let mut result = Files::default();
     let dir = root.resolve("")?;
@@ -79,7 +79,7 @@ fn walk(
     Ok(result)
 }
 
-impl Budget {
+impl Budget<'_> {
     fn visit(
         &mut self,
         dir: &Directory,
@@ -139,7 +139,7 @@ impl Budget {
                 if result.truncated {
                     break;
                 }
-            } else if (self.include)(&entry.name) {
+            } else if (self.include)(&entry.relative_path) {
                 if self.files == 0 || entry.relative_path.len() > self.bytes {
                     result.truncated = true;
                     break;
