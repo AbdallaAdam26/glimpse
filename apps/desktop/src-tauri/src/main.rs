@@ -65,6 +65,7 @@ fn main() {
             workspace::commands::open_workspace_file,
             workspace::commands::peek_workspace_file,
             workspace::commands::active::read_context_attachment,
+            workspace::commands::active::read_import_attachment,
             workspace::commands::active::read_workspace_reference,
             workspace::commands::active::peek_workspace_import,
             workspace::commands::active::resolve_workspace_imports,

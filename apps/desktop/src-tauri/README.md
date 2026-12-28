@@ -387,6 +387,7 @@ These native commands are independent of the single-file picker. The frontend mu
 | `invoke("peek_workspace_file", { id, relativePath })` | Returns `{ relativePath: string, text: string }` for an eligible workspace file up to 512 KiB (524,288 bytes). The response contains only the requested relative path and the full disk text. |
 | `invoke("read_workspace_reference", { id, path, relativePath })` | Returns `{ relativePath: string, text: string }` for a different eligible workspace file up to 512 KiB (524,288 bytes). |
 | `invoke("read_context_attachment", { id, path, relativePath })` | Returns `{ relativePath: string, text: string }` for another eligible workspace file up to 128 KiB (131,072 bytes). |
+| `invoke("read_import_attachment", { id, path, specifier })` | Returns `{ relativePath: string, text: string }` for a different eligible imported module up to 128 KiB (131,072 bytes). |
 | `invoke("peek_workspace_import", { id, fromPath, specifier })` | Looks up a relative JS/TS import or a Python or Rust sibling module from the active document. Returns `{ relativePath: string, text: string }` with the matched workspace-relative path and the complete disk text, subject to the same 512 KiB peek limit. |
 | `invoke("resolve_workspace_imports", { id, fromPath, specifiers })` | Returns an array of strings or `null` values in input order. Each entry is a verified workspace-relative module path or `null`. |
 | `invoke("verify_workspace_import", { id, path, relativePath, specifier })` | Returns a boolean indicating whether the candidate importer’s relative specifier uniquely resolves to the active document in this workspace. |
@@ -413,7 +414,11 @@ Each request returns an independent disk snapshot with original line endings. Re
 
 Use the same arguments and scope as a reference read. The editor selects the requested lines locally from the full attachment text. Native code does not store attachments, copy to the clipboard or send data externally. Copying the preview remains an explicit user action.
 
-Run `cargo test --locked --offline workspace::tests::attachment` for disposable fixture checks covering both commands.
+For **Attach imported definition**, call `read_import_attachment` with the current workspace ID, exact active absolute `path` and unquoted import `specifier` on explicit selection. The same JS/TS, Python and Rust resolution rules as `peek_workspace_import` apply. The active file and its aliases are excluded. The 128 KiB limit applies to the entire module before excerpt selection. Native code checks size before reading, bounds the read, then verifies both identities, current rules and unique resolution again.
+
+The editor selects the whole lines of a unique declaration from the returned text for the single workspace excerpt slot. On explicit Copy, Desktop must repeat the same request and compare both the resolved path and the entire file text to the selected snapshot. A failed request or mismatch invalidates the selection. Native code neither parses declarations nor accesses the clipboard.
+
+Run `cargo test --locked --offline workspace::tests::attachment`, `cargo test --locked --offline workspace::tests::imports::attachment` and `cargo test --locked --offline workspace::imports::lookup` for disposable fixture checks.
 
 ### Optional saved workspace pins
 
@@ -498,7 +503,7 @@ Resolution uses the single-import rules below. Native code checks each resolved 
 
 #### Rust sibling modules
 
-For an active file named exactly `main.rs`, `lib.rs` or `mod.rs`, use `self::helper` to look up `helper.rs` in the same directory. Both import commands accept only `self::` followed by one simple ASCII identifier. The name must match `[A-Za-z_][A-Za-z0-9_]*` and pass workspace name checks. A lone underscore, reserved keywords, raw identifiers, nested paths, aliases, globs, file extensions and external crate paths are unsupported.
+For an active file named exactly `main.rs`, `lib.rs` or `mod.rs`, use `self::helper` to look up `helper.rs` in the same directory. Import peeks, dependency lookups and imported attachments accept only `self::` followed by one simple ASCII identifier. The name must match `[A-Za-z_][A-Za-z0-9_]*` and pass workspace name checks. A lone underscore, reserved keywords, raw identifiers, nested paths, aliases, globs, file extensions and external crate paths are unsupported.
 
 The editor checks for an unannotated top-level `mod helper;`, a direct `use self::helper::run;`, a local call to `run()` and a unique public top-level `pub fn run()` in the peeked source. Native resolution checks the path and file identity only. It does not interpret `#[path]`, expand macros, run builds or index Rust callers.
 

@@ -17,3 +17,15 @@
   background: var(--bg);
 }
 #context .workspace-excerpt pre { max-height: min(100px, 15dvh) }
+.import-chooser select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-block: 4px;
+  padding: 5px;
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--bg);
+}

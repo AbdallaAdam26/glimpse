@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Attach imported definition](apps/desktop/tests/import-attachments.test.mjs) includes a selected whole-line declaration in Preview context. Copy rechecks the resolved path and full file. Production build, Rust formatting, 272 native tests and 391 editor and browser checks passed with mocked browser IPC.
+
 - [x] [Symbol breadcrumbs](apps/desktop/tests/symbol-breadcrumbs.test.mjs) optionally show the enclosing declarations in the file bar with jumps and Back. Production build, Rust formatting, 269 native tests, 360 editor checks and 13 browser checks passed with mocked shell IPC.
 
 - [x] [F12 imported definitions](apps/desktop/tests/import-reference.test.mjs) opens a verified definition in the read-only reference pane while keeping primary edits and navigation intact. Production build, Rust formatting, 267 native tests and 378 editor and browser checks passed with mocked browser IPC.

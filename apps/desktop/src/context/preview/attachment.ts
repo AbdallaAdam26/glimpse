@@ -3,13 +3,26 @@ import type { attachmentRange } from '../../editor/attachmentRange'
 
 export type Workspace = { id: string; path: string; current: string }
 export type Request = { id: string; path: string; relativePath: string }
-export type Attachment = { request: Request; text: string; range: NonNullable<ReturnType<typeof attachmentRange>> }
+type ImportRequest = { id: string; path: string; specifier: string }
+type File = { relativePath: string; text: string }
+export type Attachment = {
+  request: Request & { specifier?: string }
+  text: string
+  range: NonNullable<ReturnType<typeof attachmentRange>>
+}
 
-export async function readAttachment(request: Request) {
-  const file = await invoke<{ relativePath: string; text: string }>('read_context_attachment', request)
-  if (file.relativePath !== request.relativePath || typeof file.text !== 'string' ||
+export async function fetchAttachment(request: Request | ImportRequest) {
+  const command = 'specifier' in request ? 'read_import_attachment' : 'read_context_attachment'
+  const file = await invoke<File>(command, request)
+  if (typeof file?.relativePath !== 'string' || typeof file.text !== 'string' ||
       new TextEncoder().encode(file.text).length > 128 * 1024) {
-    throw Error('Expected the selected text file, up to 128 KiB.')
+    throw Error('Expected a workspace text file up to 128 KiB.')
   }
+  return file
+}
+
+export async function readAttachment({ id, path, relativePath, specifier }: Attachment['request']) {
+  const file = await fetchAttachment(specifier === undefined ? { id, path, relativePath } : { id, path, specifier })
+  if (file.relativePath !== relativePath) throw Error('The selected file changed.')
   return file.text
 }

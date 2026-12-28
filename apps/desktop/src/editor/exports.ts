@@ -79,13 +79,18 @@ function resolveExport(text: string, relativePath: string, imported: string) {
   return found ? { found, doc, source } : null
 }
 
-export function findExport(text: string, relativePath: string, imported: string): { line: number, endLine: number } | null {
-  if (typeof relativePath === 'string' && relativePath.endsWith('.py')) return pythonExport(text, relativePath, imported)?.range ?? null
-  if (typeof relativePath === 'string' && relativePath.endsWith('.rs')) return rustExport(text, relativePath, imported)?.range ?? null
+export function exportDeclaration(text: string, relativePath: string, imported: string) {
+  if (typeof relativePath !== 'string') return null
+  if (relativePath.endsWith('.py')) return pythonExport(text, relativePath, imported)
+  if (relativePath.endsWith('.rs')) return rustExport(text, relativePath, imported)
   const resolved = resolveExport(text, relativePath, imported)
   if (!resolved) return null
   const { found, doc } = resolved
-  return { line: doc.lineAt(found.from).number, endLine: doc.lineAt(found.to - 1).number }
+  return { doc, node: found, range: { line: doc.lineAt(found.from).number, endLine: doc.lineAt(found.to - 1).number } }
+}
+
+export function findExport(text: string, relativePath: string, imported: string): { line: number, endLine: number } | null {
+  return exportDeclaration(text, relativePath, imported)?.range ?? null
 }
 
 export function findExportTarget(text: string, relativePath: string, imported: string): TextTarget | null {

@@ -24,6 +24,7 @@ use std::{
     sync::Arc,
 };
 
+const ATTACHMENT_LIMIT: u64 = 128 * 1024;
 const PEEK_LIMIT: u64 = 512 * 1024;
 const MAX_ENTRIES: usize = 200;
 const MAX_EXAMINED: usize = 4096;

@@ -1,9 +1,7 @@
-use super::{PEEK_LIMIT, Peek, Workspace, denied};
+use super::{ATTACHMENT_LIMIT, PEEK_LIMIT, Peek, Workspace, denied};
 use crate::files::Session;
 use glimpse_core::read_text;
 use std::{fs::File, io};
-
-const ATTACHMENT_LIMIT: u64 = 128 * 1024;
 
 impl Workspace {
     pub(super) fn attachment(
