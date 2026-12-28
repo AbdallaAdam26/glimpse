@@ -226,7 +226,7 @@ Press **F8** in a Rust function or `impl` method with a complete body. Context f
 
 For direct calls between top-level free functions in the same Rust file, **Definition** jumps to a unique declaration and **Callers in this file** lists up to 12 distinct call lines. In **Diagram → Relationships**, select a call for its definition or choose an incoming caller below the diagram. **Back** returns to the previous location. These links use the live buffer, including folded code and unsaved edits. [F12, Alt+F12 and Shift+F12](#preview-a-definition) also work in read-only mode.
 
-Same-file Rust links require a bare call such as `tax(net)`. Methods, qualified paths such as `self::tax(net)`, indirect calls, shadowed names and ambiguous declarations are excluded. Imports, attributes, macros, incomplete syntax or analysis limits can prevent linking even when a call appears in evidence. Glimpse does not expand Rust macros or search other files for Rust callers.
+Same-file Rust links require a bare call such as `tax(net)`. Methods, qualified paths such as `self::tax(net)`, indirect calls, shadowed names and ambiguous declarations are excluded. Imports, attributes, macros, incomplete syntax or analysis limits can prevent linking even when a call appears in evidence. For a saved public function, [Find workspace callers](#find-workspace-callers) checks a limited set of sibling files.
 
 Syntax highlighting and reading use [@codemirror/lang-rust 6.0.2](https://github.com/codemirror/lang-rust) and [@lezer/rust 1.0.3](https://www.npmjs.com/package/@lezer/rust/v/1.0.3), both MIT-licensed. Reading a file does not compile or run it.
 
@@ -303,7 +303,7 @@ Place the caret in a JavaScript, TypeScript, Python or Rust function or method a
 
 When local analysis identifies behavior, it appears below the signature. Expand **Strengths** or **Trade-offs** to inspect additional observations. Each observation links to the source line that supports it. Groups without observations stay hidden.
 
-For JavaScript, TypeScript, Python and Rust, **Callers in this file** lists direct call sites the parser can resolve to this declaration. Select a caller to reveal the call, then choose **Back** to return to the declaration. Larger lists start collapsed. For JavaScript, TypeScript and Python, use the separate workspace lookup to check other files.
+For JavaScript, TypeScript, Python and Rust, **Callers in this file** lists direct call sites the parser can resolve to this declaration. Select a caller to reveal the call, then choose **Back** to return to the declaration. Larger lists start collapsed. Use [Find workspace callers](#find-workspace-callers) to check supported imports in other files.
 
 - Select the signature or an evidence row to reveal its source line. **Definition** appears only for an unambiguous target in the same file.
 - Press **F8** again from the editor to focus the panel. **Back** returns from a definition to the call site, or from an import outside the block to the original block. Editing or closing the panel clears these return points.
@@ -361,8 +361,9 @@ Open a file from the current workspace and save any source edits. In **F8 → Co
 
 - In JavaScript and TypeScript, select a directly exported named function or a supported function assigned to an exported constant.
 - In Python, select an unambiguous, undecorated top-level function in a `.py` file. For `foo` in `src/helpers.py`, Glimpse checks other `.py` files in `src/` for a single-name module-level import such as `from .helpers import foo as bar` and a direct call such as `bar()`. Unaliased imports work too. Methods, nested functions as targets, stubs, package imports and other directories are outside this lookup. A same-named sibling directory makes the import ambiguous. Glimpse checks source without executing Python or predicting runtime behavior.
+- In Rust, select a unique, unannotated top-level `pub fn` in a sibling module file. For `pub fn run() {}` in `src/helper.rs`, only `src/main.rs`, `src/lib.rs` and `src/mod.rs` qualify. Each caller needs `mod helper;`, `use self::helper::run;` and a direct call such as `fn start() { run(); }`. A competing `src/helper/mod.rs` rules out the match. The same [Rust sibling checks](src-tauri/README.md#rust-sibling-modules) apply as in Peek. Aliases, attributes, nested modules, methods and macros are outside this lookup.
 
-Glimpse searches for the function name, checks candidate files for calls bound to named imports (including aliases), then verifies each relative import against the active file. Results are grouped by path. Each excerpt highlights the callee and gives its one-based line and UTF-16 column. An ellipsis marks a shortened line. Select an excerpt to open the caller through the usual discard guard. The editor checks the text at that position again.
+Glimpse searches for the function name, checks candidate files for calls bound to supported named imports, then verifies each relative import against the active file. Results are grouped by path. Each excerpt highlights the callee and gives its one-based line and UTF-16 column. An ellipsis marks a shortened line. Select an excerpt to open the caller through the usual discard guard. The editor checks the text at that position again.
 
 Choose **Open in reference** below a call to keep the active file open. Glimpse rereads the caller from disk, checks the call at the same line and column against the original import and local name, then verifies that the module still resolves to the active file. The reference selects the callee.
 

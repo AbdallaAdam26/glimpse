@@ -11,7 +11,7 @@ const reserved = new Set(('as break const continue crate else enum extern false 
   'mod move mut pub ref return self Self static struct super trait true type unsafe use where while async await ' +
   'dyn abstract become box do final macro override priv typeof unsized virtual yield try gen _').split(' '))
 
-function simple(name: string) {
+export function simpleRustName(name: string) {
   return /^[A-Za-z_][A-Za-z_0-9]{0,99}$/.test(name) && !reserved.has(name)
 }
 
@@ -24,7 +24,7 @@ function shape(node: Node, ...names: string[]) {
   return !child
 }
 
-function declarations(doc: Text, tree: Tree) {
+export function rustDeclarations(doc: Text, tree: Tree) {
   if (tree.length !== doc.length || !completeBlock(tree.topNode)) return
   const names = new Set<string>()
   const modules = new Set<string>()
@@ -37,14 +37,14 @@ function declarations(doc: Text, tree: Tree) {
     const id = path?.getChild('BoundIdentifier')
     if (!path || !id || names.size >= 2048) return
     const name = doc.sliceString(id.from, id.to)
-    if (!simple(name) || names.has(name)) return
+    if (!simpleRustName(name) || names.has(name)) return
     names.add(name)
     if (use) {
       if (!shape(item, 'use', 'ScopedIdentifier', ';') ||
           !shape(path, 'self', '::', 'ScopeIdentifier', '::', 'BoundIdentifier')) return
       const scope = path.getChild('ScopeIdentifier')!
       const module = doc.sliceString(scope.from, scope.to)
-      if (!simple(module)) return
+      if (!simpleRustName(module)) return
       imports.set(name, { specifier: 'self::' + module, imported: name, local: name, line: doc.lineAt(item.from).number })
     } else if (item.name === 'ModItem' && shape(item, 'mod', 'BoundIdentifier', ';')) {
       modules.add('self::' + name)
@@ -56,12 +56,12 @@ function declarations(doc: Text, tree: Tree) {
   return { functions, imports }
 }
 
-const cache = new WeakMap<Tree, { doc: Text, data: ReturnType<typeof declarations> }>()
+const cache = new WeakMap<Tree, { doc: Text, data: ReturnType<typeof rustDeclarations> }>()
 
 export function rustImports(doc: Text, tree: Tree, fn: Node, id: Node, body: Node) {
   let saved = cache.get(tree)
   if (saved?.doc !== doc) {
-    saved = { doc, data: declarations(doc, tree) }
+    saved = { doc, data: rustDeclarations(doc, tree) }
     cache.set(tree, saved)
   }
   const imports = saved.data?.imports
@@ -76,16 +76,22 @@ export function rustImports(doc: Text, tree: Tree, fn: Node, id: Node, body: Nod
   if (used.size) return { imports: Array.from(used).slice(0, 32), partial: used.size > 32 }
 }
 
-export function rustExport(text: string, path: string, imported: string) {
-  if (typeof imported !== 'string' || !simple(imported) || typeof text !== 'string' ||
-      text.length > maxBlockLength || path.length > 512 || !path.endsWith('.rs')) return
+export function rustModuleFile(path: string) {
+  if (path.length > 512 || !path.endsWith('.rs')) return
   const parts = path.replace(/^\.\//, '').split('/')
-  if (!simple(parts.pop()!.slice(0, -3)) ||
-      parts.some(part => !part || part.startsWith('.') || /[\\:\0\r\n]/.test(part))) return
+  const file = parts.pop()!
+  if (parts.some(part => !part || part.startsWith('.') || /[\\:\0\r\n]/.test(part))) return
+  return file
+}
+
+export function rustExport(text: string, path: string, imported: string) {
+  const file = rustModuleFile(path)
+  if (!file || !simpleRustName(file.slice(0, -3)) || typeof imported !== 'string' ||
+      !simpleRustName(imported) || typeof text !== 'string' || text.length > maxBlockLength) return
   const parsed = parseSource(text, rustReader.parser)
   if (!parsed) return
   const { doc, tree } = parsed
-  const fn = declarations(doc, tree)?.functions.get(imported)
+  const fn = rustDeclarations(doc, tree)?.functions.get(imported)
   const vis = fn?.getChild('Vis')
   if (!fn || !vis || !shape(vis, 'pub') || vis.nextSibling?.name !== 'fn') return
   const line = doc.lineAt(fn.from).number

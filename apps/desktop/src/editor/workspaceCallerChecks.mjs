@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { rustWorkspaceCallerChecks } from './rustWorkspaceCallerChecks.mjs'
 import { pythonWorkspaceCallerChecks } from './pythonWorkspaceCallerChecks.mjs'
 
 export async function workspaceCallerChecks(t, page, mount) {
@@ -14,6 +15,7 @@ export async function workspaceCallerChecks(t, page, mount) {
     page.evaluate(args => importedCalls(...args), [text, path, exported])
   const header = 'import { run as exec } from "../lib"'
   await pythonWorkspaceCallerChecks(t, page, target, scan)
+  await rustWorkspaceCallerChecks(t, page, target, scan)
 
   await t.test('workspace target matches a direct exported function or const in the active block', async () => {
     assert.equal(await target('export async function run() {\r\n  return 1\r}', undefined, 2), 'run')
