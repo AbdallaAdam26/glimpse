@@ -1,3 +1,4 @@
+mod candidate;
 mod lookup;
 mod python;
 mod rust;
@@ -8,6 +9,7 @@ use super::{
     scope::{Directory, Root},
 };
 use crate::files::Session;
+pub(super) use candidate::caller_filter;
 use std::io::{self, Error, ErrorKind};
 
 const EXTENSIONS: [&str; 8] = ["js", "jsx", "mjs", "cjs", "ts", "tsx", "mts", "cts"];

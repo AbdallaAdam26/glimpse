@@ -51,7 +51,7 @@ test('Python checks distinct sibling sources on demand and opens the exact UTF-1
   assert.deepEqual(await requests('peek_workspace_file'), [])
   await find.press('Enter')
   await results.getByText(/3 verified calls.*Sibling .py files only/).waitFor()
-  assert.deepEqual(await requests('search_workspace'), [{ id: 'root', query: 'foo' }])
+  assert.deepEqual(await requests('search_workspace'), [{ id: 'root', query: 'foo', callerFor: current }])
   assert.deepEqual((await requests('peek_workspace_file')).map(file => file.relativePath),
     [alias, 'pkg/direct.py', 'pkg/blocked.py', 'pkg/other.py', 'pkg/shadow.py', 'pkg/noncall.py', 'pkg/external.py'])
   assert.deepEqual(await requests('verify_workspace_import'), [alias, 'pkg/direct.py', 'pkg/blocked.py'].map(verified))

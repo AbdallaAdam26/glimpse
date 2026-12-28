@@ -57,7 +57,8 @@ async function verify(target: Target, relativePath: string, text: string, export
 
 export async function scan(target: Target, exported: string, signal: AbortSignal): Promise<Report> {
   const { id } = target
-  const { matches, skipped, truncated } = await workspaceScan<Results>('search_workspace', { id, query: exported }, () => !signal.aborted)
+  const args = { id, query: exported, callerFor: target.relativePath }
+  const { matches, skipped, truncated } = await workspaceScan<Results>('search_workspace', args, () => !signal.aborted)
   signal.throwIfAborted()
   const omissions = new Set<string>()
   if (truncated) omissions.add('Search limit reached')

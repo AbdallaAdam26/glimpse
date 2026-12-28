@@ -10,6 +10,10 @@ const RESERVED: &[&str] = &[
     "macro", "override", "priv", "try", "typeof", "unsized", "virtual", "yield",
 ];
 
+pub(super) fn module_name(name: &str) -> bool {
+    ascii_identifier(name) && !RESERVED.contains(&name) && policy::allowed(name)
+}
+
 pub(super) fn importer(source: &str) -> bool {
     matches!(
         source.rsplit('/').next(),
@@ -24,11 +28,7 @@ pub(super) fn sibling(
     specifier: &str,
 ) -> io::Result<(String, Handle)> {
     let name = specifier.strip_prefix("self::").ok_or_else(denied)?;
-    if specifier.len() > 4096
-        || !ascii_identifier(name)
-        || RESERVED.contains(&name)
-        || !policy::allowed(name)
-    {
+    if specifier.len() > 4096 || !module_name(name) {
         return Err(denied());
     }
     let parent = source.rsplit_once('/').map_or("", |(dir, _)| dir);

@@ -301,3 +301,5 @@ The sequential copy fix uses the existing AbortSignal and Clipboard APIs. No thi
 Caller activation regressions use existing Glimpse fixtures and Rust standard library filesystem operations. No external sources.
 
 Caller activation reuses Glimpse import resolution, local parsers and existing Tauri session guards. No new dependencies or copied sources.
+
+The workspace caller map reuses Glimpse SVG connectors, existing module eligibility rules and the local scan pipeline. No additional dependencies or borrowed code.
