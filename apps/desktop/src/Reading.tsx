@@ -5,11 +5,13 @@ import { TypographyControls } from './TypographyControls'
 import { blockTreatments, defaults, previewCounts, type Settings } from './readerSettings'
 import type { useReaderSettings } from './useReaderSettings'
 import { Profiles } from './profiles/Profiles'
+import { useReadingSearch } from './readingSearch'
 import './reading.css'
 
 type Props = Omit<ReturnType<typeof useReaderSettings>, 'focus'> & { appearance: () => void; trigger: Ref<HTMLButtonElement> }
 
 export function Reading({ settings, status, save, appearance, trigger }: Props) {
+  const { input, query, setQuery, matches, tabs, count, keydown } = useReadingSearch()
   const [profiles, setProfiles] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
 
@@ -27,14 +29,19 @@ export function Reading({ settings, status, save, appearance, trigger }: Props) 
       aria-describedby={status === 'failed' ? 'settings-error' : undefined}
       onClick={event => show(event.currentTarget)}>Reading</button>
     <dialog id="reading" ref={dialog} aria-labelledby="reading-title"
+      onKeyDown={keydown} onClose={() => setQuery('')}
       onClick={event => { if (event.target === event.currentTarget) dialog.current?.close() }}>
       <div>
+        <h2 id="reading-title">Reading settings</h2>
         <div className="profile-heading">
-          <h2 id="reading-title">Reading settings</h2>
-          <button className="action" aria-haspopup="dialog" onClick={() => setProfiles(true)}>Profiles</button>
+          <input ref={input} type="search" aria-label="Search reading settings" placeholder="Search settings"
+            aria-keyshortcuts="Control+F Meta+F" value={query} onChange={event => setQuery(event.target.value)} />
+          {matches('Profiles') && <button className="action" aria-haspopup="dialog" onClick={() => setProfiles(true)}>Profiles</button>}
         </div>
+        {query && <p role="status">{count ? count + (count === 1 ? ' match' : ' matches') + ' · Esc to clear'
+          : 'No matching settings. Press Esc to clear or try “font” or “tabs”.'}</p>}
         <div className="reading-pair">
-          <label>Default level
+          {matches('Default level') && <label>Default level
             <select value={settings.defaultLevel} aria-describedby="level-hint"
               onChange={event => save({ ...settings, defaultLevel: Number(event.target.value) as Level })}>
               <option value="1">1 · Outline</option>
@@ -42,51 +49,51 @@ export function Reading({ settings, status, save, appearance, trigger }: Props) 
               <option value="3">3 · Preview</option>
               <option value="4">4 · Source</option>
             </select>
-          </label>
-          <label>Preview lines
+          </label>}
+          {matches('Preview lines') && <label>Preview lines
             <select value={settings.previewLines}
               onChange={event => save({ ...settings, previewLines: Number(event.target.value) as Settings['previewLines'] })}>
               {previewCounts.map(count => <option key={count} value={count}>
                 {count} body {count === 1 ? 'line' : 'lines'}
               </option>)}
             </select>
-          </label>
+          </label>}
         </div>
-        <p id="level-hint">Default level applies on next open.</p>
-        <TypographyControls settings={settings} save={save} />
-        <DisplayControls display={settings.display} change={display => save({ ...settings, display })} />
-        <label>Block summaries
+        {matches('Default level') && <p id="level-hint">Default level applies on next open.</p>}
+        <TypographyControls matches={matches} settings={settings} save={save} />
+        <DisplayControls matches={matches} tabs={query ? tabs : undefined} display={settings.display} change={display => save({ ...settings, display })} />
+        {matches('Block summaries') && <label>Block summaries
           <input type="checkbox" checked={settings.blockSummaries}
             onChange={event => save({ ...settings, blockSummaries: event.target.checked })} />
-        </label>
+        </label>}
         <div className="reading-pair">
-          <label>Block treatment
+          {matches('Block treatment') && <label>Block treatment
             <select value={settings.blockTreatment}
               onChange={event => save({ ...settings, blockTreatment: event.target.value as Settings['blockTreatment'] })}>
               {Object.entries(blockTreatments).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
-          </label>
-          <label>Focus dimming
+          </label>}
+          {matches('Focus dimming') && <label>Focus dimming
             <select value={settings.focusDimming}
               onChange={event => save({ ...settings, focusDimming: event.target.value as Settings['focusDimming'] })}>
               <option value="off">Off</option>
               <option value="subtle">Subtle</option>
               <option value="medium">Medium</option>
             </select>
-          </label>
+          </label>}
         </div>
-        <label>Auto-close pairs
+        {matches('Auto-close pairs') && <label>Auto-close pairs
           <input type="checkbox" checked={settings.smartPairs}
             onChange={event => save({ ...settings, smartPairs: event.target.checked })} />
-        </label>
+        </label>}
         {status === 'fallback' && <p role="status">Couldn’t load preferences. Using defaults.</p>}
         {status === 'failed' && <p id="settings-error" role="alert">Couldn’t save settings. Changes apply only to this session.
           <button className="action" onClick={() => save(settings)}>Retry save</button>
         </p>}
-        <button className="action appearance-toggle" aria-haspopup="dialog"
-          onClick={() => { dialog.current?.close(); appearance() }}>Appearance<span aria-hidden="true">›</span></button>
+        {matches('Appearance') && <button className="action appearance-toggle" aria-haspopup="dialog"
+          onClick={() => { dialog.current?.close(); appearance() }}>Appearance<span aria-hidden="true">›</span></button>}
         <footer>
-          <button className="action" onClick={() => save(defaults)}>Reset</button>
+          {!query && <button className="action" onClick={() => save(defaults)}>Reset</button>}
           {status === 'saving' && <span role="status">Saving…</span>}
           <button className="action" onClick={() => dialog.current?.close()}>Done</button>
         </footer>
