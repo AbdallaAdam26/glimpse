@@ -449,3 +449,5 @@ The history picker reuses Glimpse’s session visits and Quick Open components. 
 Rust fallback summaries use the existing Lezer parser. The layout regression uses the existing Chromium test harness. No new dependencies.
 
 Issue listing reuses existing CodeMirror and Lezer parsing, excerpt helpers and the Glimpse picker. No new dependencies or external code.
+
+Sensitive-assignment checks extend the existing Rust and JavaScript matchers. The fixtures are synthetic and contain no credentials or new external code.
