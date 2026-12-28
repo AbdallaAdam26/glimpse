@@ -264,13 +264,44 @@ fn both_providers_refuse_quoted_credentials_even_after_empty_values() {
 }
 
 #[test]
+fn both_providers_refuse_mixed_or_invalid_braced_references() {
+    for value in [
+        "fixture-${suffix}",
+        "${prefix}-fixture",
+        "${first}${second}",
+        "${}",
+        "${name",
+        "${.key}",
+        "${settings.}",
+        "${settings..key}",
+        "${1name}",
+        "${settings.2key}",
+        "${settings.api-key}",
+        "${settings[key]}",
+        "${getValue()}",
+        "${ name }",
+        "${é}",
+        "\\${name}",
+    ] {
+        for quote in ['\'', '"', '`'] {
+            blocked_by_both(&format!(
+                "password = '$NAME'; apiKey = {quote}{value}{quote}"
+            ));
+        }
+    }
+}
+
+#[test]
 fn both_providers_preserve_indirect_and_unrelated_source() {
     let source = [
         "password = getValue('fixture')",
         "API_KEY = settings.value",
         "accessToken = `${settings.token}`",
+        "apiKey = '${name}'",
+        "password = \" ${_config2.auth.token_1} \"",
         "password = '$PASSWORD'",
         "apiKey = '$settings.key'",
+        "password = '$1name'; accessToken = '$a..b'",
         "password = ''; apiKey: '  '",
         "password === 'fixture'; passwordHint: 'fixture'",
         "épassword = 'fixture'; my_api_key = 'fixture'",

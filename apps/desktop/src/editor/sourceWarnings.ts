@@ -2,6 +2,8 @@ type SourceWarning = { line: number; kind: 'credential' | 'private-key' }
 
 const privateKey = /-----BEGIN (?:(?:RSA|DSA|EC|OPENSSH|ENCRYPTED) )?PRIVATE KEY-----/
 
+const reference = /^\$(?:[\w.]+|\{[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*\})$/
+
 function hasCredential(line: string) {
   const assignment = /(?<![\p{ID_Continue}$-])(["']?)(?:password|api[_-]?key|access[_-]?token)\1[ \t]*(?::[ \t]*(?:string|&?str)[ \t]*)?[:=][ \t]*(["'\x60])/giu
   for (let match; (match = assignment.exec(line));) {
@@ -13,7 +15,7 @@ function hasCredential(line: string) {
     if (end >= line.length) return false
     assignment.lastIndex = end + 1
     const value = line.slice(start, end).trim()
-    if (value && !value.includes('${') && !/^\$[\w.]+$/.test(value)) return true
+    if (value && !reference.test(value)) return true
   }
   return false
 }
