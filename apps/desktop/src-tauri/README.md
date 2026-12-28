@@ -204,6 +204,35 @@ Up to 12 profiles are allowed. Saves reject control characters, trim surrounding
 
 The app config directory holds `reader-profiles.json` with an internal generation and the profiles array. The 8 KiB cap accommodates twelve fully populated profiles. Explicit saves use a separate `reader-profiles.json.lock`, compare the current revision under the lock and check again before atomic replacement of the synced temporary file. Linked, malformed and oversized records are rejected without rewriting them. The lock coordinates cooperating writers. External tools can bypass it. Run `cargo test --locked --offline settings::profiles` for isolated tests.
 
+### Portable reading profile
+
+| Tauri call | Result |
+| --- | --- |
+| `invoke("import_reader_profile")` | Opens a native file picker. Returns one validated `{ name: string, settings: ReaderSettings }` or `null` on cancel. |
+| `invoke("export_reader_profile", { profile })` | Validates one profile before opening the native Save dialog. Returns `true` after creating a new file or `false` on cancel. |
+
+Neither command accepts a filesystem path. Invalid input and file errors reject the call. Import only returns a preview. Saving a profile, handling duplicate names and applying settings require separate actions. Export uses the supplied profile and never reads the active document, saved list or other preferences.
+
+The exchange file is UTF-8 JSON with a case-insensitive `.json` extension and a maximum of 4,096 bytes including whitespace. Version 1 has exactly two top-level fields. For example,
+
+```json
+{
+  "version": 1,
+  "profile": {
+    "name": "Review",
+    "settings": { "defaultLevel": 2, "fontSize": 16 }
+  }
+}
+```
+
+The version must be the integer `1`. The profile requires exactly `name` and `settings`. Names must already be trimmed, contain 1–40 Unicode scalar values and have no control characters. Settings use the reader preferences schema above, including the legacy two-key form. Default overrides are omitted on export. Unsupported versions, duplicate JSON keys, unknown fields at any level and invalid nested values are rejected.
+
+The picker suggests `reading-profile.json` for export. Import checks for a regular, singly linked file and rechecks its identity after reading. Both operations reject redirected directories and symbolic links in the returned path under the existing storage rules. Export syncs a temporary file in the destination directory and publishes it only if the destination is still unused. It never replaces an existing file.
+
+The file is plaintext. Review the name before sharing it. No profile-list revision, source, paths, appearance, history, notes or credentials are added. Glimpse performs no upload. The chosen folder may have its own sync policy.
+
+Run `cargo test --locked --offline settings::profiles::portable` for isolated tests with injected dialog results.
+
 ## Appearance
 
 `invoke("load_appearance")` reads `appearance.json` in Tauri’s app config directory. If absent, it returns `{ mode: "dark", dark: {}, light: {} }` without creating anything. Appearance is independent of `reader-settings.json`.

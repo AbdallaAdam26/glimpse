@@ -1,3 +1,5 @@
+pub mod portable;
+
 use super::ReaderSettings;
 use crate::storage::{UNAVAILABLE, existing, records};
 use serde::{Deserialize, Serialize};
@@ -16,7 +18,7 @@ const BUSY: &str = "Reader profile storage unavailable or busy.";
 
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
-struct Profile {
+pub struct Profile {
     name: String,
     settings: ReaderSettings,
 }

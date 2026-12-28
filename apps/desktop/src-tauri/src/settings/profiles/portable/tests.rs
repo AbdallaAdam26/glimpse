@@ -1,0 +1,171 @@
+use super::*;
+use serde_json::json;
+use std::fs;
+use tempfile::tempdir;
+
+fn profile() -> Value {
+    json!({"name":"読書 📚","settings":{"defaultLevel":3,"fontSize":14}})
+}
+
+#[test]
+fn dialogs_cancel_without_files_or_results() {
+    assert!(import(|| None).unwrap().is_none());
+    assert!(!export(profile(), || None).unwrap());
+}
+
+#[test]
+fn legacy_and_complete_profiles_round_trip_without_other_state() {
+    let dir = tempdir().unwrap();
+    let full = json!({
+        "name":"🦀".repeat(40),
+        "settings":{
+            "defaultLevel":1,"fontSize":24,"fontFamily":"monaco","lineSpacing":"compact",
+            "ligatures":true,"blockSummaries":false,"focusDimming":"medium","contextLimitKiB":32,
+            "display":{"wrap":true,"lineNumbers":"relative","activeLine":false,"whitespace":"all"}
+        }
+    });
+    for (index, expected) in [profile(), full].into_iter().enumerate() {
+        let path = dir.path().join(format!("{index}.json"));
+        assert!(export(expected.clone(), || Some(path.clone())).unwrap());
+        let bytes = fs::read(&path).unwrap();
+        assert_eq!(
+            serde_json::from_slice::<Value>(&bytes).unwrap(),
+            json!({"version":1,"profile":expected})
+        );
+        let loaded = import(|| Some(path.clone())).unwrap().unwrap();
+        assert_eq!(json!(loaded), expected);
+        assert_eq!(fs::read(&path).unwrap(), bytes);
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), index + 1);
+    }
+}
+
+#[test]
+fn invalid_profiles_reject_before_save_dialog_and_on_import() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("profile.json");
+    for (pointer, value) in [
+        ("/name", json!(" ")),
+        ("/name", json!(" padded")),
+        ("/name", json!("A\nB")),
+        ("/name", json!("🦀".repeat(41))),
+        ("/name", Value::Null),
+        ("/settings", json!([3, 14])),
+        ("/settings/defaultLevel", json!(5)),
+        ("/settings/fontSize", json!(13.5)),
+        ("/settings", json!({"fontSize":14})),
+    ] {
+        let mut bad = profile();
+        *bad.pointer_mut(pointer).unwrap() = value;
+        reject(&path, bad);
+    }
+    for (key, value) in [
+        ("display", json!({"wrap":true})),
+        (
+            "display",
+            json!({"wrap":true,"lineNumbers":"off","activeLine":false,"whitespace":"off","text":"source"}),
+        ),
+        ("contextLimitKiB", json!(12)),
+        ("ligatures", json!(1)),
+        ("fontFamily", json!("url")),
+        ("lineSpacing", Value::Null),
+        ("focusDimming", json!("high")),
+        ("blockSummaries", json!("true")),
+        ("theme", json!("dark")),
+    ] {
+        let mut bad = profile();
+        bad["settings"][key] = value;
+        reject(&path, bad);
+    }
+    let mut bad = profile();
+    bad["path"] = json!("private");
+    reject(&path, bad);
+}
+
+fn reject(path: &Path, value: Value) {
+    assert!(export(value.clone(), || panic!("Invalid profile opened a dialog")).is_err());
+    fs::write(path, json!({"version":1,"profile":value}).to_string()).unwrap();
+    assert!(import(|| Some(path.into())).is_err());
+}
+
+#[test]
+fn strict_version_object_keys_and_utf8_byte_limit() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("profile.JSON");
+    let valid = json!({"version":1,"profile":profile()}).to_string();
+    let padded = format!("{valid}{}", " ".repeat(LIMIT as usize - valid.len()));
+    fs::write(&path, &padded).unwrap();
+    assert_eq!(json!(import(|| Some(path.clone())).unwrap()), profile());
+    for bytes in [
+        format!("{padded} ").into_bytes(),
+        vec![0xff],
+        vec![0],
+        profile().to_string().into_bytes(),
+        json!({"version":2,"profile":profile()})
+            .to_string()
+            .into_bytes(),
+        json!({"version":1,"profile":profile(),"revision":"private"})
+            .to_string()
+            .into_bytes(),
+        format!("[1,{}]", profile()).into_bytes(),
+        valid
+            .replace("\"version\":1", "\"version\":1,\"version\":1")
+            .into_bytes(),
+        valid
+            .replace("\"fontSize\":14", "\"fontSize\":14,\"fontSize\":14")
+            .into_bytes(),
+    ] {
+        fs::write(&path, &bytes).unwrap();
+        assert!(import(|| Some(path.clone())).is_err());
+        assert_eq!(fs::read(&path).unwrap(), bytes);
+    }
+}
+
+#[test]
+fn export_never_clobbers_and_both_directions_reject_wrong_paths() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("existing.json");
+    fs::write(&path, "original").unwrap();
+    assert!(export(profile(), || Some(path.clone())).is_err());
+    assert_eq!(fs::read_to_string(path).unwrap(), "original");
+    fs::create_dir(dir.path().join("folder.json")).unwrap();
+    for name in [
+        "folder.json",
+        "other.txt",
+        "missing/profile.json",
+        "folder.json/../outside.json",
+    ] {
+        let path = dir.path().join(name);
+        assert!(export(profile(), || Some(path.clone())).is_err());
+        assert!(import(|| Some(path)).is_err());
+    }
+    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 2);
+}
+
+#[cfg(unix)]
+#[test]
+fn links_redirected_parents_and_special_files_are_rejected() {
+    use std::os::unix::{fs::symlink, net::UnixListener};
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+    let source = root.join("profile.json");
+    export(profile(), || Some(source.clone())).unwrap();
+    symlink(&source, root.join("linked.json")).unwrap();
+    symlink(root, root.join("redirected")).unwrap();
+    symlink(root.join("absent"), root.join("dangling.json")).unwrap();
+    let _socket = UnixListener::bind(root.join("socket.json")).unwrap();
+    for name in [
+        "linked.json",
+        "redirected/profile.json",
+        "dangling.json",
+        "socket.json",
+    ] {
+        assert!(import(|| Some(root.join(name))).is_err());
+    }
+    for name in ["redirected/new.json", "dangling.json"] {
+        assert!(export(profile(), || Some(root.join(name))).is_err());
+    }
+    fs::hard_link(source, root.join("hard.json")).unwrap();
+    assert!(import(|| Some(root.join("hard.json"))).is_err());
+    assert!(!root.join("new.json").exists());
+    assert!(!root.join("absent").exists());
+}

@@ -149,6 +149,14 @@ Select a saved profile and choose **Apply** to save its preferences as your curr
 
 **Replace** updates the selected profile from your current settings. **Delete** removes it. Both require confirmation and leave active settings alone. If a profile write fails, choose **Reload profiles**, review the list and retry explicitly.
 
+#### Import or export one profile
+
+In **Reading → Profiles**, select a saved profile and choose **Export selected**. Pick a new `.json` filename in the native Save dialog. Existing files are never replaced. The file contains one saved name and its Reading settings in plain text. Check the name before sharing. Unsaved profile names, current source, themes and other profiles stay out of the export.
+
+Choose **Import profile** to preview a [version 1 reading profile](src-tauri/README.md#portable-reading-profile) (UTF-8 JSON, up to 4 KiB). Review the settings, edit **Import as** if the name is taken, then choose **Add as new** to save a separate copy. Cancel or press Escape to discard the preview. **Apply** is a separate step.
+
+At 12 profiles, delete one before importing. If the list changes during an import, **Reload profiles** keeps your preview and proposed name. Review any conflicts before trying again.
+
 ### Python source and stubs
 
 Open a Python source file (`.py`) or type stub (`.pyi`) to use syntax highlighting, all four reading levels and folding. **Outline** and **Go to Symbol** list classes, functions and methods. Search by a qualified name such as `Reader.load` to find a method in its class. Use **F6** then **J** or **K** to move between declarations. Navigation and folding also work in read-only mode.
