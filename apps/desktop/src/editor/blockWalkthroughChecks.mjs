@@ -16,6 +16,44 @@ export async function blockWalkthroughChecks(t, page, open) {
     assert.deepEqual(await steps('source.ts'), [])
   })
 
+  await t.test('JS defaults distinguish nullish and falsy values without adding duplicate insights', async () => {
+    await open('function read(x) {\r\n  const value = x ?? 0\r\n  return value || 7\r\n}', 'a.js')
+    assert.deepEqual(await steps('a.js'), [
+      { line: 2, excerpt: 'const value = x ?? 0', description: '?? falls back only for null or undefined' },
+      { line: 3, excerpt: 'return value || 7', description: 'Return · || falls back for any falsy value' },
+    ])
+    assert.deepEqual(await page.evaluate(() => {
+      const block = contexts.at(-1)
+      return [block.facts.map(f => f.kind), block.insights ?? []]
+    }), [['return'], []])
+  })
+
+  await t.test('TS defaults follow the operator line and reject a stale same-length edit', async () => {
+    await open('function read(x: string) {\n  const result = (x\n    ?? "🌱")\n  return result\n}', 'a.ts', 2)
+    assert.deepEqual((await steps('a.ts'))[0], {
+      line: 3, excerpt: '?? "🌱")', description: '?? falls back only for null or undefined',
+    })
+    assert.ok(await page.evaluate(() => foldCount() > 0))
+    assert.deepEqual(await page.evaluate(() => {
+      const block = contexts.at(-1)
+      for (const [start, end] of foldOffsets()) setFold(start, end, true)
+      const from = view.state.doc.toString().indexOf('??')
+      view.dispatch({ changes: { from, to: from + 2, insert: '||' } })
+      return [view.state.sliceDoc(from, from + 2), blockWalkthrough('a.ts', sourceState()[0], block)]
+    }), ['||', []])
+    await page.waitForFunction(() => contexts.at(-1)?.revision === 1)
+    assert.deepEqual((await steps('a.ts'))[0], {
+      line: 3, excerpt: '|| "🌱")', description: '|| falls back for any falsy value',
+    })
+  })
+
+  await t.test('Operator text, nested scopes and logical conditions add no default steps', async () => {
+    await open(['function read(x, y) {', '  // x ?? y', '  const label = "x || y"',
+      '  const inner = () => x ?? y', '  if (x || y) return label', '  return "??" /* || */', '}'].join('\n'))
+    assert.deepEqual((await steps('source.ts')).map(s => [s.line, s.description]),
+      [[5, 'Guard condition · Return'], [6, 'Return']])
+  })
+
   await t.test('Walkthrough uses absolute Python lines, raise and await, skipping nested scopes', async () => {
     await open('@logged\r\nasync def read(x):\r    def nested(): hidden()\n    if not x:\n' +
       '        raise ValueError()\n    return await fetch(x)', 'a.py')

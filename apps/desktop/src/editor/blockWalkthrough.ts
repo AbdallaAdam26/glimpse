@@ -1,8 +1,9 @@
 import type { BlockContext } from './blockContext'
 import { callerExcerpt } from './callerSites'
 import { explanationSource } from './explanationSource'
+import { walkthroughDefaults } from './walkthroughDefaults'
 
-type Fact = BlockContext['facts'][number]
+type Fact = BlockContext['facts'][number] | ReturnType<typeof walkthroughDefaults>[number]
 type Step = { line: number; excerpt: string; description: string }
 
 function describe(facts: Fact[]) {
@@ -10,6 +11,9 @@ function describe(facts: Fact[]) {
   const parts = new Set<string>()
   for (const { kind, label } of facts) {
     switch (kind) {
+      case 'default':
+        parts.add(label === '??' ? '?? falls back only for null or undefined' : '|| falls back for any falsy value')
+        break
       case 'guard': parts.add('Guard condition'); break
       case 'return': parts.add('Return'); break
       case 'throw': parts.add(/^raise\b/.test(label) ? 'Raise' : 'Throw'); break
@@ -24,12 +28,12 @@ function describe(facts: Fact[]) {
 }
 
 export function blockWalkthrough(path: string, text: string, block: BlockContext): Step[] {
-  if (!Array.isArray(block?.facts) || block.facts.length < 2 || block.facts.length > 32) return []
+  if (!Array.isArray(block?.facts) || block.facts.length > 32) return []
   const snapshot = explanationSource(path, text, block)
   if (!snapshot) return []
 
   const groups = new Map<number, Fact[]>()
-  for (const fact of block.facts) {
+  for (const fact of [...block.facts, ...walkthroughDefaults(block)]) {
     if (!fact || fact.kind === 'import' || !Number.isSafeInteger(fact.line) ||
         fact.line < snapshot.line || fact.line > block.endLine ||
         typeof fact.label !== 'string' || fact.label.length > 100 || !fact.label.trim()) continue
@@ -38,9 +42,11 @@ export function blockWalkthrough(path: string, text: string, block: BlockContext
     groups.set(fact.line, group)
   }
 
+  if (groups.size < 2) return []
   const steps: Step[] = []
   let line = snapshot.line
-  for (const [part] of snapshot.source.matchAll(/[^\n]+|\n/g)) {
+  for (const match of snapshot.source.matchAll(/[^\n]+|\n/g)) {
+    const part = match[0]
     if (part === '\n') {
       line++
       continue
@@ -52,7 +58,10 @@ export function blockWalkthrough(path: string, text: string, block: BlockContext
     const matches = group.filter(fact => row.includes(fact.label.split('\n', 1)[0].trim()))
     const description = describe(matches)
     if (!description) continue
-    const offset = row.indexOf(matches[0].label.split('\n', 1)[0].trim())
+    const fallback = matches.find(fact => fact.kind === 'default')
+    const offset = fallback
+      ? fallback.from - snapshot.from - match.index - (part.length - part.trimStart().length)
+      : row.indexOf(matches[0].label.split('\n', 1)[0].trim())
     steps.push({ line, excerpt: callerExcerpt(row, offset), description })
     if (steps.length === 12) break
   }
