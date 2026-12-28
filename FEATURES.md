@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Offline selection round trip](apps/desktop/src-tauri/tests/offline_explanation.rs) verifies the reviewed request and rejects a delayed answer after reselection. Rust integration test passed.
+
 - [x] [Explanation validation](apps/desktop/tests/intelligence-validation.test.mjs) rejects claims citing only closing braces or similar delimiters. Five offline tests passed.
 
 - [x] [F8 Walkthrough](apps/desktop/tests/block-walkthrough.test.mjs) steps through up to 12 parser facts in source order for JS/TS, Python and Rust. No runtime execution. Production build and 26 combined JS checks with mocked IPC passed.

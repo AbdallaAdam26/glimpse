@@ -331,3 +331,5 @@ Escaped request validation uses existing Serde JSON. No third-party code added.
 The walkthrough reuses local parser facts, block snapshots and Glimpse React components. No external code added.
 
 The structural citation regression uses synthetic code and existing validator logic.
+
+The offline selection test uses a synthetic Unicode fixture and existing Serde JSON support.
