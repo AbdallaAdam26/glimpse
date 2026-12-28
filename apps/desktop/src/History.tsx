@@ -1,21 +1,18 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
+import { Checkpoint } from './history/Checkpoint'
 import { Revision } from './history/Revision'
-import type { useSessionHistory } from './history/useSessionHistory'
+import type { HistorySource } from './history/Restore'
 import './history/history.css'
 
 type Entry = { id: string; savedAt: number; size: number }
 
-type Props = {
-  path: string
-  buffer: string
-  dirty: boolean
-  controls: ReturnType<typeof useSessionHistory>['dialog']
-}
+type Props = HistorySource & { path: string }
 
 export function History({ path, buffer, dirty, controls }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const close = useRef<HTMLButtonElement>(null)
+  const [checkpoint, showCheckpoint] = useState(false)
   const [entries, setEntries] = useState<Entry[]>()
   const [selected, select] = useState('')
   const [error, setError] = useState('')
@@ -47,25 +44,30 @@ export function History({ path, buffer, dirty, controls }: Props) {
     if (!controls.pending) controls.close()
   }}>
     <header>
-      <h2 id="history-title">Session history</h2>
-      <span>Up to 20 revisions · 32 MiB</span>
-      <button ref={close} className="action" disabled={controls.pending} onClick={controls.close}>Close</button>
+      <h2 id="history-title">{checkpoint ? 'Local checkpoint' : 'Session history'}</h2>
+      <button className="action history-switch" disabled={controls.pending} onClick={() => {
+        controls.resetError()
+        showCheckpoint(!checkpoint)
+      }}>{checkpoint ? 'Session history' : 'Local checkpoint'}</button>
+      <button ref={close} autoFocus className="action" disabled={controls.pending} onClick={controls.close}>Close</button>
     </header>
-    <p className="lifetime">Cleared when you open another file, open a replacement or quit Glimpse.</p>
-    {error ? <p role="alert">Couldn’t load history. {error}</p>
-      : !entries ? <p role="status">Loading history…</p>
-      : !entries.length ? <p role="status">No saved revisions for this file.</p>
-      : <>
-        <select aria-label="Revision" value={id} disabled={controls.pending} onChange={event => {
-          controls.resetError()
-          select(event.target.value)
-        }}>
-          {entries.map(entry => <option key={entry.id} value={entry.id}>
-            Before {new Date(entry.savedAt).toLocaleString()} · {entry.size.toLocaleString()} bytes
-          </option>)}
-        </select>
-        {id && <Revision key={id} path={path} id={id} buffer={buffer} dirty={dirty}
-          controls={controls} cleared={cleared} />}
-      </>}
+    {checkpoint ? <Checkpoint path={path} buffer={buffer} dirty={dirty} controls={controls} /> : <>
+      <p className="lifetime">Up to 20 revisions · 32 MiB. Cleared when you open another file, open a replacement or quit Glimpse.</p>
+      {error ? <p role="alert">Couldn’t load history. {error}</p>
+        : !entries ? <p role="status">Loading history…</p>
+        : !entries.length ? <p role="status">No saved revisions for this file.</p>
+        : <>
+          <select aria-label="Revision" value={id} disabled={controls.pending} onChange={event => {
+            controls.resetError()
+            select(event.target.value)
+          }}>
+            {entries.map(entry => <option key={entry.id} value={entry.id}>
+              Before {new Date(entry.savedAt).toLocaleString()} · {entry.size.toLocaleString()} bytes
+            </option>)}
+          </select>
+          {id && <Revision key={id} path={path} id={id} buffer={buffer} dirty={dirty}
+            controls={controls} cleared={cleared} />}
+        </>}
+    </>}
   </dialog>
 }

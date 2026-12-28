@@ -219,6 +219,14 @@ Opening a file directly or choosing another folder disables Peek for the current
 
 **Clear history** asks before removing every revision for the active file. Clearing cannot be undone. It leaves the file, editor undo stack and notes intact. [Session history](src-tauri/README.md#session-history) holds up to 20 revisions and 32 MiB in memory, dropping the oldest first. Opening another file, reopening a replacement at the same path or quitting clears it.
 
+### Manual local checkpoint
+
+Open **History → Local checkpoint** to keep one draft for the active file across restarts. **Save checkpoint** asks before storing the entire current editor text, including unsaved edits and original line endings, up to 2 MiB of UTF-8. The draft is **plaintext in local app data** until you replace or clear it. Review sensitive content before saving. Glimpse never creates, updates or clears checkpoints automatically.
+
+**Compare with editor** shows the checkpoint on minus lines and the current buffer on plus lines. **Show preview** returns to the saved draft. **Restore to editor** uses the same unsaved-edit confirmation and single-step Undo as session revisions. Only a separate source Save writes the file. In source read-only mode you can manage and compare checkpoints, but restoring requires editing to be enabled.
+
+**Replace checkpoint** and **Clear checkpoint** require confirmation. Neither changes source, notes or session history. After a storage error or revision conflict, choose **Reload checkpoint** and review the latest draft before retrying. Checkpoints follow the file path, so a reused path may show an older draft. Clearing is not secure erasure. See [native checkpoint storage](src-tauri/README.md#manual-draft-checkpoint).
+
 ### Compare with Disk and Save a Copy
 
 When a save fails, the notice shows the file path and offers **Compare with Disk** and **Save a Copy**. Both are also available through **⌘K** or **Ctrl+K** with a file open, even before a save attempt.
