@@ -100,6 +100,7 @@ export function Profiles({ settings, save, status, close }: Props) {
               </select>
             </label>
             <p aria-live="polite">{selected.name} · Level {selected.settings.defaultLevel} · {selected.settings.fontSize} px
+              <br />Preview lines · {selected.settings.previewLines}
               <br />Auto-close pairs · {selected.settings.smartPairs ? 'On' : 'Off'}
               <br />Tab widths · {tabSummary(selected.settings.display.tabWidths)}
             </p>

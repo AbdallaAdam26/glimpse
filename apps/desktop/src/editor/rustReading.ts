@@ -1,7 +1,7 @@
 import { foldNodeProp } from '@codemirror/language'
 import type { EditorState, Text } from '@codemirror/state'
 import type { Node, Tree } from './enclosing'
-import { lineGaps } from './preview'
+import { lineGaps, type PreviewLines } from './preview'
 import { visitRust } from './rustStructure'
 
 type Fold = (from: number, to: number) => void
@@ -38,17 +38,17 @@ function documentation(doc: Text, item: Node, fold: Fold) {
   if (first < comment.to) fold(first, comment.to)
 }
 
-function preview(doc: Text, body: Node, fold: Fold) {
+function preview(doc: Text, body: Node, fold: Fold, limit: PreviewLines) {
   const first = doc.lineAt(body.from).number
   const last = doc.lineAt(body.to - 1).number
-  if (last - first <= 4) return
+  if (last - first <= limit + 1) return
   const lines: number[] = []
   let guard, operation, result
   for (let child = body.firstChild; child; child = child.nextSibling) {
     if (child.name.endsWith('Comment')) continue
     const line = doc.lineAt(child.from).number
     if (line <= first || line >= last) continue
-    if (lines.length < 3) lines.push(line)
+    if (lines.length < limit && lines.at(-1) !== line) lines.push(line)
     const expression = child.name === 'ExpressionStatement' ? child.firstChild : child
     if (expression?.name === 'IfExpression' || expression?.name === 'MatchExpression') guard ??= line
     if (expression?.name === 'ReturnExpression' ||
@@ -57,10 +57,10 @@ function preview(doc: Text, body: Node, fold: Fold) {
       operation ??= line
     }
   }
-  for (const gap of lineGaps(doc, first, last, [guard, operation, result, ...lines])) fold(gap.from, gap.to)
+  for (const gap of lineGaps(doc, first, last, [guard, operation, result, ...lines], limit)) fold(gap.from, gap.to)
 }
 
-export function rustReading(doc: Text, tree: Tree, level: 2 | 3, fold: Fold) {
+export function rustReading(doc: Text, tree: Tree, level: 2 | 3, fold: Fold, limit: PreviewLines) {
   let covered = 0
   visitRust(doc, tree, (_, _kind, from, to, item) => {
     if (from < covered) return
@@ -69,6 +69,6 @@ export function rustReading(doc: Text, tree: Tree, level: 2 | 3, fold: Fold) {
     if (!body || body.firstChild?.name !== '{' || body.lastChild?.name !== '}') return
     covered = to
     if (level === 2) fold(body.from + 1, body.to - 1)
-    else preview(doc, body, fold)
+    else preview(doc, body, fold, limit)
   })
 }

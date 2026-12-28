@@ -56,6 +56,6 @@ export function ReferencePane({ id, path, current, request, size, settings, sett
     {pending && <p role="status">Reading reference…</p>}
     {error && <p role="alert">{error}</p>}
     {snapshot && !error && <ReferenceEditor path={relativePath} text={snapshot.text} target={snapshot.target}
-      onTargetResult={result} display={settings.display} focusDimming={settings.focusDimming} />}
+      onTargetResult={result} previewLines={settings.previewLines} display={settings.display} focusDimming={settings.focusDimming} />}
   </section>
 }

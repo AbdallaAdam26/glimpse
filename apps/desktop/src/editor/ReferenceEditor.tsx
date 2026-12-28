@@ -8,6 +8,7 @@ import { focusExtension, updateFocus, type FocusDimming } from './focusDimming'
 import { dispatchSafely, folding } from './folds'
 import { readingLanguage, supportsReading } from './languages'
 import { displayExtensions, updateDisplay, type ReaderDisplay } from './readerDisplay'
+import type { PreviewLines } from './preview'
 import { sourceAccess } from './sourceAccess'
 import { plainTextMetrics, syntaxColors } from './syntaxColors'
 import { matchTarget, selectTarget, type TargetRequest } from './textTarget'
@@ -17,6 +18,7 @@ type Props = {
   path: string
   text: string
   display?: ReaderDisplay
+  previewLines?: PreviewLines
   focusDimming?: FocusDimming
   target?: TargetRequest
   onTargetResult?: (requestId: number, error?: string) => void

@@ -66,16 +66,18 @@
   background: var(--panel);
   color: var(--ink);
 }
-#reading .typography-controls {
+#reading .reading-levels, #reading .typography-controls {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: end;
   gap: 8px 12px;
+}
+#reading .typography-controls {
   padding-block: 10px;
   border-block: 1px solid var(--line);
 }
-#reading .typography-controls label:has(select) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px }
-#reading .typography-controls select { width: 100%; min-width: 0 }
+#reading .reading-levels label, #reading .typography-controls label:has(select) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px }
+#reading .reading-levels select, #reading .typography-controls select { width: 100%; min-width: 0 }
 #reading .typography-controls label:has(input) { justify-content: start; gap: 4px; min-height: 28px }
 #reading .display-controls {
   display: grid;
@@ -92,7 +94,7 @@
   #reading p { margin: 3px 0 7px }
   #reading select { padding-block: 3px }
   #reading .typography-controls { padding-block: 6px; row-gap: 4px }
-  #reading .typography-controls label:has(select) { gap: 2px }
+  #reading .reading-levels label, #reading .typography-controls label:has(select) { gap: 2px }
   #reading .display-controls { gap: 4px; margin-top: 6px }
   #reading .display-controls ~ label, #reading .appearance-toggle { margin-top: 4px }
   #reading footer { margin-top: 6px }

@@ -4,15 +4,19 @@ import { commands, levels, type EditorAction } from './editorActions'
 import { editLines, isLineEdit } from './lineEdits'
 import { jumpToIssue } from './syntaxIssues'
 import { blockNavigation } from './blockNavigation'
+import type { PreviewLines } from './preview'
 import { changeLevel, finishReading, type Level } from './reading'
 import { jumpToLine, restoreLocation } from './navigation'
 
 type Command = (view: EditorView) => void
 
-export function useEditorActions(editor: RefObject<EditorView | null>, supported: boolean, initial: Level, restoring: boolean) {
+export function useEditorActions(editor: RefObject<EditorView | null>, supported: boolean,
+  initial: Level, restoring: boolean, previewLines: PreviewLines) {
   const [level, setLevel] = useState<Level>(supported ? initial : 4)
   const [selected, setSelected] = useState<number>()
   const [blocks] = useState(blockNavigation)
+  const activeLimit = level === 3 ? previewLines : 3
+  const applied = useRef(previewLines)
   const visibleLevel = useRef<Level>(initial === 1 ? 4 : initial)
   const pending = useRef<{ command: Command, expand: boolean } | null>(null)
   const controls = useRef<HTMLDivElement>(null)
@@ -67,7 +71,8 @@ export function useEditorActions(editor: RefObject<EditorView | null>, supported
       const next = levels[action]
       if (next !== 1) {
         visibleLevel.current = next
-        changeLevel(view, next)
+        if (next === 3) applied.current = previewLines
+        changeLevel(view, next, previewLines)
       }
       setSelected(undefined)
       setLevel(next)
@@ -78,11 +83,17 @@ export function useEditorActions(editor: RefObject<EditorView | null>, supported
   useLayoutEffect(() => blocks.cancel, [blocks])
 
   useLayoutEffect(() => {
+    if (level !== 3 || !editor.current || applied.current === previewLines) return
+    applied.current = previewLines
+    changeLevel(editor.current, level, previewLines)
+  }, [level, previewLines])
+
+  useLayoutEffect(() => {
     if (level === 1) navigate()
     if (level === 1 || !pending.current || !editor.current) return
     const { command, expand } = pending.current
     pending.current = null
-    if (expand) changeLevel(editor.current, level)
+    if (expand) changeLevel(editor.current, level, previewLines)
     visibleLevel.current = level
     run(command)
   }, [level])
@@ -92,8 +103,8 @@ export function useEditorActions(editor: RefObject<EditorView | null>, supported
     if (!view) return
     const opening = mounted.current !== view
     mounted.current = view
-    return finishReading(view, level, opening && restoring)
-  }, [level])
+    return finishReading(view, level, activeLimit, opening && restoring)
+  }, [level, activeLimit])
 
   return {
     controls, level, selected, navigate, act,

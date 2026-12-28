@@ -4,10 +4,12 @@ import type { ReaderDisplay } from './editor/readerDisplay'
 import { readTypography, standardType, storedTypography, type Typography } from './typography'
 import type { Level } from './editor/reading'
 
+export const previewCounts = [1, 2, 3, 4, 5] as const
 export const contextLimits = [0, 8, 32, 128] as const
 
 export type Settings = Typography & {
   defaultLevel: Level
+  previewLines: typeof previewCounts[number]
   fontSize: number
   display: ReaderDisplay
   blockSummaries: boolean
@@ -18,6 +20,7 @@ export type Settings = Typography & {
 
 export const defaults: Settings = {
   defaultLevel: 3,
+  previewLines: 3,
   fontSize: 14,
   ...standardType,
   blockSummaries: true,
@@ -46,6 +49,9 @@ export function readSettings(value: unknown): Settings | undefined {
   if (defaultLevel !== 1 && defaultLevel !== 2 && defaultLevel !== 3 && defaultLevel !== 4) return
   if (typeof fontSize !== 'number' || !sizes.includes(fontSize)) return
   if (Object.keys(value).some(key => !Object.hasOwn(defaults, key))) return
+  const count = 'previewLines' in value ? value.previewLines : defaults.previewLines
+  const previewLines = previewCounts.find(size => size === count)
+  if (previewLines === undefined) return
   const typography = readTypography(value)
   if (!typography) return
   const blockSummaries = 'blockSummaries' in value ? value.blockSummaries : defaults.blockSummaries
@@ -58,15 +64,17 @@ export function readSettings(value: unknown): Settings | undefined {
   const contextLimitKiB = contextLimits.find(size => size === limit)
   if (contextLimitKiB === undefined) return
   const display = 'display' in value ? value.display : defaults.display
-  if (validDisplay(display)) return { defaultLevel, fontSize, ...typography, display, blockSummaries, smartPairs, focusDimming, contextLimitKiB }
+  if (!validDisplay(display)) return
+  return { defaultLevel, previewLines, fontSize, ...typography, display, blockSummaries, smartPairs, focusDimming, contextLimitKiB }
 }
 
 export function storedSettings(settings: Settings) {
-  const { defaultLevel, fontSize, display, blockSummaries, smartPairs, focusDimming, contextLimitKiB } = settings
+  const { defaultLevel, previewLines, fontSize, display, blockSummaries, smartPairs, focusDimming, contextLimitKiB } = settings
   const base = {
     defaultLevel,
     fontSize,
     ...storedTypography(settings),
+    ...(previewLines !== defaults.previewLines && { previewLines }),
     ...(contextLimitKiB !== 0 && { contextLimitKiB }),
     ...(!blockSummaries && { blockSummaries }),
     ...(smartPairs && { smartPairs }),
