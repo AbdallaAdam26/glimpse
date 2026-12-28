@@ -1,4 +1,4 @@
-use super::{PEEK_LIMIT, Root, scan};
+use super::{PEEK_LIMIT, Peek, Root, scan};
 use glimpse_core::read_text;
 use serde::Serialize;
 use std::{
@@ -7,7 +7,7 @@ use std::{
 };
 
 const MAX_HITS: usize = 200;
-const MAX_BYTES: u64 = 16 * 1024 * 1024;
+pub(super) const MAX_BYTES: u64 = 16 * 1024 * 1024;
 const PREVIEW_BYTES: usize = 256;
 
 #[derive(Serialize)]
@@ -31,14 +31,18 @@ pub(super) fn run(
     query: &str,
     current: impl Fn() -> io::Result<()>,
 ) -> io::Result<Results> {
+    let deadline = deadline_for(query)?;
+    let candidates = scan::candidates(root, &current)?;
+    search(root, query, candidates, current, deadline, MAX_BYTES)
+}
+
+pub(super) fn deadline_for(query: &str) -> io::Result<Instant> {
     if query.is_empty() || query.len() > 128 || query.contains(['\r', '\n', '\0']) {
         return Err(io::Error::other(
             "Enter a single line of text between 1 and 128 UTF-8 bytes.",
         ));
     }
-    let deadline = Instant::now() + Duration::from_secs(2);
-    let candidates = scan::candidates(root, &current)?;
-    search(root, query, candidates, current, deadline, MAX_BYTES)
+    Ok(Instant::now() + Duration::from_secs(2))
 }
 
 fn search(
@@ -47,28 +51,50 @@ fn search(
     candidates: scan::Files,
     current: impl Fn() -> io::Result<()>,
     deadline: Instant,
-    mut remaining: u64,
+    remaining: u64,
 ) -> io::Result<Results> {
-    let mut result = Results {
-        truncated: candidates.truncated,
-        skipped: candidates.skipped,
-        ..Results::default()
-    };
+    let mut result = Results::default();
+    (result.truncated, result.skipped) = visit(
+        root,
+        candidates,
+        current,
+        deadline,
+        remaining,
+        PEEK_LIMIT,
+        |file| result.find(&file.relative_path, &file.text, query, deadline),
+    )?;
+    Ok(result)
+}
+
+pub(super) fn visit(
+    root: &Root,
+    candidates: scan::Files,
+    current: impl Fn() -> io::Result<()>,
+    deadline: Instant,
+    mut remaining: u64,
+    file_limit: u64,
+    mut accept: impl FnMut(Peek) -> bool,
+) -> io::Result<(bool, usize)> {
+    let mut truncated = candidates.truncated;
+    let mut skipped = candidates.skipped;
     for path in candidates.files {
         current()?;
         if Instant::now() >= deadline {
-            result.truncated = true;
+            truncated = true;
             break;
         }
-        match read(root, &path, &mut remaining) {
-            Err(_) => result.skipped += 1,
+        match read(root, &path, &mut remaining, file_limit) {
+            Err(_) => skipped += 1,
             Ok(None) => {
-                result.truncated = true;
+                truncated = true;
                 break;
             }
             Ok(Some(text)) => {
-                if !result.find(&path, &text, query, deadline) {
-                    result.truncated = true;
+                if !accept(Peek {
+                    relative_path: path,
+                    text,
+                }) {
+                    truncated = true;
                     break;
                 }
             }
@@ -76,14 +102,19 @@ fn search(
     }
     root.verified_root()?;
     current()?;
-    Ok(result)
+    Ok((truncated, skipped))
 }
 
-fn read(root: &Root, path: &str, remaining: &mut u64) -> io::Result<Option<String>> {
+fn read(
+    root: &Root,
+    path: &str,
+    remaining: &mut u64,
+    file_limit: u64,
+) -> io::Result<Option<String>> {
     let (_, handle) = root.verified_file(path)?;
     let file = handle.as_file();
     let size = file.metadata()?.len();
-    if size > PEEK_LIMIT {
+    if size > file_limit {
         return Err(io::Error::other("File too large for search."));
     }
     if size > *remaining {

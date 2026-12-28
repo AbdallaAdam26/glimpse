@@ -4,6 +4,7 @@ use super::{
     Listing, Peek, Root, Selection, Workspace,
     scan::{self, Files},
     search::{self, Results},
+    symbols::{self, Candidates},
 };
 use crate::files::{Document, Session};
 use std::{
@@ -52,6 +53,10 @@ impl WorkspaceState {
 
     fn search(&self, id: &str, query: &str) -> io::Result<Results> {
         self.enumerate(id, |root, current| search::run(root, query, current))
+    }
+
+    fn symbols(&self, id: &str, query: &str) -> io::Result<Candidates> {
+        self.enumerate(id, |root, current| symbols::run(root, query, current))
     }
 
     fn choose(
@@ -114,6 +119,15 @@ pub async fn search_workspace(
     query: String,
 ) -> Result<Results, String> {
     run(app, move |workspace, _| workspace.search(&id, &query)).await
+}
+
+#[tauri::command]
+pub async fn workspace_symbol_candidates(
+    app: AppHandle,
+    id: String,
+    query: String,
+) -> Result<Candidates, String> {
+    run(app, move |workspace, _| workspace.symbols(&id, &query)).await
 }
 
 #[tauri::command]

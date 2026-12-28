@@ -199,6 +199,7 @@ These native commands are independent of the single-file picker. The frontend mu
 | `invoke("list_workspace", { id, relativePath: "" })` | Lists the selected root. Pass a returned directory’s `relativePath` to list just that directory. Returns `{ entries: Array<{ name: string, relativePath: string, directory: boolean }>, truncated: boolean }`. |
 | `invoke("workspace_files", { id })` | Explicitly enumerates eligible files below the current root. Returns `{ files: string[], truncated: boolean }` with sorted, slash-separated relative paths. |
 | `invoke("search_workspace", { id, query })` | Searches eligible disk text and returns `{ matches: Array<{ relativePath: string, line: number, column: number, preview: string }>, truncated: boolean, skipped: number }`. |
+| `invoke("workspace_symbol_candidates", { id, query })` | Returns eligible disk snapshots containing the literal query as `{ files: Array<{ relativePath: string, text: string }>, truncated: boolean, skipped: number }`. |
 | `invoke("open_workspace_file", { id, relativePath })` | Returns the same `{ path: string, text: string }` as `open_file`, with the same UTF-8, size, save and session history rules. Use the returned document path for save and history. |
 | `invoke("peek_workspace_file", { id, relativePath })` | Returns `{ relativePath: string, text: string }` for an eligible workspace file up to 512 KiB (524,288 bytes). The response contains only the requested relative path and the full disk text. |
 | `invoke("read_workspace_reference", { id, path, relativePath })` | Returns `{ relativePath: string, text: string }` for a different eligible workspace file up to 512 KiB (524,288 bytes). |
@@ -247,6 +248,19 @@ Search uses Quick Open’s traversal and exclusions, then rechecks access with t
 - `skipped` counts failed candidate reads, oversized files, invalid UTF-8, NUL-containing content and unreadable entries or subtrees encountered during traversal. Each unavailable subtree counts once. Paths excluded by the normal workspace filters, including links, are outside the candidate set. A failure to validate the root or its ignore rules rejects the search.
 
 Run `cargo test --locked --offline search` for disposable workspace checks. The command uses the existing workspace policy, Rust string matching and the shared Rust reader. It adds no filesystem permissions or dependencies.
+
+### Find Workspace Symbols
+
+Call `workspace_symbol_candidates` only for an explicit query. It uses the current workspace grant and the same literal query rules, traversal, exclusions, protected reads and shared scan slot as Find in Files. The command reads disk snapshots without opening files, changing the active session or writing an index. A busy scan, stale ID or replaced root rejects the request.
+
+Only `.js`, `.jsx`, `.ts`, `.tsx`, `.mjs`, `.cjs`, `.mts`, `.cts`, `.py` and `.pyi` qualify, ignoring ASCII case in the extension. The query is case-sensitive. Unsupported files consume no candidate slots or source byte budget. The command considers at most 1,024 eligible paths and scans up to 16 MiB, including files without hits. The 750 ms traversal and two-second overall deadlines are cooperative.
+
+Each returned file contains the literal query somewhere in its full source, possibly in a comment or reference. Editor checks declared names and computes one-based lines and UTF-16 columns. Recheck the destination before navigating because unsaved edits or later disk changes can affect the match.
+
+- Each file is limited to 250,000 UTF-8 bytes. `skipped` counts oversized, unreadable, invalid or binary candidates and traversal failures as in Find in Files.
+- The response holds up to 24 complete files in relative-path order and 2 MiB of source text before JSON escaping. `truncated` signals that a traversal, time, scan or response limit prevented a complete result. No file is cut to fit. Show partial results when either flag or count indicates missing data, including incomplete editor parses.
+
+Run `cargo test --locked --offline workspace_symbol`, `cargo test --locked --offline workspace::symbols` and `cargo test --locked --offline workspace::search` for isolated grant, filtering and limit checks.
 
 ### Read-only import lookup
 

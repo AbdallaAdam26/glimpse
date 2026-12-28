@@ -1,0 +1,35 @@
+import type { Node } from './enclosing'
+import { readingLanguage, supportsReading } from './languages'
+import { visitSymbols } from './outline'
+import { parseSource } from './parseModule'
+import { validQuery } from './textTarget'
+
+type Match = { name: string, kind: string, line: number, column: number }
+type Result = { matches: Match[], truncated: boolean }
+
+function declaredName(node: Node, kind: string, name: string) {
+  if (kind === 'namespace' && node.name !== 'String') return !name.includes('/')
+  if (kind !== 'method' || !node.parent?.getChild('[')) return true
+  return (node.name === 'String' || node.name === 'Number') &&
+    node.prevSibling?.name === '[' && node.nextSibling?.name === ']'
+}
+
+export function workspaceSymbols(path: string, text: string, query: string): Result | null {
+  if (typeof path !== 'string' || !supportsReading(path) || !validQuery(query) || query.includes('\0')) return null
+  const matches: Match[] = []
+  if (text === '') return { matches, truncated: false }
+  const language = readingLanguage(path)
+  const parsed = parseSource(text, 'language' in language ? language.language.parser : language.parser)
+  if (!parsed || /[\uD800-\uDFFF]/u.test(parsed.source)) return null
+  let truncated = false
+  visitSymbols(parsed.doc, parsed.tree, ({ name, kind }, _from, _to, node) => {
+    if (!name.includes(query) || !declaredName(node, kind, name)) return
+    if (matches.length === 100 || !validQuery(name)) {
+      truncated = true
+      return
+    }
+    const row = parsed.doc.lineAt(node.from)
+    matches.push({ name, kind, line: row.number, column: node.from - row.from + 1 })
+  })
+  return { matches, truncated }
+}

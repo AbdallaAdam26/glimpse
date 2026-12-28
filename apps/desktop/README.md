@@ -66,6 +66,14 @@ Use ↑ and ↓ to select a result or Page Up and Page Down to move ten at a tim
 
 A result for the current workspace ID and relative path uses the open buffer and preserves undo and note drafts. Other results use the normal file-opening checks, including when the current file was opened directly. Canceling a switch or encountering a read error keeps your work and the results. The editor verifies the exact match at the reported position before selecting it. If the text has changed, review the buffer or search again.
 
+### Find Workspace Symbols
+
+Press **⌘T** on macOS or **Ctrl+T** elsewhere, or choose **Find Workspace Symbols** in Commands. Choose a folder if needed. Enter part of a declared name and press Enter or choose **Search**. The query is literal, case-sensitive and limited to one line of 1–128 UTF-8 bytes. Typing alone never scans the workspace.
+
+Results show declaration names, kinds, relative paths and one-based lines and UTF-16 columns. Use ↑ and ↓ or Page Up and Page Down, then Enter to select the **full name** in the editor. Escape cancels. As in Find in Files, the current workspace file keeps its open buffer and other files use the normal discard checks. If the exact name no longer matches at that position, the editor reports it. Choose **Search** again to refresh from disk.
+
+Search covers JavaScript and TypeScript (`.js`, `.jsx`, `.mjs`, `.cjs`, `.ts`, `.tsx`, `.mts`, `.cts`) and Python (`.py`, `.pyi`). It checks on-disk syntax locally, without a persistent index. Comments and references can use candidate slots but only declarations appear in results. **Partial results** indicates skipped entries, incomplete parsing or a search limit. Each search examines up to 24 candidate files totaling at most 2 MiB and displays up to 100 declarations. See [native scan limits](src-tauri/README.md#find-workspace-symbols). Use **Go to Symbol** for unsaved declarations in the open file.
+
 ### Go to Symbol and return to a location
 
 In a JavaScript, TypeScript or Python file, press **⇧⌘P** or **Ctrl+Shift+P**, or choose **Go to Symbol** from Commands. The picker reads the current buffer, including unsaved changes. Search by declaration name, kind or enclosing scope. Exact names come first. Nested entries show their enclosing names where line ranges distinguish them. Use ↑ and ↓, then Enter to focus the declaration line. Escape returns to the previous control. Declarations on the same line share a jump target.
