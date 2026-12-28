@@ -1,6 +1,7 @@
 pub mod appearance;
 mod context_limit;
 mod display;
+pub mod profiles;
 mod storage;
 mod typography;
 

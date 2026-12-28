@@ -40,6 +40,8 @@ fn main() {
             notes::export_notes,
             commands::load_reader_settings,
             commands::save_reader_settings,
+            commands::load_reader_profiles,
+            commands::save_reader_profiles,
             commands::load_appearance,
             commands::save_appearance,
             workspace::commands::open_workspace,

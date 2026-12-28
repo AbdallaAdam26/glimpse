@@ -4,6 +4,7 @@ use crate::{
     settings::{
         self, ReaderSettings,
         appearance::{self, Appearance},
+        profiles::{self, Snapshot},
     },
 };
 use std::sync::Mutex;
@@ -94,6 +95,26 @@ pub async fn save_reader_settings(
     tauri::async_runtime::spawn_blocking(move || settings::save(&dir, settings))
         .await
         .map_err(|_| "Could not save reader settings.")?
+}
+
+#[tauri::command]
+pub async fn load_reader_profiles(app: AppHandle) -> Result<Snapshot, &'static str> {
+    let dir = config_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || profiles::load(&dir))
+        .await
+        .map_err(|_| "Could not load reader profiles.")?
+}
+
+#[tauri::command]
+pub async fn save_reader_profiles(
+    app: AppHandle,
+    revision: String,
+    profiles: serde_json::Value,
+) -> Result<Snapshot, &'static str> {
+    let dir = config_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || profiles::save(&dir, &revision, profiles))
+        .await
+        .map_err(|_| "Could not save reader profiles.")?
 }
 
 #[tauri::command]

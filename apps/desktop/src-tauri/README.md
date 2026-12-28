@@ -171,6 +171,16 @@ A save validates the input, writes and syncs a temporary file in the same direct
 
 Run `cargo test --locked settings` for isolated temporary-directory and input validation tests. They never use the installed app’s configuration.
 
+## Named reading profiles
+
+`invoke("load_reader_profiles")` returns `{ revision: string, profiles: Array<{ name: string, settings: ReaderSettings }> }`. A missing store yields an empty list and a usable revision without creating a directory, file or lock.
+
+`invoke("save_reader_profiles", { revision, profiles })` replaces the entire ordered list and returns the same shape with a new opaque revision. Pass the last returned revision and use an empty array to clear the list. Reload and review before retrying a stale or busy write. Neither command changes active preferences. Apply a chosen profile separately through `save_reader_settings`.
+
+Up to 12 profiles are allowed. Saves reject control characters, trim surrounding Unicode whitespace and require 1–40 Unicode scalar values per resulting name. Names must be unique after trimming. Comparison is exact and case-sensitive. Each settings object follows the reader preferences schema above, including legacy two-key settings and default omission. Unknown fields are rejected. Only use descriptive names, since names are stored in plaintext. Profiles have no source, path, theme or credential fields.
+
+The app config directory holds `reader-profiles.json` with an internal generation and the profiles array. The 8 KiB cap accommodates twelve fully populated profiles. Explicit saves use a separate `reader-profiles.json.lock`, compare the current revision under the lock and check again before atomic replacement of the synced temporary file. Linked, malformed and oversized records are rejected without rewriting them. The lock coordinates cooperating writers. External tools can bypass it. Run `cargo test --locked --offline settings::profiles` for isolated tests.
+
 ## Appearance
 
 `invoke("load_appearance")` reads `appearance.json` in Tauri’s app config directory. If absent, it returns `{ mode: "dark", dark: {}, light: {} }` without creating anything. Appearance is independent of `reader-settings.json`.
@@ -187,7 +197,7 @@ Optional top-level `darkStyles` and `lightStyles` objects store independent over
 
 Unknown keys, nulls, invalid styles and invalid colors are rejected. Loading rejects duplicate JSON keys, malformed data and files over 4 KiB without rewriting them. A valid save can replace malformed data. Invalid saves leave the previous file intact.
 
-Both preference files use the same 4 KiB storage limit and atomic replacement procedure. The store rejects redirected config directories, linked files and nonregular files. Neither appearance command accepts a path or requires a filesystem permission. Run `cargo test --locked --offline settings` for both sets of isolated tests.
+The appearance and active reader settings files use the same 4 KiB storage limit and atomic replacement procedure. The store rejects redirected config directories, linked files and nonregular files. Neither appearance command accepts a path or requires a filesystem permission. Run `cargo test --locked --offline settings` for both sets of isolated tests.
 
 ## On-demand workspace navigation
 
