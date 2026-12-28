@@ -50,6 +50,29 @@ def navigate(master):
     os.write(master, b"q")
 
 
+def browse(master):
+    def frame(key, marker, expected):
+        if key:
+            os.write(master, key)
+        screen = until(master, marker)
+        assert expected in screen, (key, screen)
+        assert b"\x1b]52" not in screen and b"\x07" not in screen
+        assert all(name not in screen for name in (b"ignored", b"node_modules", b"alias"))
+
+    frame(b"", b"1/2   Enter", b"empty/")
+    frame(b"h", b"1/2   Enter", b"empty/")
+    frame(b"j", b"2/2   Enter", b"\x1b[7m src/")
+    frame(b"\r", b"1/2   Enter", b"\\x1b]52")
+    frame(b"\r", b"Cannot open", b"bad")
+    frame(b"\x1b[B", b"2/2   Enter", b"\x1b[7m session.ts")
+    frame(b"\r", b"q folder", b"3 Preview")
+    frame(b"d", b"6/19 ", b"validateSession")
+    frame(b"q", b"2/2   Enter", b"\x1b[7m session.ts")
+    frame(b"h", b"2/2   Enter", b"\x1b[7m src/")
+    frame(b"r", b"2/2   Enter", b"\x1b[7m src/")
+    os.write(master, b"q")
+
+
 def exercise(source, action):
     master, slave = pty.openpty()
     try:
@@ -60,7 +83,9 @@ def exercise(source, action):
             env={**os.environ, "TERM": "xterm-256color"},
         ) as child:
             try:
-                if action == "navigation":
+                if action == "folder":
+                    browse(master)
+                elif action == "navigation":
                     navigate(master)
                 else:
                     start = until(master, b"1/40")
@@ -120,3 +145,17 @@ with tempfile.TemporaryDirectory() as directory:
     exercise(source, "navigation")
     assert source.read_bytes() == fixture.read_bytes()
     print("reader navigation passed, terminal restored and fixture copy unchanged")
+
+    root = Path(directory) / "folder"
+    src = root / "src"
+    src.mkdir(parents=True)
+    (root / "empty").mkdir()
+    (root / "node_modules").mkdir()
+    (root / ".gitignore").write_text("ignored*\n")
+    (root / "alias").symlink_to(source)
+    (src / "ignored.ts").write_text("ignored")
+    (src / "bad\x1b]52;test\x07").write_bytes(b"\x00")
+    (src / "session.ts").write_bytes(fixture.read_bytes())
+    exercise(root, "folder")
+    assert (src / "session.ts").read_bytes() == fixture.read_bytes()
+    print("folder traversal and selection passed, terminal restored and source unchanged")

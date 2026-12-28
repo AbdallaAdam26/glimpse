@@ -1,4 +1,8 @@
-use crate::{input, viewer::Viewer};
+use crate::{
+    browser::{Action, Browser},
+    input::{self, Key},
+    viewer::Viewer,
+};
 use rustix::termios::{self, OptionalActions, SpecialCodeIndex, Termios};
 use signal_hook::{
     consts::{SIGHUP, SIGINT, SIGQUIT, SIGTERM},
@@ -41,28 +45,63 @@ fn output(frame: &str) -> io::Result<()> {
     stdout.flush()
 }
 
-pub fn run(path: &str, text: &str) -> io::Result<()> {
+fn start() -> io::Result<(Screen, Arc<AtomicBool>)> {
     let stop = Arc::new(AtomicBool::new(false));
     for signal in [SIGHUP, SIGINT, SIGTERM, SIGQUIT] {
         flag::register(signal, stop.clone())?;
     }
-    let mut viewer = Viewer::new(path, text);
-    let _screen = Screen::enter()?;
+    Ok((Screen::enter()?, stop))
+}
+
+fn next(
+    stop: &AtomicBool,
+    mut frame: impl FnMut(usize, usize) -> String,
+) -> io::Result<(Key, usize)> {
     let mut last = None;
     while !stop.load(Ordering::Relaxed) {
         let size = termios::tcgetwinsize(io::stdout())?;
         let width = usize::from(size.ws_col).max(1);
         let height = usize::from(size.ws_row).max(1);
         if last != Some((width, height)) {
-            output(&viewer.frame(path, width, height))?;
+            output(&frame(width, height))?;
             last = Some((width, height));
         }
         if let Some(key) = input::read()? {
-            if !viewer.handle(key, height.saturating_sub(2).max(1)) {
-                break;
-            }
-            last = None;
+            return Ok((key, height.saturating_sub(2).max(1)));
         }
     }
-    Ok(())
+    Ok((Key::Quit, 1))
+}
+
+fn view(stop: &AtomicBool, path: &str, text: &str, nested: bool) -> io::Result<bool> {
+    let mut viewer = Viewer::new(path, text);
+    viewer.from_folder = nested;
+    loop {
+        let (key, rows) = next(stop, |w, h| viewer.frame(path, w, h))?;
+        let back = key == Key::Char('q');
+        if !viewer.handle(key, rows) {
+            return Ok(nested && back);
+        }
+    }
+}
+
+pub fn run(path: &str, text: &str) -> io::Result<()> {
+    let (_screen, stop) = start()?;
+    view(&stop, path, text, false).map(|_| ())
+}
+
+pub fn browse(mut browser: Browser) -> io::Result<()> {
+    let (_screen, stop) = start()?;
+    loop {
+        let (key, rows) = next(&stop, |w, h| browser.frame(w, h))?;
+        match browser.handle(key, rows) {
+            Action::Quit => return Ok(()),
+            Action::Stay => {}
+            Action::View(path, text) => {
+                if !view(&stop, &path, &text, true)? {
+                    return Ok(());
+                }
+            }
+        }
+    }
 }

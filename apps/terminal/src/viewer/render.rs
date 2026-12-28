@@ -8,6 +8,11 @@ impl Viewer<'_> {
         if let Some(draft) = &self.draft {
             return format!("/{draft}▏");
         }
+        let exit = if self.from_folder {
+            "q folder   Q quit"
+        } else {
+            "q quit"
+        };
         let detail = if let Some(notice) = self.reading.as_ref().and_then(|r| r.notice) {
             notice.into()
         } else if self.missing {
@@ -15,9 +20,9 @@ impl Viewer<'_> {
         } else if !self.query.is_empty() {
             format!("/{}   n next   N previous   Esc clear", self.query)
         } else if self.reading.is_some() {
-            "1–4 view   [ ] symbol   d definition   u back   / search   q quit".into()
+            format!("{exit}   1–4 view   [ ] symbol   d definition   u back   / search")
         } else {
-            "q quit   / search   hjkl scroll   g/G first/last   Space/b page".into()
+            format!("{exit}   / search   hjkl scroll   g/G first/last   Space/b page")
         };
         format!(" {}/{}   {detail}", self.row + 1, self.starts.len())
     }

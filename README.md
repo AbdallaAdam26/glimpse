@@ -8,13 +8,15 @@ Open a source file, fold a function to skim it, search across hidden lines and e
 
 Open [the same sample](tests/fixtures/reader/session.ts) in the desktop reader and press **F8** inside `requireAuth` to follow its call to `validateSession`. The desktop analyzes source locally. The HTML studies below use sample data. Live model integrations and Git tools remain on the roadmap.
 
-## Read a file in the terminal
+## Read a file or folder in the terminal
 
 With Rust 1.96.0 installed, run this from the repository root.
 
 ```sh
 cargo run --locked --manifest-path apps/terminal/Cargo.toml -- tests/fixtures/reader/session.ts
 ```
+
+Pass a directory such as `tests/fixtures/reader` to browse. Press **Enter** to open a file and **q** to return to the same selection.
 
 For JavaScript and TypeScript, press **1–4** to change reading levels, **[** or **]** to move between symbols, **d** to follow a direct call and **u** to return. Press **/** to search, **n** to find the next matching line and **q** to quit. The read-only viewer supports interactive Unix terminals. Redirected streams and other platforms get numbered plain text. Both clients use the same [Rust source reader](crates/core/README.md).
 

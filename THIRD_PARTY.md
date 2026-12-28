@@ -61,3 +61,5 @@ Desktop symbol search reuses the Glimpse picker and outline. [Location history](
 [Inline comparison](apps/desktop/src/editor/diskDiff.ts) uses [@codemirror/merge 6.13.0](https://github.com/codemirror/merge/tree/6.13.0) (MIT) for unified change regions and unchanged-line folding. [Native recovery](apps/desktop/src-tauri/src/files/disk.rs) reuses Glimpse’s text checks, same-file for identity checks, rfd for destination selection and tempfile for writes that refuse to overwrite existing files.
 
 [Session history restoration](apps/desktop/src/editor/restoreRevision.ts) uses CodeMirror commands for isolated undo, language APIs for folds and state effects for Glimpse’s line-ending metadata. It adds no dependencies.
+
+The [terminal folder browser](apps/terminal/src/browser/rules.rs) uses [ignore 0.4.35](https://github.com/BurntSushi/ripgrep/tree/master/crates/ignore) (MIT or Unlicense) to evaluate local ignore patterns and rustix for directory-relative filesystem operations.

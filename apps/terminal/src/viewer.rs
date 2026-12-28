@@ -8,6 +8,7 @@ use unicode_segmentation::UnicodeSegmentation;
 
 pub struct Viewer<'a> {
     text: &'a str,
+    pub from_folder: bool,
     reading: Option<Reading<'a>>,
     starts: Vec<u32>,
     row: usize,
@@ -32,6 +33,7 @@ impl<'a> Viewer<'a> {
         Self {
             reading,
             text,
+            from_folder: false,
             starts,
             row: 0,
             top: 0,

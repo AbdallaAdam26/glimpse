@@ -1,0 +1,117 @@
+mod render;
+mod rules;
+mod scope;
+
+use crate::input::Key;
+use scope::{Entry, Listing, Root};
+use std::{io, path::Path};
+
+pub enum Action {
+    Stay,
+    View(String, String),
+    Quit,
+}
+
+struct Page {
+    listing: Listing,
+    selected: usize,
+    top: usize,
+}
+
+impl Page {
+    fn new(listing: Listing) -> Self {
+        Self {
+            listing,
+            selected: 0,
+            top: 0,
+        }
+    }
+}
+
+pub struct Browser {
+    root: Root,
+    label: String,
+    trail: Vec<Entry>,
+    parents: Vec<Page>,
+    page: Page,
+    notice: Option<String>,
+}
+
+impl Browser {
+    pub fn new(path: &Path) -> io::Result<Self> {
+        let root = Root::new(path)?;
+        let page = Page::new(root.list(&[])?);
+        Ok(Self {
+            root,
+            label: path.to_string_lossy().into_owned(),
+            trail: Vec::new(),
+            parents: Vec::new(),
+            page,
+            notice: None,
+        })
+    }
+
+    fn enter(&mut self) -> io::Result<Action> {
+        let Some(entry) = self.page.listing.entries.get(self.page.selected) else {
+            return Ok(Action::Stay);
+        };
+        if !entry.folder {
+            let text = self.root.read(&self.trail, entry)?;
+            return Ok(Action::View(entry.name.clone(), text));
+        }
+        if self.trail.len() >= 32 {
+            return Err(io::Error::other("Folder depth limit reached"));
+        }
+        self.trail.push(entry.clone());
+        match self.root.list(&self.trail) {
+            Ok(listing) => self
+                .parents
+                .push(std::mem::replace(&mut self.page, Page::new(listing))),
+            Err(err) => {
+                self.trail.pop();
+                return Err(err);
+            }
+        }
+        Ok(Action::Stay)
+    }
+
+    pub fn handle(&mut self, key: Key, rows: usize) -> Action {
+        self.notice = None;
+        let last = self.page.listing.entries.len().saturating_sub(1);
+        let selected = &mut self.page.selected;
+        match key {
+            Key::Quit | Key::Char('q' | 'Q') => return Action::Quit,
+            Key::Down | Key::Char('j') => *selected = (*selected + 1).min(last),
+            Key::Up | Key::Char('k') => *selected = selected.saturating_sub(1),
+            Key::PageDown | Key::Char(' ') => *selected = (*selected + rows).min(last),
+            Key::PageUp | Key::Char('b') => *selected = selected.saturating_sub(rows),
+            Key::Home | Key::Char('g') => *selected = 0,
+            Key::End | Key::Char('G') => *selected = last,
+            Key::Left | Key::Backspace | Key::Escape | Key::Char('h') => {
+                if let Some(page) = self.parents.pop() {
+                    self.trail.pop();
+                    self.page = page;
+                }
+            }
+            Key::Right | Key::Enter | Key::Char('l') => match self.enter() {
+                Ok(action) => return action,
+                Err(err) => self.notice = Some(format!("Cannot open: {err}")),
+            },
+            Key::Char('r') => match self.root.list(&self.trail) {
+                Ok(listing) => {
+                    let old = self.page.listing.entries.get(*selected);
+                    *selected = old
+                        .and_then(|entry| listing.entries.iter().position(|e| e.name == entry.name))
+                        .unwrap_or(0);
+                    self.page.listing = listing;
+                }
+                Err(err) => self.notice = Some(format!("Cannot refresh: {err}")),
+            },
+            _ => {}
+        }
+        Action::Stay
+    }
+}
+
+#[cfg(test)]
+mod tests;
