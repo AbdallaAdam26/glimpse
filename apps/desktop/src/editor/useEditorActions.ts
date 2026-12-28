@@ -119,7 +119,7 @@ export function useEditorActions(editor: RefObject<EditorView | null>, supported
       run(view => view.focus(), 'jump')
     },
     jump: (command: Command) => run(command, 'jump'),
-    open: (line: number) => run(view => jumpToLine(view, line), 'jump'),
+    open: (line: number, offset?: number) => run(view => jumpToLine(view, line, offset), 'jump'),
     exit: () => run(view => view.focus()),
   }
 }

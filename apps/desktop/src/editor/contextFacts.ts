@@ -4,7 +4,7 @@ import { isFunction, type Enclosing, type Node } from './enclosing'
 import { directCallee } from './callers'
 import { earlyExit } from './preview'
 
-type SourceFact = Pick<BlockContext['facts'][number], 'kind' | 'targetLine'> & { from: number, to: number }
+type SourceFact = Pick<BlockContext['facts'][number], 'kind' | 'targetLine' | 'targetOffset'> & { from: number, to: number }
 const limit = 32
 
 export function sourceFacts({ fn, body }: Enclosing, bindings: Bindings) {
@@ -16,9 +16,12 @@ export function sourceFacts({ fn, body }: Enclosing, bindings: Bindings) {
   const scan = fn.cursor()
   let descend = true
 
-  function add(kind: SourceFact['kind'], node: Node, to = node.to, targetLine?: number) {
+  function add(kind: SourceFact['kind'], node: Node, to = node.to, target?: Pick<SourceFact, 'targetLine' | 'targetOffset'>) {
     const fact: SourceFact = { kind, from: node.from, to }
-    if (targetLine !== undefined) fact.targetLine = targetLine
+    if (target?.targetLine !== undefined) {
+      fact.targetLine = target.targetLine
+      fact.targetOffset = target.targetOffset
+    }
     facts.push(fact)
   }
 
@@ -65,7 +68,7 @@ export function sourceFacts({ fn, body }: Enclosing, bindings: Bindings) {
         if (!callee || callee.type.isError) break
         calls.push(node)
         const base = directCallee(node)
-        const target = base ? bindings.resolve(base)?.targetLine : undefined
+        const target = base ? bindings.resolve(base) : undefined
         add('call', node, callee.to, target)
       }
     }

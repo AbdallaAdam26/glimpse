@@ -9,6 +9,31 @@ export async function contextChecks(t, page, mount) {
     select([[pos, pos]])
   }, line)
 
+  await t.test('Definition targets exact same-line declarations and Back restores the calling caret', async () => {
+    for (const declaration of [
+      'const first = () => 1, helper = () => 2;',
+      'function first() { return "🌿" } function helper() { return 2 }',
+    ]) {
+      const text = ['function run() { return helper() }', '// 🌿', declaration].join('\r\n')
+      await open(text, declaration.startsWith('const') ? 'arrows.ts' : 'functions.js', 2)
+      const call = (await current()).facts.find(f => f.kind === 'call')
+      const offset = text.replaceAll('\r\n', '\n').lastIndexOf('helper')
+      assert.equal(call.targetLine, 3)
+      assert.equal(call.targetOffset, offset)
+      const go = (offset, requestId) => page.evaluate(request => window.jump(request), { line: 3, offset, requestId })
+      await go(offset, 1)
+      assert.equal(await page.evaluate(() => view.state.selection.main.head), offset)
+      assert.equal((await current()).name, 'helper')
+      await page.evaluate(() => jump(undefined, false, { action: 'back', requestId: 1 }))
+      assert.equal(await page.evaluate(() => view.state.selection.main.head), 0)
+      assert.equal((await current()).name, 'run')
+      await go(1, 2)
+      assert.equal((await current()).name, 'run')
+      await jump(3, 3)
+      assert.equal((await current()).name, 'first')
+    }
+  })
+
   await t.test('context uses the whole folded function and real source lines, skipping nested bodies', async () => {
     const source = [
       'import { load as get } from "./store"', 'import { unused } from "./unused"',
@@ -47,7 +72,7 @@ export async function contextChecks(t, page, mount) {
         { kind: 'guard', label: 'if (!item)', line: 9 },
         { kind: 'throw', label: 'throw new Error("missing")', line: 9 },
         { kind: 'return', label: 'return finish(item)', line: 10 },
-        { kind: 'call', label: 'finish', line: 10, targetLine: 13 },
+        { kind: 'call', label: 'finish', line: 10, targetLine: 13, targetOffset: 326 },
       ],
     })
     await selectLine(7)

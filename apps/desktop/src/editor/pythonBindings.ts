@@ -105,7 +105,7 @@ export function pythonNames(doc: Text, tree: Tree, candidates: Map<string, numbe
     let enclosed = false
     for (let parent = site.node.parent; parent; parent = parent.parent) {
       if (parent.name !== 'FunctionDefinition' && parent.name !== 'ClassDefinition') continue
-      if (shadows.get(parent.from)?.has(site.name)) return false
+      if ((parent.name === 'FunctionDefinition' || !enclosed) && shadows.get(parent.from)?.has(site.name)) return false
       if (!enclosed && parent.name === 'FunctionDefinition') site.owner = parent
       enclosed = true
     }
