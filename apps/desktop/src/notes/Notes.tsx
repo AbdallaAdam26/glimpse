@@ -1,0 +1,55 @@
+import { useLayoutEffect, useRef } from 'react'
+import type { NoteAnchor } from '../editor/noteAnchor'
+import { NoteForm } from './NoteForm'
+import { NoteList } from './NoteList'
+import type { useNotes } from './useNotes'
+import './notes.css'
+
+type Props = {
+  store: ReturnType<typeof useNotes>
+  caret: NoteAnchor | null
+  text: string
+  jump: (line: number) => void
+  close: () => void
+}
+
+export default function Notes({ store, caret, text, jump, close }: Props) {
+  const { busy, ready, error, full, draft } = store
+
+  const panel = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    if (busy || document.activeElement !== document.body) return
+    panel.current?.querySelector<HTMLElement>(draft ? 'textarea' : 'header button:enabled')?.focus()
+  }, [busy, draft !== undefined])
+
+  function create() {
+    if (caret) store.setDraft({ note: { id: crypto.randomUUID(), kind: 'note', body: '', anchor: caret } })
+  }
+
+  const notices = <>
+    <p>Stored locally with a source line excerpt.</p>
+    {!busy && !caret && <p role="status">Can’t attach here. Try a nonblank line in a complete file.</p>}
+    {busy && <p role="status">{busy === 'saving' ? 'Saving notes…' : 'Loading notes…'}</p>}
+    {error && <p role="alert">{error} <button className="action" type="button" onClick={store.reload}>Reload notes</button></p>}
+    {!draft && full && <p role="status">Limit reached · 200 notes in this file.</p>}
+  </>
+
+  return <aside ref={panel} id="notes" aria-labelledby="notes-title" onKeyDown={event => {
+    if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
+      event.preventDefault()
+      close()
+    }
+  }}>
+    <header>
+      <h2 id="notes-title">Notes</h2>
+      {!draft && <button className="action note-primary" disabled={!ready || !caret || !!busy || full}
+        onClick={create}>New{caret && ' · L' + caret.line}</button>}
+      <button className="action" aria-label="Close notes" autoFocus={!draft} onClick={close}>Close</button>
+    </header>
+    {draft ? <NoteForm store={store} caret={caret}>{notices}</NoteForm> :
+      <div className="note-scroll">
+        {notices}
+        {ready && <NoteList store={store} text={text} jump={jump} />}
+      </div>}
+  </aside>
+}

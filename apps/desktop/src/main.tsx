@@ -12,23 +12,23 @@ import './shell.css'
 import './folders/folders.css'
 
 function App() {
-  const { file, busy, dirty, open, openWorkspaceFile, save, change, error, dismiss, prompt } = useFile()
+  const { file, busy, dirty, pendingNotes, setNoteStatus, open, openWorkspaceFile, save, change, error, dismiss, prompt } = useFile()
   const [location, setLocation] = useState<Location>()
   const [browsing, setBrowsing] = useState(false)
   function browse() {
-    if (!busy) setBrowsing(true)
+    if (!busy && !pendingNotes) setBrowsing(true)
   }
   useFileShortcuts(open, save, browse)
   const [appearance, setAppearance] = useState(false)
   const reader = useReaderSettings()
   const style = { '--glimpse-font-size': reader.settings.fontSize + 'px' } as CSSProperties
 
-  const opener = <button className="action" disabled={!!busy} onClick={open}>
+  const opener = <button className="action" disabled={!!busy || pendingNotes} onClick={open}>
     {file ? 'Open…' : busy ? 'Opening…' : 'Open file…'} <kbd>{modifier}O</kbd>
   </button>
 
   const folderShortcut = modifier === '⌘' ? '⇧⌘O' : 'Ctrl+Shift+O'
-  const folder = <button className="action folder-toggle" disabled={!!busy} onClick={browse}
+  const folder = <button className="action folder-toggle" disabled={!!busy || pendingNotes} onClick={browse}
     aria-haspopup="dialog" aria-keyshortcuts="Meta+Shift+O Control+Shift+O" title={`Browse folder (${folderShortcut})`}>
     {file ? 'Folder' : location ? 'Browse folder' : 'Open folder…'}
     {!file && <kbd>{folderShortcut}</kbd>}
@@ -36,6 +36,7 @@ function App() {
 
   return <div className="shell" style={style}>
     {file ? <Workspace key={file.id} path={file.path} initialText={file.initialText}
+      text={file.text} onNoteStatus={setNoteStatus}
       workspaceId={file.workspaceId === location?.id ? file.workspaceId : undefined}
       onChange={change} busy={busy} defaultLevel={reader.settings.defaultLevel}
       actions={<>

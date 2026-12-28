@@ -3,7 +3,9 @@
 mod commands;
 mod files;
 mod history;
+mod notes;
 mod settings;
+mod storage;
 mod workspace;
 
 use files::Session;
@@ -19,6 +21,8 @@ fn main() {
             commands::list_history,
             commands::read_history,
             commands::clear_history,
+            notes::load_notes,
+            notes::save_notes,
             commands::load_reader_settings,
             commands::save_reader_settings,
             commands::load_appearance,

@@ -51,6 +51,17 @@ Search by color name or group (**Surface**, **Code**, **Diagram**). Select a swa
 
 **Undo** and **Redo** affect the draft only. Use ⌘Z and ⇧⌘Z on macOS or Ctrl+Z and Ctrl+Shift+Z elsewhere. **Cancel** or Escape restores the saved appearance. **Apply** saves both palettes and the mode independently of reading level and text size. Correct invalid values in either palette before applying. If a save fails, the draft stays available for retry or cancellation. A missing or unreadable file falls back to Midnight. See [appearance storage](src-tauri/README.md#appearance).
 
+## Local notes
+
+Place the caret on a nonblank line and choose **Notes** in the file bar or press **F9**. Press F9 again to focus the panel. **New** captures that line. Choose Note, Question or Bookmark and enter text. Bookmarks can have an empty label. Use **Save note**, ⌘/Ctrl+Enter or ⌘/Ctrl+S in the form. Outside the form, ⌘/Ctrl+S saves the source file. A file can have 200 entries and each body can contain 4,000 Unicode code points.
+
+- Search by body, kind, symbol or saved excerpt. **Jump** checks the current buffer, including unsaved edits. Larger files and long lists resolve on demand. **Saved L** identifies the original line before verification.
+- **Unresolved** means the saved evidence no longer gives a confident match. Changed, ambiguous, malformed or oversized source can prevent a match. The original excerpt stays visible. Place the caret at the intended location, choose **Edit → Move to caret** and save. **Remove** requires confirmation.
+- Escape in Notes returns to the editor. Closing the panel or switching to Context or Outline retains the draft for this open file. A dot on Notes indicates a draft or pending save. Switching files or quitting prompts before discarding a draft. Canceling the picker keeps it.
+- If saving fails, the draft stays available. Choose **Reload notes** after a revision conflict. If the same entry changed or disappeared, **Save as new** keeps the draft separate. The app blocks file switches while a note save is pending.
+
+Notes are stored independently of source and history. The local app data contains plaintext note bodies, symbols and single-line source excerpts of up to 240 Unicode code points, including excerpts captured from unsaved code. Saving a note does not insert or save source. Notes follow the file path across restarts. Renaming a file starts a separate collection. See [native notes storage](src-tauri/README.md#anchored-notes).
+
 ## Block context
 
 Place the caret in a JavaScript or TypeScript function or method and choose **Context** in the file bar or press **F8**. The panel follows the caret. It shows the signature, source lines, attached documentation when available, and local syntax such as calls, guards, returns, throws, awaits and imports. These are source observations. They do not establish what runs at runtime. **Partial context** means some details may be missing.
@@ -93,7 +104,7 @@ npm run tauri:build
 ```
 
 - `npm run build` type-checks the frontend and builds `dist`. The Tauri configuration should use `frontendDist` of `../dist` and the dev URL above.
-- `npm test` runs the shell and editor tests in isolated Chromium. Shell tests use the real editor and simulated Tauri IPC to check appearance previews and persistence, folder browsing, import previews, source insights, caller navigation, block context, reading preferences, navigation, read-only history, shortcuts, save races, conflicts and close handling. The editor tests bundle their fixture with the desktop project’s pinned [esbuild](https://github.com/evanw/esbuild) dependency.
+- `npm test` runs the shell and editor tests in isolated Chromium. Shell tests use the real editor and simulated Tauri IPC to check local notes and revision conflicts, appearance previews and persistence, folder browsing, import previews, source insights, caller navigation, block context, reading preferences, navigation, read-only history, shortcuts, save races, conflicts and close handling. The editor tests bundle their fixture with the desktop project’s pinned [esbuild](https://github.com/evanw/esbuild) dependency.
 - `npm run tauri:build` runs the frontend build before the native release build. Append `-- --no-bundle` for an executable without installers.
 
 ## Native integration check

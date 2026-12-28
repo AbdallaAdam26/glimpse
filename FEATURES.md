@@ -28,7 +28,9 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 - [x] [Peek at imported definitions](apps/desktop/tests/peek.test.mjs) from Context for supported relative workspace imports. Reads are on demand and limited to 512 KiB. Export parsing has a separate 256,000 character limit. The excerpt discloses skipped lines and shortened rows.
 - [ ] Package aliases, indirect re-exports, cross-file caller indexing and dynamic dispatch remain unresolved.
 - [x] **Reading → Appearance** supports Midnight, Porcelain and system appearance, separate light and dark overrides, searchable color controls, preview, reset, undo, redo and contrast warnings. [Browser checks](apps/desktop/tests/appearance.test.mjs) exercise the studio. [Native storage](apps/desktop/src-tauri/src/settings/appearance.rs) validates the 22 supported color keys before writing.
-- [ ] Verify native appearance changes across restart, including the macOS picker. Color warnings do not cover every combination.
+- [x] A disposable macOS app retained Light appearance after restart. The native color picker remains unverified and contrast warnings cover common combinations only.
+- [x] **F9** opens [local notes, questions and bookmarks](apps/desktop/tests/notes.test.mjs). Search and navigate by source line, relocate an unresolved note manually and keep drafts through failed saves. [Native storage](apps/desktop/src-tauri/README.md#anchored-notes) uses plaintext notes and excerpts tied to the file path.
+- [ ] Verify native note persistence after restart and add Markdown export. Renamed files start a separate collection.
 
 ## HTML prototype 01
 

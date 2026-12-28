@@ -58,6 +58,10 @@ fn denied() -> Error {
 }
 
 impl Workspace {
+    pub(crate) fn root_path(&self) -> Option<&std::path::Path> {
+        self.root.as_ref().map(|root| root.path.as_path())
+    }
+
     fn select(&mut self, selection: Option<PathBuf>) -> io::Result<Option<Selection>> {
         let Some(selected) = selection else {
             return Ok(None);

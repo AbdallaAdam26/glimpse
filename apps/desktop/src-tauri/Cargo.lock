@@ -1299,6 +1299,7 @@ dependencies = [
 name = "glimpse"
 version = "0.1.0"
 dependencies = [
+ "hex",
  "libc",
  "regex",
  "rfd",
@@ -1306,6 +1307,7 @@ dependencies = [
  "same-file",
  "serde",
  "serde_json",
+ "sha2",
  "tauri",
  "tauri-build",
  "tempfile",

@@ -60,3 +60,13 @@
   .filebar::after { content: ''; flex-basis: 100%; order: 1 }
   .filebar > [aria-expanded], .filebar > [aria-haspopup], .filebar > .reading-toggle { order: 2 }
 }
+.notes-toggle:not([data-status=clean])::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+@media (max-width: 420px) {
+  .filebar .action { font-size: 12px; padding-inline: 4px; gap: 4px }
+}

@@ -3,7 +3,7 @@ use same_file::Handle;
 use std::{fs::File, io, path::PathBuf};
 
 pub(super) struct Root {
-    path: PathBuf,
+    pub(super) path: PathBuf,
     identity: Handle,
 }
 

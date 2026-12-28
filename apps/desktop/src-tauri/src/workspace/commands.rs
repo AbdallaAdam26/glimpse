@@ -13,7 +13,7 @@ pub struct WorkspaceState {
 }
 
 impl WorkspaceState {
-    fn read(&self) -> io::Result<RwLockReadGuard<'_, Workspace>> {
+    pub(crate) fn read(&self) -> io::Result<RwLockReadGuard<'_, Workspace>> {
         self.current
             .read()
             .map_err(|_| io::Error::other("Workspace unavailable."))

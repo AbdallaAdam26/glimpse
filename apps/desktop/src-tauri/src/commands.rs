@@ -9,7 +9,7 @@ use crate::{
 use std::sync::Mutex;
 use tauri::{AppHandle, Manager};
 
-async fn with_session<T: Send + 'static>(
+pub(crate) async fn with_session<T: Send + 'static>(
     app: AppHandle,
     action: impl FnOnce(&mut Session) -> std::io::Result<T> + Send + 'static,
 ) -> Result<T, String> {
