@@ -10,7 +10,7 @@ function reveal(state: EditorState, selection: EditorSelection, scroll: StateEff
   const positions = new Set(selection.ranges.flatMap(range => [range.anchor, range.head]))
   for (const pos of positions) {
     folds.between(pos, pos, (from, to) => {
-      if (from < pos && pos <= to) effects.push(unfoldEffect.of({ from, to }))
+      if (from <= pos && pos <= to) effects.push(unfoldEffect.of({ from, to }))
     })
   }
   return effects
