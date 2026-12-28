@@ -1,3 +1,4 @@
+mod calls;
 mod index;
 
 use std::{
@@ -38,12 +39,9 @@ pub fn parse<'a>(path: &str, text: &'a str) -> Option<Structure<'a>> {
     if text.len() > MAX_BYTES {
         return None;
     }
-    let language = match Path::new(path)
-        .extension()?
-        .to_str()?
-        .to_ascii_lowercase()
-        .as_str()
-    {
+    let extension = Path::new(path).extension()?.to_str()?.to_ascii_lowercase();
+    let language = match extension.as_str() {
+        "py" | "pyi" => tree_sitter_python::LANGUAGE,
         "js" | "jsx" | "mjs" | "cjs" => tree_sitter_javascript::LANGUAGE,
         "ts" | "mts" | "cts" => tree_sitter_typescript::LANGUAGE_TYPESCRIPT,
         "tsx" => tree_sitter_typescript::LANGUAGE_TSX,
@@ -68,7 +66,7 @@ pub fn parse<'a>(path: &str, text: &'a str) -> Option<Structure<'a>> {
     if root.has_error() || root.descendant_count() > 65_536 {
         return None;
     }
-    index::build(root, text, deadline)
+    index::build(root, text, deadline, extension == "pyi")
 }
 
 #[cfg(test)]

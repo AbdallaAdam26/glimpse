@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Python source and stubs](apps/desktop/README.md#python-source-and-stubs) support syntax highlighting, nested outlines, qualified symbol search, folding and four reading levels. The production build and 214 desktop checks passed in Chromium with mocked native commands. Python Context remains pending.
+
 - [x] [Block summaries](apps/desktop/tests/block-summaries.test.mjs) follow the caret for supported JS and TS functions. Select the sentence to open Context and jump to the supporting line. Local syntax rules run without inference. All 206 desktop checks and 113 native tests passed separately. Packaged WebView interaction remains unverified.
 
 - [x] [Trace early exits](apps/desktop/README.md#trace-early-exits) in F8 → Diagram → Flow for supported JavaScript and TypeScript blocks with up to four guards. Follow Yes or No to a return or throw and jump to source. All 197 desktop checks passed in the browser suite. Native WebView layout remains unverified.
@@ -54,6 +56,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 - [ ] Verify native clipboard behavior. No source is sent to a provider.
 
 ## Terminal preview
+
+- [x] [Python reading](apps/terminal/README.md#reading-javascript-typescript-and-python) covers top-level functions in .py and .pyi files, four levels and manual folds. Direct definition jumps are limited to unambiguous supported calls. All 32 Rust tests and eight pseudo-terminal scenarios passed.
 
 - [x] [Read-only terminal client](apps/terminal/README.md) opens a file using the same Rust text checks as the desktop. Scroll, pan and search on Unix or print numbered source with `--plain`. A macOS pseudo-terminal verified resizing, control escaping and restoration after quit, interrupt and termination.
 - [x] The [desktop journey](apps/desktop/tests/reader-journey.test.mjs) follows definitions, changes reading levels and returns to the original call sites in the [shared fixture](tests/fixtures/reader/session.ts). The [terminal journey](apps/terminal/tests/terminal.py) now exercises the same fixture interactively and verifies terminal restoration and unchanged source.

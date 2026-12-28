@@ -5,6 +5,7 @@ Open a local file or folder from the repository root with Rust 1.96.0. Unix buil
 ```sh
 cargo run --manifest-path apps/terminal/Cargo.toml -- tests/fixtures/reader
 cargo run --manifest-path apps/terminal/Cargo.toml -- tests/fixtures/reader/session.ts
+cargo run --manifest-path apps/terminal/Cargo.toml -- apps/terminal/tests/fixtures/reader.py
 cargo run --manifest-path apps/terminal/Cargo.toml -- --plain tests/fixtures/reader/session.ts
 ```
 
@@ -50,9 +51,16 @@ The `ignore` crate matches local `.gitignore` then `.ignore` patterns in each di
 
 The current line uses reverse video. Other matching lines appear in yellow. Search moves between lines and reveals the first occurrence on each line. It uses the original text, without case folding or Unicode normalization. The viewport resizes with the terminal. Long lines pan horizontally. Width calculations respect grapheme boundaries, but font and emulator choices can affect emoji width.
 
-## Reading JavaScript and TypeScript
+## Reading JavaScript, TypeScript and Python
 
-Interactive Unix sessions parse JS, JSX, MJS, CJS, TS, TSX, MTS and CTS once with Tree-sitter. Outline shows top-level named functions, generators and single `const` bindings to arrow functions or function expressions. Ranges include the export and use one-based, inclusive lines. The Signatures view folds the body. Preview opens by default and adds the starting lines of the first two and last body statements where available, plus surrounding source. Source shows every line outside manual folds.
+Interactive Unix sessions use Tree-sitter to parse each snapshot once. Outline, Signatures, Preview and Source use the same one-based, inclusive line ranges.
+
+- JavaScript and TypeScript (`.js`, `.jsx`, `.mjs`, `.cjs`, `.ts`, `.tsx`, `.mts`, `.cts`) show top-level named functions, generators and single `const` bindings to arrow functions or function expressions. Ranges include the export.
+- Python and stubs (`.py`, `.pyi`) show top-level named `def` and `async def` functions. Decorated functions start at the first decorator. Signatures include decorators, parameters and return annotations through the header colon. Methods, conditional declarations and nested definitions have no separate outline entries. Reading a file never runs Python or imports any module.
+
+Signatures hides the body. Preview opens by default and adds the starting lines of the first two and last body statements where available, plus surrounding source. Source shows every line outside manual folds.
+
+Try the Python example above. Press `1` to see `fetch` on lines 1–9, `format_label` on 11–12 and `outer` on 18–21. Use `]` and `[` to jump between functions. Press `4` then `f` to fold a function, and press `f` again to expand it.
 
 ### Manual folds
 
@@ -60,11 +68,15 @@ Press `f` on a function heading or any visible line in its body. In Preview and 
 
 Manual closures survive level changes. Expanded functions return to the chosen density when the level changes, keeping a focused body line or search hit visible. Search, symbol jumps, following definitions and returning to calls open just the destination fold. Returning to the folder drops the file’s folds, query and call history. Reopening starts in Preview. Folding applies only to the top-level functions recognized above. Plain output and fallback source views are unchanged.
 
-Try the example above. Press `1` then `d` twice to follow `requireAuth` → `validateSession` → `readCache`. Press `u` twice to reveal the original calls on lines 7 and 3. Back remembers up to 64 call sites and pans to the callee. Search also reveals hidden source lines.
+### Local calls
+
+Open the `session.ts` example above. Press `1` then `d` twice to follow `requireAuth` → `validateSession` → `readCache`. Press `u` twice to reveal the original calls on lines 7 and 3. Back remembers up to 64 call sites and pans to the callee. Search also reveals hidden source lines.
 
 The viewer checks the current line for a single call. On a declaration with no call on that line, it checks for a single call owned by the function. Resolution requires a unique same-file declaration. Member calls, imports and ambiguous sites are unsupported. Shadowing, other uses of a name and dynamic constructs can suppress valid jumps. There is no type checker or cross-file resolution.
 
-Unsupported files, syntax errors, overlapping declaration lines, missing symbols and exceeded budgets fall back to numbered source with normal scrolling and search. Parsing has a 256 KiB input cap and a cooperative 150 ms budget including indexing. Indexing allows up to 65,536 syntax nodes, depth 96, 1,024 symbols and 4,096 calls. Plain output always bypasses parsing.
+Python definition jumps consider direct calls in top-level function bodies with a unique undecorated target in the same `.py` file. Stubs provide structural navigation only. Wildcard imports, dynamic namespace access and non-ASCII identifiers disable Python call resolution conservatively. Python can normalize different identifier spellings to the same name. These restrictions leave symbol jumps and folding available. A jump indicates a syntax match, with no guarantee of the runtime binding.
+
+Unsupported files, detected syntax errors, overlapping declaration lines, missing symbols and exceeded budgets fall back to numbered source with normal scrolling and search. Parsing has a 256 KiB input cap and a cooperative 150 ms budget including indexing. Indexing allows up to 65,536 syntax nodes, depth 96, 1,024 symbols and 4,096 calls. Plain output always bypasses parsing.
 
 ## Input and output
 
@@ -76,7 +88,7 @@ The Unix client saves the terminal settings, enters the alternate screen and res
 
 ## Verification
 
-Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies folder traversal, selection restoration, failed opens, manual folds, file switching, density changes, local jumps, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
+Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies folder traversal, selection restoration, failed opens, manual folds, file switching, Python and stub views, density changes, local jumps, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
 
 ```sh
 cargo fmt --check
@@ -99,6 +111,7 @@ This client uses the repository’s [MIT license](../../LICENSE). Third-party pa
 | [unicode-width 0.2.3](https://github.com/unicode-rs/unicode-width) | Display cell widths | MIT or Apache-2.0 |
 | [tree-sitter 0.26.13](https://github.com/tree-sitter/tree-sitter) | Unix syntax trees | MIT |
 | [tree-sitter-javascript 0.25.0](https://github.com/tree-sitter/tree-sitter-javascript) | JavaScript and JSX grammar | MIT |
+| [tree-sitter-python 0.25.0](https://github.com/tree-sitter/tree-sitter-python) | Official Python grammar for source and stubs | MIT |
 | [tree-sitter-typescript 0.23.2](https://github.com/tree-sitter/tree-sitter-typescript) | TypeScript and TSX grammars | MIT |
 | [serde_json 1.0.157](https://github.com/serde-rs/json) | Shared reader fixture assertions in tests | MIT or Apache-2.0 |
 | [tempfile 3.27.0](https://github.com/Stebalien/tempfile) | Test fixtures only | MIT or Apache-2.0 |

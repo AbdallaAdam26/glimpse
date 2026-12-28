@@ -94,3 +94,5 @@ fn falls_back_on_errors_unsupported_ambiguous_ranges_and_limits() {
     );
     assert!(parse("a.js", &deep).is_none());
 }
+
+mod python;
