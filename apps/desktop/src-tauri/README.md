@@ -50,9 +50,32 @@ Use the exact `path` returned when opening or creating the file. All three comma
 | `invoke("read_history", { path, id })` | The previous text as a string. Unknown, expired or cleared IDs reject. Reading leaves the file and save baseline unchanged. |
 | `invoke("clear_history", { path })` | Resolves with no value. Drops all prior versions without changing the file or editor undo stack. |
 
-History lives in native process memory only. Canceling the picker, failing to open a file or reopening the same file at the same path preserves it. Opening another file, opening a replacement at the same path or quitting drops it. Switching back starts with empty history. There is no history file or automatic crash recovery.
+Session history lives in native process memory only. Canceling the picker, failing to open a file or reopening the same file at the same path preserves it. Opening another file, opening a replacement at the same path or quitting drops it. Switching back starts with empty history. Session history does not persist or provide crash recovery.
 
 Run `cargo test --locked history` for the retention, IPC metadata and file session checks.
+
+## Durable local revisions
+
+Save a revision explicitly to keep a complete text snapshot across file switches and restarts. Opening, editing, saving source or quitting never adds a local revision. These commands work in source read-only mode and leave the source, save baseline, session history, checkpoint and recovery draft unchanged.
+
+| Tauri call | Result |
+| --- | --- |
+| `invoke("list_local_revisions", { path })` | Current listing. A missing record returns an empty list and a usable revision without creating any files or directories. |
+| `invoke("save_local_revision", { path, revision, text })` | Adds the supplied text as the newest entry and returns the updated listing. Empty and repeated text each count as a new entry. |
+| `invoke("read_local_revision", { path, revision, id })` | Returns the exact saved string, preserving Unicode and line endings. Reading does not write anything or restore the buffer. |
+| `invoke("delete_local_revision", { path, revision, id })` | Removes only the selected entry and returns the updated listing. |
+
+The listing is `{ revision: string, entries: Array<{ id: string, savedAt: number, size: number }> }` in newest-first save order. `savedAt` is Unix epoch milliseconds and `size` counts UTF-8 bytes. Use the opaque list `revision` for every read, save and deletion. Keep the returned revision after each change. Unknown IDs and stale revisions reject. On conflict, keep the buffer, reload the list and review the selection before retrying.
+
+**Retention.** Each file can have up to 10 entries and 2 MiB (2,097,152 bytes) of combined UTF-8 text before JSON escaping. NUL bytes are rejected. Exceeding either limit rejects the entire save. Nothing expires or is automatically evicted. Delete entries explicitly to free space. There is no aggregate limit across files.
+
+**Scope and privacy.** Pass the exact absolute path of the active document. The source must still be the same regular file. A replacement requires reopening. Revisions follow the canonical path across normal source saves. A rename uses a different key, and reopening a reused path can expose earlier revisions. Review text before restoring it.
+
+Tauri’s app-local data directory holds `.local-revisions-v1`, which cannot overlap the selected workspace or contain the active file. Each JSON filename uses a domain-separated SHA-256 hash of the path. Metadata contains the hashed filename, generation, IDs and timestamps. **Snapshot text is plaintext** and may contain paths or secrets. Deleting the last entry leaves an empty record with a new generation and a separate lock file. Deletion does not securely erase prior bytes.
+
+The encoded record limit is 12 MiB plus 2,048 bytes for JSON escaping and metadata. Unix creates the directory with mode `0700` and files with `0600` subject to umask, and checks ownership and group/other permissions. Windows relies on inherited app-data permissions. Linked records and redirected directories are refused. A per-file advisory lock coordinates writers. The app syncs a same-directory temporary file and rechecks source identity and the previous revision before atomic replacement. Outside programs ignoring the lock can race the final checks.
+
+Run `cargo test --locked --offline history::local` for isolated tests, including independent process restarts with disposable source and app data.
 
 ## Manual draft checkpoint
 

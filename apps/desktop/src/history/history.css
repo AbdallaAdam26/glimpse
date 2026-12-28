@@ -31,8 +31,19 @@
   .history pre { height: 32dvh }
   .history .action { padding-inline: 7px }
 }
-@media (max-width: 600px) {
+@media (max-width: 780px) {
   .history header { flex-wrap: wrap; gap: 4px }
-  .history .history-switch { order: 1; flex: 1 0 40% }
+  .history .history-switch { order: 1; flex: 1 0 28%; justify-content: center; white-space: normal; padding-inline: 2px }
   .history header h2 { flex-basis: 70% }
+}
+@media (max-height: 520px) {
+  .shell dialog.history { max-height: calc(100dvh - 56px); padding-block: 8px }
+  .history header, .history .lifetime, .history .history-hint { margin-bottom: 5px }
+  .history .history-hint, .history pre { margin-top: 5px }
+  .history .action { padding-block: 4px }
+  .history pre { padding: 8px }
+  .history #revision-content.checkpoint-diff { min-height: 224px }
+}
+@media (max-width: 380px) {
+  .history .checkpoint-info .action { padding-inline: 3px; font-size: 12px }
 }

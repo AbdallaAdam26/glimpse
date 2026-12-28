@@ -51,7 +51,22 @@ export async function changeNavigationChecks(t, page, compare) {
     await page.evaluate(() => compare(null))
   })
 
-  for (const baseline of ['disk', 'checkpoint', 'recovery']) {
+  await t.test('local revision navigation distinguishes line-ending-only changes across collapsed lines', async () => {
+    await compare('first\r\n' + shared + 'last\r', 'first\n' + shared + 'last', 'revision')
+    const target = page.locator('.disk-diff .cm-change-target')
+    assert.equal(await status.innerText(), 'Change 1 of 2')
+    assert.equal(await target.innerText(), 'first⟨LF⟩')
+    assert.equal(await collapsed.count(), 1)
+    await next.press('Enter')
+    assert.equal(await status.innerText(), 'Change 2 of 2')
+    assert.equal(await target.innerText(), 'last')
+    assert.equal(await page.locator('.cm-deletedLine').filter({ hasText: 'last' }).innerText(), 'last⟨CR⟩')
+    await previous.press('Space')
+    assert.equal(await target.innerText(), 'first⟨LF⟩')
+    assert.equal(await page.locator('.cm-deletedLine').first().innerText(), 'first⟨CRLF⟩')
+  })
+
+  for (const baseline of ['disk', 'checkpoint', 'recovery', 'revision']) {
     await t.test(baseline + ' navigation reaches deletion-only and inserted lines without wrapping or stealing focus', async () => {
       const style = await page.addStyleTag({ content: '.disk-comparison { height: 210px; width: 254px }' })
       try {
