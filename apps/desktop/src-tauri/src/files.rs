@@ -1,0 +1,130 @@
+use same_file::Handle;
+use std::{
+    fs::{self, OpenOptions},
+    io::{self, Error, Read, Write},
+    path::{Path, PathBuf},
+};
+use tempfile::NamedTempFile;
+
+const LIMIT: u64 = 16 * 1024 * 1024;
+const CONFLICT: &str = "File changed on disk. Reopen it to review the changes.";
+
+#[derive(serde::Serialize, Clone)]
+pub struct Document {
+    path: String,
+    text: String,
+}
+
+struct Active {
+    document: Document,
+    identity: Handle,
+}
+
+#[derive(Default)]
+pub struct Session(Option<Active>);
+
+fn regular_file(path: &Path, writable: bool) -> io::Result<Handle> {
+    if !fs::symlink_metadata(path)?.is_file() || fs::canonicalize(path)? != path {
+        return Err(Error::other("Expected a regular file at the opened path."));
+    }
+    let mut options = OpenOptions::new();
+    options.read(true).write(writable);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+    }
+    let file = options.open(path)?;
+    if !file.metadata()?.is_file() {
+        return Err(Error::other("Expected a regular file."));
+    }
+    Handle::from_file(file)
+}
+
+fn check_text(text: &str) -> io::Result<()> {
+    if text.len() as u64 > LIMIT || text.contains('\0') {
+        return Err(Error::other(
+            "Only UTF-8 text files up to 16 MiB without NUL bytes are supported.",
+        ));
+    }
+    Ok(())
+}
+
+impl Session {
+    pub fn open(&mut self, selection: Option<PathBuf>) -> io::Result<Option<Document>> {
+        let Some(selected) = selection else {
+            return Ok(None);
+        };
+        let path = selected.canonicalize()?;
+        let identity = regular_file(&path, false)?;
+        let path = path
+            .into_os_string()
+            .into_string()
+            .map_err(|_| Error::other("Path is not UTF-8."))?;
+        let mut text = String::new();
+        identity
+            .as_file()
+            .take(LIMIT + 1)
+            .read_to_string(&mut text)?;
+        check_text(&text)?;
+        let document = Document { path, text };
+        self.0 = Some(Active {
+            document: document.clone(),
+            identity,
+        });
+        Ok(Some(document))
+    }
+
+    pub fn save(&mut self, path: &str, original: &str, text: String) -> io::Result<()> {
+        let active = self
+            .0
+            .as_mut()
+            .filter(|a| a.document.path == path)
+            .ok_or_else(|| Error::other("Open this file before saving."))?;
+        if active.document.text != original {
+            return Err(Error::other(CONFLICT));
+        }
+        check_text(&text)?;
+        let path = Path::new(&active.document.path);
+        let current = regular_file(path, true)?;
+        if current != active.identity {
+            return Err(Error::other(CONFLICT));
+        }
+        let file = current.as_file();
+        file.try_lock()
+            .map_err(|_| Error::other("Cannot lock file for saving."))?;
+        let metadata = file.metadata()?;
+        if metadata.permissions().readonly() {
+            return Err(Error::other("File is read-only."));
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            if metadata.nlink() != 1 || metadata.mode() & 0o6000 != 0 {
+                return Err(Error::other(
+                    "Cannot safely replace hard-linked or set-ID files.",
+                ));
+            }
+        }
+
+        let mut staged = NamedTempFile::new_in(path.parent().unwrap())?;
+        staged.write_all(text.as_bytes())?;
+        staged.as_file().set_permissions(metadata.permissions())?;
+        staged.as_file().sync_all()?;
+        let next = Handle::from_file(staged.as_file().try_clone()?)?;
+
+        let mut disk = Vec::new();
+        file.take(original.len() as u64 + 1)
+            .read_to_end(&mut disk)?;
+        if disk != original.as_bytes() || regular_file(path, false)? != current {
+            return Err(Error::other(CONFLICT));
+        }
+        staged.persist(path).map_err(|err| err.error)?;
+        active.identity = next;
+        active.document.text = text;
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests;

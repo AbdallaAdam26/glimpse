@@ -12,7 +12,7 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 - [x] CodeMirror editing, JavaScript and TypeScript highlighting, fold previews, find, undo and line ending preservation. See the [editor checks](apps/desktop/src/editor/Editor.test.mjs).
 - [x] React shell with dirty guards and keyboard commands. The [shell test](apps/desktop/tests/shell.test.mjs) simulates native file commands.
-- [ ] Complete the native file integration and validate the Mac bundle.
+- [x] macOS debug bundle opened and saved a temporary file, preserved the buffer on cancellation and rejected an external change. See [native file limits](apps/desktop/src-tauri/README.md).
 
 ## HTML prototype 01
 
