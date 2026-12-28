@@ -3,10 +3,7 @@ use super::{
     scope::{Directory, Root},
 };
 use crate::files::Session;
-use std::{
-    io::{self, Error, ErrorKind},
-    path::Path,
-};
+use std::io::{self, Error, ErrorKind};
 
 const EXTENSIONS: [&str; 8] = ["js", "jsx", "mjs", "cjs", "ts", "tsx", "mts", "cts"];
 
@@ -58,9 +55,8 @@ impl Workspace {
 }
 
 fn active_module(root: &Root, path: &str, session: &Session) -> io::Result<String> {
-    let active = session.active_identity(path)?;
-    let relative = root.relative(Path::new(path))?;
-    if !supported(&relative) || &root.verified_file(&relative)?.1 != active {
+    let (relative, _) = root.verified_active(path, session)?;
+    if !supported(&relative) {
         return Err(denied());
     }
     Ok(relative)
