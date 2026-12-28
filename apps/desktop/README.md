@@ -336,6 +336,8 @@ In **F8 → Context**, choose **Preview context** under the signature. The previ
 
 In JavaScript and TypeScript, use Tab and Space to include attached documentation, referenced imports or local definitions. An import adds its declaration only.
 
+In Python `.py` files, select **Referenced import** to include a supported sibling import statement or **Local definition** to include a directly called helper’s full declaration and body. Choose either or both independently. Repeated calls share one checkbox. Only unique, undecorated top-level helpers qualify. Shadowed names, attribute calls, recursion and stubs are excluded. Selecting a helper leaves its own callees out, and including an import never reads the other file.
+
 In Rust, **Local definition** offers a same-file free function called directly by the selected function. Repeated calls share one checkbox. Selecting a helper includes its exact declaration and body, without its preceding doc comments or further callees. Recursive calls never add a second copy of the selected function. The [Rust linking limits](#rust-source) apply.
 
 All optional ranges start unchecked. Editing the buffer or switching blocks closes the preview and clears the selection. The preview reports unchecked ranges and flags incomplete range lists. If the editor cannot verify a complete block, copying is unavailable.

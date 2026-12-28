@@ -219,3 +219,5 @@ The [desktop Rust reader](apps/desktop/src/editor/rustLanguage.ts) uses [@codemi
 [Branch details](apps/desktop/src/context/flow/BranchDetails.tsx) use existing local branch metadata and React. Glimpse generates the explanations and excerpts without a model or external assets.
 
 [Terminal source insights](apps/terminal/src/language/insights.rs) use the existing Tree-sitter grammars and Glimpse evidence index. The local syntax checks and explanations are original Glimpse code.
+
+[Python definition ranges](apps/desktop/src/editor/pythonRanges.ts) use existing CodeMirror and Lezer Python syntax trees and Glimpse local call resolution. No new dependencies.
