@@ -10,7 +10,13 @@ import { SourceReview } from './SourceReview'
 
 export type AccessWorkspace = Pick<WorkspaceFile, 'id' | 'relativePath'>
 type Request = AccessWorkspace & { path: string }
-type Props = Request & { selection: ReviewedSelection; block: BlockContext; text: string; dirty?: boolean }
+type ReviewProps = {
+  selection: ReviewedSelection
+  block: BlockContext
+  text: string
+  dirty?: boolean
+  jump: (line: number) => void
+}
 
 function ProviderStatus({ id, path, relativePath }: Request) {
   const [providers, setProviders] = useState<ReturnType<typeof accessPolicy>>()
@@ -46,7 +52,7 @@ function valid(value: string) {
   return typeof value === 'string' && !!value.trim() && !/[\p{Cc}\p{Cs}]/u.test(value)
 }
 
-function SelectionReview({ selection, block, text, dirty }: Pick<Props, 'selection' | 'block' | 'text' | 'dirty'>) {
+function SelectionReview({ selection, block, text, dirty, jump }: ReviewProps) {
   const warnings = selection.warnings()
   const bytes = useMemo(() => new TextEncoder().encode(selection.source).length, [selection.source])
   return <>
@@ -54,20 +60,21 @@ function SelectionReview({ selection, block, text, dirty }: Pick<Props, 'selecti
     <div>L{selection.line}{selection.line !== block.endLine && '–' + block.endLine} · {bytes} UTF-8 bytes (LF)</div>
     {warnings.length > 0 && <div className="selection-warning">Possible sensitive text. Provider explanations blocked.</div>}
     <ContextDisclosure block={block} text={text} className="source-review" label="Review source" region="Source review">
-      <SourceReview warnings={warnings} source={selection.source} line={selection.line} endLine={block.endLine} dirty={dirty} />
+      <SourceReview warnings={warnings} source={selection.source} line={selection.line}
+        endLine={block.endLine} dirty={dirty} jump={jump} />
     </ContextDisclosure>
   </>
 }
 
-export function AccessReview({ id, path, relativePath, block, text, dirty, selection }: Props) {
+export function AccessReview({ id, path, relativePath, ...review }: Request & ReviewProps) {
   if (!valid(id) || !valid(path) || !valid(relativePath) || /[\\:]/.test(relativePath) ||
       relativePath.split('/').some(part => !part || part === '.' || part === '..')) return null
   const file = path.replaceAll('\\', '/')
   if (file !== relativePath && !file.endsWith('/' + relativePath)) return null
 
-  return <ContextDisclosure key={JSON.stringify([id, path, relativePath])} block={block} text={text}
+  return <ContextDisclosure key={JSON.stringify([id, path, relativePath])} block={review.block} text={review.text}
     className="access-review" label="Review AI access" region="AI access">
-    <SelectionReview selection={selection} block={block} text={text} dirty={dirty} />
+    <SelectionReview {...review} />
     <ProviderStatus id={id} path={path} relativePath={relativePath} />
     <div>This check grants no permissions.</div>
   </ContextDisclosure>

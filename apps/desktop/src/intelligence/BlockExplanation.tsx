@@ -32,7 +32,7 @@ export function BlockExplanation(props: BlockExplanationProps) {
   const insights = block.insights?.filter(supported)
   const local = summary || insights?.length
   const review = workspace && snapshot && <AccessReview selection={snapshot} id={workspace.id} relativePath={workspace.relativePath}
-    path={props.path} block={block} text={props.text} dirty={props.dirty} />
+    path={props.path} block={block} text={props.text} dirty={props.dirty} jump={jump} />
   if (!local && !explanation) return review ?? null
   const range = block.sourceRanges?.find(item => item.kind === 'block')
   const key = JSON.stringify([props.path, block.revision, block.line, block.endLine, block.name, range?.from])
