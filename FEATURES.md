@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Python sibling import previews](apps/desktop/tests/python-peek.test.mjs) link direct module-level relative imports and aliases in F8 to a verified sibling definition and a read-only reference split. Up to 16 links per block. The native resolver can also verify a reverse path. This is static syntax analysis, with no Python execution or package lookup. Production frontend build, 216 focused Chromium checks with simulated IPC and 181 native tests passed.
+
 - [x] [Find Workspace Symbols](apps/desktop/tests/workspace-symbols.test.mjs) searches on-disk JavaScript, TypeScript and Python declarations by case-sensitive substring with ⌘T or Ctrl+T. Opens select the full name. Results disclose skipped files, incomplete parses and limits of 24 candidates, 2 MiB of returned source and 100 matches. Verified 170 native tests, 188 focused editor and search checks, nine browser workflows and the production frontend build. Chromium uses simulated IPC. No persistent index.
 
 - [x] [Recovery drafts](apps/desktop/tests/recovery-drafts.test.mjs) are opt-in per open file in History. After an editing pause, Glimpse stores one plaintext draft up to 2 MiB outside the workspace. Reopening allows comparison, undoable restore and explicit clearing. Changes still waiting for the timer can be lost. Verified 164 native tests including restart and writer conflicts, a production frontend build, 186 focused Chromium checks and eight recovery workflows with simulated native commands. A forced GUI crash has not been tested.

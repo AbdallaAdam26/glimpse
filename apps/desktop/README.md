@@ -44,7 +44,7 @@ With a workspace file open, press **⌘K** or **Ctrl+K**, choose **Open referenc
 
 The reference is a disk snapshot. **Refresh** reads it again and rechecks workspace access. A failed refresh clears the old snapshot and lets you retry. **Close** returns focus to the primary source. Switching primary files or workspaces also closes the reference. No reference is watched or persisted. See [native reference scope](src-tauri/README.md#read-only-reference-split).
 
-In JavaScript and TypeScript, **F8 → Context → Open in reference** opens a verified import or workspace caller without moving the primary caret or discarding unsaved edits. On narrow windows Context closes to make room for the stacked editors. **Refresh** repeats the target checks. If the target can no longer be verified, reopen Peek or run the caller search again. A primary edit cancels a pending Context lookup. An already loaded reference remains independent.
+**F8 → Context → Open in reference** opens a supported JavaScript, TypeScript or Python import, or a verified JavaScript or TypeScript workspace caller without moving the primary caret or discarding unsaved edits. On narrow windows Context closes to make room for the stacked editors. **Refresh** repeats the target checks. If the target can no longer be verified, reopen Peek or run the caller search again. A primary edit cancels a pending Context lookup. An already loaded reference remains independent.
 
 Drag the divider or tab to it and use ← and →. In a narrow editor area the reference stacks below the primary source, and ↑ and ↓ resize the panes. Hold Shift for smaller steps. Home and End move to the size limits.
 
@@ -131,7 +131,7 @@ Python reading uses [CodeMirror’s Python language package](https://github.com/
 
 Press **F8** inside a Python function or method to inspect its signature, docstring and source evidence such as calls, guards, returns, raises and awaits. Simple returns and calls can also show a one-line summary below the editor. Select it to open Context, then select the full sentence to jump to its evidence. A stub declaration with an ellipsis shows its signature and source without inferring an implementation.
 
-**Preview context** includes the function’s decorators and docstring in the selected source. Selecting the signature jumps to the declaration itself. **Diagram** links direct calls to their locations and shows [early exits](#trace-early-exits) for supported Python source. Python Context does not resolve imports, guess definitions or search for callers.
+**Preview context** includes the function’s decorators and docstring in the selected source. Selecting the signature jumps to the declaration itself. **Diagram** links direct calls to their locations and shows [early exits](#trace-early-exits) for supported Python source. Workspace Python source also supports [Peek for sibling imports](#peek-at-an-imported-definition). Workspace caller search remains limited to JavaScript and TypeScript.
 
 ## Appearance
 
@@ -226,11 +226,13 @@ Escape inside the preview closes it and returns focus to the disclosure. Edits, 
 
 ### Peek at an imported definition
 
-Open a JavaScript or TypeScript file through **Folder**, place the caret in a function or method and press **F8**. In the evidence view, **Peek** lists local names for supported static relative imports used by that block. Click a name or focus it with Tab and press Enter or Space. Select it again to dismiss the preview. Escape closes Context and returns focus to the editor.
+Open a JavaScript, TypeScript or Python source file through **Folder** or **Quick Open**, place the caret in a function or method and press **F8**. In the evidence view, **Peek** lists local names for supported static relative imports used by that block. Click a name or focus it with Tab and press Enter or Space. Select it again to dismiss the preview. Escape closes Context and returns focus to the editor.
+
+In a `.py` file, Peek supports a single name imported at module scope and used directly in the active function. For example, `from .helpers import foo as bar` offers **Peek bar** and looks for one top-level function or class named `foo` in the sibling `helpers.py`. The module must be one dot followed by a simple ASCII identifier. A same-named folder makes the lookup ambiguous. External packages, parent or nested modules, multi-name imports and `.pyi` stubs are outside this lookup. Glimpse reads source only. It never runs Python or predicts runtime import behavior.
 
 Each activation requests one module from disk. A match shows the workspace-relative path and a read-only excerpt with original line numbers. The preview flags omitted lines after the first 24 and marks lines shortened at 240 UTF-16 code units. Edits, folds, undo and session history stay in the original file. Changing blocks, editing or closing Context dismisses the preview and ignores late replies.
 
-Choose **Open in reference** below a matching definition to resolve the import again. The module must still resolve to the same relative path. Glimpse locates the export in the fresh source, so the selection follows a declaration that moved within the file.
+Choose **Open in reference** below a matching definition to resolve the import again. The module must still resolve to the same relative path. Glimpse locates the definition in the fresh source, so the selection follows a declaration that moved within the file.
 
 Opening a file directly or choosing another folder disables Peek for the current file. Open a file through the selected folder to use it again. Packages, dynamic imports and re-export chains are outside this lookup. Missing, ambiguous, excluded or oversized targets and unsupported declarations can leave a definition unavailable. See [native import lookup](src-tauri/README.md#read-only-import-lookup) for resolution rules.
 

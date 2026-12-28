@@ -6,11 +6,11 @@ const definition = 'export function helper() { return 7 }'
 const caller = 'import { run as exec } from "./api"\r\n"🌙";\texec(); exec()'
 const link = region => region.getByRole('button', { name: /Open in reference/ })
 
-async function setup(t, width = 1200, offset = 0) {
-  const app = await start(t, source, width, { defaultLevel: 4, fontSize: 14 })
+export async function openReferenceWorkspace(t, width, relativePath, text, target) {
+  const app = await start(t, text, width, { defaultLevel: 4, fontSize: 14 })
   const { page, key, calls, click } = app
-  await page.evaluate(({ path, definition, caller }) => {
-    window.definition = { relativePath: 'lib.ts', text: definition }
+  await page.evaluate(({ relativePath, target, caller }) => {
+    window.definition = target
     window.caller = caller
     window.verified = true
     const invoke = window.__TAURI_INTERNALS__.invoke
@@ -18,8 +18,8 @@ async function setup(t, width = 1200, offset = 0) {
       if (!cmd.includes('workspace')) return invoke(cmd, args)
       window.calls.push([cmd, args])
       if (cmd === 'open_workspace') return { id: 'root', name: 'project' }
-      if (cmd === 'workspace_files') return { files: ['api.ts'], truncated: false }
-      if (cmd === 'open_workspace_file') return { ...window.next, path }
+      if (cmd === 'workspace_files') return { files: [relativePath], truncated: false }
+      if (cmd === 'open_workspace_file') return { ...window.next, path: '/project/' + relativePath }
       if (cmd === 'search_workspace') return { matches: [{ relativePath: 'user.ts' }], truncated: false, skipped: 0 }
       if (window.delay === cmd) await new Promise(resolve => { window.release = resolve })
       if (cmd === 'peek_workspace_import') return window.definition
@@ -29,7 +29,7 @@ async function setup(t, width = 1200, offset = 0) {
       if (cmd === 'verify_workspace_import') return window.verified
       throw Error(cmd)
     }
-  }, { path, definition, caller })
+  }, { relativePath, target, caller })
   const requests = async cmd => (await calls()).filter(([name]) => name === cmd).map(([, args]) => args)
   const primary = page.locator('.source-pane .cm-content')
   const pane = page.getByRole('region', { name: 'Read-only reference' })
@@ -51,11 +51,17 @@ async function setup(t, width = 1200, offset = 0) {
   await key('Control+p')
   await page.getByRole('option').first().click()
   await primary.waitFor()
+  return { ...app, requests, primary, pane, reference, peek, results, selected, refresh, scan }
+}
+
+async function setup(t, width = 1200, offset = 0) {
+  const app = await openReferenceWorkspace(t, width, 'api.ts', source, { relativePath: 'lib.ts', text: definition })
+  const { key, page } = app
   await key('ArrowDown')
   for (let i = 0; i < offset; i++) await key('ArrowRight')
   await key('F8')
   await page.getByRole('button', { name: 'Peek work' }).waitFor()
-  return { ...app, requests, primary, pane, reference, peek, results, selected, refresh, scan }
+  return app
 }
 
 export { setup, link, path, source, definition, caller }

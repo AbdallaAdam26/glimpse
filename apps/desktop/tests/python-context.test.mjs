@@ -56,7 +56,7 @@ test('folded Python exposes its docstring, exact preview and summary evidence wi
   assert.deepEqual(errors, [])
 })
 
-test('Python relationships jump to actual call sites and never scan or resolve workspace imports', async t => {
+test('Python relationships jump to actual call sites without automatically reading sibling modules', async t => {
   const text = 'from .helper import send\n\ndef notify(value):\n    if not value:\n        raise ValueError()\n    return send(value)'
   const { page, editor, panel, click, key, active, calls, errors } = await setup(t, text, { workspace: true })
   await key('Control+k')
@@ -66,7 +66,8 @@ test('Python relationships jump to actual call sites and never scan or resolve w
   await editor.getByText('notify', { exact: true }).click()
   await panel.getByRole('button', { name: /^raise .*line 5$/ }).click()
   assert.match(await active.innerText(), /raise ValueError/)
-  assert.doesNotMatch(await panel.innerText(), /Peek|Find workspace callers|Go to definition/)
+  await panel.getByRole('button', { name: 'Peek send' }).waitFor()
+  assert.doesNotMatch(await panel.innerText(), /Find workspace callers|Go to definition/)
   await click('Diagram')
   const graph = panel.getByRole('region', { name: 'Direct relationships for notify' })
   await graph.getByRole('button', { name: 'call send' }).click()

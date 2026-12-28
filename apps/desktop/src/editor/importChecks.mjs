@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
+import { pythonImportChecks } from './pythonImportChecks.mjs'
 
 export async function importChecks(t, page, mount) {
+  await pythonImportChecks(t, page, mount)
   let key = 100
   const current = () => page.evaluate(() => contexts.at(-1)?.imports)
   const jump = line => page.evaluate(line => window.jump({ line, requestId: line }), line)

@@ -1,3 +1,4 @@
+import { pythonImports } from './pythonImports'
 import type { Text } from '@codemirror/state'
 import type { BlockContext } from './blockContext'
 import type { Node, Tree } from './enclosing'
@@ -45,7 +46,7 @@ function complete(root: Node) {
   return false
 }
 
-export function pythonContext(doc: Text, fn: Node, revision: number, tree: Tree, stub: boolean): BlockContext | null {
+export function pythonContext(doc: Text, fn: Node, revision: number, tree: Tree, stub: boolean, path?: string): BlockContext | null {
   const root = fn.parent?.name === 'DecoratedStatement' ? fn.parent : fn
   if (!complete(root)) return null
   const identifier = fn.getChild('VariableName')
@@ -67,6 +68,7 @@ export function pythonContext(doc: Text, fn: Node, revision: number, tree: Tree,
   const evidence = pythonFacts(doc, body, excerpt)
   if (evidence.awaited && !fn.getChild('async')) return null
   partial ||= evidence.partial
+  const links = !stub && path ? pythonImports(doc, tree, body, path) : undefined
   const candidate = !partial && !stub ? pythonFlow(doc, body, marker ? literal : undefined) : undefined
   const flow = candidate && !pythonErrors(tree).malformed ? candidate : undefined
   const summary = !partial && !stub && !flow && pythonSummary(doc, fn, body, literal)
@@ -78,10 +80,11 @@ export function pythonContext(doc: Text, fn: Node, revision: number, tree: Tree,
     ...(documentation ? { documentation } : {}),
     ...(summary ? { summary } : {}),
     ...flow,
+    ...(links ? { imports: links.imports } : {}),
     sourceRanges: [{
       kind: 'block', label: name, from: root.from, to: range.to,
       line: doc.lineAt(root.from).number, endLine,
-    }],
-    rangesPartial: false,
+    }, ...(links?.ranges ?? [])],
+    rangesPartial: links?.partial ?? false,
   }
 }
