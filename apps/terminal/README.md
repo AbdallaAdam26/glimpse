@@ -156,7 +156,7 @@ Signatures hides the body. Preview opens by default and adds the starting lines 
 
 Try the Python example above. Press `1` to see `fetch` on lines 1–9, `format_label` on 11–12 and `outer` on 18–21. Use `]` and `[` to jump between functions. Press `4` then `f` to fold a function, and press `f` again to expand it.
 
-For Rust, run `cargo run --locked -- tests/fixtures/reader.rs` from `apps/terminal`. Press `1` to see `twice` on lines 1–3 and `café` on 8–13. Type `@CAFÉ` and press Enter to jump to the method. Use `2` for its signature, `3` for a preview and `4` then `f` to fold it. Methods with identical names have separate line numbers. Rust navigation uses syntax alone. It does not expand macros, evaluate conditional compilation, load other modules or resolve calls. Context links explicit returns and postfix `.await` to their source lines.
+For Rust, run `cargo run --locked -- tests/fixtures/reader.rs` from `apps/terminal`. Press `1` to see `twice` on lines 1–3 and `café` on 8–13. Type `@CAFÉ` and press Enter to jump to the method. Use `2` for its signature, `3` for a preview and `4` then `f` to fold it. Methods with identical names have separate line numbers. Rust navigation uses syntax alone. It does not expand macros, evaluate conditional compilation or load other modules. Context links explicit returns and postfix `.await` to their source lines. In this fixture the call inside the method stays unresolved.
 
 ### Syntax colors
 
@@ -204,6 +204,23 @@ Use ↑/↓ or `k`/`j` to select a site. Page Up, Page Down, Home and End also w
 
 For `d`, the viewer checks the current line for a single call. On a declaration with no call on that line, it checks for a single call owned by the function. Resolution requires a unique same-file declaration. Member calls, imports and ambiguous sites are unsupported. Shadowing, other uses of a name and dynamic constructs can suppress valid jumps. There is no type checker or cross-file resolution.
 
+Rust links a bare call such as `twice(x)` in a file-level free function body to a unique free function in the same file. Try this in a local `.rs` file.
+
+```rust
+fn run(x: i32) -> i32 {
+    twice(x)
+}
+fn twice(x: i32) -> i32 {
+    x * 2
+}
+```
+
+From `run`, press `1` then `i` to see the outgoing site on line 2. Enter reveals it. Press `d` to follow the definition on line 4 and `c` to see its caller. Enter jumps to the call, and `u` returns to the definition. Recursion is listed once per site.
+
+Rust skips methods, associated functions, nested functions, inline modules, closures and separate async or const blocks as callers. Qualified paths, method calls, parenthesized callees and explicit turbofish calls have no targets. Unresolved calls in the body still count when checking whether `d` has a single possible site. A potential binding or other non-call use of a target name anywhere in the file can suppress links to it, even in an unrelated scope.
+
+The Rust link pass conservatively skips the entire file for imports, foreign declarations, explicit attributes (including `cfg`), macro definitions or invocations, duplicate top-level function names, raw or non-ASCII identifiers, and unsupported top-level syntax or parameters. This can hide valid calls. The pass shares the existing parse and deadline. If it fails or exceeds 4,096 call sites, the reader keeps the already indexed symbols and syntax evidence. Links describe syntax only. No Rust compiler, external resolver or code execution is involved.
+
 Python definition jumps consider direct calls in top-level function bodies with a unique undecorated target in the same `.py` file. Stubs provide structural navigation only. Wildcard imports, dynamic namespace access and non-ASCII identifiers disable Python call resolution conservatively. Python can normalize different identifier spellings to the same name. These restrictions leave symbol jumps and folding available. A jump indicates a syntax match, with no guarantee of the runtime binding.
 
 Unsupported files, detected syntax errors, overlapping declaration lines, missing symbols and exceeded budgets fall back to numbered source with scrolling, line jumps and search. Parsing has a 256 KiB input cap and a cooperative 150 ms budget including indexing. Indexing allows up to 65,536 syntax nodes, depth 96, 1,024 symbols and 4,096 calls. Plain output always bypasses parsing.
@@ -218,7 +235,7 @@ The Unix client saves the terminal settings, enters the alternate screen and res
 
 ## Verification
 
-Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies contextual help, scrolling and dismissal, function context and call-site jumps, symbol filtering and jumps, syntax colors, `NO_COLOR`, folder traversal, Quick Open, Find in Files, Workspace Symbols, session resume across folders, pins and Quick Open, folder and pin filtering, pinning, direct and scoped reloads, root exclusions, selection restoration, failed opens, manual folds, isolated function reading and search, file switching, Python and stub views, Rust functions and impl methods, density changes, caller selection and cancellation, local jumps, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
+Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies contextual help, scrolling and dismissal, function context and call-site jumps, symbol filtering and jumps, syntax colors, `NO_COLOR`, folder traversal, Quick Open, Find in Files, Workspace Symbols, session resume across folders, pins and Quick Open, folder and pin filtering, pinning, direct and scoped reloads, root exclusions, selection restoration, failed opens, manual folds, isolated function reading and search, file switching, Python and stub views, Rust functions, impl methods and direct free-function calls, density changes, caller selection and cancellation, local jumps, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
 
 ```sh
 cargo fmt --check

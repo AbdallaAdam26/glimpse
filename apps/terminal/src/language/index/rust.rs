@@ -1,3 +1,5 @@
+mod links;
+
 use super::{Deadline, Node, Structure, add_symbol};
 
 pub(super) fn build<'a>(
@@ -7,6 +9,7 @@ pub(super) fn build<'a>(
 ) -> Option<Structure<'a>> {
     let mut structure = Structure::default();
     visit(root, text, deadline, 0, true, &mut structure)?;
+    structure.calls = links::collect(root, text, deadline).unwrap_or_default();
     Some(structure)
 }
 
