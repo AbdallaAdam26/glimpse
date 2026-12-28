@@ -28,12 +28,20 @@ impl Structure<'_> {
         {
             return findings;
         }
-        let Some(body) = self.tree.as_ref().and_then(|tree| {
+        let Some(mut body) = self.tree.as_ref().and_then(|tree| {
             tree.root_node()
                 .named_descendant_for_byte_range(symbol.body.start, symbol.body.end)
         }) else {
             return findings;
         };
+        while body.byte_range() == symbol.body
+            && !matches!(body.kind(), "statement_block" | "block")
+        {
+            let Some(parent) = body.parent() else {
+                return findings;
+            };
+            body = parent;
+        }
         if body.byte_range() != symbol.body
             || !matches!(body.kind(), "statement_block" | "block")
             || body.descendant_count() > 2048

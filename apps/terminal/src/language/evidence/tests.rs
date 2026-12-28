@@ -109,3 +109,12 @@ fn syntax_limit_is_per_function_and_keeps_calls() {
     assert_eq!(index.symbols[1].evidence.sites.len(), 1);
     assert_eq!(index.calls[0].target, Some(2));
 }
+
+#[test]
+fn guard_comments_do_not_count_as_statements() {
+    check(
+        "a.js",
+        "function f(bad) { if (bad) { /* explanation */ return; /* done */ } }",
+        &[("return", 1, true)],
+    );
+}

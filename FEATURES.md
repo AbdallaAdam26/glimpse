@@ -192,6 +192,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Terminal preview
 
+- [x] [Guard detection](apps/terminal/src/language/evidence/tests.rs) ignores extra comment nodes. [Python insights](apps/terminal/src/language/insights/tests.rs) recover single-statement bodies. Both regressions failed before the fixes and passed in the full offline terminal suite. Strict Clippy passed.
+
 - [x] [Forward navigation](apps/terminal/src/viewer/tests/forward.rs) revisits recorded jumps with U or the command palette. Passed 141 unit tests, five CLI tests, PTY checks, formatting and strict Clippy.
 
 - [x] [Command palette](apps/terminal/src/palette.rs) opens with Ctrl+K in the reader and folder browser. Passed 137 Rust unit tests, five CLI tests, the PTY suite, formatting and strict Clippy.
