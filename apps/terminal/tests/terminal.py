@@ -104,6 +104,32 @@ def folding(master):
     os.write(master, b"q")
 
 
+def symbols(master):
+    def frame(key, marker, expected):
+        if key:
+            os.write(master, key)
+        screen = until(master, marker.encode()).rsplit(b"\x1b[2J", 1)[-1].decode()
+        assert expected in screen, (key, screen)
+        assert "\x1b]52" not in screen and "\x07" not in screen
+
+    frame(b"", "@ symbols", "3 Preview")
+    frame(b"4", "1/6 ", "4 Source")
+    frame(b"/origin\r", "n next", "2/6 ")
+    frame(b"@", "1/3   ↑↓", "L5  quick")
+    frame(b"qz", "No matches", "@qz▏")
+    frame(b"\r", "0/0   ↑↓", "No matches")
+    frame(b"\x1b", "n next", "2/6 ")
+    frame(b"@Q", "1/2   ↑↓", "L3  quick")
+    frame(b"\x1b[B", "2/2   ↑↓", "\x1b[7mL5  quick")
+    resize(master, 3, 5)
+    frame(b"", "2/2", "\x1b[7mL5  q")
+    resize(master, 7, 100)
+    frame(b"", "2/2   ↑↓", "L5  quick")
+    frame(b"\r", "5/6 ", "def quick():")
+    frame(b"u", "2/6 ", "origin")
+    os.write(master, b"q")
+
+
 def callers(master):
     def frame(key, marker, expected):
         if key:
@@ -270,6 +296,8 @@ def exercise(source, action):
             try:
                 if action in ("color", "no_color"):
                     highlighting(master, action == "color")
+                elif action == "symbols":
+                    symbols(master)
                 elif action == "callers":
                     callers(master)
                 elif action == "python":
@@ -349,6 +377,13 @@ with tempfile.TemporaryDirectory() as directory:
             exercise(sample, action)
             assert sample.read_bytes() == content
         print(f"{ext} highlighting, NO_COLOR, focus, folding and search passed")
+
+    symbols_file = Path(directory) / "symbols.py"
+    content = b"def start():\n    return 'origin'\ndef quick():\n    return 1\ndef quick():\n    return 2\n"
+    symbols_file.write_bytes(content)
+    exercise(symbols_file, "symbols")
+    assert symbols_file.read_bytes() == content
+    print("symbol filtering, cancellation, duplicates, resize and return passed")
 
     fixture = Path(__file__).resolve().parents[3] / "tests/fixtures/reader/session.ts"
     source = Path(directory) / "session.ts"

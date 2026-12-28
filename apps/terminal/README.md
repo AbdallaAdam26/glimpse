@@ -63,10 +63,11 @@ The terminal uses the `ignore` crate with strict bracket parsing and case-insens
 | 1 / 2 / 3 / 4 | Outline / Signatures / Preview / Source |
 | f | Fold or unfold the selected function |
 | [ / ] | Previous / next symbol, without wrapping |
+| `@` | Filter symbols in the current file and jump to a declaration |
 | c | List incoming local calls to the selected function |
 | d | Follow a unique direct local call |
 | `:` then digits then Enter | Go to a one-based source line, even if hidden |
-| u or Backspace | Go back after a line, caller or definition jump |
+| u or Backspace | Go back after a symbol, line, caller or definition jump |
 | ↑ ↓ or k j | Move one visible row |
 | ← → or h l | Pan eight display cells |
 | 0 | Return to the left edge |
@@ -74,7 +75,7 @@ The terminal uses the `ignore` crate with strict bracket parsing and case-insens
 | Home / End or g / G | First / last visible row |
 | / then text then Enter | Find a literal, case-sensitive match starting at the current line |
 | n / N | Next / previous matching line, wrapping around |
-| Escape | Cancel the line prompt or pending query, or clear a completed search |
+| Escape | Cancel the symbol picker, line prompt or pending query, or clear a completed search |
 | q or Q | Return to the folder with q when applicable. Otherwise quit |
 | Ctrl-C or Ctrl-D | Quit even during a prompt |
 
@@ -102,6 +103,12 @@ Interactive source rows use the terminal palette for keywords, literals, comment
 Set a nonempty `NO_COLOR` value to skip highlighting and disable foreground colors throughout the terminal client. Reverse video still marks the current row. For example, run `NO_COLOR=1 cargo run --locked -- tests/fixtures/reader.py` from `apps/terminal`. Plain output never includes styling.
 
 The reader uses the highlight queries bundled with the grammar crates below, combining the JavaScript and TypeScript queries for TS and TSX. Queries compile once per grammar per process. Matching reuses the parsed tree and has a cooperative 75 ms budget after compilation, a 256 in-progress match limit and a 16,384 capture cap. A failed or over-budget query discards all colors for that snapshot and preserves navigation. The viewer caches only the resulting byte ranges and styles for highlighting, then clips and escapes whole graphemes on each redraw.
+
+### Symbol picker
+
+Press `@` and type part of a name. Matches appear in source order with their one-based starting lines, so duplicate names remain separate. Filtering compares lowercase substrings without Unicode normalization. Backspace removes one grapheme. The filter accepts up to 256 UTF-8 bytes. While filtering, letters including `q` are text.
+
+Move with ↑/↓, Page Up/Down or Home/End. Enter reveals the selected symbol’s first source line, including a leading decorator or export, and opens its fold if needed. Press `u` to return. Escape closes the picker without changing the view, source search or jump history. With no matches, Enter leaves the filter open. Files without recognized symbols show a notice.
 
 ### Manual folds
 
@@ -133,7 +140,7 @@ The Unix client saves the terminal settings, enters the alternate screen and res
 
 ## Verification
 
-Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies syntax colors, `NO_COLOR`, folder traversal, pinning, fresh reads, root exclusions, selection restoration, failed opens, manual folds, file switching, Python and stub views, density changes, caller selection and cancellation, local jumps, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
+Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies symbol filtering and jumps, syntax colors, `NO_COLOR`, folder traversal, pinning, fresh reads, root exclusions, selection restoration, failed opens, manual folds, file switching, Python and stub views, density changes, caller selection and cancellation, local jumps, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
 
 ```sh
 cargo fmt --check

@@ -25,7 +25,7 @@ impl Viewer<'_> {
             format!("/{}   n next   N previous   Esc clear", self.query)
         } else if self.reading.is_some() {
             format!(
-                "{exit}  : line  u back  / find  c callers  f fold/unfold  1–4 view  [ ] jump  d def"
+                "{exit}  : line  u back  / find  @ symbols  c callers  f fold/unfold  1–4 view  [ ] jump  d def"
             )
         } else {
             format!(
@@ -36,6 +36,9 @@ impl Viewer<'_> {
     }
 
     pub fn frame(&mut self, path: &str, width: usize, height: usize) -> String {
+        if let Some(picker) = &self.picker {
+            return picker.frame(width, height, self.color);
+        }
         if let Some(callers) = &self.callers {
             return callers.frame(self, width, height);
         }

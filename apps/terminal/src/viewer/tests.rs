@@ -174,3 +174,4 @@ mod highlight;
 
 mod callers;
 mod line_prompt;
+mod picker;
