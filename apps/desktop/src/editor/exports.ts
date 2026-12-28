@@ -5,6 +5,8 @@ import { identifier, sourcePath } from './modulePaths'
 import { parseModule } from './parseModule'
 import { validQuery, type TextTarget } from './textTarget'
 
+export { namedForward } from './namedForward'
+
 function exportedName(node: Node) {
   let next = node.nextSibling
   while (next?.name === 'BlockComment' || next?.name === 'LineComment') next = next.nextSibling

@@ -458,6 +458,10 @@ Escape inside the preview closes it and returns focus to the disclosure. Edits, 
 
 Open a JavaScript, TypeScript, Python or Rust source file through **Folder** or **Quick Open**, place the caret in a function or method and press **F8**. In the evidence view, **Peek** lists local names for supported static relative imports used by that block. Click a name or focus it with Tab and press Enter or Space. Select it again to dismiss the preview. Escape closes Context and returns focus to the editor.
 
+In JavaScript and TypeScript, **Peek**, **Alt+F12** and **F12** can follow one [named re-export](src-tauri/README.md#one-named-re-export-hop). For example, if `./lib/index.ts` contains only `export { helper } from './impl';`, importing `helper as work` from `./lib` can lead to the declaration in `lib/impl.ts`. Glimpse checks the immediate module first and requests the final file only for a verified forward. **Dependencies** still maps the immediate module. Imported attachments and workspace caller searches do not follow re-exports.
+
+The forwarding statement must use a single unchanged ASCII identifier and a relative path. The target must begin with the matching direct function, class or variable export. Leading comments or additional exports can prevent a match. Forwarding aliases, default or wildcard forwards, cycles and further hops are unsupported.
+
 In a `.py` file, Peek supports a single name imported at module scope and used directly in the active function. For example, `from .helpers import foo as bar` offers **Peek bar** and looks for one top-level function or class named `foo` in the sibling `helpers.py`. The module must be one dot followed by a simple ASCII identifier. A same-named folder makes the lookup ambiguous. External packages, parent or nested modules, multi-name imports and `.pyi` stubs are outside this lookup. Glimpse reads source only. It never runs Python or predicts runtime import behavior.
 
 In Rust, open a workspace file named exactly `main.rs`, `lib.rs` or `mod.rs`. With an unannotated top-level `mod helper;` and `use self::helper::run;`, place the caret in `fn start() { run(); }`. **Peek run** looks for a unique top-level `pub fn run() {}` in the sibling `helper.rs`. **Diagram → Dependencies** shows `self::helper` and links to the `use` line. **Open in reference** and **Refresh** recheck the sibling path and public declaration.
@@ -468,11 +472,11 @@ With **Reading → Peek insights** enabled, Peek in both **Evidence** and **Diag
 
 Peek flags partial analysis and omits links to shortened or hidden lines. If analysis is unavailable, the excerpt and **Open in reference** remain usable. Peek insights default to on independently of **Block summaries**. Reading settings and named and portable profiles store `peekInsights: false` only when disabled. **Reset** turns them back on.
 
-Each activation requests one module from disk. A match shows the workspace-relative path and a read-only excerpt with original line numbers. The preview flags omitted lines after the first 24 and marks lines shortened at 240 UTF-16 code units. Edits, folds, undo and session history stay in the original file. Changing blocks, editing or closing Context dismisses the preview and ignores late replies.
+A match shows the declaration’s workspace-relative path and a read-only excerpt with original line numbers. The preview flags omitted lines after the first 24 and marks lines shortened at 240 UTF-16 code units. Edits, folds, undo and session history stay in the original file. Changing blocks, editing or closing Context dismisses the preview and ignores late replies.
 
-Choose **Open in reference** below a matching definition to resolve the import again. The module must still resolve to the same relative path. Glimpse locates the definition in the fresh source, so the selection follows a declaration that moved within the file.
+**Open in reference** and **Refresh** resolve the import again. Both the immediate module and final declaration must still resolve to their original relative paths. Glimpse locates the definition in the fresh source, so the selection follows a declaration that moved within the file.
 
-Opening a file directly or choosing another folder disables Peek for the current file. Open a file through the selected folder to use it again. Packages, dynamic imports and re-export chains are outside this lookup. Missing, ambiguous, excluded or oversized targets and unsupported declarations can leave a definition unavailable. See [native import lookup](src-tauri/README.md#read-only-import-lookup) for resolution rules.
+Opening a file directly or choosing another folder disables Peek for the current file. Open a file through the selected folder to use it again. Packages and dynamic imports are outside this lookup. Missing, ambiguous, excluded or oversized targets and unsupported declarations can leave a definition unavailable. See [native import lookup](src-tauri/README.md#read-only-import-lookup) for resolution rules.
 
 ## Session history and saving
 

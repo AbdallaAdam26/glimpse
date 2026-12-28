@@ -1,3 +1,4 @@
+import { matchesScriptPath } from '../scriptPath'
 import { sourceExtension } from '../../editor/modulePaths'
 import { relativeSource, validTarget, type SymbolImport } from '../peek'
 import { fetchAttachment, type Attachment, type Workspace } from './attachment'
@@ -5,16 +6,7 @@ import { fetchAttachment, type Attachment, type Workspace } from './attachment'
 function matchesPath({ path, current }: Workspace, specifier: string, target: string) {
   if (target === current || !validTarget(path, current, specifier, target)) return false
   if (!sourceExtension.test(path)) return true
-  const parts = current.split('/').slice(0, -1)
-  for (const segment of specifier.split('/')) {
-    if (segment === '..') {
-      if (!parts.pop()) return false
-    } else if (segment !== '.') parts.push(segment)
-  }
-  const base = parts.join('/')
-  if (sourceExtension.test(specifier)) return target === base
-  const stem = target.replace(sourceExtension, '')
-  return stem === base || stem === base + '/index'
+  return matchesScriptPath(current, specifier, target)
 }
 
 export async function importedExcerpt(workspace: Workspace, item: SymbolImport, signal: AbortSignal): Promise<Attachment | null> {
