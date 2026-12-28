@@ -41,12 +41,15 @@ These native commands are independent of the single-file picker. The frontend mu
 | `invoke("open_workspace")` | Opens the native directory picker. Returns `{ name: string, id: string }` or `null` on cancel. Selection does not enumerate the tree. |
 | `invoke("list_workspace", { id, relativePath: "" })` | Lists the selected root. Pass a returned directory’s `relativePath` to list just that directory. Returns `{ entries: Array<{ name: string, relativePath: string, directory: boolean }>, truncated: boolean }`. |
 | `invoke("open_workspace_file", { id, relativePath })` | Returns the same `{ path: string, text: string }` as `open_file`, with the same UTF-8, size, save and session history rules. Use the returned document path for save and history. |
+| `invoke("peek_workspace_file", { id, relativePath })` | Returns `{ relativePath: string, text: string }` for an eligible workspace file up to 512 KiB (524,288 bytes). The response contains only the requested relative path and the full disk text. |
 
 Only the latest successful selection grants workspace access. Treat its ID as an opaque session value. A canceled or failed selection preserves the previous grant. A replaced root requires reselection. Selecting a directory, listing it or failing to open a document leaves the active file and its history alone. Nothing records the workspace on disk.
 
 A listing returns up to 200 visible children, with directories first and names sorted within each group. It stops at an extra visible child or after examining 4,096 names if more remain. In either case `truncated` is true. The subset depends on filesystem order. There is no recursive scan, index or pagination. An eligible direct request can still open a file beyond the returned subset.
 
-Listings can overlap each other and a workspace file open. Document changes remain exclusive. While the native folder picker is visible, the current workspace stays available and another folder picker cannot open. A new selection waits for in-flight workspace reads before replacing the grant.
+A peek uses the same root identity, path, ignore, name and link checks as a workspace open. Only UTF-8 text without NUL bytes is accepted. Oversized files reject the request without returning partial text. The ordinary editor limit remains 16 MiB. A peek reads from disk even for the active file. It leaves unsaved edits, the save grant, the last confirmed disk text and session history untouched. To edit a peeked file, open it explicitly.
+
+Listings and peeks can overlap each other and a workspace file open. Document changes remain exclusive. While the native folder picker is visible, the current workspace stays available and another folder picker cannot open. A new selection waits for in-flight workspace reads before replacing the grant.
 
 On macOS, a selected root under `/tmp`, `/var` or `/etc` may resolve to the corresponding `/private` directory only when the remaining path is identical. This exception applies only to the system prefix at selection. Links within a workspace remain excluded.
 
@@ -65,3 +68,5 @@ This is a bounded Git-style matcher. It omits global excludes, Git metadata, tra
 The picker uses [rfd](https://github.com/PolyMeilex/rfd), and [same-file](https://github.com/BurntSushi/same-file) checks file identity. The local rule translator uses [Rust regex](https://github.com/rust-lang/regex) for bounded pattern sets. [rustix](https://github.com/bytecodealliance/rustix) supplies Unix directory-relative operations. [winapi-util](https://github.com/BurntSushi/winapi-util) supplies Windows link counts. Versions are pinned in `Cargo.lock`.
 
 Run `cargo test --locked --offline workspace` with cached dependencies. Tests use [tempfile](https://github.com/Stebalien/tempfile) fixtures and bypass the GUI.
+
+Run `cargo test --locked --offline workspace::tests::peek` for isolated read-only access, conflict, path, link, ignore, content and byte-limit checks.

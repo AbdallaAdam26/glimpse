@@ -23,7 +23,8 @@ fn main() {
             commands::save_reader_settings,
             workspace::commands::open_workspace,
             workspace::commands::list_workspace,
-            workspace::commands::open_workspace_file
+            workspace::commands::open_workspace_file,
+            workspace::commands::peek_workspace_file
         ])
         .run(tauri::generate_context!())
         .expect("failed to run Glimpse");

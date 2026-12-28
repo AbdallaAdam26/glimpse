@@ -6,7 +6,7 @@ mod platform;
 mod policy;
 mod scope;
 
-use crate::files::{Document, Session};
+use crate::files::{Document, Session, read_text};
 use same_file::Handle;
 use scope::Root;
 use serde::Serialize;
@@ -15,6 +15,7 @@ use std::{
     path::PathBuf,
 };
 
+const PEEK_LIMIT: u64 = 512 * 1024;
 const MAX_ENTRIES: usize = 200;
 const MAX_EXAMINED: usize = 4096;
 
@@ -30,6 +31,13 @@ struct Entry {
     name: String,
     relative_path: String,
     directory: bool,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Peek {
+    relative_path: String,
+    text: String,
 }
 
 #[derive(Default, Serialize)]
@@ -106,7 +114,12 @@ impl Workspace {
         Ok(result)
     }
 
-    fn open(&self, id: &str, relative: &str, session: &mut Session) -> io::Result<Document> {
+    fn with_verified_file<T>(
+        &self,
+        id: &str,
+        relative: &str,
+        read: impl FnOnce(PathBuf, Handle) -> io::Result<T>,
+    ) -> io::Result<T> {
         let root = self.current(id)?;
         policy::validate(relative)?;
         let (parent, name) = relative.rsplit_once('/').unwrap_or(("", relative));
@@ -120,7 +133,22 @@ impl Workspace {
         if path.canonicalize()? != path {
             return Err(denied());
         }
-        session.open_verified(path, identity)
+        read(path, identity)
+    }
+
+    fn open(&self, id: &str, relative: &str, session: &mut Session) -> io::Result<Document> {
+        self.with_verified_file(id, relative, |path, identity| {
+            session.open_verified(path, identity)
+        })
+    }
+
+    fn peek(&self, id: &str, relative: &str) -> io::Result<Peek> {
+        self.with_verified_file(id, relative, |_, identity| {
+            Ok(Peek {
+                relative_path: relative.to_owned(),
+                text: read_text(&identity, PEEK_LIMIT)?,
+            })
+        })
     }
 }
 

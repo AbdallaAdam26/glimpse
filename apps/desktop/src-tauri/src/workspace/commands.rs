@@ -1,4 +1,4 @@
-use super::{Listing, Selection, Workspace};
+use super::{Listing, Peek, Selection, Workspace};
 use crate::files::{Document, Session};
 use std::{
     io,
@@ -79,6 +79,18 @@ pub async fn open_workspace_file(
             .try_lock()
             .map_err(|_| io::Error::other("File operation in progress."))?;
         workspace.read()?.open(&id, &relative_path, &mut session)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn peek_workspace_file(
+    app: AppHandle,
+    id: String,
+    relative_path: String,
+) -> Result<Peek, String> {
+    run(app, move |workspace, _| {
+        workspace.read()?.peek(&id, &relative_path)
     })
     .await
 }

@@ -45,13 +45,35 @@ fn regular_file(path: &Path, writable: bool) -> io::Result<Handle> {
     Handle::from_file(file)
 }
 
-fn check_text(text: &str) -> io::Result<()> {
-    if text.len() as u64 > LIMIT || text.contains('\0') {
+fn check_size(size: u64, limit: u64) -> io::Result<()> {
+    if size > limit {
+        return Err(Error::other(format!(
+            "File exceeds the {} KiB limit.",
+            limit / 1024
+        )));
+    }
+    Ok(())
+}
+
+fn check_text(text: &str, limit: u64) -> io::Result<()> {
+    check_size(text.len() as u64, limit)?;
+    if text.contains('\0') {
         return Err(Error::other(
-            "Only UTF-8 text files up to 16 MiB without NUL bytes are supported.",
+            "Only UTF-8 text without NUL bytes is supported.",
         ));
     }
     Ok(())
+}
+
+pub(crate) fn read_text(identity: &Handle, limit: u64) -> io::Result<String> {
+    check_size(identity.as_file().metadata()?.len(), limit)?;
+    let mut text = String::new();
+    identity
+        .as_file()
+        .take(limit + 1)
+        .read_to_string(&mut text)?;
+    check_text(&text, limit)?;
+    Ok(text)
 }
 
 impl Session {
@@ -73,12 +95,7 @@ impl Session {
             .into_os_string()
             .into_string()
             .map_err(|_| Error::other("Path is not UTF-8."))?;
-        let mut text = String::new();
-        identity
-            .as_file()
-            .take(LIMIT + 1)
-            .read_to_string(&mut text)?;
-        check_text(&text)?;
+        let text = read_text(&identity, LIMIT)?;
         let document = Document { path, text };
         if !self.active.as_ref().is_some_and(|active| {
             active.document.path == document.path && active.identity == identity
@@ -120,7 +137,7 @@ impl Session {
         if active.document.text != original {
             return Err(Error::other(CONFLICT));
         }
-        check_text(&text)?;
+        check_text(&text, LIMIT)?;
         let path = Path::new(&active.document.path);
         let current = regular_file(path, true)?;
         if current != active.identity {
