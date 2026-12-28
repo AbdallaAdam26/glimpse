@@ -1,0 +1,88 @@
+.diagram-choice {
+  display: flex;
+  gap: 4px;
+  padding: 6px 10px;
+  color: var(--dim);
+  background: var(--diagram-bg);
+}
+#context .diagram-choice button { padding: 4px 10px; font-size: 12px; color: inherit }
+#context .diagram-choice [aria-pressed=true] { background: var(--line); color: var(--ink) }
+#context .branch-flow { padding-top: 4px }
+.flow-tree {
+  --route-height: 56px;
+  margin: 20px auto 12px;
+  max-width: 430px;
+}
+.flow-step {
+  display: grid;
+  grid-template-columns: clamp(60px, 24%, 90px) minmax(0, 1fr);
+  grid-template-rows: auto var(--route-height) auto 24px;
+}
+.flow-condition { grid-column: 1 / -1 }
+.flow-node {
+  display: flex;
+  width: 100%;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 10px 14px;
+  background: var(--node-bg);
+  color: var(--node-label);
+  border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
+  border-radius: 16px;
+  font: 600 var(--glimpse-font-size, 14px)/1.4 ui-monospace, Menlo, monospace;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.flow-node span { white-space: pre-wrap; min-width: 0 }
+.flow-node small { font: 500 11px system-ui; flex: none }
+.flow-condition .flow-node {
+  border: 1px dashed var(--active-path);
+  background: var(--diagram-bg);
+  color: var(--ink);
+}
+.flow-condition small { color: var(--active-path) }
+.flow-node:hover { border-color: var(--active-path); background: color-mix(in srgb, var(--active-path) 8%, var(--diagram-bg)); color: var(--ink) }
+.flow-tree [data-current=true] .flow-node { box-shadow: 0 0 0 2px var(--active-path) }
+#context .flow-source { color: var(--active-path); font-size: 12px; margin-top: 4px }
+.flow-route {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  color: var(--connector);
+}
+.flow-route.no { grid-row: 2 / 5 }
+.flow-route svg {
+  position: absolute;
+  top: 0;
+  width: 100%;
+  height: calc(100% - 5px);
+  pointer-events: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.flow-route button {
+  position: relative;
+  margin-top: calc(var(--route-height) / 2 - 14px);
+  min-width: 44px;
+  height: 26px;
+  border-radius: 20px;
+  border: 1px solid var(--connector);
+  color: var(--ink);
+  background: var(--diagram-bg);
+  font: 550 12px system-ui;
+  cursor: pointer;
+}
+.flow-route button[aria-pressed=false]:hover { border-color: var(--active-path); color: var(--active-path) }
+.flow-route[data-taken=true] { color: var(--active-path); stroke-width: 2 }
+.flow-route [aria-pressed=true] { background: var(--active-path); color: var(--diagram-bg); border-color: transparent }
+.flow-tree button:focus-visible { outline: 2px solid var(--active-path); outline-offset: 3px }
+@media (max-width: 760px) {
+  .flow-tree { margin-top: 12px; --route-height: 52px }
+  .flow-node { min-height: 38px; padding: 7px 12px }
+}

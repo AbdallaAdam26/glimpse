@@ -71,3 +71,5 @@ The [terminal folder browser](apps/terminal/src/browser/rules.rs) uses [ignore 0
 [Workspace callers](apps/desktop/src/editor/workspaceCallers.ts) use the existing CodeMirror JavaScript language package and Lezer syntax trees for import bindings and direct calls. [Native path checks](apps/desktop/src-tauri/src/workspace/imports.rs) reuse Glimpse’s relative import resolver, same-file and rustix. No new dependencies were added.
 
 [Read-only exploration](apps/desktop/src/editor/sourceAccess.ts) uses existing CodeMirror state, search and view APIs. Glimpse enforces the session mode in the native file commands using Tauri state and Rust synchronization primitives. No dependencies were added.
+
+[Branch flow](apps/desktop/src/editor/branchFlow.ts) reads CodeMirror and Lezer syntax nodes. The [interactive routes](apps/desktop/src/context/flow/BranchFlow.tsx) use React and SVG, informed by the local diagram study and the supplied authentication flow reference. No external renderer or source code was imported.
