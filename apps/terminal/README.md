@@ -23,7 +23,7 @@ Pass a directory in an interactive Unix terminal to list its immediate children,
 | P | Show pinned files from any folder, or close the list |
 | r | Reload the current listing and keep the selected name if available |
 | q | Return from a file to its folder selection, or quit from a folder |
-| Q | Quit from the folder, pinned list or reader outside search |
+| Q | Quit from the folder, pinned list or reader outside prompts |
 
 Only the chosen directory and folders you enter are listed. The browser remembers each parent selection and scroll position. Listings are snapshots. Use `r` after external changes. A failed open keeps the listing usable. A directory argument in plain mode, with redirected input or output, or on a non-Unix platform reports an error.
 
@@ -65,7 +65,8 @@ The terminal uses the `ignore` crate with strict bracket parsing and case-insens
 | [ / ] | Previous / next symbol, without wrapping |
 | c | List incoming local calls to the selected function |
 | d | Follow a unique direct local call |
-| u or Backspace | Go back after a caller or definition jump |
+| `:` then digits then Enter | Go to a one-based source line, even if hidden |
+| u or Backspace | Go back after a line, caller or definition jump |
 | ↑ ↓ or k j | Move one visible row |
 | ← → or h l | Pan eight display cells |
 | 0 | Return to the left edge |
@@ -73,9 +74,13 @@ The terminal uses the `ignore` crate with strict bracket parsing and case-insens
 | Home / End or g / G | First / last visible row |
 | / then text then Enter | Find a literal, case-sensitive match starting at the current line |
 | n / N | Next / previous matching line, wrapping around |
-| Escape | Cancel a pending query or clear a completed search |
+| Escape | Cancel the line prompt or pending query, or clear a completed search |
 | q or Q | Return to the folder with q when applicable. Otherwise quit |
-| Ctrl-C or Ctrl-D | Quit even during search |
+| Ctrl-C or Ctrl-D | Quit even during a prompt |
+
+Type `:42` and press Enter to reveal source line 42 at the current density. The number counts physical lines, including blank lines, with no extra line after a final newline. Backspace edits and Escape cancels without moving. Use up to eight ASCII digits. Empty, zero and out-of-range numbers keep the prompt open for correction. For a non-digit or excess digit, Backspace clears the `!` error before you continue. The prompt only accepts line numbers and never executes commands.
+
+Line jumps work in every interactive file, including unstructured text. Only the destination fold opens. Press `u` to return to your previous position. The last 64 jumps share one history per open file.
 
 The current line uses reverse video. Other matching lines appear in yellow. Search moves between lines and reveals the first occurrence on each line. It uses the original text, without case folding or Unicode normalization. The viewport resizes with the terminal. Long lines pan horizontally. Width calculations respect grapheme boundaries, but font and emulator choices can affect emoji width.
 
@@ -94,11 +99,11 @@ Try the Python example above. Press `1` to see `fetch` on lines 1–9, `format_l
 
 Press `f` on a function heading or any visible line in its body. In Preview and Source this collapses the function to a row such as `▸ L6–13  validateSession`. The marker gives the inclusive source range. Press `f` again to show the entire function. In Outline and Signatures the first press on a compact heading expands it. Toggling from inside a function moves selection to its declaration. Scrolling skips hidden lines.
 
-Manual closures survive level changes. Expanded functions return to the chosen density when the level changes, keeping a focused body line or search hit visible. Search, symbol jumps, following definitions and returning to calls open just the destination fold. Returning to the folder drops the file’s folds, query and call history. Reopening starts in Preview. Folding applies only to the top-level functions recognized above. Plain output and fallback source views are unchanged.
+Manual closures survive level changes. Expanded functions return to the chosen density when the level changes, keeping a focused body line or search hit visible. Search, symbol jumps, following definitions and returning to calls open just the destination fold. Returning to the folder drops the file’s folds, query and jump history. Reopening starts in Preview. Folding applies only to the top-level functions recognized above. Plain output and fallback source views are unchanged.
 
 ### Local calls
 
-Open the `session.ts` example above. Press `1` then `d` twice to follow `requireAuth` → `validateSession` → `readCache`. Press `u` twice to reveal the original calls on lines 7 and 3. Back remembers up to 64 jumps shared by definitions and incoming callers. Search also reveals hidden source lines.
+Open the `session.ts` example above. Press `1` then `d` twice to follow `requireAuth` → `validateSession` → `readCache`. Press `u` twice to reveal the original calls on lines 7 and 3. Search also reveals hidden source lines.
 
 Press `c` on a function heading, folded row or body line to see its incoming calls. For example, select `validateSession` and press `c` to see `requireAuth` on line 3. Each row shows the one-based line and character column, caller name and a source preview. Two calls on one line have separate entries. The list uses only calls already resolved to the selected function and attributed to a top-level caller in this file. Unresolved sites and calls without an indexed owner are omitted.
 
@@ -108,7 +113,7 @@ For `d`, the viewer checks the current line for a single call. On a declaration 
 
 Python definition jumps consider direct calls in top-level function bodies with a unique undecorated target in the same `.py` file. Stubs provide structural navigation only. Wildcard imports, dynamic namespace access and non-ASCII identifiers disable Python call resolution conservatively. Python can normalize different identifier spellings to the same name. These restrictions leave symbol jumps and folding available. A jump indicates a syntax match, with no guarantee of the runtime binding.
 
-Unsupported files, detected syntax errors, overlapping declaration lines, missing symbols and exceeded budgets fall back to numbered source with normal scrolling and search. Parsing has a 256 KiB input cap and a cooperative 150 ms budget including indexing. Indexing allows up to 65,536 syntax nodes, depth 96, 1,024 symbols and 4,096 calls. Plain output always bypasses parsing.
+Unsupported files, detected syntax errors, overlapping declaration lines, missing symbols and exceeded budgets fall back to numbered source with scrolling, line jumps and search. Parsing has a 256 KiB input cap and a cooperative 150 ms budget including indexing. Indexing allows up to 65,536 syntax nodes, depth 96, 1,024 symbols and 4,096 calls. Plain output always bypasses parsing.
 
 ## Input and output
 
@@ -120,7 +125,7 @@ The Unix client saves the terminal settings, enters the alternate screen and res
 
 ## Verification
 
-Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies folder traversal, pinning, fresh reads, root exclusions, selection restoration, failed opens, manual folds, file switching, Python and stub views, density changes, caller selection and cancellation, local jumps, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
+Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies folder traversal, pinning, fresh reads, root exclusions, selection restoration, failed opens, manual folds, file switching, Python and stub views, density changes, caller selection and cancellation, local jumps, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
 
 ```sh
 cargo fmt --check

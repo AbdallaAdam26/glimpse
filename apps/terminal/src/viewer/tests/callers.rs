@@ -25,7 +25,7 @@ fn callers_list_resizes_and_cancel_keeps_search_pan_and_folds() {
     let panned = view.frame("a.ts", 26, 5);
     press(&mut view, "cGq");
     assert_eq!(view.frame("a.ts", 26, 5), panned);
-    assert!(view.reading.unwrap().back.is_empty());
+    assert!(view.back.is_empty());
 }
 
 #[test]
@@ -43,7 +43,7 @@ fn callers_jump_to_selected_occurrence_and_restore_exact_body_line() {
     view.handle(Key::Backspace, 4);
     assert_eq!(view.row, 7);
     assert!(view.frame("a.js", 90, 12).contains("return 7"));
-    assert!(view.reading.unwrap().back.is_empty());
+    assert!(view.back.is_empty());
 }
 
 #[test]
@@ -66,7 +66,7 @@ fn callers_share_history_with_definition_follow_and_return() {
     );
     press(&mut view, "u");
     assert_eq!(view.row, 2);
-    assert!(view.reading.unwrap().back.is_empty());
+    assert!(view.back.is_empty());
 }
 
 #[test]

@@ -1,4 +1,4 @@
-use super::{Viewer, navigation::Back};
+use super::Viewer;
 use crate::{display::crop, input::Key, language::Call};
 use std::fmt::Write;
 
@@ -20,7 +20,7 @@ impl Viewer<'_> {
         };
         let row = reading.rows.get(position).map_or(self.row, |r| r.source);
         let Some(target) = reading.owner(row) else {
-            reading.notice = Some("No function on this line");
+            self.notice = Some("No function on this line");
             return;
         };
         let symbols = &reading.index.symbols;
@@ -40,7 +40,7 @@ impl Viewer<'_> {
             })
             .collect();
         if sites.is_empty() {
-            reading.notice = Some("No resolved local callers");
+            self.notice = Some("No resolved local callers");
         } else {
             self.callers = Some(Callers { sites, selected: 0 });
         }
@@ -62,21 +62,8 @@ impl Viewer<'_> {
             Key::Home | Key::Char('g') => *selected = 0,
             Key::End | Key::Char('G') => *selected = last,
             Key::Enter => {
-                let position = self.position();
-                let offset = position.saturating_sub(self.top);
-                if let Some(reading) = &mut self.reading {
-                    let row = reading.rows.get(position);
-                    reading.remember(Back::Origin {
-                        row: row.map_or(self.row, |r| r.source),
-                        raw: row.is_none_or(|r| r.title.is_none()),
-                        offset,
-                        left: self.left,
-                        hit: self.hit,
-                    });
-                    let call = list.sites[*selected].call;
-                    self.reveal(call.line - 1, call.column, call.name.len());
-                    self.top = self.position().saturating_sub(offset);
-                }
+                let call = list.sites[*selected].call;
+                self.jump(call.line - 1, call.column, call.name.len());
                 return true;
             }
             _ => {}

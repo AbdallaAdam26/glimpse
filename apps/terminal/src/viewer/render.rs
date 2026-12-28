@@ -4,7 +4,10 @@ use std::fmt::Write;
 use unicode_width::UnicodeWidthStr;
 
 impl Viewer<'_> {
-    fn status(&self) -> String {
+    fn status(&self, width: usize) -> String {
+        if let Some(prompt) = &self.line_prompt {
+            return prompt.status(self.starts.len(), width);
+        }
         if let Some(draft) = &self.draft {
             return format!("/{draft}▏");
         }
@@ -13,16 +16,20 @@ impl Viewer<'_> {
         } else {
             "q quit"
         };
-        let detail = if let Some(notice) = self.reading.as_ref().and_then(|r| r.notice) {
+        let detail = if let Some(notice) = self.notice {
             notice.into()
         } else if self.missing {
             format!("No match for /{}", self.query)
         } else if !self.query.is_empty() {
             format!("/{}   n next   N previous   Esc clear", self.query)
         } else if self.reading.is_some() {
-            format!("{exit}  c callers  f fold/unfold  1–4 view  [ ] jump  d def  u back  / find")
+            format!(
+                "{exit}  : line  u back  / find  c callers  f fold/unfold  1–4 view  [ ] jump  d def"
+            )
         } else {
-            format!("{exit}   / search   hjkl scroll   g/G first/last   Space/b page")
+            format!(
+                "{exit}   : line   u back   / search   hjkl scroll   g/G first/last   Space/b page"
+            )
         };
         format!(" {}/{}   {detail}", self.row + 1, self.starts.len())
     }
@@ -57,7 +64,12 @@ impl Viewer<'_> {
                 start.saturating_sub(spare.min(8))
             };
         }
-        for (i, index) in (self.top..count).take(rows).enumerate() {
+        let source_rows = if height == 1 && self.line_prompt.is_some() {
+            0
+        } else {
+            rows
+        };
+        for (i, index) in (self.top..count).take(source_rows).enumerate() {
             let y = i + 1 + usize::from(height >= 3);
             let projected = reading.and_then(|r| r.rows.get(index));
             let row = projected.map_or(index, |r| r.source);
@@ -89,8 +101,8 @@ impl Viewer<'_> {
             out.push_str(&visible);
             out.push_str("\x1b[0m");
         }
-        if height >= 2 {
-            let status = self.status();
+        if height >= 2 || self.line_prompt.is_some() {
+            let status = self.status(width);
             let skip = if self.draft.is_some() {
                 escape(&status).width().saturating_sub(width)
             } else {

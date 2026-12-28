@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Open in reference](apps/desktop/tests/reference-navigation.test.mjs) follows verified JS and TS imported definitions and workspace callers from Context. The primary editor keeps its position and edits. The production build and 289 desktop checks passed with mocked IPC.
+
 - [x] [Read-only reference split](apps/desktop/README.md#read-only-reference-split) opens another eligible workspace file up to 512 KiB beside the active buffer. Resize by pointer or keyboard. Refresh explicitly to read a new snapshot. All 280 desktop checks and 131 native tests passed separately with mocked IPC and disposable files.
 
 - [x] [Workspace pins](apps/desktop/README.md#workspace-pins) retain up to 12 relative paths and reading positions during a session. Switching reloads the file through the usual discard checks. The production build and 273 desktop tests passed with mocked IPC. Multiple live buffers remain pending.
@@ -71,6 +73,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 - [ ] Verify native clipboard behavior. No source is sent to a provider.
 
 ## Terminal preview
+
+- [x] [Go to line](apps/terminal/src/viewer/line_prompt.rs) accepts a colon followed by a one-based line number. Enter reveals the destination and u returns. All 49 Rust tests and eleven pseudo-terminal scenarios passed.
 
 - [x] [Session pins](apps/terminal/README.md#session-pins) keep up to 64 file references while browsing. Use p to pin and P to list. Opening a pin rechecks file identity and exclusions. All 44 Rust tests and ten pseudo-terminal scenarios passed.
 

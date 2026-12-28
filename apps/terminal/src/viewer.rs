@@ -1,9 +1,12 @@
 mod callers;
 mod folds;
+mod history;
+mod line_prompt;
 mod navigation;
 mod reading;
 mod render;
 use reading::Reading;
+use std::collections::VecDeque;
 
 use crate::{display::escape, input::Key};
 use unicode_segmentation::UnicodeSegmentation;
@@ -20,6 +23,9 @@ pub struct Viewer<'a> {
     hit: Option<(usize, usize)>,
     query: String,
     draft: Option<String>,
+    line_prompt: Option<line_prompt::LinePrompt>,
+    back: VecDeque<history::Back<'a>>,
+    notice: Option<&'static str>,
     missing: bool,
 }
 
@@ -45,6 +51,9 @@ impl<'a> Viewer<'a> {
             hit: None,
             query: String::new(),
             draft: None,
+            line_prompt: None,
+            back: VecDeque::new(),
+            notice: None,
             missing: false,
         }
     }
@@ -82,9 +91,7 @@ impl<'a> Viewer<'a> {
     }
 
     pub fn handle(&mut self, key: Key, page: usize) -> bool {
-        if let Some(reading) = &mut self.reading {
-            reading.notice = None;
-        }
+        self.notice = None;
         if key == Key::Quit {
             return false;
         }
@@ -106,6 +113,18 @@ impl<'a> Viewer<'a> {
                 Key::Char(c) if !c.is_control() && draft.len() < 1024 => draft.push(c),
                 _ => {}
             }
+            return true;
+        }
+        if self.line_prompt.is_some() {
+            self.handle_line_prompt(key);
+            return true;
+        }
+        if key == Key::Char(':') {
+            self.line_prompt = Some(Default::default());
+            return true;
+        }
+        if matches!(key, Key::Char('u') | Key::Backspace) {
+            self.go_back();
             return true;
         }
         if key == Key::Char('c') {
@@ -132,8 +151,7 @@ impl<'a> Viewer<'a> {
             }
             Key::Char('h') | Key::Left => self.left = self.left.saturating_sub(8),
             Key::Char('l') | Key::Right => self.left = (self.left + 8).min(self.text.len() * 4),
-            Key::Char(key @ ('1'..='4' | '[' | ']' | 'd' | 'u' | 'f')) => self.navigate(key),
-            Key::Backspace => self.navigate('u'),
+            Key::Char(key @ ('1'..='4' | '[' | ']' | 'd' | 'f')) => self.navigate(key),
             Key::Char('0') => self.left = 0,
             Key::Char('/') => self.draft = Some(String::new()),
             Key::Char('n') => self.find(false, false),

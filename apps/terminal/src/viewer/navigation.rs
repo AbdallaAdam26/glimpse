@@ -1,17 +1,5 @@
-use super::{Viewer, escape};
-use crate::language::Call;
+use super::{Viewer, escape, history::Back};
 use unicode_width::UnicodeWidthStr;
-
-pub(super) enum Back<'a> {
-    Call(Call<'a>),
-    Origin {
-        row: usize,
-        raw: bool,
-        offset: usize,
-        left: usize,
-        hit: Option<(usize, usize)>,
-    },
-}
 
 impl Viewer<'_> {
     pub(super) fn position(&self) -> usize {
@@ -65,7 +53,7 @@ impl Viewer<'_> {
             }
             'f' => {
                 let Some(start) = reading.toggle(selected) else {
-                    reading.notice = Some("No function on this line");
+                    self.notice = Some("No function on this line");
                     return;
                 };
                 self.row = start;
@@ -79,7 +67,7 @@ impl Viewer<'_> {
                     symbols.iter().rev().find(|s| s.end_line <= selected)
                 };
                 let Some(next) = next else {
-                    reading.notice = Some("No more symbols");
+                    self.notice = Some("No more symbols");
                     return;
                 };
                 self.row = next.line - 1;
@@ -88,38 +76,14 @@ impl Viewer<'_> {
             }
             'd' => {
                 let Some((call, target)) = reading.definition(selected) else {
-                    reading.notice = Some("No unique local call here");
+                    self.notice = Some("No unique local call here");
                     return;
                 };
-                reading.remember(Back::Call(call));
                 self.row = target - 1;
                 reading.unfold_destination(self.row);
                 reading.project(count, None);
+                self.remember(Back::Call(call));
             }
-            'u' => match reading.back.pop_back() {
-                None => {
-                    reading.notice = Some("No earlier call");
-                    return;
-                }
-                Some(Back::Call(call)) => self.reveal(call.line - 1, call.column, call.name.len()),
-                Some(Back::Origin {
-                    row,
-                    raw,
-                    offset,
-                    left,
-                    hit,
-                }) => {
-                    if raw {
-                        reading.unfold_destination(row);
-                    }
-                    reading.project(count, raw.then_some(row));
-                    self.row = row;
-                    self.top = self.position().saturating_sub(offset);
-                    self.left = left;
-                    self.hit = hit;
-                    return;
-                }
-            },
             _ => return,
         }
         self.left = 0;

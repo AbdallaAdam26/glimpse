@@ -125,7 +125,7 @@ fn hidden_search_uses_physical_lines_and_jump_rejects_ambiguous_sites() {
     assert!(view.frame("session.ts", 80, 8).contains("No unique local"));
     let mut view = Viewer::new("a.js", "function a(){ b(); b() }\nfunction b() {}");
     press(&mut view, "d");
-    assert!(view.reading.unwrap().back.is_empty());
+    assert!(view.back.is_empty());
 }
 
 #[test]
@@ -168,3 +168,4 @@ fn outline_actions_follow_visible_heading_instead_of_hidden_global_call() {
 mod folds;
 
 mod callers;
+mod line_prompt;
