@@ -2,6 +2,7 @@ import type { Text } from '@codemirror/state'
 import type { BlockContext } from './blockContext'
 import { completeBlock, maxBlockLength } from './completeBlock'
 import type { Node, Tree } from './enclosing'
+import { rustFlow } from './rustFlow'
 import { rustInsights } from './rustInsights'
 import { rustDocumentation } from './rustDocumentation'
 import { nestedRustScope, rustFacts } from './rustFacts'
@@ -64,7 +65,9 @@ export function rustContext(doc: Text, fn: Node, revision: number): BlockContext
   })
   const documentation = notes?.text && clipped(notes.text, 800)
   partial ||= !!notes?.partial
+  const flow = !partial && rustFlow(doc, body)
   return {
+    ...(flow && { branchFlow: flow }),
     ...(!partial && rustInsights(doc, body)),
     name, kind: method ? 'method' : 'function', line: doc.lineAt(fn.from).number, endLine,
     signature, revision, ...(documentation ? { documentation } : {}),

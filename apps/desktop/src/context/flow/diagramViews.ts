@@ -1,0 +1,27 @@
+import type { BlockContext } from '../../editor/blockContext'
+import { isPython, isRust, supportsAnalysis } from '../../editor/languages'
+
+function supported({ branchFlow, line, endLine }: BlockContext) {
+  if (!branchFlow?.guards.length) return
+  const valid = (at: number) => Number.isInteger(at) && at >= line && at <= endLine
+  let previous = line
+  for (const guard of branchFlow.guards) {
+    if (!guard.condition || !guard.exit.label || !valid(guard.line) || !valid(guard.exit.line)
+      || guard.line < previous || guard.exit.line < guard.line) return
+    previous = guard.exit.line
+  }
+  const last = branchFlow.fallback
+  if (last.label && valid(last.line) && last.line >= previous) return branchFlow
+}
+
+export function diagramViews(path: string, block: BlockContext) {
+  const calls = block.facts.some(item => item.kind === 'call')
+  const branches = supported(block)
+  const rust = isRust(path)
+  const flowFirst = !calls && (rust || isPython(path))
+  if (flowFirst && !branches) return
+  const choices = rust && !calls ? [] : ['Relationships']
+  if (supportsAnalysis(path) && calls && !/\.pyi$/i.test(path)) choices.push('Call path')
+  if (branches) choices.push('Flow')
+  return { branches, choices, initial: flowFirst ? 'Flow' : 'Relationships' }
+}
