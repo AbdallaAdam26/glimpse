@@ -8,6 +8,7 @@ import { rustImports } from './rustModules'
 import { rustFlow } from './rustFlow'
 import { rustInsights } from './rustInsights'
 import { nestedRustScope, rustFacts } from './rustFacts'
+import { rememberRustSteps } from './rustWalkthrough'
 import { rustRanges } from './rustRanges'
 
 export function rustAt(tree: Tree, doc: Text, head: number) {
@@ -64,7 +65,7 @@ export function rustContext(doc: Text, fn: Node, revision: number, tree?: Tree):
   const documentation = notes?.text && clipped(notes.text, 800)
   partial ||= !!notes?.partial
   const flow = !partial && rustFlow(doc, body)
-  return {
+  const result: BlockContext = {
     ...(used && { imports: used.imports }),
     ...(incoming && { callers: callerExcerpts(doc, incoming) }),
     ...(flow && { branchFlow: flow }),
@@ -73,4 +74,6 @@ export function rustContext(doc: Text, fn: Node, revision: number, tree?: Tree):
     signature, revision, ...(documentation ? { documentation } : {}),
     facts: evidence.facts, partial, sourceRanges, rangesPartial,
   }
+  if (!partial && !rangesPartial && evidence.walkthrough.length) rememberRustSteps(result, doc, evidence.walkthrough)
+  return result
 }

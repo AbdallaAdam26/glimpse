@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
+import { rustWalkthroughChecks } from './rustWalkthroughChecks.mjs'
 import { pythonExceptionChecks } from './pythonExceptionChecks.mjs'
 
 export async function blockWalkthroughChecks(t, page, open) {
   await pythonExceptionChecks(t, page, open)
+  await rustWalkthroughChecks(t, page, open)
   const steps = path => page.evaluate(path =>
     blockWalkthrough(path, sourceState()[0], contexts.at(-1)), path)
 

@@ -22,6 +22,7 @@ export function guardEnd(node: Node) {
 
 export function rustFacts(doc: Text, body: Node, asyncFn: boolean, targets?: ReadonlyMap<number, number>) {
   const ranges: { kind: Kind, from: number, to: number }[] = []
+  const walkthrough: Node[] = []
   let partial = false
   let invalid = false
   function add(kind: Kind, from: number, to: number) {
@@ -40,6 +41,10 @@ export function rustFacts(doc: Text, body: Node, asyncFn: boolean, targets?: Rea
       return false
     }
     switch (node.name) {
+      case 'TryExpression':
+      case 'MatchArm':
+        if (walkthrough.length < 32) walkthrough.push(node)
+        break
       case 'IfExpression': {
         const end = guardEnd(node)
         if (end) add('guard', node.from, end)
@@ -69,5 +74,5 @@ export function rustFacts(doc: Text, body: Node, asyncFn: boolean, targets?: Rea
     const targetLine = kind === 'call' ? targets?.get(from) : undefined
     return { kind, label, line: doc.lineAt(from).number, ...(targetLine && { targetLine }) }
   })
-  return { facts, partial }
+  return { facts, partial, walkthrough }
 }
