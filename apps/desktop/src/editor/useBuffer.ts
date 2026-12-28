@@ -74,7 +74,7 @@ export function useBuffer({
     const state = EditorState.create({
       doc: initialText,
       extensions: [
-        lineEndings(initialText), history(), locationHistory, sourceAccess(readOnly), displayExtensions(display),
+        lineEndings(initialText), history(), locationHistory, sourceAccess(readOnly), displayExtensions(path, display),
         EditorState.allowMultipleSelections.of(true),
         supported ? [
           readingLanguage(path), focusExtension(focusDimming),
@@ -133,8 +133,8 @@ export function useBuffer({
   }, [readOnly])
 
   useLayoutEffect(() => {
-    if (editor.current) updateDisplay(editor.current, display)
-  }, [display?.wrap, display?.lineNumbers, display?.activeLine, display?.whitespace])
+    if (editor.current) updateDisplay(editor.current, path, display)
+  }, [path, display])
 
   useLayoutEffect(() => {
     if (supported && editor.current) updateFocus(editor.current, focusDimming)

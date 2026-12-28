@@ -3,7 +3,7 @@ use serde::{
     Deserialize, Deserializer, Serialize,
     de::{Error, MapAccess, Visitor, value::MapAccessDeserializer},
 };
-use std::fmt;
+use std::{collections::BTreeMap, fmt};
 
 #[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -12,6 +12,12 @@ pub(super) struct ReaderDisplay {
     line_numbers: String,
     active_line: bool,
     whitespace: String,
+    #[serde(
+        default,
+        deserialize_with = "tab_widths",
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
+    tab_widths: BTreeMap<String, u8>,
 }
 
 impl Default for ReaderDisplay {
@@ -21,6 +27,7 @@ impl Default for ReaderDisplay {
             line_numbers: "absolute".into(),
             active_line: true,
             whitespace: "off".into(),
+            tab_widths: BTreeMap::new(),
         }
     }
 }
@@ -54,5 +61,34 @@ impl<'de> Visitor<'de> for DisplayVisitor {
             return Err(M::Error::custom(INVALID));
         }
         Ok(display)
+    }
+}
+
+fn tab_widths<'de, D: Deserializer<'de>>(input: D) -> Result<BTreeMap<String, u8>, D::Error> {
+    input.deserialize_map(TabWidthsVisitor)
+}
+
+struct TabWidthsVisitor;
+
+impl<'de> Visitor<'de> for TabWidthsVisitor {
+    type Value = BTreeMap<String, u8>;
+
+    fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+        formatter.write_str("an object of tab widths of 2, 4 or 8")
+    }
+
+    fn visit_map<M: MapAccess<'de>>(self, mut map: M) -> Result<Self::Value, M::Error> {
+        let mut widths = BTreeMap::new();
+        while let Some((key, width)) = map.next_entry::<String, u8>()? {
+            if !matches!(
+                key.as_str(),
+                "default" | "javascript" | "typescript" | "python" | "rust"
+            ) || !matches!(width, 2 | 4 | 8)
+                || widths.insert(key, width).is_some()
+            {
+                return Err(M::Error::custom(INVALID));
+            }
+        }
+        Ok(widths)
     }
 }

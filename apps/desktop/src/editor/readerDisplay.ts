@@ -1,5 +1,7 @@
-import { Compartment, Transaction, type Extension, type Text } from '@codemirror/state'
+import { Compartment, EditorState, Transaction, type Extension, type Text } from '@codemirror/state'
 import { EditorView, highlightActiveLine, highlightTrailingWhitespace, highlightWhitespace, lineNumbers } from '@codemirror/view'
+import { isPython, isRust } from './languages'
+import { sourceExtension } from './modulePaths'
 import { relativeNumbers } from './relativeNumbers'
 
 export type ReaderDisplay = {
@@ -7,6 +9,7 @@ export type ReaderDisplay = {
   lineNumbers: 'absolute' | 'relative' | 'off'
   activeLine: boolean
   whitespace: 'off' | 'trailing' | 'all'
+  tabWidths?: Partial<Record<'default' | 'javascript' | 'typescript' | 'python' | 'rust', 2 | 4 | 8>>
 }
 
 export const defaultDisplay: ReaderDisplay = {
@@ -21,9 +24,20 @@ const wrapping = new Compartment()
 const gutter = new Compartment()
 const highlight = new Compartment()
 const spaces = new Compartment()
+const tabs = new Compartment()
+const widths = { 2: EditorState.tabSize.of(2), 4: EditorState.tabSize.of(4), 8: EditorState.tabSize.of(8) }
 
-function settings(display: ReaderDisplay): [Compartment, Extension][] {
+function tabLanguage(path: string) {
+  if (isPython(path)) return 'python'
+  if (isRust(path)) return 'rust'
+  if (!sourceExtension.test(path)) return 'default'
+  return /tsx?$/i.test(path) ? 'typescript' : 'javascript'
+}
+
+function settings(path: string, display: ReaderDisplay): [Compartment, Extension][] {
+  const width = display.tabWidths?.[tabLanguage(path)] ?? display.tabWidths?.default ?? 4
   return [
+    [tabs, widths[width]],
     [wrapping, display.wrap ? EditorView.lineWrapping : disabled],
     [gutter, numbers[display.lineNumbers]],
     [highlight, display.activeLine ? active : disabled],
@@ -31,8 +45,8 @@ function settings(display: ReaderDisplay): [Compartment, Extension][] {
   ]
 }
 
-export function displayExtensions(display = defaultDisplay) {
-  return settings(display).map(([slot, extension]) => slot.of(extension))
+export function displayExtensions(path: string, display = defaultDisplay) {
+  return settings(path, display).map(([slot, extension]) => slot.of(extension))
 }
 
 const unwrapped = new WeakMap<EditorView, {
@@ -60,8 +74,8 @@ function displayScroll(view: EditorView, wrap: boolean) {
   return snapshot
 }
 
-export function updateDisplay(view: EditorView, display = defaultDisplay) {
-  const effects = settings(display)
+export function updateDisplay(view: EditorView, path: string, display = defaultDisplay) {
+  const effects = settings(path, display)
     .filter(([slot, extension]) => slot.get(view.state) !== extension)
     .map(([slot, extension]) => slot.reconfigure(extension))
   if (effects.length) view.dispatch({

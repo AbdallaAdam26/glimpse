@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { BlockContext } from '../editor/blockContext'
+import { useReaderPreferences } from '../useReaderSettings'
 import { IsolatedBlock } from '../editor/IsolatedBlock'
 import './isolation.css'
 
@@ -7,6 +8,7 @@ type Snapshot = { block: BlockContext; path: string; text: string }
 type Props = Snapshot & { jump: (line: number) => void }
 
 export function BlockIsolation({ block, path, text, jump }: Props) {
+  const { settings } = useReaderPreferences()
   const trigger = useRef<HTMLButtonElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const [snapshot, setSnapshot] = useState<Snapshot>()
@@ -54,7 +56,7 @@ export function BlockIsolation({ block, path, text, jump }: Props) {
         </div>
         <button className="action" onClick={() => dismiss()}>Close</button>
       </div>
-      <IsolatedBlock path={path} text={text} block={block} onJump={dismiss} />
+      <IsolatedBlock display={settings.display} path={path} text={text} block={block} onJump={dismiss} />
       <div id="isolation-hint">Read-only · Press <kbd>Enter</kbd> in the code to jump to that line.</div>
     </dialog>}
   </>

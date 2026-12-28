@@ -7,6 +7,7 @@ import { build } from 'esbuild'
 import { chromium, webkit } from 'playwright'
 import { accessChecks } from './accessChecks.mjs'
 import { replacementChecks } from './replacementChecks.mjs'
+import { tabWidthChecks } from './tabWidthChecks.mjs'
 import { displayChecks } from './displayChecks.mjs'
 import { focusChecks } from './focusChecks.mjs'
 import { referenceHighlightChecks } from './referenceHighlightChecks.mjs'
@@ -81,10 +82,10 @@ test('desktop editor', async t => {
       const dialog = document.body.appendChild(document.createElement('div'))
       const isolated = createRoot(dialog)
       dialog.onkeydown = e => { if (e.key === 'Escape') window.escapes++ }
-      window.isolate = (path, text, block = contexts.at(-1)) => {
+      window.isolate = (path, text, block = contexts.at(-1), display) => {
         window.escapes = 0
         window.jumps = []
-        flushSync(() => isolated.render(path ? <IsolatedBlock path={path} text={text} block={block}
+        flushSync(() => isolated.render(path ? <IsolatedBlock display={display} path={path} text={text} block={block}
           onJump={line => jumps.push(line)} /> : null))
         const content = dialog.querySelector('.cm-content')
         window.island = content && EditorView.findFromDOM(content)
@@ -129,7 +130,10 @@ test('desktop editor', async t => {
       const root = createRoot(document.body.appendChild(document.createElement('div')))
       window.mount = ([initialText, path='sample.ts', key=1, withOutline=false, initialLevel, withContext=false, withAnchor=false, display, initialHit, readOnly, focusDimming, initialPosition, pinned=false, startEditing]) => {
         window.lock = value => { readOnly = value; window.jump() }
-        window.setDisplay = next => { display = next; window.jump() }
+        window.setDisplay = (next, reference) => {
+          display = next
+          window.jump(undefined, withAnchor, undefined, undefined, undefined, reference)
+        }
         window.setDimming = value => { focusDimming = value; window.jump() }
         window.locations = []
         window.positions = []
@@ -321,6 +325,7 @@ test('desktop editor', async t => {
   await rustAnchorChecks(t, page, { mount, click, latest })
   await accessChecks(t, page, { mount, sample, selection, key, click })
   await replacementChecks(t, page, { mount, sample, selection, key, click })
+  await tabWidthChecks(t, page, { mount, click, sample })
   await displayChecks(t, page, { mount, click, sample, selection, key })
   await focusChecks(t, page, { mount, click, selection, key, latest })
   await referenceHighlightChecks(t, page, { mount, click, selection, key })

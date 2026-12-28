@@ -1,12 +1,13 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { standardKeymap } from '@codemirror/commands'
 import { gotoLine, search, searchKeymap } from '@codemirror/search'
-import { EditorView, highlightActiveLine, keymap, lineNumbers } from '@codemirror/view'
+import { EditorView, keymap, lineNumbers } from '@codemirror/view'
 import type { BlockContext } from './blockContext'
 import { isolatedSource } from './contextSnapshot'
 import { lineEndings } from './endings'
 import { dispatchSafely } from './folds'
 import { readingLanguage } from './languages'
+import { defaultDisplay, displayExtensions, updateDisplay, type ReaderDisplay } from './readerDisplay'
 import { sourceAccess } from './sourceAccess'
 import { syntaxColors } from './syntaxColors'
 import './editor.css'
@@ -14,6 +15,7 @@ import './editor.css'
 type Props = {
   path: string
   text: string
+  display?: ReaderDisplay
   block: BlockContext
   onJump: (line: number) => void
 }
@@ -21,8 +23,10 @@ type Props = {
 const localFind = searchKeymap.filter(binding => binding.run !== gotoLine).map(binding =>
   binding.key === 'Escape' ? { ...binding, stopPropagation: true } : binding)
 
-export function IsolatedBlock({ path, text, block, onJump }: Props) {
+export function IsolatedBlock({ path, text, block, onJump, display = defaultDisplay }: Props) {
   const host = useRef<HTMLDivElement>(null)
+  const editor = useRef<EditorView | null>(null)
+  const isolated = useMemo(() => ({ ...display, lineNumbers: 'off' as const }), [display])
   const jump = useRef(onJump)
   useLayoutEffect(() => { jump.current = onJump }, [onJump])
   const slice = useMemo(() => isolatedSource(path, text, block), [path, text, block])
@@ -36,7 +40,7 @@ export function IsolatedBlock({ path, text, block, onJump }: Props) {
       dispatchTransactions: dispatchSafely,
       extensions: [
         sourceAccess(true), lineEndings(slice.source), readingLanguage(path), syntaxColors,
-        lineNumbers({ formatNumber: n => String(absolute(n)) }), highlightActiveLine(),
+        displayExtensions(path, isolated), lineNumbers({ formatNumber: n => String(absolute(n)) }),
         search({ top: true }),
         keymap.of([{
           key: 'Enter',
@@ -50,9 +54,17 @@ export function IsolatedBlock({ path, text, block, onJump }: Props) {
         }),
       ],
     })
+    editor.current = view
     view.focus()
-    return () => view.destroy()
+    return () => {
+      editor.current = null
+      view.destroy()
+    }
   }, [path, slice])
+
+  useLayoutEffect(() => {
+    if (editor.current) updateDisplay(editor.current, path, isolated)
+  }, [path, isolated])
 
   return slice
     ? <div className="glimpse-buffer glimpse-reference glimpse-isolated" ref={host} />

@@ -69,7 +69,7 @@ export async function displayChecks(t, page, { mount, click, sample, selection, 
   })
 
   await t.test('display changes retain scroll offsets and wrapping keeps the source viewport anchored', async () => {
-    const source = Array.from({ length: 300 }, (_, i) => i + ' ' + 'long text '.repeat(15)).join('\n')
+    const source = Array.from({ length: 300 }, (_, i) => i + '\t' + 'long text '.repeat(15)).join('\n')
     await mount(source, 'scroll.txt', 923)
     await page.evaluate(() => {
       const root = view.dom.closest('.glimpse-editor')
@@ -86,6 +86,12 @@ export async function displayChecks(t, page, { mount, click, sample, selection, 
     })
     const before = await viewport()
     assert.ok(before.scrollTop > 0 && before.scrollLeft > 0)
+    await display({ wrap: false, lineNumbers: 'absolute', activeLine: true, whitespace: 'off', tabWidths: { default: 8 } })
+    await settle()
+    const resized = await viewport()
+    assert.equal(resized.scrollTop, before.scrollTop)
+    assert.equal(resized.scrollLeft, before.scrollLeft)
+    assert.ok(resized.scrollWidth > before.scrollWidth)
     await display({ ...relative, wrap: false })
     await settle()
     const after = await viewport()
@@ -97,6 +103,9 @@ export async function displayChecks(t, page, { mount, click, sample, selection, 
     assert.equal(wrapped.from, before.from)
     assert.ok(Math.abs(wrapped.offset - before.offset) < 2)
     assert.ok(wrapped.scrollWidth <= wrapped.clientWidth + 1)
+    await display({ ...relative, tabWidths: { default: 2 } })
+    await settle()
+    assert.equal((await viewport()).from, wrapped.from)
     await display(undefined)
     await settle()
     const reset = await viewport()

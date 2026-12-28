@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { tabSummary } from '../tabWidths'
 import { ConfirmHistory } from '../history/ConfirmHistory'
 import type { useReaderSettings } from '../useReaderSettings'
 import { capacity, loadProfiles, profileName, saveProfiles, type Profile } from './profileStore'
@@ -98,7 +99,9 @@ export function Profiles({ settings, save, status, close }: Props) {
                 {profiles.map(p => <option key={p.name} value={p.name}>{p.name}</option>)}
               </select>
             </label>
-            <p aria-live="polite">{selected.name} · Level {selected.settings.defaultLevel} · {selected.settings.fontSize} px</p>
+            <p aria-live="polite">{selected.name} · Level {selected.settings.defaultLevel} · {selected.settings.fontSize} px
+              <br />Tab widths · {tabSummary(selected.settings.display.tabWidths)}
+            </p>
             <div className="choices">
               <button className="action danger" disabled={busy} onClick={() => setConfirm('Delete')}>Delete</button>
               <button className="action" disabled={busy || status === 'loading'} onClick={() => setConfirm('Replace')}>Replace</button>

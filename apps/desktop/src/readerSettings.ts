@@ -1,4 +1,5 @@
 import type { FocusDimming } from './editor/focusDimming'
+import { validTabWidths } from './tabWidths'
 import type { ReaderDisplay } from './editor/readerDisplay'
 import { readTypography, standardType, storedTypography, type Typography } from './typography'
 import type { Level } from './editor/reading'
@@ -27,7 +28,9 @@ export const defaults: Settings = {
 export const sizes = Array.from({ length: 13 }, (_, index) => index + 12)
 
 function validDisplay(value: unknown): value is ReaderDisplay {
-  return !!value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === 4
+  return !!value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).every(key =>
+    Object.hasOwn(defaults.display, key) || key === 'tabWidths')
+    && (!('tabWidths' in value) || validTabWidths(value.tabWidths))
     && 'wrap' in value && typeof value.wrap === 'boolean'
     && 'activeLine' in value && typeof value.activeLine === 'boolean'
     && 'lineNumbers' in value && (value.lineNumbers === 'absolute' || value.lineNumbers === 'relative' || value.lineNumbers === 'off')
@@ -64,10 +67,12 @@ export function storedSettings(settings: Settings) {
     ...(!blockSummaries && { blockSummaries }),
     ...(focusDimming !== 'off' && { focusDimming }),
   }
+  const { tabWidths, ...options } = display
+  if (tabWidths && Object.keys(tabWidths).length) return { ...base, display }
   const standard = defaults.display
   if (display.wrap === standard.wrap && display.lineNumbers === standard.lineNumbers &&
       display.activeLine === standard.activeLine && display.whitespace === standard.whitespace) {
     return base
   }
-  return { ...base, display }
+  return { ...base, display: options }
 }

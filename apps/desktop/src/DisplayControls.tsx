@@ -1,3 +1,4 @@
+import { TabWidthControls } from './TabWidthControls'
 import type { ReaderDisplay } from './editor/readerDisplay'
 
 type Props = { display: ReaderDisplay; change: (display: ReaderDisplay) => void }
@@ -28,5 +29,6 @@ export function DisplayControls({ display, change }: Props) {
       <input type="checkbox" checked={display.activeLine}
         onChange={event => change({ ...display, activeLine: event.target.checked })} />
     </label>
+    <TabWidthControls display={display} change={change} />
   </div>
 }

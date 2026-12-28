@@ -184,7 +184,10 @@ await invoke("save_reader_settings", {
     blockSummaries: false,
     focusDimming: "subtle",
     contextLimitKiB: 32,
-    display: { wrap: true, lineNumbers: "absolute", activeLine: true, whitespace: "trailing" }
+    display: {
+      wrap: true, lineNumbers: "absolute", activeLine: true, whitespace: "trailing",
+      tabWidths: { default: 2, python: 4, rust: 4 }
+    }
   }
 })
 ```
@@ -195,8 +198,11 @@ await invoke("save_reader_settings", {
 | `lineNumbers` | `"absolute"`, `"relative"`, `"off"` | `"absolute"` |
 | `activeLine` | Boolean | `true` |
 | `whitespace` | `"off"`, `"trailing"`, `"all"` | `"off"` |
+| `tabWidths` (optional) | Object with any subset of `default`, `javascript`, `typescript`, `python`, `rust`. Each value must be the integer `2`, `4` or `8` | `{}` |
 
-Legacy two-key files use the display defaults. Saving replaces the full settings object, so omitting `display` resets it to defaults. Both the saved JSON and the load response omit `display` when all four values are default. Otherwise all four fields are included. A supplied `display` must be a complete object. Nulls, unknown fields, invalid values and duplicate keys on disk are rejected.
+Tab widths affect visual tab stops only. They never change source text or indentation. An absent `default` means four columns. Each missing language inherits the default. The example uses two columns except for Python and Rust, which use four. Explicit overrides survive reader settings, named profiles and version 1 portable profile round trips, even when equal to the inherited width. Empty maps are omitted.
+
+Legacy two-key files and existing four-field displays remain valid. Saving replaces the full settings object, so omitting `display` resets it to defaults. A supplied `display` still requires `wrap`, `lineNumbers`, `activeLine` and `whitespace`. The saved JSON and load response omit `display` when these four fields have their defaults and there are no tab overrides. Nulls, arrays, unknown fields, numeric strings and duplicate keys in stored or imported JSON are rejected.
 
 The native app stores these preferences in `reader-settings.json` under Tauri’s app config directory. Neither command accepts a destination path or grants filesystem access. Document contents, file paths, session history and personal details stay out of the file.
 

@@ -32,7 +32,7 @@ export function ReferenceEditor({ path, text, display, focusDimming, target, onT
     const state = EditorState.create({
       doc: text,
       extensions: [
-        sourceAccess(true), displayExtensions(display),
+        sourceAccess(true), displayExtensions(path, display),
         supported ? [
           readingLanguage(path), syntaxColors, bracketMatching(), folding, foldGutter(), focusExtension(focusDimming),
         ] : plainTextMetrics,
@@ -51,8 +51,8 @@ export function ReferenceEditor({ path, text, display, focusDimming, target, onT
   }, [path, text])
 
   useLayoutEffect(() => {
-    if (editor.current) updateDisplay(editor.current, display)
-  }, [display?.wrap, display?.lineNumbers, display?.activeLine, display?.whitespace])
+    if (editor.current) updateDisplay(editor.current, path, display)
+  }, [path, display])
 
   useLayoutEffect(() => {
     if (supported && editor.current) updateFocus(editor.current, focusDimming)
