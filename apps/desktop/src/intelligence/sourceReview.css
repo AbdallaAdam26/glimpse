@@ -7,6 +7,8 @@
   color: var(--warning);
 }
 #context .source-review li { margin: 0 }
+#context .source-review li .action { color: inherit; padding: 3px 4px; max-width: 100% }
+#context .source-review li .action:is(:hover, :focus-visible) { text-decoration: underline }
 #context .review-lines {
   display: grid;
   grid-template-columns: max-content max-content;
