@@ -35,6 +35,7 @@ export function ImportReview({ profile, profiles, input, rename, add, busy }: Pr
       <dt>Tab widths</dt><dd>{tabSummary(display.tabWidths)}</dd>
       <dt>Block summaries</dt><dd>{enabled(settings.blockSummaries)}</dd>
       <dt>Focus dimming</dt><dd>{settings.focusDimming}</dd>
+      <dt>Auto-close pairs</dt><dd>{enabled(settings.smartPairs)}</dd>
       <dt>Context limit</dt><dd>{settings.contextLimitKiB ? settings.contextLimitKiB + ' KiB' : 'Off'}</dd>
     </dl>
     <label>Import as

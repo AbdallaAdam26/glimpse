@@ -11,6 +11,7 @@ export type Settings = Typography & {
   fontSize: number
   display: ReaderDisplay
   blockSummaries: boolean
+  smartPairs: boolean
   focusDimming: FocusDimming
   contextLimitKiB: typeof contextLimits[number]
 }
@@ -20,6 +21,7 @@ export const defaults: Settings = {
   fontSize: 14,
   ...standardType,
   blockSummaries: true,
+  smartPairs: false,
   focusDimming: 'off',
   contextLimitKiB: 0,
   display: { wrap: false, lineNumbers: 'absolute', activeLine: true, whitespace: 'off' },
@@ -48,23 +50,26 @@ export function readSettings(value: unknown): Settings | undefined {
   if (!typography) return
   const blockSummaries = 'blockSummaries' in value ? value.blockSummaries : defaults.blockSummaries
   if (typeof blockSummaries !== 'boolean') return
+  const smartPairs = 'smartPairs' in value ? value.smartPairs : defaults.smartPairs
+  if (typeof smartPairs !== 'boolean') return
   const focusDimming = 'focusDimming' in value ? value.focusDimming : defaults.focusDimming
   if (focusDimming !== 'off' && focusDimming !== 'subtle' && focusDimming !== 'medium') return
   const limit = 'contextLimitKiB' in value ? value.contextLimitKiB : defaults.contextLimitKiB
   const contextLimitKiB = contextLimits.find(size => size === limit)
   if (contextLimitKiB === undefined) return
   const display = 'display' in value ? value.display : defaults.display
-  if (validDisplay(display)) return { defaultLevel, fontSize, ...typography, display, blockSummaries, focusDimming, contextLimitKiB }
+  if (validDisplay(display)) return { defaultLevel, fontSize, ...typography, display, blockSummaries, smartPairs, focusDimming, contextLimitKiB }
 }
 
 export function storedSettings(settings: Settings) {
-  const { defaultLevel, fontSize, display, blockSummaries, focusDimming, contextLimitKiB } = settings
+  const { defaultLevel, fontSize, display, blockSummaries, smartPairs, focusDimming, contextLimitKiB } = settings
   const base = {
     defaultLevel,
     fontSize,
     ...storedTypography(settings),
     ...(contextLimitKiB !== 0 && { contextLimitKiB }),
     ...(!blockSummaries && { blockSummaries }),
+    ...(smartPairs && { smartPairs }),
     ...(focusDimming !== 'off' && { focusDimming }),
   }
   const { tabWidths, ...options } = display
