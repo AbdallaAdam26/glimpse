@@ -1,3 +1,6 @@
+mod markdown;
+pub(super) use markdown::render;
+
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{

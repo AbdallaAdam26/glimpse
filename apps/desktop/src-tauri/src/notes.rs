@@ -1,3 +1,4 @@
+mod export;
 mod model;
 mod store;
 
@@ -65,6 +66,33 @@ pub async fn save_notes(
     notes: Value,
 ) -> Result<Snapshot, String> {
     run(app, path, Some(Update { revision, notes })).await
+}
+
+#[tauri::command]
+pub async fn export_notes(app: AppHandle, path: String, revision: String) -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let data = app
+            .path()
+            .app_local_data_dir()
+            .map_err(|_| "Notes directory unavailable.")?;
+        export::run(
+            &app.state::<std::sync::Mutex<Session>>(),
+            &app.state::<WorkspaceState>(),
+            &data,
+            &path,
+            &revision,
+            || {
+                rfd::FileDialog::new()
+                    .set_title("Export notes to a new Markdown file")
+                    .set_file_name("notes.md")
+                    .add_filter("Markdown", &["md"])
+                    .save_file()
+            },
+        )
+        .map_err(|err| err.to_string())
+    })
+    .await
+    .map_err(|_| "Could not export notes.")?
 }
 
 #[cfg(test)]
