@@ -97,3 +97,8 @@
   #reading .display-controls ~ label, #reading .appearance-toggle { margin-top: 4px }
   #reading footer { margin-top: 6px }
 }
+#reading .tab-widths summary { cursor: pointer; padding-block: 3px }
+#reading .tab-widths summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+#reading .tab-widths summary span { float: right; font-size: 12px; color: var(--dim) }
+#reading .tab-widths label { margin-top: 6px }
+#reading .tab-widths .action { display: block; margin: 4px -4px 0 auto; font-size: 12px; color: var(--accent) }

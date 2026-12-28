@@ -42,7 +42,8 @@ fn twelve_full_profiles_round_trip_and_defaults_stay_compact() {
         "settings":{
             "defaultLevel":4,"fontSize":24,"fontFamily":"courier","lineSpacing":"relaxed",
             "ligatures":true,"blockSummaries":false,"focusDimming":"medium","contextLimitKiB":128,
-            "display":{"wrap":true,"lineNumbers":"relative","activeLine":false,"whitespace":"trailing"}
+            "display":{"wrap":true,"lineNumbers":"relative","activeLine":false,"whitespace":"trailing",
+                "tabWidths":{"default":8,"javascript":2,"typescript":2,"python":4,"rust":8}}
         }
     })).collect();
     let saved = save(dir, &load(dir).unwrap().revision, json!(profiles)).unwrap();

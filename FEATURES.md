@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Tab widths](apps/desktop/tests/tab-widths.test.mjs) set visual tab stops to 2, 4 or 8 columns with optional JavaScript, TypeScript, Python and Rust overrides. Reading profiles retain the overrides. Main, reference and isolated views use the file language. Build, 232 native tests and 21 browser workflows passed with simulated IPC, including tab and CRLF preservation.
+
 - [x] [Rust Flow diagrams](apps/desktop/tests/rust-flow.test.mjs) trace one to four early-return guards followed by an explicit return or simple tail expression. The diagram links to the original lines and omits unsupported paths. Build and 285 focused editor and browser checks passed with simulated native IPC.
 
 - [x] [Isolate block](apps/desktop/tests/block-isolation.test.mjs) opens the active function or method from F8 in a read-only view with original line numbers. Find stays within the block. Enter reveals a line in the editor. Escape returns without changing folds. The build and 266 focused checks passed, followed by five browser workflows including unavailable ranges. Chromium used simulated native IPC.

@@ -41,7 +41,7 @@ test('import reviews every setting, requires a distinct name and explicit additi
   await preview.waitFor()
   assert.ok(await preview.evaluate(el => !el.scrollTop && el.scrollWidth <= el.clientWidth))
   assert.deepEqual(await preview.locator('dd').allTextContents(), [
-    '1 · Outline', 'Menlo · 18 px', 'Relaxed', 'On', 'On', 'relative', 'Off', 'all', 'Off', 'medium', '8 KiB',
+    '1 · Outline', 'Menlo · 18 px', 'Relaxed', 'On', 'On', 'relative', 'Off', 'all', 'Default 4', 'Off', 'medium', '8 KiB',
   ])
   assert.equal(await name.inputValue(), 'Desk')
   assert.ok(await add.isDisabled())

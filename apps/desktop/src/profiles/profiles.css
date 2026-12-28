@@ -35,7 +35,7 @@
 #profiles .add-profile { color: var(--accent); background: var(--line) }
 .profile-preview {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: max-content minmax(0, 1fr);
   gap: 2px 12px;
   font-size: 12px;
   padding-block: 10px;
