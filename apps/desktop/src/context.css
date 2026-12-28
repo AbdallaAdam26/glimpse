@@ -1,5 +1,15 @@
 #context[data-language="Rust"] .relation-intro h3 { display: none }
 #context[hidden] { display: none }
+.workspace:has(#context[data-expanded]) { position: relative }
+#context[data-expanded] {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  border: none;
+  background: var(--panel);
+  z-index: 2;
+}
 #context {
   position: relative;
   min-width: 0;
@@ -26,6 +36,7 @@
 #context[data-short] .context-views { display: block; overflow: auto }
 #context header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
   padding: 4px 10px 4px 16px;
@@ -34,6 +45,8 @@
 }
 #context h2 { margin: 0 auto 0 0; font-size: 12px; font-weight: 550 }
 #context header button { font-size: 12px; padding: 4px 7px; color: inherit }
+#context header .diagram-size { padding: 5px }
+#context header .diagram-size:hover { color: var(--ink) }
 #context section, #context > p { margin: 0; padding: 14px 10px; overflow: auto }
 #context p { margin: 8px 6px 14px; color: var(--dim) }
 #context .documentation { white-space: pre-wrap; color: var(--ink); line-height: 1.6 }

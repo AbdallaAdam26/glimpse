@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useNoteCaret } from './notes/useNoteCaret'
 import type { NoteStatus } from './notes/model'
 import { useNotes } from './notes/useNotes'
@@ -61,6 +61,7 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
   const [distractionFree, setDistractionFree] = useState(false)
   const [view, setPanel] = useState<Panel | 'diagram' | 'directDiagram' | null>(null)
   const diagram = view === 'diagram' || view === 'directDiagram'
+  const [expandedAt, setExpandedAt] = useState<string>()
   const panel = diagram ? 'context' : view
   const [checkingDiagram, checkDiagram] = useState(false)
   const expanded = panel === 'outline'
@@ -98,6 +99,14 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
   const context = useBlockContext(inspecting || showSummary || (canInspect && checkingDiagram), jump)
   const views = (inspecting || checkingDiagram) && context.block
     ? diagramViews(path, context.block, !!workspaceFile, view === 'directDiagram') : undefined
+  const diagramKey = [jumpTo?.requestId, searchHit?.requestId, reader.props.command?.requestId,
+    reference.request?.requestId, workspaceFile?.id].join(':')
+  const fullDiagram = expandedAt === diagramKey && diagram && !!views && !history.open
+  useLayoutEffect(() => {
+    if (expandedAt === undefined || fullDiagram) return
+    setExpandedAt(undefined)
+    if (!panel && expandedAt === diagramKey) focusEditor(workspace.current)
+  }, [expandedAt, fullDiagram, panel, diagramKey])
   const hint = showSummary && settings.tradeoffHints && context.block ? tradeoffHint(context.block) : undefined
   const openContext = () => toggle('context', !!hint)
   const inlineSummary = showSummary && summaryPlacement === 'inline' && context.block?.summary
@@ -115,7 +124,7 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
     if (next === 'context' && !canInspect) return
     context.reset(expandTradeoffs)
     setPanel(panel === next ? null : next)
-    if (panel === next) focusEditor(workspace.current)
+    if (panel === next && !fullDiagram) focusEditor(workspace.current)
   }
 
   function focusPanel(target: Panel) {
@@ -158,7 +167,7 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
     <main ref={mount} className="workspace" inert={busy === 'Opening' || busy === 'Reloading'}
       onKeyDown={panelKey}>
       <Outline items={reader.items ?? []} expanded={expanded} jump={jump} />
-      <div className="source-split">
+      <div className="source-split" inert={fullDiagram}>
         <div className="source-pane" id="primary-source">
           <Editor distractionFree={distractionFree} startEditing={startEditing} readOnly={readOnly} {...reader.props} {...history.editor} initialText={initialText} path={path} onChange={change}
             localCompletions={localCompletions} initialPosition={initialPosition} {...trail.props}
@@ -180,6 +189,7 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
         if (narrow()) setPanel(null)
       }}>
         {inspecting ? <ContextPanel expandTradeoffs={context.expandTradeoffs}
+          enlarged={fullDiagram} toggleSize={() => setExpandedAt(fullDiagram ? undefined : diagramKey)}
           views={views} diagram={diagram} toggleDiagram={() => setPanel(diagram ? 'context' : 'diagram')}
           workspaceFile={workspaceFile} original={original} path={path} text={text} block={context.block}
           navigationId={reader.travels + (searchHit?.requestId ?? 0) + (jumpTo?.requestId ?? 0)} close={() => toggle('context')}

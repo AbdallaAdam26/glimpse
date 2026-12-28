@@ -367,3 +367,5 @@ The selection timer follows the [intelligence specification](docs/INTELLIGENCE.m
 The [OpenCode account permissions](https://opencode.ai/docs/console/api/) and [usage documentation](https://opencode.ai/docs/console/go/#usage) inform the local session checks.
 
 Native import forwarding uses existing regex and file identity checks. No external code added.
+
+Diagram expansion uses existing Glimpse rendering and layout components.

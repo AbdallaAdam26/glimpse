@@ -2,6 +2,7 @@ import { isPython, supportsAnalysis, supportsContext } from './editor/languages'
 import { callerTarget } from './context/workspace/callerPaths'
 import { SinceLastSave } from './context/SinceLastSave'
 import { ContextFrame } from './context/ContextFrame'
+import { DiagramSize } from './context/flow/DiagramSize'
 import { SourceEvidence } from './context/SourceEvidence'
 import type { BlockContext } from './editor/blockContext'
 import type { diagramViews } from './context/flow/diagramViews'
@@ -26,6 +27,8 @@ type Props = {
   expandTradeoffs: boolean
   views: ReturnType<typeof diagramViews>
   diagram: boolean
+  enlarged: boolean
+  toggleSize: () => void
   toggleDiagram: () => void
   close: () => void
   jump: (line: number) => void
@@ -38,17 +41,18 @@ function range(start: number, end: number) {
 }
 
 export function ContextPanel({ workspaceFile: workspace, original, path, text, navigationId, block, expandTradeoffs,
-  views, diagram, toggleDiagram, close, jump, follow, back }: Props) {
+  views, diagram, toggleDiagram, enlarged, toggleSize, close, jump, follow, back }: Props) {
   const dirty = text !== original
   const analysis = supportsAnalysis(path)
   const language = isPython(path) ? 'Python' : analysis ? 'JavaScript or TypeScript' : 'Rust'
-  return <ContextFrame language={language} close={close}>
+  return <ContextFrame language={language} close={close} restore={enlarged ? toggleSize : undefined}>
     <header>
       <h2 id="context-title">Context</h2>
       {back && <button className="action" onClick={back}>Back</button>}
       {views && <button className="action" onClick={toggleDiagram}>
         {diagram ? 'Evidence' : 'Diagram'}
       </button>}
+      {views && diagram && <DiagramSize enlarged={enlarged} toggle={toggleSize} />}
       <button className="action" aria-label="Close context" onClick={close} autoFocus>Close</button>
     </header>
     {!block ? <p role="status">Place the caret in a {language} function or method.</p>
