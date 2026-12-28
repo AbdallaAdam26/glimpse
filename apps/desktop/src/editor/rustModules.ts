@@ -99,7 +99,7 @@ export function rustExport(text: string, path: string, imported: string) {
   if (!rustDirectCalls(doc, fn, id, fn.getChild('Block')!)) return
   const row = doc.lineAt(id.from)
   return {
-    range: { line, endLine },
+    doc, node: fn, range: { line, endLine },
     target: { line: row.number, column: id.from - row.from + 1, query: imported },
   }
 }

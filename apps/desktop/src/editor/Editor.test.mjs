@@ -1,3 +1,4 @@
+import './importAttachment.test.mjs'
 import './diagram/DependencyMap.test.mjs'
 import './attachmentRange.test.mjs'
 import './contextBudget.test.mjs'

@@ -2,7 +2,19 @@ use super::*;
 use std::{fs, path::Path};
 use tempfile::tempdir;
 
-fn during_read(extension: &str, specifier: &str, change: impl FnOnce(&Path)) -> io::Result<Peek> {
+fn during_read(extension: &str, specifier: &str, change: impl Fn(&Path)) -> io::Result<Peek> {
+    let preview = simulate_read(extension, specifier, Purpose::Preview, &change);
+    let attachment = simulate_read(extension, specifier, Purpose::Attachment, &change);
+    assert_eq!(preview.is_ok(), attachment.is_ok());
+    preview
+}
+
+fn simulate_read(
+    extension: &str,
+    specifier: &str,
+    purpose: Purpose,
+    change: impl FnOnce(&Path),
+) -> io::Result<Peek> {
     let temp = tempdir().unwrap();
     let dir = temp.path().canonicalize().unwrap().join("project");
     fs::create_dir(&dir).unwrap();
@@ -14,8 +26,12 @@ fn during_read(extension: &str, specifier: &str, change: impl FnOnce(&Path)) -> 
     session.open(Some(source.clone())).unwrap();
     let importer = Importer::new(&root, source.to_str().unwrap(), &session).unwrap();
     let mut read = false;
-    let result = importer.peek_with(specifier, |file, limit| {
-        assert_eq!(limit, 512 * 1024);
+    let expected = match purpose {
+        Purpose::Preview => 512 * 1024,
+        Purpose::Attachment => 128 * 1024,
+    };
+    let result = importer.read_with(specifier, purpose, |file, limit| {
+        assert_eq!(limit, expected);
         let text = read_text(file, limit).unwrap();
         assert_eq!(text, "target\r\n");
         change(&dir);

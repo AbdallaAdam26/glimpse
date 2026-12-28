@@ -47,7 +47,7 @@ function Preview({ block, text, filename, workspace }: Props) {
         </label>)}
     </div>}
     {block.rangesPartial && <div className="partial">Partial range list · Some supporting source may be missing.</div>}
-    {workspace && <WorkspaceExcerpt workspace={workspace} item={attachment} change={setAttachment} />}
+    {workspace && <WorkspaceExcerpt workspace={workspace} imports={block.imports} item={attachment} change={setAttachment} />}
     <CopyControls source={source} omitted={selected.omitted} attachment={attachment} selectionKey={key} />
   </>
 }

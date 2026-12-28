@@ -49,14 +49,15 @@ export async function setup(t, {
     } })
     const invoke = window.__TAURI_INTERNALS__.invoke
     window.__TAURI_INTERNALS__.invoke = async (cmd, args) => {
-      if (!cmd.includes('workspace') && cmd !== 'read_context_attachment') return invoke(cmd, args)
+      if (!cmd.includes('workspace') && cmd !== 'read_context_attachment' && cmd !== 'read_import_attachment') return invoke(cmd, args)
       window.calls.push([cmd, args])
       if (cmd === 'open_workspace') return window.root
       if (cmd === 'workspace_files') return { files: [file, 'other.md', target], truncated: true }
       if (cmd === 'open_workspace_file') return window.next
-      if (cmd === 'read_context_attachment') {
+      if (cmd === 'read_context_attachment' || cmd === 'read_import_attachment') {
         if (window.delayRead) await new Promise(resolve => { window.resume = resolve })
         if (window.excluded) throw 'Excluded'
+        if (cmd === 'read_import_attachment') return window.importFile
         return { relativePath: args.relativePath, text: window.disk }
       }
       throw Error(cmd)

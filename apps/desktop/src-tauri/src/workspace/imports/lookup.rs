@@ -1,10 +1,15 @@
 use super::{PEEK_LIMIT, Root, Session, Workspace, denied, python, resolve, rust, supported};
-use crate::workspace::Peek;
+use crate::workspace::{ATTACHMENT_LIMIT, Peek};
 use glimpse_core::read_text;
 use same_file::Handle;
 use std::{fs::File, io};
 
 const MAX_IMPORTS: usize = 16;
+
+enum Purpose {
+    Preview,
+    Attachment,
+}
 
 struct Importer<'a> {
     root: &'a Root,
@@ -38,16 +43,24 @@ impl<'a> Importer<'a> {
     }
 
     fn peek(&self, specifier: &str) -> io::Result<Peek> {
-        self.peek_with(specifier, read_text)
+        self.read_with(specifier, Purpose::Preview, read_text)
     }
 
-    fn peek_with(
+    fn read_with(
         &self,
         specifier: &str,
+        purpose: Purpose,
         read: impl FnOnce(&File, u64) -> io::Result<String>,
     ) -> io::Result<Peek> {
         let (relative_path, target) = self.target(specifier)?;
-        let text = read(target.as_file(), PEEK_LIMIT)?;
+        let limit = match purpose {
+            Purpose::Preview => PEEK_LIMIT,
+            Purpose::Attachment if relative_path == self.source || target == self.identity => {
+                return Err(denied());
+            }
+            Purpose::Attachment => ATTACHMENT_LIMIT,
+        };
+        let text = read(target.as_file(), limit)?;
         let (_, importer) = self.root.verified_file(&self.source)?;
         if importer != self.identity {
             return Err(denied());
@@ -72,6 +85,20 @@ impl Workspace {
         session: &Session,
     ) -> io::Result<Peek> {
         Importer::new(self.current(id)?, from_path, session)?.peek(specifier)
+    }
+
+    pub(in crate::workspace) fn import_attachment(
+        &self,
+        id: &str,
+        path: &str,
+        specifier: &str,
+        session: &Session,
+    ) -> io::Result<Peek> {
+        Importer::new(self.current(id)?, path, session)?.read_with(
+            specifier,
+            Purpose::Attachment,
+            read_text,
+        )
     }
 
     pub(in crate::workspace) fn resolve_imports(

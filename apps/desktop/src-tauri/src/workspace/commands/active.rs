@@ -31,6 +31,19 @@ pub async fn read_context_attachment(
 }
 
 #[tauri::command]
+pub async fn read_import_attachment(
+    app: AppHandle,
+    id: String,
+    path: String,
+    specifier: String,
+) -> Result<Peek, String> {
+    with_workspace_session(app, move |workspace, session| {
+        workspace.import_attachment(&id, &path, &specifier, session)
+    })
+    .await
+}
+
+#[tauri::command]
 pub async fn read_workspace_reference(
     app: AppHandle,
     id: String,
