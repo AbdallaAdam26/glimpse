@@ -61,6 +61,7 @@
 }
 .disk-diff .cm-deletedLine::before { content: "−"; content: "−" / "On disk" }
 .disk-comparison[data-baseline="checkpoint"] .cm-deletedLine::before { content: "−" / "Checkpoint" }
+.disk-comparison[data-baseline="recovery"] .cm-deletedLine::before { content: "−" / "Recovery draft" }
 .disk-diff .cm-editor.cm-merge-b .cm-changedText,
 .disk-diff .cm-editor.cm-merge-b .cm-deletedChunk .cm-deletedText {
   background: color-mix(in srgb, var(--cue) 16%, transparent);

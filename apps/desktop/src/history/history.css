@@ -26,9 +26,13 @@
 .history select:focus-visible, .history pre:focus-visible { outline: 2px solid var(--accent) }
 @media (max-width: 540px) {
   .shell dialog.history { max-width: calc(100vw - 50px); padding: 12px; font-size: 13px }
-  .history header { flex-wrap: wrap; gap: 4px }
   .history .history-switch { font-size: 12px }
   .checkpoint-diff { flex-basis: 30dvh; min-height: 150px }
   .history pre { height: 32dvh }
   .history .action { padding-inline: 7px }
+}
+@media (max-width: 600px) {
+  .history header { flex-wrap: wrap; gap: 4px }
+  .history .history-switch { order: 1; flex: 1 0 40% }
+  .history header h2 { flex-basis: 70% }
 }

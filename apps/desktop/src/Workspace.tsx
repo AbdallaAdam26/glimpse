@@ -17,6 +17,7 @@ import type { WorkspacePins } from './pins/useWorkspacePins'
 import { FileBar } from './navigation/FileBar'
 import type { Panel, WorkspaceActions } from './navigation/commands'
 import { useSessionHistory } from './history/useSessionHistory'
+import { useRecoveryDraft } from './history/useRecoveryDraft'
 import { History } from './History'
 import { Outline } from './Outline'
 import './workspace.css'
@@ -65,6 +66,7 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
   }, [])
   const [jumpTo, setJump] = useState<{ line: number; requestId: number }>()
   const history = useSessionHistory(readOnly, () => focusEditor(workspace.current))
+  const recovery = useRecoveryDraft(path, text, text !== original, readOnly || !!busy || history.open)
   const reader = useReaderNavigation(path, expanded)
   const [miss, setMiss] = useState<{ requestId: number; error: string }>()
 
@@ -147,6 +149,10 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
       <button className="action" onClick={() => setMiss(undefined)}>Dismiss</button>
     </div>}
     {reader.picking && <SymbolPicker items={reader.items} jump={jump} close={reader.close} />}
-    {history.open && <History path={path} buffer={text} dirty={text !== original} controls={history.dialog} />}
+    {recovery.notice && !history.open && <div className="notice" role="status">
+      <span>{recovery.notice} · History → Recovery draft</span>
+      <button className="action" onClick={recovery.dismiss}>Dismiss</button>
+    </div>}
+    {history.open && <History recovery={recovery} path={path} buffer={text} dirty={text !== original} controls={history.dialog} />}
   </>
 }

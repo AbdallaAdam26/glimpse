@@ -68,6 +68,7 @@ export async function start(t, text, width, preferences, appearance, sourceMode 
           if (window.failSave) throw 'Storage unavailable'
           return
         }
+        if (cmd === 'load_recovery') return { revision: 'empty', text: null, savedAt: null }
         window.calls.push([cmd, args])
         if (cmd === 'open_file') return window.next
         if (cmd === 'list_history') return window.entries ?? []

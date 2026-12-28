@@ -14,7 +14,7 @@ npm run tauri:dev
 
 The local CLI merges `dev.config.json` to start Vite on `http://localhost:1420`. Leave the port free. Running `npm run dev` by itself previews the startup screen in a browser. Native file access requires Tauri.
 
-Open a local file with **⌘O** on macOS or **Ctrl+O** elsewhere. Edit and save with **⌘S** or **Ctrl+S**. Opening another file or closing the window prompts before discarding unsaved changes. Canceling the picker keeps the current buffer. There is no automatic recovery after a forced quit.
+Open a local file with **⌘O** on macOS or **Ctrl+O** elsewhere. Edit and save with **⌘S** or **Ctrl+S**. Opening another file or closing the window prompts before discarding unsaved changes. Canceling the picker keeps the current buffer. For optional local drafts, see [Recovery drafts](#recovery-drafts).
 
 ## New File
 
@@ -233,6 +233,14 @@ Opening a file directly or choosing another folder disables Peek for the current
 **Restore to editor** replaces the current buffer in one undoable edit. If you have unsaved source changes, review the confirmation and choose **Replace unsaved edits** or **Cancel**. Escape cancels the confirmation. Restoring keeps the revision’s line endings and leaves your notes and drafts intact. Use **Undo** to return to your previous text. Only an explicit **Save** writes to disk, with the usual conflict checks. Saving changed text adds the version it replaces to History.
 
 **Clear history** asks before removing every revision for the active file. Clearing cannot be undone. It leaves the file, editor undo stack and notes intact. [Session history](src-tauri/README.md#session-history) holds up to 20 revisions and 32 MiB in memory, dropping the oldest first. Opening another file, reopening a replacement at the same path or quitting clears it.
+
+### Recovery drafts
+
+Choose **History → Recovery draft → Enable recovery** for the current open file. Every open starts with recovery off, including reopening the same path. After about 1.2 seconds without edits, Glimpse stores the entire unsaved buffer as **plaintext in local app data**, up to 2 MiB of UTF-8. Review sensitive content before enabling. Recovery writes pause while History is open and in read-only mode. Closing or switching before a write finishes can leave the latest edits out of the draft.
+
+Glimpse checks for a previous draft when you open a file. Review its timestamp and text, especially if a path has been reused. **Compare with editor** shows the draft on minus lines and current text on plus lines. **Restore to editor** asks before replacing unsaved edits and can be undone in one step. Only a separate Save writes source. Glimpse never restores automatically. To reuse an occupied draft slot, explicitly **Allow replacement** after reviewing the draft. If a revision conflicts, writes stop. Choose **Reload recovery draft** and review it before enabling again.
+
+**Disable recovery** stops future updates. Disabling, saving source, switching files and quitting all leave the draft in place. **Clear recovery draft** requires confirmation and turns recovery off. Clearing does not securely erase earlier bytes. Each file has one draft, separate from its manual checkpoint and session history. See [native recovery storage](src-tauri/README.md#local-recovery-drafts).
 
 ### Manual local checkpoint
 

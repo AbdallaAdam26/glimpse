@@ -300,3 +300,21 @@ Run `cargo test --locked --offline workspace` with cached dependencies. Tests us
 Run `cargo test --locked --offline workspace::tests::peek` for isolated read-only access, conflict, path, link, ignore, content and byte-limit checks.
 
 Run `cargo test --locked --offline workspace::tests::imports` for import resolution and authorization tests with disposable files.
+
+## Local recovery drafts
+
+Recovery keeps one optional **plaintext** draft per file, independent of the manual checkpoint, source and in-memory save history. Desktop loads it on open for review. Enable periodic recovery explicitly in History for the current open file only. Desktop owns the timer and opt-in, cancels pending work on file changes and starts each open with recovery writing disabled. There is no reader setting or native background writer.
+
+| Command | Effect |
+| --- | --- |
+| `invoke("load_recovery", { path })` | Read the current recovery snapshot without creating storage. |
+| `invoke("save_recovery", { path, revision, text })` | Save the complete draft if the revision still matches. |
+| `invoke("clear_recovery", { path, revision })` | Remove the text and timestamp if the revision still matches. |
+
+Each returns `{ revision: string, text: string | null, savedAt: number | null }`. Missing and cleared drafts return two null fields. An empty string is a saved draft with a Unix millisecond timestamp. Use the exact active absolute path. Missing, replaced, linked or inactive sources fail verification. A normal source save preserves the recovery record. Reopening a reused path can reveal an earlier draft.
+
+Show an existing draft before enabling writes. Let the user compare it with the buffer using the `recovery` baseline and explicitly resolve it before replacing it. Serialize requests, keep each returned revision and ignore late results from a previous open. On conflict stop writing, keep the buffer and reload for review. Never retry a write with a newly loaded revision without review. Restoration changes the buffer only and must respect dirty and read-only guards.
+
+Records live under `.recovery-v1` in app-local data outside the workspace. Recovery uses separate hashed path keys, revisions and per-file advisory locks. A manual checkpoint revision cannot authorize recovery writes. Clearing keeps a generation marker to reject stale writers. The checkpoint store’s 2 MiB UTF-8 limit, NUL rejection, private storage checks and synced atomic replacement apply. Metadata omits raw source paths. Draft text may contain sensitive data. Clearing does not securely erase prior bytes. There is no automatic pruning, aggregate quota or guarantee that the most recent edits reached disk before a crash.
+
+Run `cargo test --locked --offline checkpoint` for disposable storage, writer contention, isolation, stale revisions and process restart checks covering both draft types.

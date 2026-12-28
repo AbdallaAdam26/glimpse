@@ -11,7 +11,7 @@ fn lock_contention_and_failed_final_verification_leave_checkpoint_intact() {
     assert!(f.save(&before.revision, "blocked").is_err());
     assert!(f.clear(&before.revision).is_err());
     drop(lock);
-    let store = Store::new(&f.data, &f.path, Some(&f.workspace)).unwrap();
+    let store = Store::new(f.kind, &f.data, &f.path, Some(&f.workspace)).unwrap();
     let result = store.update(&before.revision, None, || {
         Err(Error::other("identity changed"))
     });
@@ -32,7 +32,13 @@ fn lock_contention_and_failed_final_verification_leave_checkpoint_intact() {
 
 #[test]
 fn only_one_of_two_writers_can_replace_a_revision() {
-    let f = Fixture::new();
+    let mut f = Fixture::new();
+    race_writers(&f);
+    f.kind = Kind::Recovery;
+    race_writers(&f);
+}
+
+fn race_writers(f: &Fixture) {
     let initial = f.load();
     let barrier = std::sync::Barrier::new(2);
     let writer = |text| {
@@ -52,7 +58,17 @@ fn only_one_of_two_writers_can_replace_a_revision() {
 fn storage_cannot_overlap_workspace_or_be_its_own_source() {
     let mut f = Fixture::new();
     let base = f.data.parent().unwrap();
-    assert!(access(&f.session, &f.path, &f.data, Some(base), Request::Load).is_err());
+    assert!(
+        access(
+            f.kind,
+            &f.session,
+            &f.path,
+            &f.data,
+            Some(base),
+            Request::Load
+        )
+        .is_err()
+    );
     assert!(!f.data.exists());
     f.save(&f.load().revision, "draft").unwrap();
     let record = f.record();

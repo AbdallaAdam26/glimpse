@@ -8,12 +8,11 @@ export type HistorySource = {
   controls: ReturnType<typeof useSessionHistory>['dialog']
 }
 
-type Props = HistorySource & { text?: string; checkpoint?: boolean; children: ReactNode }
+type Props = HistorySource & { text?: string; name?: 'revision' | 'checkpoint' | 'recovery draft'; children: ReactNode }
 
-export function Restore({ text, buffer, dirty, controls, checkpoint, children }: Props) {
+export function Restore({ text, buffer, dirty, controls, name = 'revision', children }: Props) {
   const [expected, confirm] = useState<string>()
   const [error, setError] = useState('')
-  const name = checkpoint ? 'checkpoint' : 'revision'
   const disabled = controls.readOnly || controls.pending || text === undefined || text === buffer
 
   function apply(before: string) {

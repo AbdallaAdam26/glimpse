@@ -51,7 +51,7 @@ export async function changeNavigationChecks(t, page, compare) {
     await page.evaluate(() => compare(null))
   })
 
-  for (const baseline of ['disk', 'checkpoint']) {
+  for (const baseline of ['disk', 'checkpoint', 'recovery']) {
     await t.test(baseline + ' navigation reaches deletion-only and inserted lines without wrapping or stealing focus', async () => {
       const style = await page.addStyleTag({ content: '.disk-comparison { height: 210px; width: 254px }' })
       try {

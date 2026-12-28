@@ -1,18 +1,22 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { Checkpoint } from './history/Checkpoint'
+import { RecoveryDraft } from './history/RecoveryDraft'
+import type { RecoveryState } from './history/useRecoveryDraft'
 import { Revision } from './history/Revision'
 import type { HistorySource } from './history/Restore'
 import './history/history.css'
 
 type Entry = { id: string; savedAt: number; size: number }
 
-type Props = HistorySource & { path: string }
+const sections = ['Session history', 'Local checkpoint', 'Recovery draft'] as const
 
-export function History({ path, buffer, dirty, controls }: Props) {
+type Props = HistorySource & { path: string; recovery: RecoveryState }
+
+export function History({ path, buffer, dirty, controls, recovery }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const close = useRef<HTMLButtonElement>(null)
-  const [checkpoint, showCheckpoint] = useState(false)
+  const [section, show] = useState<typeof sections[number]>('Session history')
   const [entries, setEntries] = useState<Entry[]>()
   const [selected, select] = useState('')
   const [error, setError] = useState('')
@@ -44,14 +48,18 @@ export function History({ path, buffer, dirty, controls }: Props) {
     if (!controls.pending) controls.close()
   }}>
     <header>
-      <h2 id="history-title">{checkpoint ? 'Local checkpoint' : 'Session history'}</h2>
-      <button className="action history-switch" disabled={controls.pending} onClick={() => {
-        controls.resetError()
-        showCheckpoint(!checkpoint)
-      }}>{checkpoint ? 'Session history' : 'Local checkpoint'}</button>
+      <h2 id="history-title">{section}</h2>
+      {sections.filter(name => name !== section).map(name =>
+        <button key={name} className="action history-switch" disabled={controls.pending} onClick={() => {
+          controls.resetError()
+          if (name === 'Recovery draft') recovery.dismiss()
+          show(name)
+          close.current?.focus()
+        }}>{name}</button>)}
       <button ref={close} autoFocus className="action" disabled={controls.pending} onClick={controls.close}>Close</button>
     </header>
-    {checkpoint ? <Checkpoint path={path} buffer={buffer} dirty={dirty} controls={controls} /> : <>
+    {section === 'Recovery draft' ? <RecoveryDraft recovery={recovery} path={path} buffer={buffer} dirty={dirty} controls={controls} />
+      : section === 'Local checkpoint' ? <Checkpoint path={path} buffer={buffer} dirty={dirty} controls={controls} /> : <>
       <p className="lifetime">Up to 20 revisions · 32 MiB. Cleared when you open another file, open a replacement or quit Glimpse.</p>
       {error ? <p role="alert">Couldn’t load history. {error}</p>
         : !entries ? <p role="status">Loading history…</p>

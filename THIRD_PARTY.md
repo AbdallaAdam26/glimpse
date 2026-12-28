@@ -121,3 +121,5 @@ The [reference pane](apps/desktop/src/editor/ReferenceEditor.tsx) uses React and
 [Token styling](apps/desktop/src/editor/syntaxColors.ts) uses the installed [CodeMirror](https://codemirror.net/docs/ref/) and [Lezer](https://lezer.codemirror.net/docs/ref/) highlighting APIs. [Native style validation](apps/desktop/src-tauri/src/settings/appearance/styles.rs) uses [Serde](https://serde.rs/). No additional dependencies or copied code.
 
 [Reader typography](apps/desktop/src/typography.ts) uses system-installed font families through CSS and the existing [CodeMirror view](https://codemirror.net/docs/ref/#view) for layout. No font assets are bundled or downloaded. Native preferences use the existing Serde dependency.
+
+[Recovery drafts](apps/desktop/src-tauri/src/checkpoint/recovery.rs) reuse Glimpse’s local checkpoint storage with the existing [Serde](https://serde.rs/), [sha2](https://crates.io/crates/sha2) and [tempfile](https://crates.io/crates/tempfile) crates. Comparisons use [CodeMirror Merge](https://codemirror.net/docs/ref/#merge). No new dependencies or copied code.
