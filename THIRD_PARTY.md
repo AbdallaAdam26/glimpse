@@ -309,3 +309,5 @@ The workspace caller map reuses Glimpse SVG connectors, existing module eligibil
 The [subscription policy](docs/PROVIDERS.md) references [OpenAI plan permissions](https://developers.openai.com/siwc/token-sharing-open-source), [Claude Code usage rules](https://code.claude.com/docs/en/legal-and-compliance) and [OpenCode ACP](https://opencode.ai/docs/acp/). No provider SDK or external code was added.
 
 The [source review](apps/desktop/src/intelligence/SourceReview.tsx) reuses Glimpse source previews and local pattern checks. No third-party code or dependencies added.
+
+Workspace consent uses Rust standard library Arc, Weak and atomic cancellation. No third-party code added.
