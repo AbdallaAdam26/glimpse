@@ -12,6 +12,11 @@ static ASSIGNMENT: LazyLock<Regex> = LazyLock::new(|| {
     )).unwrap()
 });
 
+static REFERENCE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^\$(?:[A-Za-z0-9_.]+|\{[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*\})$")
+        .unwrap()
+});
+
 pub(super) fn flagged(source: &str) -> bool {
     PRIVATE_KEY.is_match(source) || source.lines().any(has_literal)
 }
@@ -24,13 +29,7 @@ fn has_literal(mut line: &str) -> bool {
             return false;
         };
         let value = line[..end].trim();
-        let reference = value.strip_prefix('$').is_some_and(|name| {
-            !name.is_empty()
-                && name
-                    .bytes()
-                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'.'))
-        });
-        if !value.is_empty() && !reference && !value.contains("${") {
+        if !value.is_empty() && !REFERENCE.is_match(value) {
             return true;
         }
         line = &line[end + 1..];

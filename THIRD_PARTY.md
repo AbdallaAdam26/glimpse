@@ -383,3 +383,5 @@ Promise observations use the existing Lezer parser and local binding resolution.
 The comparison toggle uses the existing Glimpse theme preview and draft history.
 
 Context colors reuse the existing palette, contrast checks and version 1 theme file format.
+
+The native and editor checks share original synthetic placeholder examples. No external code added.

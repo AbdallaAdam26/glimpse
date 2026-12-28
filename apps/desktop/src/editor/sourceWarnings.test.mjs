@@ -48,3 +48,25 @@ test('long lines advance past empty matches and stop at ten warnings even with t
   assert.deepEqual(sourceWarnings(source), [...Array.from({ length: 9 }, (_, i) => credential(i + 1)), key(10)])
   assert.deepEqual(sourceWarnings(''), [])
 })
+
+test('mixed literal values are flagged while standalone references stay quiet across quote styles', () => {
+  for (const quote of ["'", '"', '\x60']) {
+    const values = [
+      'fixture-${suffix}', '${prefix}-fixture', '${a}-fixture-${b}',
+      '${name}', '${settings.token}', '$NAME', '  ${settings.token}  ',
+    ]
+    const source = values.map(value => 'password = ' + quote + value + quote).join('\r\n')
+    assert.deepEqual(sourceWarnings(source), [credential(1), credential(2), credential(3)])
+  }
+  assert.deepEqual(sourceWarnings('apiKey = "${name}"; accessToken = "fixture-${suffix}"'), [credential(1)])
+})
+
+test('braced references require an ASCII identifier in every segment', () => {
+  const check = value => sourceWarnings('password = "' + value + '"')
+  for (const value of [' ${_config2.auth.token_1} ', '$NAME', '$settings.key', '$1name', '$a..b']) {
+    assert.deepEqual(check(value), [], value)
+  }
+  for (const path of ['', '.key', 'settings.', 'a..b', '1name', 'a.2key', 'a.b-c', 'a[key]', 'get()', ' name ', 'é']) {
+    assert.deepEqual(check('${' + path + '}'), [credential(1)], path)
+  }
+})

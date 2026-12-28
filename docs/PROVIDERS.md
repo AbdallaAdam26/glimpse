@@ -18,7 +18,9 @@ After the existing selection and size checks, both offline request builders run 
 
 Core needs no additional call. For a flagged selection, `ResponsesRequirements::prepare` returns `Err(PreparationError::InvalidSelection)` after model validation. `go::prepare_body` returns `None`, which `go_gate::prepare` maps to `Error::InvalidSelection` after eligibility checks. These errors contain no source or matched value.
 
-Review the selection before sharing it. Examples in comments can trigger this check. Indirect references, interpolation, multiline values and credentials under other names can pass. Accepted source stays unchanged.
+After trimming whitespace, the check allows a single braced reference such as `${name}` or `${settings.token}`. Each dot-separated segment must start with an ASCII letter or underscore and continue with ASCII letters, digits or underscores. Unbraced references such as `$NAME` and `$settings.token` remain allowed. Mixed values such as `fixture-${suffix}`, adjacent placeholders, malformed paths and expressions inside braces block preparation.
+
+Review the selection before sharing it. Examples in comments and legitimate template expressions can trigger this check. Indirect references, multiline values and credentials under other names can pass. Accepted source stays unchanged.
 
 ## Supported paths reviewed 2026-12-28
 
