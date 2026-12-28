@@ -7,9 +7,8 @@ use crate::{
         Access, Block, Capability, CatalogModel, Policy, PreparationError, PreparedRequest,
         Provider, ResponseStream, ResponsesRequirements, Selection, StreamError,
     },
+    reviewed_selection::ReviewedSelection,
 };
-
-use std::borrow::Cow;
 
 const DESTINATION: &str = "https://api.openai.com/v1/responses";
 
@@ -49,32 +48,9 @@ impl Current<'_> {
     }
 }
 
-#[derive(serde::Deserialize, PartialEq)]
-#[serde(rename_all = "camelCase")]
-struct Target<'a> {
-    #[serde(borrow)]
-    request_id: Cow<'a, str>,
-    revision: u64,
-    from: u64,
-    to: u64,
-}
-
-impl<'a> From<&Selection<'a>> for Target<'a> {
-    fn from(selection: &Selection<'a>) -> Self {
-        Self {
-            request_id: Cow::Borrowed(selection.request_id),
-            revision: selection.revision,
-            from: selection.from,
-            to: selection.to,
-        }
-    }
-}
-
 pub struct Pending<'a> {
     lease: Lease,
-    target: Target<'a>,
-    source: &'a str,
-    first_line: u64,
+    reviewed: ReviewedSelection<'a>,
     stream: ResponseStream,
 }
 
@@ -88,9 +64,7 @@ pub fn prepare<'a>(
     let requirements = current.authorize(&lease)?;
     let pending = Pending {
         lease,
-        target: Target::from(&selection),
-        source: selection.source,
-        first_line: selection.first_line,
+        reviewed: ReviewedSelection::new(&selection),
         stream: ResponseStream::default(),
     };
     let request = requirements
@@ -114,16 +88,11 @@ impl Pending<'_> {
 
     pub fn accept(self, current: Current<'_>, selection: Selection<'_>) -> Result<String, Error> {
         current.authorize(&self.lease)?;
-        if !selection.complete
-            || self.target != Target::from(&selection)
-            || self.first_line != selection.first_line
-            || self.source != selection.source
-        {
+        if !self.reviewed.matches(&selection) {
             return Err(Error::StaleSelection);
         }
         let candidate = self.stream.finish().map_err(Error::Stream)?;
-        if !serde_json::from_str::<Target<'_>>(&candidate).is_ok_and(|target| target == self.target)
-        {
+        if !self.reviewed.matches_candidate(&candidate) {
             return Err(Error::WrongCandidate);
         }
         Ok(candidate)

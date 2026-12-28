@@ -1,12 +1,16 @@
 mod billing;
 mod json;
 mod message;
+mod request;
 mod timestamp;
 mod usage;
 
 use super::Provider;
 pub use message::{MessageError, parse_message};
+pub use request::prepare_body;
 pub use usage::Usage;
+
+const MODEL: &str = "qwen3.8-flash";
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum Policy {

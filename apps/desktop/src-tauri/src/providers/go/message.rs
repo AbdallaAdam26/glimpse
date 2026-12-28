@@ -67,7 +67,7 @@ pub fn parse_message(http_status: u16, body: &[u8]) -> Result<String, MessageErr
     {
         return Err(InvalidEnvelope);
     }
-    if message.model != "qwen3.8-flash" {
+    if message.model != super::MODEL {
         return Err(WrongModel);
     }
     if message.stop_reason != "end_turn" {
