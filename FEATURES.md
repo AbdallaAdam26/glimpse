@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Go authorization checks](apps/desktop/src-tauri/src/go_gate/tests/roundtrip/authorization.rs) reject replaced sessions before releasing a candidate. 96 offline library tests passed.
+
 - [x] [Expand diagram](apps/desktop/tests/diagram-expand.test.mjs) preserves traced branches, editor selection and undo. Verified narrow layout and restore behavior.
 
 - [x] [Named re-export lookup](apps/desktop/src-tauri/src/workspace/imports/lookup/reexport.rs) checks one hop internally. 56 workspace import tests passed. IPC integration pending.
