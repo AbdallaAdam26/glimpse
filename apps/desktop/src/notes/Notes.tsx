@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import type { NoteAnchor } from '../editor/noteAnchor'
+import { NoteExport } from './NoteExport'
 import { NoteForm } from './NoteForm'
 import { NoteList } from './NoteList'
 import type { useNotes } from './useNotes'
@@ -28,6 +29,7 @@ export default function Notes({ store, caret, text, jump, close }: Props) {
 
   const notices = <>
     <p>Stored locally with a source line excerpt.</p>
+    <NoteExport store={store} />
     {!busy && !caret && <p role="status">Can’t attach here. Try a nonblank line in a complete file.</p>}
     {busy && <p role="status">{busy === 'saving' ? 'Saving notes…' : 'Loading notes…'}</p>}
     {error && <p role="alert">{error} <button className="action" type="button" onClick={store.reload}>Reload notes</button></p>}

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
+import { useNoteExport } from './useNoteExport'
 import { checked, limit, sameNote, type Collection, type Draft, type Note, type NoteStatus } from './model'
 
 export function useNotes(path: string, visible: boolean, report: (status: NoteStatus) => void) {
@@ -8,6 +9,7 @@ export function useNotes(path: string, visible: boolean, report: (status: NoteSt
   const [busy, setBusy] = useState<'loading' | 'saving'>()
   const [error, setError] = useState('')
   const [refresh, setRefresh] = useState(0)
+  const markdown = useNoteExport(path, collection, !!busy || !!error)
   const notes = collection?.notes ?? []
   const original = draft?.original
   const changed = !!original && !sameNote(original, notes.find(item => item.id === original.id))
@@ -59,6 +61,6 @@ export function useNotes(path: string, visible: boolean, report: (status: NoteSt
     return write(notes.filter(item => item.id !== note.id))
   }
 
-  return { notes, draft, setDraft, busy, error, full, changed, status, save, remove,
+  return { notes, markdown, draft, setDraft, busy, error, full, changed, status, save, remove,
     ready: !!collection, reload: () => setRefresh(value => value + 1) }
 }

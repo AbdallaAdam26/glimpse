@@ -45,3 +45,5 @@ The [notes store](apps/desktop/src-tauri/src/notes/store.rs) uses [RustCrypto sh
 The [command palette](apps/desktop/src/navigation/Navigation.tsx) and [file ranking](apps/desktop/src/navigation/rank.ts) are original Glimpse code. Keyboard actions reuse CodeMirror commands and the on-demand filename scan uses the existing native workspace filters and filesystem dependencies.
 
 The [context preview](apps/desktop/src/context/preview/manifest.ts) uses the existing CodeMirror and Lezer source ranges, browser TextEncoder and Clipboard APIs. No external service or new dependency is involved.
+
+[Markdown notes export](apps/desktop/src-tauri/src/notes/export.rs) uses rfd for destination selection, same-file for document identity and tempfile for writes that refuse to replace existing files. The Markdown formatter is original Glimpse code.
