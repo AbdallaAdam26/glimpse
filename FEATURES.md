@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Explanation status](apps/desktop/tests/intelligence-lifecycle.test.mjs) covers pending, failure, cancellation and a 15-second timeout for injected resolvers. Local analysis stays immediate.
+
 - [x] [Conditional diagrams](apps/desktop/tests/conditional-flow.test.mjs) trace truthy and falsy results of supported JS and TS ternaries. Verified keyboard and source jumps.
 
 - [x] [Go availability checks](apps/desktop/src-tauri/src/go_gate/tests/roundtrip/availability.rs) reject stale and mismatched model evidence at both boundaries. Verified 110 library and three integration tests offline.

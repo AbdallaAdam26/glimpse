@@ -28,6 +28,13 @@ function fields(value: unknown, keys: string[]): value is Record<string, unknown
 export function validateExplanation(
   json: unknown, target: ExplanationTarget, source: string, firstLine: number,
 ): Explanation | undefined {
+  const result = readExplanation(json, target, source, firstLine)
+  return result === 'stale' ? undefined : result
+}
+
+export function readExplanation(
+  json: unknown, target: ExplanationTarget, source: string, firstLine: number,
+): Explanation | 'stale' | undefined {
   if (typeof json !== 'string' || json.length > 8192 || !target.requestId ||
       !Number.isSafeInteger(target.revision) || target.revision < 0 ||
       !Number.isSafeInteger(target.from) || target.from < 0 || !Number.isSafeInteger(target.to) ||
@@ -39,8 +46,12 @@ export function validateExplanation(
     return
   }
   if (!fields(value, ['requestId', 'revision', 'from', 'to', 'behavior', 'strengths', 'tradeoffs']) ||
-      value.requestId !== target.requestId || value.revision !== target.revision ||
-      value.from !== target.from || value.to !== target.to) return
+      typeof value.requestId !== 'string' || !value.requestId.trim() ||
+      typeof value.revision !== 'number' || !Number.isSafeInteger(value.revision) || value.revision < 0 ||
+      typeof value.from !== 'number' || !Number.isSafeInteger(value.from) || value.from < 0 ||
+      typeof value.to !== 'number' || !Number.isSafeInteger(value.to) || value.to <= value.from) return
+  if (value.requestId !== target.requestId || value.revision !== target.revision ||
+      value.from !== target.from || value.to !== target.to) return 'stale'
 
   function claim(item: unknown) {
     if (!fields(item, ['text', 'from', 'to'])) return

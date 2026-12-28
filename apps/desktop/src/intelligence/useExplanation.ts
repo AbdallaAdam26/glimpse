@@ -2,11 +2,13 @@ import { useLayoutEffect, useMemo, useState } from 'react'
 import { explanationSource } from '../editor/explanationSource'
 import { sourceWarnings } from '../editor/sourceWarnings'
 import type { BlockExplanationProps } from './BlockExplanation'
-import { validateExplanation, type Explanation, type ExplanationTarget } from './explanation'
+import { readExplanation, type Explanation, type ExplanationTarget } from './explanation'
 
 export type ResolveExplanation = (target: ExplanationTarget, signal: AbortSignal) => Promise<string>
 
 const settleMs = 400
+const timeoutMs = 15_000
+type Outcome = 'pending' | 'unavailable' | Explanation
 
 function reviewSelection({ path, text, block }: Pick<BlockExplanationProps, 'path' | 'text' | 'block'>) {
   const snapshot = block && explanationSource(path, text, block)
@@ -23,7 +25,7 @@ export function useExplanation({ block, path, text, resolve, workspace }: BlockE
     [needed, block, block?.revision, path, text])
   const selection = useMemo(() => snapshot && resolve ? { snapshot, resolve } : undefined,
     [snapshot, resolve, workspace?.id, workspace?.relativePath])
-  const [result, setResult] = useState<{ selection: typeof selection; explanation: Explanation }>()
+  const [result, setResult] = useState<{ selection: typeof selection; outcome: Outcome }>()
 
   useLayoutEffect(() => {
     setResult(undefined)
@@ -39,23 +41,35 @@ export function useExplanation({ block, path, text, resolve, workspace }: BlockE
         requestId: crypto.getRandomValues(new Uint32Array(4)).join('-'),
         revision, from, to,
       })
-      let response: unknown
+      timer = window.setTimeout(() => {
+        controller.abort()
+        setResult({ selection, outcome: 'unavailable' })
+      }, timeoutMs)
       try {
-        response = await resolve(target, signal)
+        const request = resolve(target, signal)
+        if (!signal.aborted) setResult({ selection, outcome: 'pending' })
+        const response = await request
+        if (signal.aborted) return
+        const reply = readExplanation(response, target, source, line)
+        setResult(reply === 'stale' ? undefined : { selection, outcome: reply ?? 'unavailable' })
       } catch {
-        return
+        if (!signal.aborted) setResult({ selection, outcome: 'unavailable' })
+      } finally {
+        clearTimeout(timer)
       }
-      if (signal.aborted) return
-      const explanation = validateExplanation(response, target, source, line)
-      if (explanation) setResult({ selection, explanation })
     }
 
-    const timer = setTimeout(read, settleMs)
+    let timer = window.setTimeout(read, settleMs)
     return () => {
       clearTimeout(timer)
       controller.abort()
     }
   }, [selection])
 
-  return { snapshot, explanation: result && result.selection === selection ? result.explanation : undefined }
+  const outcome = result?.selection === selection ? result?.outcome : undefined
+  return {
+    snapshot,
+    explanation: typeof outcome === 'object' ? outcome : undefined,
+    status: typeof outcome === 'string' ? outcome : undefined,
+  }
 }

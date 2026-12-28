@@ -19,7 +19,7 @@ export type BlockExplanationProps = {
 
 export function BlockExplanation(props: BlockExplanationProps) {
   const { block, jump, expandTradeoffs, workspace } = props
-  const { snapshot, explanation } = useExplanation(props)
+  const { snapshot, explanation, status } = useExplanation(props)
   const { evidence, handlers } = useEvidence(props)
   if (!block) return null
 
@@ -33,7 +33,7 @@ export function BlockExplanation(props: BlockExplanationProps) {
   const local = summary || insights?.length
   const review = workspace && snapshot && <AccessReview selection={snapshot} id={workspace.id} relativePath={workspace.relativePath}
     path={props.path} block={block} text={props.text} dirty={props.dirty} jump={jump} />
-  if (!local && !explanation) return review ?? null
+  if (!local && !status && !explanation && !(review && props.resolve)) return review ?? null
   const range = block.sourceRanges?.find(item => item.kind === 'block')
   const key = JSON.stringify([props.path, block.revision, block.line, block.endLine, block.name, range?.from])
   const preview = evidence && <div className="explanation-evidence">
@@ -48,6 +48,9 @@ export function BlockExplanation(props: BlockExplanationProps) {
         onEvidence={range && !block.partial && !block.rangesPartial ? handlers.local : undefined} />
       <div aria-live="polite" aria-atomic="true">{evidence?.owner === 'local' && preview}</div>
     </div>}
+    {status && <div role="status"><small>
+      {status === 'pending' ? 'Requesting explanation…' : 'Explanation unavailable.'}
+    </small></div>}
     {explanation && <details className="insights" onToggle={event => {
       if (!event.currentTarget.open) handlers.provider(undefined)
     }}>
