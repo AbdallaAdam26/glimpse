@@ -7,8 +7,8 @@ use tempfile::tempdir;
 fn styled() -> Value {
     json!({
         "mode":"system",
-        "dark":{"keyword":"#AbC123","diagramBg":"#000000"},
-        "light":{"accent":"#09abEF"},
+        "dark":{"keyword":"#AbC123","diagramBg":"#000000","explanation":"#Aa12Bc"},
+        "light":{"accent":"#09abEF","strength":"#117740","tradeoff":"#cf5A17"},
         "darkStyles":{"keyword":{"bold":true,"italic":false}},
         "lightStyles":{"comment":{"bold":false,"italic":true}}
     })
@@ -60,6 +60,16 @@ fn invalid_drafts_fail_on_import_and_before_export_dialog() {
     };
     reject(json!(["dark", {}, {}]));
     reject(json!({"mode":"dark","dark":{}}));
+    for key in ["explanation", "strength", "tradeoff"] {
+        let mut draft = styled();
+        draft["light"][key] = json!("#12345678");
+        reject(draft);
+        for field in ["darkStyles", "lightStyles"] {
+            let mut draft = styled();
+            draft[field][key] = json!({"bold":false,"italic":true});
+            reject(draft);
+        }
+    }
     for (key, value) in [
         ("mode", json!("auto")),
         ("source", json!("private")),
@@ -117,6 +127,9 @@ fn strict_envelope_duplicate_keys_and_exact_byte_cap() {
             .into_bytes(),
         valid
             .replace("\"accent\":", "\"accent\":\"#FFFFFF\",\"accent\":")
+            .into_bytes(),
+        valid
+            .replace("\"strength\":", "\"strength\":\"#112233\",\"strength\":")
             .into_bytes(),
     ] {
         fs::write(&path, &bytes).unwrap();

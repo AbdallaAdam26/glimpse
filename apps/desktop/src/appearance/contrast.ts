@@ -1,4 +1,5 @@
-import { groups, labels, type Colors, type Field } from './palette'
+import { codeKeys } from './tokenStyles'
+import { contextKeys, labels, type Colors, type Field } from './palette'
 
 function luminance(hex: string) {
   const [r, g, b] = [1, 3, 5].map(i => {
@@ -16,11 +17,11 @@ export function warnings(colors: Colors) {
     const ratio = Math.max(x, y) / Math.min(x, y)
     if (ratio < minimum) issues.push(labels[a] + ' on ' + labels[b].toLowerCase() + ' (' + ratio.toFixed(1) + ':1)')
   }
-  for (const key of ['ink', 'dim', 'accent'] as const) {
+  for (const key of ['ink', 'dim', 'accent', ...contextKeys] as const) {
     check(key, 'bg')
     check(key, 'panel')
   }
-  for (const key of groups[1][1]) check(key, 'bg')
+  for (const key of codeKeys) check(key, 'bg')
   check('ink', 'selection')
   check('ink', 'diagramBg')
   check('dim', 'diagramBg')

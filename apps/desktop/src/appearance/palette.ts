@@ -9,7 +9,9 @@ const midnight = {
   diagramBg: '#101010', nodeBg: '#3f1919', nodeLabel: '#ffa0a0', connector: '#8a8a8a', activePath: '#99bcfa',
 }
 
-const inherited = { ...styleParents, punctuation: 'ink' } as const
+const inherited = {
+  ...styleParents, punctuation: 'ink', explanation: 'ink', strength: 'ink', tradeoff: 'ink',
+} as const
 
 export type Field = keyof typeof midnight | keyof typeof inherited
 export type Colors = Record<Field, string>
@@ -31,9 +33,12 @@ const bases: Record<Theme, typeof midnight> = {
 
 export const surfaceKeys = ['bg', 'panel', 'ink', 'dim', 'line', 'accent', 'selection'] as const
 
+export const contextKeys = ['explanation', 'strength', 'tradeoff'] as const
+
 export const groups = [
   ['Surface', surfaceKeys],
   ['Code', codeKeys],
+  ['Context', contextKeys],
   ['Diagram', ['diagramBg', 'nodeBg', 'nodeLabel', 'connector', 'activePath']],
 ] as const
 
@@ -43,6 +48,7 @@ export const labels: Colors = {
   class: 'Classes', parameter: 'Parameters', punctuation: 'Punctuation',
   variable: 'Variable', property: 'Property', type: 'Type', string: 'String', number: 'Number',
   comment: 'Comment', operator: 'Operator', constant: 'Constant', diagramBg: 'Diagram background',
+  explanation: 'Explanation', strength: 'Strength', tradeoff: 'Trade-off',
   nodeBg: 'Node background', nodeLabel: 'Node label', connector: 'Connector', activePath: 'Active path',
 }
 
@@ -76,6 +82,9 @@ export function effective(settings: Settings, theme: Theme) {
     class: colors.class ?? colors[inherited.class],
     parameter: colors.parameter ?? colors[inherited.parameter],
     punctuation: colors.punctuation ?? colors[inherited.punctuation],
+    explanation: colors.explanation ?? colors.ink,
+    strength: colors.strength ?? colors.ink,
+    tradeoff: colors.tradeoff ?? colors.ink,
   }
 }
 

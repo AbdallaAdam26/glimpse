@@ -381,3 +381,5 @@ Native selection filtering follows the existing [editor warning heuristics](apps
 Promise observations use the existing Lezer parser and local binding resolution.
 
 The comparison toggle uses the existing Glimpse theme preview and draft history.
+
+Context colors reuse the existing palette, contrast checks and version 1 theme file format.

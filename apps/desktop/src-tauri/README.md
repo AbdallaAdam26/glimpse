@@ -299,6 +299,9 @@ Run `cargo test --locked --offline settings::profiles::portable` for isolated te
 | Surface | `bg`, `panel`, `ink`, `dim`, `line`, `accent`, `selection` |
 | Code | `keyword`, `function`, `variable`, `property`, `type`, `string`, `number`, `comment`, `operator`, `constant`, `class`, `parameter`, `punctuation` |
 | Diagram | `diagramBg`, `nodeBg`, `nodeLabel`, `connector`, `activePath` |
+| Explanation and insights | `explanation`, `strength`, `tradeoff` |
+
+The three explanation and insight keys are optional colors in either palette. Native settings and version 1 portable themes preserve their absence in older files and reject them in both style maps.
 
 Optional top-level `darkStyles` and `lightStyles` objects store independent overrides for the Code keys above. Each entry requires exactly two booleans, `bold` and `italic`. For example, `"darkStyles": {"comment": {"bold": true, "italic": false}}` changes dark comments only. Empty maps are valid. Older files remain valid and absent style fields stay omitted on save. To remove an override, omit it from the replacement settings.
 

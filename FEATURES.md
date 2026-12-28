@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Context colors](apps/desktop/tests/appearance-context.test.mjs) support independent explanation, strength and trade-off overrides in both palettes. 21 native appearance tests passed alongside browser checks.
+
 - [x] [Appearance comparison](apps/desktop/tests/appearance-compare.test.mjs) preserves editor and draft history. Verified dark, light, system and narrow layouts.
 
 - [x] [Promise.all insights](apps/desktop/src/editor/promiseAllChecks.mjs) describe result order and rejection for supported JS and TS calls. 468 editor checks passed.
