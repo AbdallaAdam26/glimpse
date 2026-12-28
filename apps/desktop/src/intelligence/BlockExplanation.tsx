@@ -20,7 +20,7 @@ export type BlockExplanationProps = {
 export function BlockExplanation(props: BlockExplanationProps) {
   const { block, jump, expandTradeoffs, workspace } = props
   const explanation = useExplanation(props)
-  const { evidence, onEvidence } = useEvidence(props)
+  const { evidence, handlers } = useEvidence(props)
   if (!block) return null
 
   const supported = (row: { text: string; line: number }) => {
@@ -36,22 +36,24 @@ export function BlockExplanation(props: BlockExplanationProps) {
   if (!local && !explanation) return review ?? null
   const range = block.sourceRanges?.find(item => item.kind === 'block')
   const key = JSON.stringify([props.path, block.revision, block.line, block.endLine, block.name, range?.from])
+  const preview = evidence && <div className="explanation-evidence">
+    <small>L{evidence.line}</small>
+    <code>{evidence.excerpt}</code>
+  </div>
 
   return <div className="block-explanation" key={key}>
     {!!local && <div role="group" aria-label="Local parser evidence">
       <small>Local parser evidence{block.partial || block.rangesPartial ? ' · Partial' : ''}</small>
       <SourceInsights summary={summary} insights={insights} jump={jump} expandTradeoffs={expandTradeoffs}
-        onEvidence={range && !block.partial && !block.rangesPartial ? onEvidence : undefined} />
-      <div aria-live="polite" aria-atomic="true">
-        {evidence && <div className="explanation-evidence">
-          <small>L{evidence.line}</small>
-          <code>{evidence.excerpt}</code>
-        </div>}
-      </div>
+        onEvidence={range && !block.partial && !block.rangesPartial ? handlers.local : undefined} />
+      <div aria-live="polite" aria-atomic="true">{evidence?.owner === 'local' && preview}</div>
     </div>}
-    {explanation && <details className="insights">
+    {explanation && <details className="insights" onToggle={event => {
+      if (!event.currentTarget.open) handlers.provider(undefined)
+    }}>
       <summary>Provider explanation</summary>
-      <SourceInsights {...explanation} jump={jump} />
+      <SourceInsights {...explanation} jump={jump} onEvidence={handlers.provider} />
+      <div aria-live="polite" aria-atomic="true">{evidence?.owner === 'provider' && preview}</div>
     </details>}
     {review}
   </div>

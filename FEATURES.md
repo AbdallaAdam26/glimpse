@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Provider evidence previews](apps/desktop/tests/intelligence-provider-evidence.test.mjs) work with an injected offline resolver. The shared selection fixture passes validation and stale variants are rejected.
+
 - [x] [Go consent](apps/desktop/src-tauri/src/go_gate.rs) checks the current workspace lease and destination. Four offline tests passed.
 
 - [x] [Selection prompt](apps/desktop/src-tauri/src/providers/tests/preparation.rs) requests relevant code spans and absolute UTF-16 offsets. All 46 offline provider tests passed.
