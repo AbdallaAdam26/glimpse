@@ -1,0 +1,47 @@
+import { useState } from 'react'
+import { invoke } from '@tauri-apps/api/core'
+
+type File = { path: string; text: string }
+type Feedback = { message: string; failed?: boolean }
+
+export function useDiskRecovery(file: File | null) {
+  const [comparing, setComparing] = useState(false)
+  const [copying, setCopying] = useState(false)
+  const [feedback, setFeedback] = useState<Feedback>()
+  const [failure, setFailure] = useState('')
+
+  function dismiss() {
+    setFailure('')
+    setFeedback(undefined)
+  }
+
+  async function copy() {
+    if (!file || copying) return
+    setCopying(true)
+    setFeedback(undefined)
+    try {
+      const { path, text } = file
+      const written = await invoke<boolean>('save_copy', { path, text })
+      setFeedback({ message: written ? 'Copy saved. Still editing the original.' : 'Copy canceled.' })
+    } catch (reason) {
+      setFeedback({ failed: true, message: 'Couldn’t save a copy. ' + String(reason) })
+    } finally {
+      setCopying(false)
+    }
+  }
+
+  return {
+    comparing, copying, feedback, failure, dismiss, copy,
+    compare() {
+      setFeedback(undefined)
+      setComparing(true)
+    },
+    close: () => setComparing(false),
+    failed(message: string) {
+      setFeedback(undefined)
+      setFailure(message)
+    },
+  }
+}
+
+export type Recovery = ReturnType<typeof useDiskRecovery>

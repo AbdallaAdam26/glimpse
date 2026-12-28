@@ -6,6 +6,8 @@ import type { WorkspaceActions } from './navigation/commands'
 import type { Location } from './folders/pickFolder'
 import { FolderBrowser } from './folders/FolderBrowser'
 import { Appearance } from './appearance/Appearance'
+import { CompareDialog } from './recovery/CompareDialog'
+import { RecoveryNotice } from './recovery/RecoveryNotice'
 import { Reading } from './Reading'
 import { useReaderSettings } from './useReaderSettings'
 import { useFile } from './useFile'
@@ -15,7 +17,7 @@ import './shell.css'
 import './folders/folders.css'
 
 function App() {
-  const { file, busy, dirty, pendingNotes, setNoteStatus, open, openWorkspaceFile, save, change, error, dismiss, prompt } = useFile()
+  const { file, recovery, busy, dirty, pendingNotes, setNoteStatus, open, openWorkspaceFile, save, change, error, dismiss, prompt } = useFile()
   const [location, setLocation] = useState<Location>()
   const [browsing, setBrowsing] = useState(false)
   function browse() {
@@ -39,7 +41,7 @@ function App() {
 
   function actions(workspace?: WorkspaceActions) {
     const appearance = () => setAppearance(true)
-    const navigation = <Navigation workspace={workspace} disabled={!!busy || pendingNotes}
+    const navigation = <Navigation workspace={workspace} compare={recovery.compare} copy={recovery.copy} disabled={!!busy || pendingNotes}
       location={location} navigate={setLocation} openFile={openWorkspaceFile}
       open={open} save={save} dirty={dirty} browse={browse}
       reading={() => trigger.current?.click()} appearance={appearance} />
@@ -70,6 +72,8 @@ function App() {
       <span>{error}</span>
       <button className="action" onClick={dismiss}>Dismiss</button>
     </div>}
+    {file && <RecoveryNotice recovery={recovery} busy={!!busy} />}
+    {file && recovery.comparing && <CompareDialog key={'compare-' + file.id} path={file.path} buffer={file.text} recovery={recovery} />}
     {browsing && <FolderBrowser location={location} navigate={setLocation}
       openFile={openWorkspaceFile} close={() => setBrowsing(false)} />}
     <Appearance open={appearance} sample={!file} close={() => setAppearance(false)} />

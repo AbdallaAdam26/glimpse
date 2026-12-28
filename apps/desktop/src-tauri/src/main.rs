@@ -3,6 +3,7 @@
 mod commands;
 mod files;
 mod history;
+mod new_file;
 mod notes;
 mod settings;
 mod storage;
@@ -18,6 +19,8 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             commands::open_file,
             commands::save_file,
+            files::disk::read_active_disk,
+            files::disk::save_copy,
             commands::list_history,
             commands::read_history,
             commands::clear_history,

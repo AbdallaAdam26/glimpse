@@ -120,7 +120,15 @@ Opening a file directly or choosing another folder disables Peek for the current
 
 **History** shows the text replaced by each successful change in this session, newest first. Choose a timestamp to read or copy that version. Close the preview with Escape to return to your current edits. The preview cannot restore or save a revision. Opening another file or quitting clears [session history](src-tauri/README.md#session-history).
 
-When a save fails, the editor keeps your text. If another program changed the file, copy your edits somewhere safe, reopen the disk version and reconcile the changes manually. Retrying uses the last confirmed disk text and cannot force an overwrite.
+### Compare with Disk and Save a Copy
+
+When a save fails, the notice shows the file path and offers **Compare with Disk** and **Save a Copy**. Both are also available through **⌘K** or **Ctrl+K** with a file open, even before a save attempt.
+
+**Compare with Disk** reads the file once and shows a read-only comparison with the current buffer. Minus lines are on disk and plus lines are in the editor. Use **Refresh** to read again. Escape or **Close** returns focus to the previous control. An identical text result does not guarantee the file identity is unchanged. Normal Save still checks the original file and the last confirmed text.
+
+**Save a Copy** writes the current buffer, including unsaved edits and original line endings, to a new file chosen in the native dialog. Choose a different, unused filename. The copy contains only source text. It is available even if the original cannot be read. Saving a copy leaves the original open and preserves its unsaved status, undo stack, note drafts and session history. To reconcile external changes, keep a copy before reopening the disk version. There is no forced overwrite.
+
+Inline comparison uses [CodeMirror Merge](https://github.com/codemirror/merge) 6.13.0 (MIT). Large comparisons may be approximate or unavailable. See [native file limits and copy safeguards](src-tauri/README.md#compare-with-disk-and-save-a-copy).
 
 ## Build and test
 

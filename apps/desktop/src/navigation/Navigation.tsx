@@ -15,6 +15,8 @@ type Props = {
   save: () => void
   dirty: boolean
   browse: () => void
+  compare: () => void
+  copy: () => void
   reading: () => void
   appearance: () => void
 }

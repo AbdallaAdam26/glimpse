@@ -55,3 +55,7 @@ The [terminal client](apps/terminal/README.md#dependencies) uses [rustix](https:
 [Terminal navigation](apps/terminal/src/language.rs) uses [Tree-sitter](https://github.com/tree-sitter/tree-sitter) and its [JavaScript](https://github.com/tree-sitter/tree-sitter-javascript) and [TypeScript](https://github.com/tree-sitter/tree-sitter-typescript) grammars. [serde_json](https://github.com/serde-rs/json) reads fixture expectations in tests. Versions and licenses appear in the [terminal dependency table](apps/terminal/README.md#dependencies).
 
 Desktop symbol search reuses the Glimpse picker and outline. [Location history](apps/desktop/src/editor/locationHistory.ts) uses CodeMirror state and view APIs for selections and scroll snapshots.
+
+## Disk comparison and recovery
+
+[Inline comparison](apps/desktop/src/editor/diskDiff.ts) uses [@codemirror/merge 6.13.0](https://github.com/codemirror/merge/tree/6.13.0) (MIT) for unified change regions and unchanged-line folding. [Native recovery](apps/desktop/src-tauri/src/files/disk.rs) reuses Glimpse’s text checks, same-file for identity checks, rfd for destination selection and tempfile for writes that refuse to overwrite existing files.
