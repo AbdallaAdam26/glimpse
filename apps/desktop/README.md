@@ -117,7 +117,9 @@ In JavaScript, TypeScript, Python or [Rust](#rust-source), place the caret on a 
 
 For a file opened through **Folder** or **Quick Open**, **Alt+F12** also checks [supported imported calls](#peek-at-an-imported-definition). With a single caret on the called name, the shortcut reads the imported definition from disk on demand. The tooltip shows its workspace-relative path and starting line, even with Context closed and block summaries off. Unavailable or ambiguous imports show no preview.
 
-Press **F12** on a verified call to jump to its definition in the same file. **Shift+F12** from the definition or a call moves to the next verified call site, wrapping in source order. **Alt+←** returns to the previous location. Close search first.
+Close search and press **F12** on a direct call. A verified local definition opens in the same file. **Shift+F12** moves to the next verified call site in that file, wrapping in source order. **Alt+←** returns to the previous location.
+
+For a supported workspace import, **F12** selects the verified definition in the read-only reference pane. Glimpse uses the import in your current buffer and reads the target from disk. **Close** returns to the original caret with folds and unsaved edits intact. Press **Escape** while the lookup is pending to cancel it. A canceled or unresolved lookup leaves any existing reference in place.
 
 ### Go to Symbol and return to a location
 

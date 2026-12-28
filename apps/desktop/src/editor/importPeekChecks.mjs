@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { importNavigationChecks } from './importNavigationChecks.mjs'
 
 export async function importPeekChecks(t, page, { mount, key, selection }) {
   let id = 19600
@@ -14,6 +15,11 @@ export async function importPeekChecks(t, page, { mount, key, selection }) {
     await mount(source, path, ++id, false, 4, false, false, undefined, undefined, locked)
     await page.evaluate(() => {
       window.lookups = []
+      window.opens = []
+      withOpen(async (item, signal) => {
+        await new Promise(resolve => lookups.push({ item, signal, resolve }))
+        if (!signal.aborted) opens.push(item)
+      })
       withPeek((item, signal) => new Promise(resolve => lookups.push({ item, signal, resolve })))
       const pos = view.state.doc.toString().lastIndexOf('load') + 1
       view.focus()
@@ -42,6 +48,12 @@ export async function importPeekChecks(t, page, { mount, key, selection }) {
       assert.equal(await tip.locator('pre').textContent(), result.source)
       assert.equal(await tip.locator('i').count(), 0)
       await key('Escape')
+      await key('Shift+F12')
+      assert.equal((await items()).length, 1)
+      await key('F12')
+      await complete(null)
+      assert.deepEqual(await page.evaluate(() => opens), [{ specifier, imported, local: 'load', line }])
+      assert.equal(await tip.count(), 0)
       assert.deepEqual(await selection(), before)
       assert.deepEqual(await page.evaluate(() => [sourceState(), changes, view.hasFocus]), [[source, 0, 0], [], true])
     }
@@ -61,19 +73,26 @@ export async function importPeekChecks(t, page, { mount, key, selection }) {
     ]) {
       await open(source, path)
       await peek()
+      await key('F12')
       assert.deepEqual(await items(), [], source.slice(0, 120))
     }
     await open()
     await key('Shift+ArrowRight')
     await peek()
+    await key('F12')
     assert.deepEqual(await items(), [])
     await open()
     await page.evaluate(() => select([[0, 0], [view.state.selection.main.head, view.state.selection.main.head]]))
     await peek()
+    await key('F12')
     assert.deepEqual(await items(), [])
     await open('function load() {}\nfunction f() { load() }')
     await peek()
     assert.equal(await tip.locator('pre').textContent(), 'function load() {}')
+    await key('F12')
+    assert.equal(await page.evaluate(() => view.state.selection.main.head), 'function '.length)
+    await key('Shift+F12')
+    assert.equal(await page.evaluate(() => view.state.selection.main.head), 'function load() {}\nfunction f() { '.length)
     assert.deepEqual(await items(), [])
   })
 
@@ -103,4 +122,6 @@ export async function importPeekChecks(t, page, { mount, key, selection }) {
     await complete(null)
     assert.equal(await tip.count(), 0)
   })
+
+  await importNavigationChecks(t, page, { mount, key, open, complete, result })
 }

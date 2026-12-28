@@ -1,16 +1,52 @@
-import { createContext, useCallback, useContext, useRef, useState } from 'react'
-import type { Destination, Request } from './readReference'
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { readDefinition, type SymbolImport } from '../context/peek'
+import type { WorkspaceFile } from '../search/search'
+import { definitionSnapshot, type Destination, type Request } from './readReference'
 
 export const OpenReference = createContext<((destination: Destination) => void) | null>(null)
 
-export function useReference() {
+export function useReference(workspace: WorkspaceFile | undefined, path: string) {
   const [request, setRequest] = useState<Request>()
-  const [choosing, choose] = useState(false)
+  const [choosing, setChoosing] = useState(false)
   const sequence = useRef(0)
   const pending = useRef<number | undefined>(undefined)
   const settled = useCallback((id: number) => {
     if (pending.current === id) pending.current = undefined
   }, [])
+
+  const { id, relativePath } = workspace ?? {}
+  useLayoutEffect(() => {
+    if (!id) {
+      close()
+      setChoosing(false)
+    }
+  }, [id])
+
+  const openImport = useMemo(() => {
+    if (!id || !relativePath) return
+    return async (item: SymbolImport, signal: AbortSignal) => {
+      const requestId = ++sequence.current
+      const stale = () => signal.aborted || requestId !== sequence.current
+      try {
+        const result = await readDefinition({ id, relativePath }, path, item, signal)
+        if (stale() || !result.range) return
+        const { imported, specifier } = item
+        const initial = await definitionSnapshot(result, imported, requestId, signal)
+        if (stale()) return
+        pending.current = undefined
+        setRequest({ requestId, initial, destination: {
+          kind: 'definition', relativePath: result.relativePath, imported, specifier,
+        } })
+      } catch {
+        return
+      }
+    }
+  }, [id, relativePath, path])
+
+  function choose(value: boolean) {
+    if (value) sequence.current++
+    setChoosing(value)
+  }
 
   function open(destination: Destination) {
     const requestId = ++sequence.current
@@ -19,6 +55,7 @@ export function useReference() {
   }
 
   function close() {
+    sequence.current++
     pending.current = undefined
     setRequest(undefined)
   }
@@ -27,7 +64,7 @@ export function useReference() {
     if (pending.current !== undefined) close()
   }
 
-  return { request, open, choosing, choose, close, settled, invalidate }
+  return { request, open, openImport, choosing, choose, close, settled, invalidate }
 }
 
 export function ReferenceLink({ destination }: { destination: Destination }) {

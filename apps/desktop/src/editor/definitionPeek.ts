@@ -1,8 +1,9 @@
 import { searchPanelOpen } from '@codemirror/search'
 import { StateEffect, StateField, type EditorState } from '@codemirror/state'
 import { EditorView, keymap, showTooltip, ViewPlugin, type Tooltip } from '@codemirror/view'
-import { importAtCaret, type PeekImport } from './importAtCaret'
+import { importAtCaret, type OpenImport, type PeekImport } from './importAtCaret'
 import { serialize } from './endings'
+import { referenceNavigation } from './referenceNavigation'
 import { referenceAtCaret } from './referenceHighlights'
 import { sliceSource } from './sourceRanges'
 
@@ -48,6 +49,7 @@ function display(view: EditorView, title: string, source: string) {
 
 export function definitionPeek(path: string) {
   let lookup: PeekImport | undefined
+  let openImport: OpenImport | undefined
   let imported = false
   let pending: AbortController | undefined
 
@@ -64,7 +66,7 @@ export function definitionPeek(path: string) {
     return true
   }
 
-  async function request(view: EditorView, read: PeekImport, item: Parameters<PeekImport>[0]) {
+  async function request(view: EditorView, read: PeekImport | OpenImport, item: Parameters<PeekImport>[0]) {
     const controller = new AbortController()
     pending = controller
     let result
@@ -81,6 +83,15 @@ export function definitionPeek(path: string) {
     display(view, relativePath + ' · Line ' + line + (truncated ? ' · Truncated' : ''), source)
   }
 
+  function workspace(view: EditorView, read?: PeekImport | OpenImport) {
+    if (!read) return false
+    const item = importAtCaret(view, path)
+    if (!item) return false
+    dismiss(view)
+    void request(view, read, item)
+    return true
+  }
+
   function open(view: EditorView) {
     cancel()
     const reference = referenceAtCaret(view)
@@ -90,16 +101,12 @@ export function definitionPeek(path: string) {
       imported = false
       return !!source && display(view, title, source)
     }
-    if (!lookup) return false
-    const item = importAtCaret(view, path)
-    if (!item) return false
-    dismiss(view)
-    void request(view, lookup, item)
-    return true
+    return workspace(view, lookup)
   }
 
   const extension = [
     peek,
+    referenceNavigation(view => workspace(view, openImport)),
     ViewPlugin.define(() => ({
       update(update) {
         if (pending && (update.docChanged || update.selectionSet || searchPanelOpen(update.state) ||
@@ -114,9 +121,10 @@ export function definitionPeek(path: string) {
     }),
   ]
 
-  function configure(view: EditorView | null, next?: PeekImport) {
-    if (lookup === next) return
+  function configure(view: EditorView | null, next?: PeekImport, nextOpen?: OpenImport) {
+    if (lookup === next && openImport === nextOpen) return
     lookup = next
+    openImport = nextOpen
     if (view && imported) dismiss(view)
     else cancel()
   }

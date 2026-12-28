@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [F12 imported definitions](apps/desktop/tests/import-reference.test.mjs) opens a verified definition in the read-only reference pane while keeping primary edits and navigation intact. Production build, Rust formatting, 267 native tests and 378 editor and browser checks passed with mocked browser IPC.
+
 - [x] [Alt+F12 imported previews](apps/desktop/tests/import-tooltip.test.mjs) show bounded definitions for supported workspace calls with local definitions taking priority. Production build, Rust formatting, 264 native tests and 375 editor and browser checks passed with mocked browser IPC.
 
 - [x] [Inline summaries](apps/desktop/tests/inline-summary.test.mjs) optionally place the active summary above its declaration. Select it to open Context. Profiles remember placement. Production build, formatting, 259 native tests and 370 Chromium editor and shell checks passed using mocked shell IPC.
@@ -269,7 +271,7 @@ The prototype has no live model, native shell or workspace access. Edits are in 
 
 ## Product backlog
 
-Unchecked items have no verified production implementation. Timing is separate from priority.
+Unchecked items may have partial implementations in the previews above. Checkmarks describe the stated scope and do not imply a published release.
 
 ### Reading and design
 
@@ -282,7 +284,7 @@ Selected symbol — [Silver Folio](brand/silver-folio.svg), unchanged from study
 - [ ] Semantic zoom through outline, signatures, summaries, intelligent truncation and source, preserving position
 - [ ] Structural and AI-assisted sections, four block presentations and adjustable granularity
 - [ ] Configurable reading profiles, independent toggles, contextual folding and isolation
-- [ ] Definition jumps, inline previews, split views, dependency map, reference highlighting and back navigation
+- [x] Desktop preview for supported symbols and direct workspace imports — [definition jumps](apps/desktop/tests/import-reference.test.mjs), [inline previews](apps/desktop/tests/import-tooltip.test.mjs), [split views](apps/desktop/tests/reference-split.test.mjs), [dependency map](apps/desktop/tests/dependencies.test.mjs), reference highlighting and back navigation
 - [ ] Persistent notes, bookmarks, stale anchor detection and export
 
 ### Customization and personalization — interview 09 complete

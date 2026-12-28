@@ -253,3 +253,5 @@ The [desktop Rust reader](apps/desktop/src/editor/rustLanguage.ts) uses [@codemi
 [Inline summary widget](apps/desktop/src/editor/inlineSummary.ts) uses existing CodeMirror decorations and transaction APIs. Preference storage reuses Serde. No new dependencies.
 
 [Import detection](apps/desktop/src/editor/importAtCaret.ts) uses the existing Lezer syntax trees and CodeMirror tooltips. The native reader rechecks file identity using same-file and existing workspace guards. No new dependencies.
+
+[Imported reference navigation](apps/desktop/src/reference/ReferenceLink.tsx) builds on the existing CodeMirror keymap and import resolver. Native reference and attachment checks use same-file and the shared Rust reader. No new dependencies.

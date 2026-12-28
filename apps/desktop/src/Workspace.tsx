@@ -53,7 +53,7 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
   const { defaultLevel, display, blockSummaries, summaryPlacement, focusDimming } = settings
   const [initialPosition] = useState(() => searchHit ? undefined : pins.active?.read())
   const [initialLevel] = useState(startEditing ? 4 : defaultLevel)
-  const reference = useReference()
+  const reference = useReference(workspaceFile, path)
   const peekImport = useImportPeek(workspaceFile, path)
   const [panel, setPanel] = useState<Panel | null>(null)
   const expanded = panel === 'outline'
@@ -131,7 +131,8 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
             initialPosition={initialPosition} onPositionChange={pins.active?.remember}
             searchHit={searchHit} onSearchHitResult={onSearchHitResult}
             onAnchorChange={anchor.onAnchorChange}
-            onContextChange={context.onContextChange} inlineSummary={inlineSummary} peekImport={peekImport}
+            onContextChange={context.onContextChange} inlineSummary={inlineSummary}
+            peekImport={peekImport} openImport={reference.openImport}
             initialLevel={initialLevel} previewLines={settings.previewLines} smartPairs={settings.smartPairs}
             display={display} blockTreatment={settings.blockTreatment} focusDimming={focusDimming} jumpTo={jumpTo} />
           {showSummary && summaryPlacement === 'bottom' &&
