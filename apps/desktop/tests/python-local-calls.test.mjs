@@ -112,7 +112,7 @@ test('Python edits invalidate links and Back, and shadowed calls stay unlinked i
   assert.deepEqual(errors, [])
 })
 
-test('a moved Python definition without outgoing calls opens evidence and Back returns to its diagram', async t => {
+test('a moved Python definition without outgoing calls opens Callers and Back returns to its diagram', async t => {
   const { editor, page, key, click, button, active, caller, calls, errors } = await direct(t)
   await editor.focus()
   await key('ControlOrMeta+a')
@@ -124,7 +124,9 @@ test('a moved Python definition without outgoing calls opens evidence and Back r
   await click('Go to definition at line 5 from line 2')
   await caller.waitFor()
   assert.match(await active.innerText(), /def format_value/)
-  assert.equal(await button('Diagram').count(), 0)
+  await page.getByRole('region', { name: 'Callers of format_value' }).waitFor()
+  await caller.press('Enter')
+  await button('Show source at line 2').waitFor()
   await click('Back')
   await button('function display').waitFor()
   assert.match(await active.innerText(), /return format_value/)

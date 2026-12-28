@@ -46,6 +46,7 @@ import { tokenStyleChecks } from './tokenStyleChecks.mjs'
 import { typographyChecks } from './typographyChecks.mjs'
 import { workspaceCallerChecks } from './workspaceCallerChecks.mjs'
 import { importChecks } from './importChecks.mjs'
+import { incomingCallChecks } from './incomingCallChecks.mjs'
 import { insightChecks } from './insightChecks.mjs'
 import { inlineSummaryChecks } from './inlineSummaryChecks.mjs'
 import { summaryChecks } from './summaryChecks.mjs'
@@ -157,6 +158,8 @@ test('desktop editor', async t => {
       window.findExportTarget = findExportTarget
       import { blockChanges } from './blockChanges'
       window.blockChanges = blockChanges
+      import { incomingCalls } from './incomingCalls'
+      window.incomingCalls = incomingCalls
       import { callPath } from './callPath'
       window.callPath = callPath
       const root = createRoot(document.body.appendChild(document.createElement('div')))
@@ -381,6 +384,7 @@ test('desktop editor', async t => {
   await inlineSummaryChecks(t, page, { mount, click, selection })
   await summaryChecks(t, page, { mount, click, selection })
   await branchChecks(t, page, { mount, click })
+  await incomingCallChecks(t, page, mount)
   await insightChecks(t, page, mount)
   await importChecks(t, page, mount)
   await workspaceCallerChecks(t, page, mount)

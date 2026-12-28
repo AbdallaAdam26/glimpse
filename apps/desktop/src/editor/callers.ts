@@ -1,3 +1,4 @@
+import { addCaller, type CallerSites } from './callerSites'
 import type { Text } from '@codemirror/state'
 import { describe, isFunction, type Enclosing, type Node } from './enclosing'
 
@@ -39,19 +40,18 @@ export function callerIndex(doc: Text) {
   }
 
   function find(block: Enclosing, resolve: (node: Node) => { target?: Node } | undefined) {
-    const callers: Array<{ name: string, line: number }> = []
-    if (!block.name || resolve(block.name)?.target?.from !== block.fn.from) return { callers, partial: false }
+    const entry: CallerSites = { callers: [], partial: false }
+    if (!block.name || resolve(block.name)?.target?.from !== block.fn.from) return entry
     const key = doc.sliceString(block.name.from, block.name.to)
     const sites = references.get(key) ?? []
     for (const site of sites.slice(0, 128)) {
       if (resolve(site)?.target?.from !== block.fn.from) continue
       const name = callerName(doc, site)
-      const line = doc.lineAt(site.from).number
-      if (!name || callers.some(item => item.line === line && item.name === name)) continue
-      if (callers.length === 12) return { callers, partial: true }
-      callers.push({ name, line })
+      if (name) addCaller(entry, doc, name, site.from)
+      if (entry.partial) break
     }
-    return { callers, partial: sites.length > 128 }
+    entry.partial ||= sites.length > 128
+    return entry
   }
 
   return { record, find, sites: (name: string) => references.get(name) }

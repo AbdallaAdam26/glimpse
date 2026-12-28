@@ -136,7 +136,9 @@ export async function rustChecks(t, page, { mount, click, key, latest, selection
     assert.equal(await page.evaluate(() => contexts.at(-1)?.name), 'read')
     await page.evaluate(() => view.dispatch({ changes: { from: view.state.doc.line(3).from, to: view.state.doc.length, insert: 'fn fresh() {}' } }))
     assert.equal((await outline()).at(-1).name, 'fresh')
-    assert.deepEqual(await page.evaluate(() => contexts.at(-1).callers), [{ name: 'main', line: 2 }])
+    assert.deepEqual(await page.evaluate(() => contexts.at(-1).callers), [
+      { name: 'main', line: 2, excerpt: 'fn main() { read(); }' },
+    ])
     await page.evaluate(() => select([[3, 3]]))
     await key('Shift+F12')
     assert.equal(await line(), 2)

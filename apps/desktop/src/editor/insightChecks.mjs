@@ -24,7 +24,7 @@ export async function insightChecks(t, page, mount) {
       { kind: 'behavior', line: 2, text: 'Returns null when id is falsy.' },
       { kind: 'strength', line: 2, text: 'The early return skips the call to lookup.' },
     ])
-    assert.deepEqual(plain.callers, [{ name: 'validate', line: 7 }])
+    assert.deepEqual(plain.callers, [{ name: 'validate', line: 7, excerpt: 'return read(id)' }])
     for (const level of [2, 3, 1]) {
       const folded = await open(source, level)
       assert.deepEqual(folded.insights, plain.insights)
@@ -92,7 +92,7 @@ export async function insightChecks(t, page, mount) {
   })
 
   await t.test('callers resolve exact targets, nearest named owners and call-site lines only', async () => {
-    const block = await open([
+    const lines = [
       'const read = (id: string) => id, other = () => read("abc")',
       'function outer(){ function inner(){ read("x") } }',
       'function callback(){ xs.map(x => read(x)) }',
@@ -104,10 +104,11 @@ export async function insightChecks(t, page, mount) {
       'function usesOther(){ other() }',
       'function local(){ function read(){} read() }',
       'read("outside")',
-    ].join('\n'), 2, 'owners.tsx')
+    ]
+    const block = await open(lines.join('\n'), 2, 'owners.tsx')
     assert.deepEqual(block.callers, [
-      { name: 'other', line: 1 }, { name: 'inner', line: 2 },
-      { name: 'load', line: 8 }, { name: 'Card', line: 10 },
+      { name: 'other', line: 1, excerpt: lines[0] }, { name: 'inner', line: 2, excerpt: lines[1] },
+      { name: 'load', line: 8, excerpt: lines[7].trim() }, { name: 'Card', line: 10, excerpt: lines[9] },
     ])
     for (const extra of ['function read() {}', 'read = replacement', 'import {read} from "./mod"', 'function broken( {']) {
       const ambiguous = await open('function read() {}\nfunction caller(){ read() }\n' + extra)

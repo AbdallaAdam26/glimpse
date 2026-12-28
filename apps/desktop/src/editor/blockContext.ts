@@ -1,3 +1,4 @@
+import { callerExcerpts } from './callerSites'
 import type { SourceRange } from './sourceRanges'
 import { contextRanges } from './contextRanges'
 import { contextReferences } from './contextReferences'
@@ -22,7 +23,7 @@ export type BlockContext = {
   sourceRanges?: SourceRange[]
   rangesPartial?: boolean
   insights?: Array<{ kind: 'behavior' | 'strength' | 'tradeoff', text: string, line: number }>
-  callers?: Array<{ name: string, line: number }>
+  callers?: Array<{ name: string, line: number, excerpt?: string }>
   imports?: Array<{ specifier: string, imported: string, local: string, line: number }>
   facts: Array<{
     kind: 'call' | 'return' | 'throw' | 'guard' | 'await' | 'import'
@@ -88,7 +89,7 @@ export function blockContext(doc: Text, block: Enclosing, bindings: Bindings, re
     ...ranges,
     ...(references.imports.length ? { imports: references.imports } : {}),
     ...(insights.length ? { insights } : {}),
-    ...(incoming.callers.length ? { callers: incoming.callers } : {}),
+    ...(incoming.callers.length ? { callers: callerExcerpts(doc, incoming) } : {}),
     name: label,
     kind, line: doc.lineAt(start).number, endLine: doc.lineAt(block.end - 1).number,
     signature, ...(notes ? { documentation: notes } : {}), revision,

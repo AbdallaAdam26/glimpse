@@ -5,6 +5,7 @@ import { BlockDiagram } from '../../editor/diagram/BlockDiagram'
 import { Callers } from '../Callers'
 import type { WorkspaceFile } from '../../search/search'
 import { Dependencies } from './Dependencies'
+import { CallerMap } from './CallerMap'
 import { CallPath } from './CallPath'
 import { isPython, isRust } from '../../editor/languages'
 import type { diagramViews } from './diagramViews'
@@ -39,6 +40,7 @@ export function ContextDiagram({ path, text, views, workspace, ...props }: Props
   const view = selected?.block === props.block ? selected.view : initial
 
   function content() {
+    if (view === 'Callers') return <CallerMap {...props} incoming={views.incoming} />
     if (view === 'Dependencies' && workspace) return <Dependencies workspace={workspace} path={path}
       block={props.block} jump={props.jump} />
     if (view === 'Call path') return <CallPath {...props} path={path} text={text} />

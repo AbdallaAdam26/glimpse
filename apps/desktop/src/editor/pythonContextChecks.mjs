@@ -104,7 +104,7 @@ export async function pythonContextChecks(t, page, mount) {
     assert.equal(block.facts.length, 32)
     assert.equal(block.facts[0].targetLine, 1)
     assert.equal(block.callers.length, 12)
-    assert.deepEqual(block.callers[0], { name: 'work', line: 3 })
+    assert.deepEqual(block.callers[0], { name: 'work', line: 3, excerpt: 'work()' })
     assert.equal(block.sourceRanges[0].to, text.length - 1)
     assert.equal(block.summary, undefined)
   })

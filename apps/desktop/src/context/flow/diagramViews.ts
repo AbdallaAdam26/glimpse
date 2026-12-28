@@ -1,3 +1,4 @@
+import { incomingCalls } from '../../editor/incomingCalls'
 import { relativeSource } from '../peek'
 import type { BlockContext } from '../../editor/blockContext'
 import { isPython, isRust, supportsAnalysis } from '../../editor/languages'
@@ -21,13 +22,16 @@ export function diagramViews(path: string, block: BlockContext, workspace: boole
   const rust = isRust(path)
   const dependencies = workspace && block.imports?.some(item => relativeSource(path, item.specifier))
   const flowFirst = !calls && (rust || isPython(path))
-  if (flowFirst && !branches && !dependencies) return
-  const choices = rust && !calls ? [] : ['Relationships']
+  const incoming = incomingCalls(block)
+  const callersOnly = flowFirst && !branches && !dependencies
+  const choices = callersOnly || (rust && !calls) ? [] : ['Relationships']
   const hasPath = rust
     ? block.kind === 'function' && block.facts.some(item => item.kind === 'call' && item.targetLine !== undefined)
     : supportsAnalysis(path) && calls && !/\.pyi$/i.test(path)
   if (hasPath) choices.push('Call path')
   if (branches) choices.push('Flow')
   if (dependencies) choices.push('Dependencies')
-  return { branches, choices, initial: flowFirst && branches ? 'Flow' : 'Relationships' }
+  if (incoming.sites.length) choices.push('Callers')
+  if (!choices.length) return
+  return { branches, incoming, choices, initial: flowFirst && branches ? 'Flow' : choices[0] }
 }

@@ -1,18 +1,17 @@
 import type { Text } from '@codemirror/state'
-import type { BlockContext } from './blockContext'
+import { addCaller, type CallerSites } from './callerSites'
 import type { Node, Tree } from './enclosing'
 import { rustFreeFunctions } from './rustBindings'
 import { rustKey } from './rustNoteSymbols'
 
 type Definition = { fn: Node, name: string }
-type Incoming = { callers: NonNullable<BlockContext['callers']>, partial: boolean }
 type Group = { identifiers: Node[], from: number, to: number }
 
 function build(doc: Text, tree: Tree) {
   const sites = rustFreeFunctions(doc, tree)
   if (!sites) return
   const targets = new Map<number, number>()
-  const incoming = new Map<number, Incoming>()
+  const incoming = new Map<number, CallerSites>()
   const references = new Map<number, Group>()
   const definitions = new Map<number, Set<Definition>>()
   for (const owner of sites.values()) {
@@ -27,11 +26,8 @@ function build(doc: Text, tree: Tree) {
       group.identifiers.push(call)
       references.set(id.from, group)
       references.set(call.from, group)
-      const entry: Incoming = incoming.get(fn.from) ?? { callers: [], partial: false }
-      const line = doc.lineAt(call.from).number
-      if (entry.callers.at(-1)?.line === line) continue
-      if (entry.callers.length === 12) entry.partial = true
-      else entry.callers.push({ name: owner.name, line })
+      const entry: CallerSites = incoming.get(fn.from) ?? { callers: [], partial: false }
+      addCaller(entry, doc, owner.name, call.from)
       incoming.set(fn.from, entry)
     }
     if (direct.size) definitions.set(owner.fn.from, direct)

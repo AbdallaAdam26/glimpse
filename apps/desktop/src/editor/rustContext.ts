@@ -1,3 +1,4 @@
+import { callerExcerpts } from './callerSites'
 import type { Text } from '@codemirror/state'
 import type { BlockContext } from './blockContext'
 import { completeBlock, maxBlockLength } from './completeBlock'
@@ -65,7 +66,7 @@ export function rustContext(doc: Text, fn: Node, revision: number, tree?: Tree):
   const flow = !partial && rustFlow(doc, body)
   return {
     ...(used && { imports: used.imports }),
-    ...(incoming && { callers: incoming.callers }),
+    ...(incoming && { callers: callerExcerpts(doc, incoming) }),
     ...(flow && { branchFlow: flow }),
     ...(!partial && rustInsights(doc, body)),
     name, kind: method ? 'method' : 'function', line: doc.lineAt(fn.from).number, endLine,
