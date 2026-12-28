@@ -2,6 +2,7 @@ import { useRef, useState, type KeyboardEvent } from 'react'
 import { labels, languages } from './tabWidths'
 
 const terms = {
+  'Workspace level': 'folder project default inherit global override reading opening outline summary preview source',
   'Default level': 'reading density outline summary preview source opening',
   'Preview lines': 'level 3 body count limit',
   'Font family': 'typography typeface monospace system menlo monaco courier',
@@ -31,7 +32,7 @@ const terms = {
 type Field = keyof typeof terms
 export type ReadingMatch = (label: Field) => boolean
 
-export function useReadingSearch() {
+export function useReadingSearch(workspace: boolean) {
   const input = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
   const words = query.toLowerCase().match(/\S+/g) ?? []
@@ -39,7 +40,8 @@ export function useReadingSearch() {
     const tokens = text.toLowerCase().split(' ')
     return words.every(word => tokens.some(token => token.startsWith(word)))
   }
-  const fields = (Object.keys(terms) as Field[]).filter(label => includes(label + ' ' + terms[label]))
+  const fields = (Object.keys(terms) as Field[]).filter(label =>
+    (workspace || label !== 'Workspace level') && includes(label + ' ' + terms[label]))
   const matches: ReadingMatch = label => fields.includes(label)
   const tabs = languages.filter(key => includes(labels[key] + ' tab widths tabs indentation size columns inherit'))
   const count = tabs.length + fields.length

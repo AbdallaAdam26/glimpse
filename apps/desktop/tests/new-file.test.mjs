@@ -167,6 +167,7 @@ test('New File inside the selected root stays standalone and keeps workspace pin
     window.created = { path: '/project/new.py', text: '' }
     const invoke = window.__TAURI_INTERNALS__.invoke
     window.__TAURI_INTERNALS__.invoke = async (cmd, args) => {
+      if (cmd === 'load_workspace_level') return invoke(cmd, args)
       if (!cmd.includes('workspace')) return invoke(cmd, args)
       window.calls.push([cmd, args])
       if (cmd === 'open_workspace') return { id: 'root', name: 'project' }

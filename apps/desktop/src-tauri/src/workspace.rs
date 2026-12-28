@@ -1,6 +1,7 @@
 pub mod commands;
 mod ignore;
 mod imports;
+mod level;
 mod overview;
 mod pins;
 #[cfg_attr(unix, path = "workspace/unix.rs")]
@@ -12,6 +13,7 @@ mod scan;
 mod scope;
 mod search;
 mod sibling;
+mod store;
 mod symbols;
 
 use crate::files::{Document, Session};

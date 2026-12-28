@@ -14,6 +14,7 @@ import { useSourceMode } from './useSourceMode'
 import { PinManager } from './pins/PinManager'
 import { PinRow } from './pins/PinRow'
 import { useWorkspacePins } from './pins/useWorkspacePins'
+import { useWorkspaceLevel } from './useWorkspaceLevel'
 import { useFile } from './useFile'
 import { modifier } from './shortcuts'
 import './shell.css'
@@ -24,7 +25,8 @@ const Workspace = lazy(() => import('./Workspace'))
 function App() {
   const source = useSourceMode()
   const [location, setLocation] = useState<Location>()
-  const { file, visit, steps, recovery, reload, reloadBlocked, disk, busy, dirty, pendingNotes, setNoteStatus, open, create, openWorkspaceFile, openMatch, openCaller, save, change, error, dismiss, prompt } = useFile(source.readOnly, location?.id)
+  const workspaceLevel = useWorkspaceLevel(location?.id)
+  const { file, visit, steps, recovery, reload, reloadBlocked, disk, busy, dirty, pendingNotes, setNoteStatus, open, create, openWorkspaceFile, openMatch, openCaller, save, change, error, dismiss, prompt } = useFile(source.readOnly, workspaceLevel)
   const workspaceFile = location && file?.workspaceId === location.id && file.relativePath
     ? { id: location.id, relativePath: file.relativePath, openCaller } : undefined
   const pins = useWorkspacePins(location?.id, visit, openWorkspaceFile, !!busy || pendingNotes)
@@ -54,7 +56,7 @@ function App() {
       location={location} navigate={setLocation} openFile={openWorkspaceFile} openMatch={openMatch}
       open={open} create={create} save={save} dirty={dirty} browse={browse}
       focus={reader.focus} reading={() => trigger.current?.click()} appearance={appearance} />
-    const settings = <Reading {...reader} trigger={trigger} appearance={appearance} />
+    const settings = <Reading {...reader} workspace={workspaceLevel} workspaceName={location?.trail[0].name} trigger={trigger} appearance={appearance} />
     const pending = source.mode === 'changing' || source.mode === 'checking'
     const lock = pending ? <button className="action" disabled>
       {source.mode === 'changing' ? 'Updating…' : 'Checking…'}
@@ -81,7 +83,7 @@ function App() {
       <ReaderPreferences value={reader}>
         <Workspace readOnly={source.readOnly} key={file.id} path={file.path} initialText={file.initialText} startEditing={file.startEditing}
           text={file.text} original={file.original} searchHit={file.searchHit} onNoteStatus={setNoteStatus}
-          workspaceFile={workspaceFile} pins={pins} visit={visit}
+          workspaceFile={workspaceFile} workspaceLevel={workspaceFile ? workspaceLevel?.level : undefined} pins={pins} visit={visit}
           onChange={change} busy={busy} actions={actions}
         />
       </ReaderPreferences>

@@ -1,7 +1,7 @@
 pub mod active;
 
 use super::{
-    Listing, Peek, Root, Selection, Workspace,
+    Listing, Peek, Root, Selection, Workspace, level,
     overview::{self, Overview},
     pins::{self, Snapshot},
     scan::{self, Files},
@@ -117,25 +117,48 @@ pub async fn list_workspace(
     .await
 }
 
-async fn workspace_pins(
+async fn workspace_record<T: Send + 'static>(
     app: AppHandle,
-    id: String,
-    update: Option<(String, serde_json::Value)>,
-) -> Result<Snapshot, String> {
+    action: impl FnOnce(&Workspace, &std::path::Path) -> io::Result<T> + Send + 'static,
+) -> Result<T, String> {
     run(app, move |state, app| {
         let data = app
             .path()
             .app_local_data_dir()
-            .map_err(|_| io::Error::other("Local pin storage unavailable."))?;
+            .map_err(|_| io::Error::other("Local workspace storage unavailable."))?;
         let workspace = state.read()?;
-        pins::access(&workspace, &id, &data, update)
+        action(&workspace, &data)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn load_workspace_level(app: AppHandle, id: String) -> Result<level::Snapshot, String> {
+    workspace_record(app, move |workspace, data| {
+        level::access(workspace, &id, data, None)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn save_workspace_level(
+    app: AppHandle,
+    id: String,
+    revision: String,
+    level: serde_json::Value,
+) -> Result<level::Snapshot, String> {
+    workspace_record(app, move |workspace, data| {
+        level::access(workspace, &id, data, Some((revision, level)))
     })
     .await
 }
 
 #[tauri::command]
 pub async fn load_workspace_pins(app: AppHandle, id: String) -> Result<Snapshot, String> {
-    workspace_pins(app, id, None).await
+    workspace_record(app, move |workspace, data| {
+        pins::access(workspace, &id, data, None)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -145,7 +168,10 @@ pub async fn save_workspace_pins(
     revision: String,
     pins: serde_json::Value,
 ) -> Result<Snapshot, String> {
-    workspace_pins(app, id, Some((revision, pins))).await
+    workspace_record(app, move |workspace, data| {
+        pins::access(workspace, &id, data, Some((revision, pins)))
+    })
+    .await
 }
 
 #[tauri::command]

@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Reading → Workspace level saves an optional local opening level per folder. Verified 344 native tests and overlapping browser runs of 49 and 24 checks with mocked IPC.
+
 - [x] Invalid injected responses show a validation failure without exposing rejected content. Verified the build and 539 combined checks offline.
 
 - [x] Find related tests or source searches eligible workspace filenames without running tests. The build and 539 combined checks passed.

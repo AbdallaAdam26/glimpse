@@ -12,6 +12,7 @@ export async function folders(page) {
     const fileInvoke = window.__TAURI_INTERNALS__.invoke
     window.__TAURI_INTERNALS__.invoke = async (cmd, args) => {
       if (cmd === 'load_notes') return { revision: 'local', notes: [] }
+      if (cmd === 'load_workspace_level') return fileInvoke(cmd, args)
       if (!cmd.includes('workspace')) return fileInvoke(cmd, args)
       window.calls.push([cmd, args])
       if (cmd === 'open_workspace') {

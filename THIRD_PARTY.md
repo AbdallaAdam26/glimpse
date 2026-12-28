@@ -441,3 +441,5 @@ Entry suggestions use existing verified workspace reads, Serde and original loca
 Related filename ranking is original code using existing workspace listings and the Quick Open picker. No new dependencies.
 
 Validation feedback reuses the local explanation contract and original offline regression fixtures. No external implementation or dependencies.
+
+Workspace level storage reuses the existing pin identity, locking and record helpers, Serde and React preferences. No external implementation code or dependencies were added.
