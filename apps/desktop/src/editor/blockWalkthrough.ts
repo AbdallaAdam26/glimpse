@@ -2,9 +2,10 @@ import type { BlockContext } from './blockContext'
 import { callerExcerpt } from './callerSites'
 import { explanationSource } from './explanationSource'
 import { pythonExceptionSteps, type PythonClause } from './pythonExceptionSteps'
+import { rustWalkthrough, type RustStep } from './rustWalkthrough'
 import { walkthroughDefaults } from './walkthroughDefaults'
 
-type Fact = BlockContext['facts'][number] | ReturnType<typeof walkthroughDefaults>[number] | PythonClause
+type Fact = BlockContext['facts'][number] | ReturnType<typeof walkthroughDefaults>[number] | PythonClause | RustStep
 type Step = { line: number; excerpt: string; description: string }
 
 function describe(facts: Fact[]) {
@@ -13,6 +14,7 @@ function describe(facts: Fact[]) {
   for (const fact of facts) {
     const { kind, label } = fact
     switch (kind) {
+      case 'rust':
       case 'clause': parts.add(fact.description); break
       case 'default':
         parts.add(label === '??' ? '?? falls back only for null or undefined' : '|| falls back for any falsy value')
@@ -38,7 +40,7 @@ export function blockWalkthrough(path: string, text: string, block: BlockContext
   const clauses = pythonExceptionSteps(block)
   if (clauses === null) return []
   const groups = new Map<number, Fact[]>()
-  for (const fact of [...clauses, ...block.facts, ...walkthroughDefaults(block)]) {
+  for (const fact of [...clauses, ...rustWalkthrough(block), ...block.facts, ...walkthroughDefaults(block)]) {
     if (!fact || fact.kind === 'import' || !Number.isSafeInteger(fact.line) ||
         fact.line < snapshot.line || fact.line > block.endLine ||
         typeof fact.label !== 'string' || fact.label.length > 100 || !fact.label.trim()) continue
@@ -63,9 +65,9 @@ export function blockWalkthrough(path: string, text: string, block: BlockContext
     const matches = group.filter(fact => row.includes(fact.label.split('\n', 1)[0].trim()))
     const description = describe(matches)
     if (!description) continue
-    const fallback = matches.find(fact => fact.kind === 'default')
-    const offset = fallback
-      ? fallback.from - snapshot.from - match.index - (part.length - part.trimStart().length)
+    const marker = matches.find(fact => 'from' in fact)
+    const offset = marker
+      ? marker.from - snapshot.from - match.index - (part.length - part.trimStart().length)
       : row.indexOf(matches[0].label.split('\n', 1)[0].trim())
     steps.push({ line, excerpt: callerExcerpt(row, offset), description })
     if (steps.length === 12) break
