@@ -9,6 +9,7 @@ fn find(text: &str, query: &str, ignore_case: bool, whole_word: bool) -> Results
         Options {
             ignore_case,
             whole_word,
+            ..Options::default()
         },
         || Ok(()),
     )
@@ -87,9 +88,10 @@ fn configured_search_respects_hit_and_time_budgets() {
     assert_eq!(result.matches.len(), MAX_HITS);
     let matcher = Matcher::new(
         "a",
-        Options {
+        &Options {
             ignore_case: false,
             whole_word: true,
+            ..Options::default()
         },
     )
     .unwrap();

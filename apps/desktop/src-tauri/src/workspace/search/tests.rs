@@ -211,3 +211,4 @@ fn grant_revoked_before_return_discards_collected_hits() {
 }
 
 mod options;
+mod path_filter;

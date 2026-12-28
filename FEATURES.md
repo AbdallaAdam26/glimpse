@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Path contains](apps/desktop/tests/search-path.test.mjs) narrows Find in Files using a case-sensitive literal substring before candidate and content limits. Traversal limits still apply. Desktop build, 141 native workspace tests and 20 JS checks including mocked shell IPC passed.
+
 - [x] [Copy rechecks](apps/desktop/tests/context-excerpts.test.mjs) run sequentially to avoid competing for the native session lock. The held-read regression failed before the fix and all three mocked browser checks passed afterward.
 
 - [x] [Multi-file context](apps/desktop/tests/context-excerpts.test.mjs) includes up to four different workspace files. Copy rechecks each path and full source. Separate reads are not an atomic snapshot. Desktop build, 24 focused JS checks with mocked clipboard and IPC, and 18 native attachment checks passed.
