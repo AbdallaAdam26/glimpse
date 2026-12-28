@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Python exception clauses](apps/desktop/src/editor/pythonExceptionChecks.mjs) appear in F8 Walkthrough. The Chromium editor suite passed 451 checks.
+
 - [x] [Open block diagram](apps/desktop/tests/diagram-command.test.mjs) is available from Cmd/Ctrl+K for supported blocks. Verified with browser tests.
 
 - [x] [Provider evidence previews](apps/desktop/tests/intelligence-provider-evidence.test.mjs) work with an injected offline resolver. The shared selection fixture passes validation and stale variants are rejected.

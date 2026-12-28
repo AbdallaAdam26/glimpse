@@ -1,16 +1,19 @@
 import type { BlockContext } from './blockContext'
 import { callerExcerpt } from './callerSites'
 import { explanationSource } from './explanationSource'
+import { pythonExceptionSteps, type PythonClause } from './pythonExceptionSteps'
 import { walkthroughDefaults } from './walkthroughDefaults'
 
-type Fact = BlockContext['facts'][number] | ReturnType<typeof walkthroughDefaults>[number]
+type Fact = BlockContext['facts'][number] | ReturnType<typeof walkthroughDefaults>[number] | PythonClause
 type Step = { line: number; excerpt: string; description: string }
 
 function describe(facts: Fact[]) {
   const calls = facts.filter(fact => fact.kind === 'call')
   const parts = new Set<string>()
-  for (const { kind, label } of facts) {
+  for (const fact of facts) {
+    const { kind, label } = fact
     switch (kind) {
+      case 'clause': parts.add(fact.description); break
       case 'default':
         parts.add(label === '??' ? '?? falls back only for null or undefined' : '|| falls back for any falsy value')
         break
@@ -32,8 +35,10 @@ export function blockWalkthrough(path: string, text: string, block: BlockContext
   const snapshot = explanationSource(path, text, block)
   if (!snapshot) return []
 
+  const clauses = pythonExceptionSteps(block)
+  if (clauses === null) return []
   const groups = new Map<number, Fact[]>()
-  for (const fact of [...block.facts, ...walkthroughDefaults(block)]) {
+  for (const fact of [...clauses, ...block.facts, ...walkthroughDefaults(block)]) {
     if (!fact || fact.kind === 'import' || !Number.isSafeInteger(fact.line) ||
         fact.line < snapshot.line || fact.line > block.endLine ||
         typeof fact.label !== 'string' || fact.label.length > 100 || !fact.label.trim()) continue

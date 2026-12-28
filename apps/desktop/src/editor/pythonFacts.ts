@@ -16,6 +16,7 @@ function guard(node: Node) {
 export function pythonFacts(doc: Text, body: Node, excerpt: (from: number, to: number, limit: number) => string,
   targets?: ReadonlyMap<number, number>) {
   const ranges: { kind: Fact['kind'], from: number, to: number, targetLine?: number }[] = []
+  const tries: Node[] = []
   let partial = false
   let awaited = false
   body.cursor().iterate(ref => {
@@ -33,6 +34,9 @@ export function pythonFacts(doc: Text, body: Node, excerpt: (from: number, to: n
     }
     const from = node.from
     switch (node.name) {
+      case 'TryStatement':
+        if (tries.length < 32) tries.push(node)
+        break
       case 'CallExpression': {
         const callee = node.firstChild
         if (callee?.name === 'VariableName' || callee?.name === 'MemberExpression') {
@@ -56,5 +60,5 @@ export function pythonFacts(doc: Text, body: Node, excerpt: (from: number, to: n
   const facts = ranges.slice(0, 32).map(({ from, to, ...fact }) => ({
     ...fact, label: excerpt(from, to, 100), line: doc.lineAt(from).number,
   }))
-  return { facts, awaited, partial: partial || ranges.length > 32 }
+  return { facts, awaited, tries, partial: partial || ranges.length > 32 }
 }
