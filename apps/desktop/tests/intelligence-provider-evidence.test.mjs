@@ -182,7 +182,7 @@ test('provider line reporting clears on dismissal and resolver replacement witho
   await summary.hover()
   assert.deepEqual(await page.evaluate(() => lines), [6])
   await heading.press('Enter')
-  await preview.waitFor({ state: 'hidden' })
+  await preview.waitFor({ state: 'detached' })
   assert.deepEqual(await page.evaluate(() => lines), [6, undefined])
   await heading.press('Enter')
   await summary.focus()

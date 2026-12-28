@@ -2,7 +2,7 @@ import { readExplanation, type Explanation, type ExplanationTarget } from './exp
 import type { explanationSource } from '../editor/explanationSource'
 
 export type ResolveExplanation = (target: ExplanationTarget, signal: AbortSignal) => Promise<string>
-export type Outcome = 'pending' | 'unavailable' | Explanation
+export type Outcome = 'pending' | 'unavailable' | 'invalid' | Explanation
 
 const timeoutMs = 15_000
 
@@ -29,7 +29,7 @@ export async function requestExplanation(
     const response = await request
     if (signal.aborted) return
     const reply = readExplanation(response, target, source, line)
-    publish(reply === 'stale' ? undefined : reply ?? 'unavailable')
+    publish(reply === 'stale' ? undefined : reply ?? 'invalid')
   } catch {
     if (!signal.aborted) publish('unavailable')
   } finally {
