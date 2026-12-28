@@ -4,6 +4,7 @@ import type { NoteStatus } from './notes/model'
 import { useNotes } from './notes/useNotes'
 import { useReaderPreferences } from './useReaderSettings'
 import Editor from './editor/Editor'
+import type { Level } from './editor/reading'
 import { sourceExtension } from './editor/modulePaths'
 import { SymbolPicker } from './navigation/SymbolPicker'
 import { useSymbolTrail } from './navigation/useSymbolTrail'
@@ -42,6 +43,7 @@ type Props = {
   pins: WorkspacePins
   visit?: ReadingVisit
   workspaceFile?: WorkspaceFile
+  workspaceLevel?: Level | null
   searchHit?: SearchHit
   path: string
   initialText: string
@@ -55,11 +57,11 @@ type Props = {
   actions: (workspace: WorkspaceActions) => ReactNode
 }
 
-export default function Workspace({ pins, visit, readOnly, workspaceFile, searchHit, path, initialText, startEditing, text, original, onNoteStatus, onChange, busy, actions }: Props) {
+export default function Workspace({ pins, visit, readOnly, workspaceFile, workspaceLevel, searchHit, path, initialText, startEditing, text, original, onNoteStatus, onChange, busy, actions }: Props) {
   const { settings } = useReaderPreferences()
   const { defaultLevel, display, blockSummaries, summaryPlacement, focusDimming } = settings
   const [initialPosition] = useState(() => searchHit ? undefined : visit?.read() ?? pins.active?.read())
-  const [initialLevel] = useState(startEditing ? 4 : defaultLevel)
+  const [initialLevel] = useState(startEditing ? 4 : workspaceLevel ?? defaultLevel)
   const relative = workspaceFile?.relativePath
   const relatedTo = relative && (sourceExtension.test(relative) || /\.py$/i.test(relative)) ? relative : undefined
   const reference = useReference(workspaceFile, path)

@@ -1,5 +1,7 @@
 import { useRef, useState, type Ref } from 'react'
 import type { Level } from './editor/reading'
+import { LevelOptions, WorkspaceLevelControl } from './WorkspaceLevelControl'
+import type { WorkspaceLevel } from './useWorkspaceLevel'
 import { DisplayControls } from './DisplayControls'
 import { TypographyControls } from './TypographyControls'
 import { blockTreatments, defaults, evidenceCounts, previewCounts, summaryPlacements, type Settings } from './readerSettings'
@@ -8,10 +10,15 @@ import { Profiles } from './profiles/Profiles'
 import { useReadingSearch } from './readingSearch'
 import './reading.css'
 
-type Props = Omit<ReturnType<typeof useReaderSettings>, 'focus'> & { appearance: () => void; trigger: Ref<HTMLButtonElement> }
+type Props = Omit<ReturnType<typeof useReaderSettings>, 'focus'> & {
+  appearance: () => void
+  trigger: Ref<HTMLButtonElement>
+  workspace?: WorkspaceLevel
+  workspaceName?: string
+}
 
-export function Reading({ settings, status, save, appearance, trigger }: Props) {
-  const { input, query, setQuery, matches, tabs, count, keydown } = useReadingSearch()
+export function Reading({ settings, status, save, appearance, trigger, workspace, workspaceName }: Props) {
+  const { input, query, setQuery, matches, tabs, count, keydown } = useReadingSearch(!!workspace)
   const [profiles, setProfiles] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
 
@@ -45,10 +52,7 @@ export function Reading({ settings, status, save, appearance, trigger }: Props) 
           {matches('Default level') && <label>Default level
             <select value={settings.defaultLevel} aria-describedby="level-hint"
               onChange={event => save({ ...settings, defaultLevel: Number(event.target.value) as Level })}>
-              <option value="1">1 · Outline</option>
-              <option value="2">2 · Summary</option>
-              <option value="3">3 · Preview</option>
-              <option value="4">4 · Source</option>
+              <LevelOptions />
             </select>
           </label>}
           {matches('Preview lines') && <label>Preview lines
@@ -61,6 +65,8 @@ export function Reading({ settings, status, save, appearance, trigger }: Props) 
           </label>}
         </div>
         {matches('Default level') && <p id="level-hint">Default level applies on next open.</p>}
+        {workspace && matches('Workspace level') &&
+          <WorkspaceLevelControl workspace={workspace} name={workspaceName ?? 'this workspace'} />}
         <TypographyControls matches={matches} settings={settings} save={save} />
         <DisplayControls matches={matches} tabs={query ? tabs : undefined} display={settings.display} change={display => save({ ...settings, display })} />
         {matches('Symbol breadcrumbs') && <label>Symbol breadcrumbs

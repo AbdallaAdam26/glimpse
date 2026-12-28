@@ -172,6 +172,10 @@ The separate [local overview scan](src-tauri/README.md#folder-overview) checks u
 
 Choose **Reading** on the startup screen or in the file bar. **Default level** applies the next time you open a supported file. **Text size** updates the editor immediately from 12 to 24 px. Changes save automatically. Choose **Done** to close the popover.
 
+With a folder selected, **Reading → Workspace level** sets the opening level for that folder’s supported files. Choose **Inherit global** to clear the override. This local preference stays separate from profiles and the global **Reset**. Direct opens always use the global default. Changing either level leaves the current buffer and folds intact. Saved positions from pins and file history take priority, and search results still reveal their matches.
+
+The first workspace open waits for the folder preference. If it can’t be loaded, the global default applies. A failed save keeps the last confirmed choice. Use **Reload level** to review the latest value before changing it again.
+
 Press **⌘F** or **Ctrl+F** inside Reading to search settings. Try “line height”, “Python tabs”, “presets” or “theme”. **Enter** focuses the first match. Matching tab widths appear directly. Searching leaves preferences unchanged and hides Reset. **Escape** clears the query first, then closes Reading. Closing also clears the search.
 
 Display preferences update the open editor immediately and keep your current reading level, edits and undo history.

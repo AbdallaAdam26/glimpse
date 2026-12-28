@@ -7,10 +7,12 @@ import { useDiskStatus } from './recovery/useDiskStatus'
 import { useDiskRecovery } from './recovery/useDiskRecovery'
 import { loadDocument, reloadDocument, type BufferState, type Source } from './document'
 import type { ReadingVisit } from './navigation/readingVisit'
+import type { WorkspaceLevel } from './useWorkspaceLevel'
 import { useFileHistory } from './navigation/useFileHistory'
 import { useDiscardDialog } from './dialogs'
 
-export function useFile(readOnly: boolean, workspaceId?: string) {
+export function useFile(readOnly: boolean, workspaceLevel?: Pick<WorkspaceLevel, 'id' | 'wait'>) {
+  const workspaceId = workspaceLevel?.id
   const [file, setFile] = useState<BufferState | null>(null)
   const hitId = useRef(0)
   const recovery = useDiskRecovery(file, readOnly)
@@ -86,6 +88,10 @@ export function useFile(readOnly: boolean, workspaceId?: string) {
       restore.current = creating && document.activeElement instanceof HTMLElement ? document.activeElement : null
       disk.invalidate()
       setOperation(creating ? 'Creating' : 'Opening')
+      if (typeof source === 'object') {
+        if (!workspaceLevel || source.workspaceId !== workspaceId) throw Error('The workspace has changed.')
+        await workspaceLevel.wait()
+      }
       const next = await loadDocument(source, (fileId ?? 0) + 1)
       if (!next) return false
       if (next.workspaceId && next.relativePath) history.record(next.workspaceId, next.relativePath, destination)

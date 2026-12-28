@@ -9,6 +9,7 @@ async function setup(t, text, { name = 'reader.py', level = 4, width = 960, work
     window.next.path = '/project/' + name
     const invoke = window.__TAURI_INTERNALS__.invoke
     window.__TAURI_INTERNALS__.invoke = (cmd, args) => {
+      if (cmd === 'load_workspace_level') return invoke(cmd, args)
       if (!cmd.includes('workspace')) return invoke(cmd, args)
       window.calls.push([cmd, args])
       if (cmd === 'open_workspace') return { id: 'local', name: 'project' }

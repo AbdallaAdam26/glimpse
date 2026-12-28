@@ -400,6 +400,8 @@ These native commands are independent of the single-file picker. The frontend mu
 | `invoke("open_workspace")` | Opens the native directory picker. Returns `{ name: string, id: string }` or `null` on cancel. Selection does not enumerate the tree. |
 | `invoke("list_workspace", { id, relativePath: "" })` | Lists the selected root. Pass a returned directory’s `relativePath` to list just that directory. Returns `{ entries: Array<{ name: string, relativePath: string, directory: boolean }>, truncated: boolean }`. |
 | `invoke("workspace_overview", { id })` | Returns `{ paths: string[], readme: { relativePath: string, text: string } \| null, packageMain?: string, truncated: boolean, skipped: number }` for the current folder guide. |
+| `invoke("load_workspace_level", { id })` | Returns `{ revision: string, level: 1 \| 2 \| 3 \| 4 \| null }` for the current workspace. A missing record returns `level: null` without writing. |
+| `invoke("save_workspace_level", { id, revision, level })` | Saves the workspace default and returns the same shape with a new revision. Pass an explicit `null` to inherit the global reading level. |
 | `invoke("load_workspace_pins", { id })` | Returns the saved pin list and opaque revision for the currently granted workspace. A missing record returns an empty list without creating anything. |
 | `invoke("save_workspace_pins", { id, revision, pins })` | Replaces the ordered list and returns the new revision and eligible pins. Pass `pins: []` to clear saved paths and positions. |
 | `invoke("workspace_files", { id })` | Explicitly enumerates eligible files below the current root. Returns `{ files: string[], truncated: boolean }` with sorted, slash-separated relative paths. |
@@ -446,6 +448,14 @@ The editor selects whole lines of a unique imported declaration. Desktop manages
 On explicit Copy, repeat each original request serially because concurrent calls can encounter a busy session. Compare each returned relative path and complete text, including line endings, with the selected snapshot. An import can resolve to a different path with identical text. Stop copying on any failure or mismatch. Discard pending results when the document or workspace changes. These reads do not form an atomic snapshot across files. An earlier file can change while later requests run.
 
 Run `cargo test --locked --offline workspace::tests::attachment`, `cargo test --locked --offline workspace::tests::imports::attachment` and `cargo test --locked --offline workspace::imports::lookup` for disposable fixture checks.
+
+### Workspace reading level
+
+Load using the current workspace grant ID and pass the returned opaque revision on save. The required `level` value is a JSON integer from 1 through 4 or `null`. Resetting to inheritance keeps a generation marker so a stale writer cannot restore an earlier override. On conflict, reload before deciding whether to save again. A stale grant, replaced root or invalid record rejects the operation. Neither command modifies the active document, global settings, profiles or pins.
+
+The private `.workspace-level-v1` directory under Tauri app-local data must be outside the workspace. Each JSON record is capped at 1 KiB and contains only the hashed workspace key, generation and nullable level. The key uses the canonical root path and filesystem directory identity with a separate namespace from pins. Reselecting the same root can recover its override. Moving or replacing the directory can leave an old record inaccessible.
+
+Writes use the same advisory locking, privacy checks and synced atomic replacement as pins. Locks coordinate cooperating writers. The revision check cannot prevent an unrelated process from replacing files after verification. Unix checks ownership and private permissions. Windows relies on inherited app-data permissions.
 
 ### Optional saved workspace pins
 

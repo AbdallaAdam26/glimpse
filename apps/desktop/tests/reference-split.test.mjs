@@ -17,6 +17,7 @@ async function setup(t, width = 1100) {
     window.files = { [main]: text, [other]: python, [alternate]: 'const other = true' }
     const invoke = window.__TAURI_INTERNALS__.invoke
     window.__TAURI_INTERNALS__.invoke = async (cmd, args) => {
+      if (cmd === 'load_workspace_level') return invoke(cmd, args)
       if (!cmd.includes('workspace') && cmd !== 'load_notes') return invoke(cmd, args)
       window.calls.push([cmd, args])
       if (cmd === 'open_workspace') return window.root

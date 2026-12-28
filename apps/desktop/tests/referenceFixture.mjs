@@ -15,6 +15,7 @@ export async function openReferenceWorkspace(t, width, relativePath, text, targe
     window.verified = true
     const invoke = window.__TAURI_INTERNALS__.invoke
     window.__TAURI_INTERNALS__.invoke = async (cmd, args) => {
+      if (cmd === 'load_workspace_level') return invoke(cmd, args)
       if (!cmd.includes('workspace')) return invoke(cmd, args)
       window.calls.push([cmd, args])
       if (cmd === 'open_workspace') return { id: 'root', name: 'project' }

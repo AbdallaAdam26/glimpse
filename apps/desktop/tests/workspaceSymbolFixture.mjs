@@ -7,6 +7,7 @@ export async function symbolWorkspace(t, files, width = 900) {
     window.symbols = { files, truncated: false, skipped: 0 }
     const invoke = window.__TAURI_INTERNALS__.invoke
     window.__TAURI_INTERNALS__.invoke = async (cmd, args) => {
+      if (cmd === 'load_workspace_level') return invoke(cmd, args)
       if (!cmd.includes('workspace') && cmd !== 'load_notes') return invoke(cmd, args)
       window.calls.push([cmd, structuredClone(args)])
       if (cmd === 'open_workspace') return { id: 'root', name: 'project' }

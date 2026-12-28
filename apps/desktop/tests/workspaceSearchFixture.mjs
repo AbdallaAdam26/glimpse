@@ -12,6 +12,7 @@ export async function setup(t, existing = false, width = 920, source = sample) {
     window.response = { matches: [other, hit], truncated: true, skipped: 2 }
     const invoke = window.__TAURI_INTERNALS__.invoke
     window.__TAURI_INTERNALS__.invoke = async (cmd, args) => {
+      if (cmd === 'load_workspace_level') return invoke(cmd, args)
       if (!cmd.includes('workspace') && cmd !== 'load_notes') return invoke(cmd, args)
       window.calls.push([cmd, structuredClone(args)])
       if (cmd === 'open_workspace') return window.root
