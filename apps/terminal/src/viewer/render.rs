@@ -25,7 +25,7 @@ impl Viewer<'_> {
             format!("/{}   n next   N previous   Esc clear", self.query)
         } else if self.reading.is_some() {
             format!(
-                "{exit}  : line  u back  / find  @ symbols  c callers  f fold/unfold  1–4 view  [ ] jump  d def"
+                "{exit}  : line  u back  / find  @ symbols  i context  c callers  f fold/unfold  1–4 view  [ ] jump  d def"
             )
         } else {
             format!(
