@@ -1,6 +1,7 @@
 import type { Text } from '@codemirror/state'
 import type { Bindings } from './contextBindings'
 import type { Enclosing } from './enclosing'
+import { sourceInsights } from './insights'
 import { sourceFacts } from './contextFacts'
 
 export type BlockContext = {
@@ -11,6 +12,8 @@ export type BlockContext = {
   signature: string
   documentation?: string
   revision: number
+  insights?: Array<{ kind: 'behavior' | 'strength' | 'tradeoff', text: string, line: number }>
+  callers?: Array<{ name: string, line: number }>
   facts: Array<{
     kind: 'call' | 'return' | 'throw' | 'guard' | 'await' | 'import'
     label: string
@@ -56,10 +59,14 @@ export function blockContext(doc: Text, block: Enclosing, bindings: Bindings, re
     ...fact, line: doc.lineAt(from).number, label: excerpt(from, to, 100),
   }))
 
+  const incoming = bindings.callers(block)
+  const insights = evidence.partial ? [] : sourceInsights(doc, block, bindings, evidence.calls)
   return {
+    ...(insights.length ? { insights } : {}),
+    ...(incoming.callers.length ? { callers: incoming.callers } : {}),
     name: name ? excerpt(name.from, nameEnd ?? name.to, 100) : excerpt(start, body.from, 100),
     kind, line: doc.lineAt(start).number, endLine: doc.lineAt(fn.to - 1).number,
     signature, ...(notes ? { documentation: notes } : {}), revision,
-    facts, partial,
+    facts, partial: partial || incoming.partial,
   }
 }

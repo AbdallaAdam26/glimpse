@@ -33,3 +33,5 @@ Workspace navigation uses [regex](https://github.com/rust-lang/regex) for local 
 The [folder browser](apps/desktop/src/folders/FolderBrowser.tsx) uses the Tauri commands above and React. The workspace picker and concurrent directory reads use Rust standard library synchronization.
 
 The [relationship diagram](apps/desktop/src/editor/diagram/BlockDiagram.tsx) adapts the original [Glimpse diagram study](prototypes/diagrams/index.html) to React and local syntax facts. No external rendering service or diagram dependency is used.
+
+[Local behavior and trade-off descriptions](apps/desktop/src/editor/insights.ts) and [caller lookup](apps/desktop/src/editor/callers.ts) use the existing CodeMirror and Lezer parse tree. The rules and descriptions are original to Glimpse.

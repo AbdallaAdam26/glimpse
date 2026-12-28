@@ -1,6 +1,7 @@
 import type { BlockContext } from './blockContext'
 import type { Bindings } from './contextBindings'
 import { isFunction, type Enclosing, type Node } from './enclosing'
+import { directCallee } from './callers'
 import { earlyExit } from './preview'
 
 type SourceFact = Pick<BlockContext['facts'][number], 'kind' | 'targetLine'> & { from: number, to: number }
@@ -9,6 +10,7 @@ const limit = 32
 export function sourceFacts({ fn, body }: Enclosing, bindings: Bindings) {
   const facts: SourceFact[] = []
   const imports = new Set<number>()
+  const calls: Node[] = []
   let partial = bindings.partial || bindings.unsafe
   let visited = 0
   const scan = fn.cursor()
@@ -61,13 +63,15 @@ export function sourceFacts({ fn, body }: Enclosing, bindings: Bindings) {
       case 'CallExpression': {
         const callee = node.firstChild
         if (!callee || callee.type.isError) break
-        const base = callee.name === 'InstantiationExpression' ? callee.firstChild : callee
-        const target = base?.name === 'VariableName' ? bindings.resolve(base)?.targetLine : undefined
+        calls.push(node)
+        const base = directCallee(node)
+        const target = base ? bindings.resolve(base)?.targetLine : undefined
         add('call', node, callee.to, target)
       }
     }
   }
   return {
+    calls,
     ranges: facts.sort((a, b) => a.from - b.from).slice(0, limit),
     partial: partial || facts.length > limit,
   }

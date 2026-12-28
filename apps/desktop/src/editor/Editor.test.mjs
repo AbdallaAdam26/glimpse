@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { build } from 'esbuild'
 import { chromium, webkit } from 'playwright'
+import { insightChecks } from './insightChecks.mjs'
 import { contextChecks } from './contextChecks.mjs'
 import { readingChecks } from './readingChecks.mjs'
 import { navigationChecks } from './navigationChecks.mjs'
@@ -175,5 +176,6 @@ test('desktop editor', async t => {
   await navigationChecks(t, page, { mount, click, latest, sample })
   await readingChecks(t, page, { mount, click, latest, sample, selection, key })
   await contextChecks(t, page, mount)
+  await insightChecks(t, page, mount)
   assert.deepEqual(errors, [])
 })
