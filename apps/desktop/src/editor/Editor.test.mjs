@@ -122,6 +122,8 @@ test('desktop editor', async t => {
       import Editor from './Editor'
       import { blockAvailability } from './blockNavigation'
       window.blockAvailability = blockAvailability
+      import { digestInsights } from './digestInsights'
+      window.digestInsights = digestInsights
       import { tradeoffHint } from './tradeoffHint'
       window.tradeoffHint = tradeoffHint
       import { IsolatedBlock } from './IsolatedBlock'

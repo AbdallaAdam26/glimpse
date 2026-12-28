@@ -32,7 +32,9 @@ Choose **Exit** in the file bar or **Exit distraction-free mode** in Commands to
 
 Choose **Browse block summaries** in Commands to skim named functions and methods in the current JavaScript, TypeScript, Python or Rust file. Type part of a name or sentence to filter. ↑ and ↓ move through the list. Enter jumps to the declaration, and Escape leaves your selection and folds in place. This works in read-only mode and with the active-block summary turned off.
 
-The list reads the current buffer locally on demand, including unsaved and folded source. A block without a supported summary shows its name and line alone. The list includes up to 100 entries and marks partial results. An incomplete parse or an oversized buffer can make the list unavailable. Editing closes the list so an old position can’t be selected.
+When the local parser finds supporting evidence, switch from **Summaries** to **Strengths** or **Trade-offs**. Each result shows one observation and its source line. Press Tab from search and use ← or → to switch views. Shift+Tab returns to search. Your query filters both names and observations. Enter jumps to the cited evidence. Switching views reuses the same analysis.
+
+The list reads the current buffer locally on demand, including unsaved and folded source. A block without a supported summary shows its name and line alone. The list covers up to 100 blocks and marks partial results. An incomplete parse or an oversized buffer can make the list unavailable. Editing closes the list so an old position can’t be selected.
 
 Choose **List syntax issues** in Commands to search local parser recovery points by excerpt, line or `line:column`. The list uses one-based lines and UTF-16 columns. Press Enter to reveal the selected position, including inside a fold, or Escape to return without moving. Editing the source invalidates the list. These results come from the parser alone and exclude compiler diagnostics.
 

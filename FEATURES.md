@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Browse block summaries can filter strengths and trade-offs across up to 100 blocks, with up to four supported observations per block. Verified 553 combined checks.
+
 - [x] Browse block summaries searches up to 100 named functions and methods in the active buffer. The build and 551 combined checks passed offline.
 
 - [x] Source review and both offline provider gates block additional likely credentials and incomplete quoted assignments. Verified 128 native and 40 frontend checks with synthetic data.

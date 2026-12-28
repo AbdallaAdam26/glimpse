@@ -2,6 +2,7 @@ import { ensureSyntaxTree } from '@codemirror/language'
 import type { EditorState, Text } from '@codemirror/state'
 import { blockContext } from './blockContext'
 import { completeBlock, maxBlockLength } from './completeBlock'
+import { digestInsights, type DigestInsight } from './digestInsights'
 import { contextBindings } from './contextBindings'
 import { enclosing, type Node, type Tree } from './enclosing'
 import { supportsContext } from './languages'
@@ -12,7 +13,7 @@ import { rustContext } from './rustContext'
 import { rustTree } from './rustLanguage'
 
 export type BlockDigest = {
-  items: Array<{ name: string, line: number, offset: number, summary?: string }>
+  items: Array<{ name: string, line: number, offset: number, summary?: string, insights?: DigestInsight[] }>
   partial: boolean
 }
 
@@ -60,8 +61,14 @@ function* collect(state: EditorState, path: string): Generator<void, BlockDigest
     yield
     const block = read(name)
     if (!block) continue
+    const item = digest.items[index]
+    if (block.summary) item.summary = block.summary.text
     if (block.partial || block.rangesPartial) digest.partial = true
-    if (block.summary) digest.items[index].summary = block.summary.text
+    else if (block.insights?.length) {
+      const { insights, partial } = digestInsights(doc, block, item.offset)
+      if (insights.length) item.insights = insights
+      digest.partial ||= partial
+    }
   }
   return digest
 }
