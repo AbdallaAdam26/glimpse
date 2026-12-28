@@ -80,8 +80,7 @@ export function useBuffer({
         EditorView.domEventObservers({
           focus(_, view) {
             queueMicrotask(() => {
-              const { contentDOM } = view
-              if (view.hasFocus && !contentDOM.contains(contentDOM.ownerDocument.getSelection()?.anchorNode ?? null)) view.focus()
+              if (view.hasFocus && !view.composing && !view.contentDOM.matches(':active')) view.focus()
             })
           },
         }),

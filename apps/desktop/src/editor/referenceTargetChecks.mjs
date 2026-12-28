@@ -125,16 +125,65 @@ export async function referenceTargetChecks(t, page, { mount, sample, selection,
     await primary.focus()
     await key('ArrowDown')
     await key('ArrowRight')
+    const caret = source.indexOf('export')
+    assert.deepEqual(await page.evaluate(() => [view.hasFocus, view.state.selection.main.head]), [true, caret])
     const target = { requestId: 1, line: 1, column: 14, query: 'helper' }
     await render('export const helper = 2', target)
     await content.focus()
     await page.waitForFunction(() => getSelection().toString() === 'helper')
     await render('export const changed = 2', { ...target, requestId: 2 })
+    assert.match((await results()).at(-1)[1], /no longer matches/)
     await render(null)
+    assert.deepEqual(await page.evaluate(() => [view.hasFocus, view.state.selection.main.head]), [false, caret])
     await primary.focus()
     await page.keyboard.insertText('x')
     assert.equal(await latest(), source.replace('export', 'xexport'))
     await key('ControlOrMeta+z')
     assert.equal(await latest(), source)
+  })
+
+  await t.test('native focus restores a reversed source selection before browser selectionchange', async () => {
+    const source = 'const first = 1\nexport const second = 2'
+    await mount(source, 'active.ts', 1524, false, 4)
+    const head = source.indexOf('second')
+    const anchor = head + 'second'.length
+    await page.evaluate(pair => { view.focus(); select([pair]) }, [anchor, head])
+    await render('export const helper = 2', { requestId: 1, line: 1, column: 14, query: 'helper' })
+    await content.focus()
+    await page.waitForFunction(() => getSelection().toString() === 'helper')
+    await render(null)
+    const restored = await page.evaluate(async () => {
+      const { anchor, head } = view.state.selection.main
+      view.contentDOM.focus()
+      await Promise.resolve()
+      const sel = getSelection()
+      return [anchor, head, view.hasFocus, view.posAtDOM(sel.anchorNode, sel.anchorOffset),
+        view.posAtDOM(sel.focusNode, sel.focusOffset)]
+    })
+    assert.deepEqual(restored, [anchor, head, true, anchor, head])
+    await page.keyboard.insertText('x')
+    assert.equal(await latest(), source.replace('second', 'x'))
+    await key('ControlOrMeta+z')
+    assert.equal(await latest(), source)
+  })
+
+  await t.test('clicking back into source places the caret at the pointer', async () => {
+    const source = 'const first = 1\nexport const second = 2'
+    await mount(source, 'active.ts', 1525, false, 4)
+    await primary.focus()
+    await key('ArrowDown')
+    await render('const other = 3')
+    await content.evaluate(node => node.focus({ preventScroll: true }))
+    const offset = source.indexOf('first')
+    const { x, y, inside } = await page.evaluate(pos => {
+      const { left, top, bottom } = view.coordsAtPos(pos)
+      const x = left + 1, y = (top + bottom) / 2
+      return { x, y, inside: view.contentDOM.contains(document.elementFromPoint(x, y)) }
+    }, offset)
+    assert.ok(inside)
+    await page.mouse.click(x, y)
+    await page.keyboard.insertText('x')
+    assert.equal(await latest(), source.replace('first', 'xfirst'))
+    await render(null)
   })
 }
