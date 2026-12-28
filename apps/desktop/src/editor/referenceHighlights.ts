@@ -1,11 +1,15 @@
 import { syntaxTree, syntaxTreeAvailable } from '@codemirror/language'
 import { searchPanelOpen } from '@codemirror/search'
-import { Decoration, ViewPlugin, type ViewUpdate } from '@codemirror/view'
+import { Decoration, ViewPlugin, type EditorView, type ViewUpdate } from '@codemirror/view'
 import type { EditorState } from '@codemirror/state'
 import type { Node, Tree } from './enclosing'
 import { functionReferences, maxReferenceLength, verifiedGroup } from './functionReferences'
 
 const mark = Decoration.mark({ class: 'glimpse-reference-highlight' })
+
+function identifier(node: Node) {
+  return node.name === 'VariableName' || node.name === 'VariableDefinition'
+}
 
 export const referenceHighlights = ViewPlugin.define(() => {
   let indexed: Tree | undefined
@@ -38,8 +42,7 @@ export const referenceHighlights = ViewPlugin.define(() => {
         return
       }
       const token = tree.resolveInner(main.from, 1)
-      if (token.from !== main.from || token.to !== main.to ||
-          token.name !== 'VariableDefinition' && token.name !== 'VariableName') return
+      if (token.from !== main.from || token.to !== main.to || !identifier(token)) return
       const group = this.references(state, token)
       if (group) this.decorations = Decoration.set(group.identifiers.filter(node => node.from !== token.from)
         .map(node => mark.range(node.from, node.to)), true)
@@ -54,3 +57,15 @@ export const referenceHighlights = ViewPlugin.define(() => {
     },
   }
 }, { decorations: plugin => plugin.decorations })
+
+export function referenceAtCaret(view: EditorView) {
+  const { state } = view
+  const { main, ranges } = state.selection
+  if (view.composing || !main.empty || ranges.length !== 1 || searchPanelOpen(state) ||
+      state.doc.length > maxReferenceLength || !syntaxTreeAvailable(state)) return
+  const tree = syntaxTree(state)
+  const right = tree.resolveInner(main.head, 1)
+  const token = identifier(right) ? right : tree.resolveInner(main.head, -1)
+  if (!identifier(token) || token.to - token.from > 100) return
+  return view.plugin(referenceHighlights)?.references(state, token)
+}

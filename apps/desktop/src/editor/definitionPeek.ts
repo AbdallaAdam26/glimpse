@@ -1,10 +1,8 @@
-import { syntaxTree, syntaxTreeAvailable } from '@codemirror/language'
 import { searchPanelOpen } from '@codemirror/search'
 import { StateEffect, StateField, type EditorState } from '@codemirror/state'
 import { EditorView, keymap, showTooltip, type Tooltip } from '@codemirror/view'
 import { serialize } from './endings'
-import { maxReferenceLength } from './functionReferences'
-import { referenceHighlights } from './referenceHighlights'
+import { referenceAtCaret } from './referenceHighlights'
 import { sliceSource } from './sourceRanges'
 
 const setPeek = StateEffect.define<Tooltip | null>()
@@ -28,20 +26,12 @@ function excerpt(state: EditorState, from: number, end: number) {
 }
 
 function open(view: EditorView) {
-  const { state } = view
-  const { main, ranges } = state.selection
-  if (view.composing || !main.empty || ranges.length !== 1 || searchPanelOpen(state) ||
-      state.doc.length > maxReferenceLength || !syntaxTreeAvailable(state)) return false
-  const tree = syntaxTree(state)
-  const right = tree.resolveInner(main.head, 1)
-  const token = right.name === 'VariableName' ? right : tree.resolveInner(main.head, -1)
-  if (token.name !== 'VariableName' || token.to - token.from > 100) return false
-  const group = view.plugin(referenceHighlights)?.references(state, token)
-  if (!group || group.identifiers[0].from === token.from) return false
-  const { title, source } = excerpt(state, group.from, group.to)
+  const reference = referenceAtCaret(view)
+  if (!reference || reference.index === 0) return false
+  const { title, source } = excerpt(view.state, reference.from, reference.to)
   if (!source) return false
   const tooltip: Tooltip = {
-    pos: main.head,
+    pos: view.state.selection.main.head,
     create() {
       const doc = view.dom.ownerDocument
       const dom = doc.createElement('div')

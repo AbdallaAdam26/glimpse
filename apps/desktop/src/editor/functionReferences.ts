@@ -69,6 +69,7 @@ export function functionReferences(doc: Text, tree: Tree): Lookup | undefined {
 
 export function verifiedGroup(lookup: Lookup, selected: Node) {
   const group = lookup(selected)
-  if (group && group.identifiers.length <= limit + 1 &&
-      group.identifiers.some(node => node.from === selected.from && node.to === selected.to)) return group
+  if (!group || group.identifiers.length > limit + 1) return
+  const index = group.identifiers.findIndex(node => node.from === selected.from && node.to === selected.to)
+  if (index >= 0) return { ...group, index }
 }

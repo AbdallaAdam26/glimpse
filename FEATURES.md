@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Function jumps](apps/desktop/src/editor/referenceNavigation.ts) let a single caret follow a verified local call with F12 and cycle through direct call sites with Shift+F12. Targets reveal through folds and support Back and Forward. Build and 264 Chromium editor and integration checks passed.
+
 - [x] [Saved workspace pins](apps/desktop/tests/saved-pins.test.mjs) preview, save, restore or forget up to 12 relative paths and reading positions per workspace. Storage is optional and plaintext. Restore rechecks eligibility without opening files. Desktop build, 469 desktop tests with simulated IPC and 218 native tests passed. Packaged dialogs remain unverified.
 
 - [x] [Local definition preview](apps/desktop/src/editor/definitionPeek.ts) opens with Alt+F12 on verified direct calls. It shows up to seven lines of current source and closes on Escape, edits, scrolling or focus loss. The desktop build and 253 editor and navigation checks passed in Chromium. WebKit remains unverified.

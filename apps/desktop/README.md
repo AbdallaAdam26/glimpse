@@ -98,6 +98,8 @@ Search covers JavaScript and TypeScript (`.js`, `.jsx`, `.mjs`, `.cjs`, `.ts`, `
 
 In JavaScript, TypeScript or Python, place the caret on a direct function call and press **Alt+F12** (Option+F12 on macOS). The preview shows the definition from the current buffer, including unsaved edits. It marks excerpts shortened to seven lines or 480 UTF-16 units. Press **Escape** to dismiss it without moving. Selecting a whole function identifier highlights its related calls. Both features skip ambiguous targets and stubs.
 
+With a single caret on a verified call, press **F12** to jump to its definition. **Shift+F12** from the definition or a call moves to the next verified call site, wrapping in source order. **Alt+←** returns to the previous location. Close search first.
+
 ### Go to Symbol and return to a location
 
 In a JavaScript, TypeScript or Python file, press **⇧⌘P** or **Ctrl+Shift+P**, or choose **Go to Symbol** from Commands. The picker reads the current buffer, including unsaved changes. Search by declaration name, kind or enclosing scope. Exact names come first. Nested entries show their enclosing names where line ranges distinguish them. Use ↑ and ↓, then Enter to focus the declaration line. Escape returns to the previous control. Declarations on the same line share a jump target.
