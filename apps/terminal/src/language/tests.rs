@@ -101,6 +101,7 @@ fn falls_back_on_errors_unsupported_ambiguous_ranges_and_limits() {
 
 mod budgets;
 mod python;
+mod rust;
 
 #[test]
 fn highlights_use_grammar_captures_even_without_symbols() {

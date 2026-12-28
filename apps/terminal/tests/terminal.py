@@ -167,6 +167,30 @@ def callers(master):
     send(master, b"q")
 
 
+def rust_reader(master):
+    def frame(key, marker, expected, hidden=None):
+        if key:
+            send(master, key)
+        screen = until(master, marker.encode()).rsplit(b"\x1b[2J", 1)[-1].decode()
+        assert expected in screen, (key, screen)
+        assert not hidden or hidden not in screen, (key, screen)
+
+    frame(b"", "1/14 ", "3 Preview")
+    frame(b"1", "1/14 ", "twice  L1–3")
+    frame(b"]", "8/14 ", "café  L8–13")
+    frame(b"2", "8/14 ", "pub fn café(&self) -> usize", "let a")
+    frame(b"3", "8/14 ", "let b = twice(a)", "let hidden")
+    frame(b"4", "8/14 ", "4 Source")
+    frame(b"f", "8/14 ", "▸ L8–13  café", "let a")
+    frame(b"[", "1/14 ", "pub fn twice")
+    frame("@CAFÉ".encode(), "@CAFÉ▏", "L8  café")
+    frame(b"\r", "8/14 ", "fn café", "▸ L8")
+    frame(b"u", "1/14 ", "pub fn twice")
+    frame(b"/twice(a)\r", "n next", "10/14 ")
+    frame(b"d", "No unique local call", "10/14 ")
+    send(master, b"q")
+
+
 def python_reader(master, stub):
     def frame(key, line, expected, hidden=None):
         if key:
@@ -432,6 +456,8 @@ def exercise(source, action):
             context(master)
         elif action == "callers":
             callers(master)
+        elif action == "rust":
+            rust_reader(master)
         elif action == "python":
             python_reader(master, source.suffix == ".pyi")
         elif action == "reload":
@@ -561,6 +587,13 @@ with tempfile.TemporaryDirectory() as directory:
             exercise(sample, action)
             assert sample.read_bytes() == content
         print(f"{ext} highlighting, NO_COLOR, focus, folding and search passed")
+
+    rust = Path(directory) / "reader.rs"
+    rust_fixture = Path(__file__).parent / "fixtures/reader.rs"
+    rust.write_bytes(rust_fixture.read_bytes())
+    exercise(rust, "rust")
+    assert rust.read_bytes() == rust_fixture.read_bytes()
+    print("Rust levels, method folds, Unicode picker and return passed, terminal restored")
 
     symbols_file = Path(directory) / "symbols.py"
     content = b"def start():\n    return 'origin'\ndef quick():\n    return 1\ndef quick():\n    return 2\n"

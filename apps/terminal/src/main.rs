@@ -56,7 +56,7 @@ fn run() -> io::Result<()> {
     if args.next_if(|s| s == "--help" || s == "-h").is_some() {
         return writeln!(
             io::stdout(),
-            "{USAGE}\nPress ? for keyboard help. Arrows or hjkl to scroll, / to search, n/N to repeat, r to reload, q to quit.\nGo to line with :42 and Enter. Backspace edits, Esc cancels, u goes back.\nFolders: Ctrl+P Quick Open, Enter open, h parent, p pin/unpin, P pins, r refresh, q back from file or quit folder.\nJS/TS/Python: f fold/unfold function, 1–4 density, [/] previous/next symbol, c callers, d definition, u back."
+            "{USAGE}\nPress ? for keyboard help. Arrows or hjkl to scroll, / to search, n/N to repeat, r to reload, q to quit.\nGo to line with :42 and Enter. Backspace edits, Esc cancels, u goes back.\nFolders: Ctrl+P Quick Open, Enter open, h parent, p pin/unpin, P pins, r refresh, q back from file or quit folder.\nJS/TS/Python/Rust: f fold/unfold, 1–4 density, @ symbols, [/] previous/next, u back.\nJS/TS/Python: c callers, d definition."
         );
     }
     let plain = args.next_if(|s| s == "--plain").is_some();

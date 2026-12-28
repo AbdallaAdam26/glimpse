@@ -60,12 +60,50 @@ fn preview(body: Node<'_>, start: usize, end: usize) -> Vec<usize> {
     selected
 }
 
+mod rust;
+
+fn add_symbol<'a>(
+    structure: &mut Structure<'a>,
+    statement: Node<'_>,
+    name: &'a str,
+    body: Node<'_>,
+    header: &str,
+    preview_start: usize,
+) -> Option<()> {
+    let line = statement.start_position().row + 1;
+    let end_line = statement.end_position().row + 1;
+    if structure.symbols.len() >= 1024
+        || structure
+            .symbols
+            .last()
+            .is_some_and(|prev| prev.end_line >= line)
+    {
+        return None;
+    }
+    structure.symbols.push(Symbol {
+        name,
+        line,
+        end_line,
+        signature: header
+            .trim()
+            .lines()
+            .map(str::trim)
+            .collect::<Vec<_>>()
+            .join(" "),
+        preview: preview(body, preview_start, end_line),
+    });
+    Some(())
+}
+
 pub(super) fn build<'a>(
     root: Node<'_>,
     text: &'a str,
     deadline: Deadline<'_>,
     stub: bool,
 ) -> Option<Structure<'a>> {
+    if root.kind() == "source_file" {
+        return rust::build(root, text, deadline);
+    }
     let is_python = root.kind() == "module";
     let declaration = if is_python { python } else { javascript };
     let mut structure = Structure::default();
@@ -80,17 +118,10 @@ pub(super) fn build<'a>(
         let body = function.child_by_field_name("body")?;
         let name = &text[id.byte_range()];
         let line = statement.start_position().row + 1;
-        let end_line = statement.end_position().row + 1;
         if is_python && (statement.start_position().column != 0 || body.named_child_count() == 0) {
             return None;
         }
-        if structure.symbols.len() >= 1024
-            || structure
-                .symbols
-                .last()
-                .is_some_and(|prev| prev.end_line >= line)
-            || deadline.expired()
-        {
+        if deadline.expired() {
             return None;
         }
         let (scope, signature_end, preview_start) = if is_python {
@@ -101,19 +132,14 @@ pub(super) fn build<'a>(
         } else {
             (function, body.start_byte(), line)
         };
-        let signature = text[statement.start_byte()..signature_end]
-            .trim()
-            .lines()
-            .map(str::trim)
-            .collect::<Vec<_>>()
-            .join(" ");
-        structure.symbols.push(Symbol {
+        add_symbol(
+            &mut structure,
+            statement,
             name,
-            line,
-            end_line,
-            signature,
-            preview: preview(body, preview_start, end_line),
-        });
+            body,
+            &text[statement.start_byte()..signature_end],
+            preview_start,
+        )?;
         owners.insert(scope.id(), line);
         if !stub && statement.kind() != "decorated_definition" {
             allowed.insert(id.id());

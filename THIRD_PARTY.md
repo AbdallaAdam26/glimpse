@@ -161,3 +161,5 @@ The [reference pane](apps/desktop/src/editor/ReferenceEditor.tsx) uses React and
 [Function navigation](apps/desktop/src/editor/referenceNavigation.ts) uses existing [CodeMirror keymaps](https://codemirror.net/docs/ref/#view.keymap), reference groups and location history. No additional dependencies or copied code.
 
 [Terminal Quick Open](apps/terminal/src/browser/quick.rs) reuses existing [rustix](https://github.com/bytecodealliance/rustix), [ignore](https://github.com/BurntSushi/ripgrep/tree/master/crates/ignore) and Glimpse folder navigation helpers. No new dependencies or copied code.
+
+The [terminal Rust reader](apps/terminal/src/language/index/rust.rs) uses the official [tree-sitter-rust 0.24.2](https://github.com/tree-sitter/tree-sitter-rust/tree/v0.24.2) grammar. The [MIT license notice](apps/terminal/notices/tree-sitter-rust.txt) is reproduced from the published crate. No external implementation was copied into the reader.

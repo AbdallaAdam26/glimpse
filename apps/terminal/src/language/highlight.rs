@@ -24,8 +24,10 @@ pub(super) fn query(root: Node, extension: &str) -> Option<&'static Query> {
     static JS: OnceLock<Option<Query>> = OnceLock::new();
     static TS: OnceLock<Option<Query>> = OnceLock::new();
     static TSX: OnceLock<Option<Query>> = OnceLock::new();
+    static RUST: OnceLock<Option<Query>> = OnceLock::new();
     static PY: OnceLock<Option<Query>> = OnceLock::new();
     let cache = match extension {
+        "rs" => &RUST,
         "py" | "pyi" => &PY,
         "ts" | "mts" | "cts" => &TS,
         "tsx" => &TSX,
@@ -35,6 +37,7 @@ pub(super) fn query(root: Node, extension: &str) -> Option<&'static Query> {
         .get_or_init(|| {
             let js = tree_sitter_javascript::HIGHLIGHT_QUERY;
             let source = match extension {
+                "rs" => tree_sitter_rust::HIGHLIGHTS_QUERY.into(),
                 "py" | "pyi" => tree_sitter_python::HIGHLIGHTS_QUERY.into(),
                 "ts" | "mts" | "cts" | "tsx" => {
                     format!("{js}\n{}", tree_sitter_typescript::HIGHLIGHTS_QUERY)
