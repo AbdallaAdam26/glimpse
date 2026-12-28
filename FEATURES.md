@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Block treatments](apps/desktop/tests/block-treatment.test.mjs) offer Minimal, Document, Bordered and Indent guides across both panes and portable profiles. Passed the desktop build, 347 editor and browser tests, 246 native tests, formatting and strict Clippy.
+
 - [x] [Reference reading levels](apps/desktop/tests/reference-split.test.mjs) switch between Summary, Preview and Source independently. The desktop build and 339 editor and browser tests passed, including keyboard access at narrow widths, target reveal and undo isolation.
 
 - [x] [Preview lines](apps/desktop/tests/preview-lines.test.mjs) selects one to five representative body lines in level 3, defaulting to three. Passed the build, 336 editor and browser tests, 244 native tests, formatting and strict Clippy.

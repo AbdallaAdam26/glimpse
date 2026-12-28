@@ -20,7 +20,7 @@ const INVALID: &str = concat!(
     "Optional settings include fontFamily (system, menlo, monaco or courier), ",
     "lineSpacing (compact, standard or relaxed), boolean ligatures, display preferences, ",
     "boolean smartPairs, integer previewLines (1–5), boolean blockSummaries, ",
-    "focusDimming (off, subtle or medium) ",
+    "blockTreatment (minimal, document, bordered or guides), focusDimming (off, subtle or medium) ",
     "and integer contextLimitKiB (0, 8, 32 or 128)."
 );
 
@@ -50,6 +50,16 @@ impl TryFrom<String> for FocusDimming {
             _ => Err(INVALID),
         }
     }
+}
+
+#[derive(Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+enum BlockTreatment {
+    #[default]
+    Minimal,
+    Document,
+    Bordered,
+    Guides,
 }
 
 fn summaries_enabled_by_default() -> bool {
@@ -98,6 +108,12 @@ pub struct ReaderSettings {
         skip_serializing_if = "is_true"
     )]
     block_summaries: bool,
+    #[serde(
+        default,
+        deserialize_with = "typography::from_string",
+        skip_serializing_if = "is_default"
+    )]
+    block_treatment: BlockTreatment,
     #[serde(default, skip_serializing_if = "FocusDimming::is_off")]
     focus_dimming: FocusDimming,
     #[serde(
@@ -120,6 +136,7 @@ impl Default for ReaderSettings {
             preview_lines: PreviewLines::default(),
             display: ReaderDisplay::default(),
             block_summaries: summaries_enabled_by_default(),
+            block_treatment: BlockTreatment::default(),
             focus_dimming: FocusDimming::default(),
             context_limit_kib: ContextLimit::default(),
         }

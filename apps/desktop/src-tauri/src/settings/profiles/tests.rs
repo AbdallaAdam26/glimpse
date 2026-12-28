@@ -41,7 +41,8 @@ fn twelve_full_profiles_round_trip_and_defaults_stay_compact() {
         "name":format!("{}{letter}", "🦀".repeat(39)),
         "settings":{
             "defaultLevel":4,"fontSize":24,"fontFamily":"courier","lineSpacing":"relaxed",
-            "ligatures":true,"smartPairs":true,"previewLines":5,"blockSummaries":false,"focusDimming":"medium","contextLimitKiB":128,
+            "ligatures":true,"smartPairs":true,"previewLines":5,"blockSummaries":false,
+            "blockTreatment":"bordered","focusDimming":"medium","contextLimitKiB":128,
             "display":{"wrap":true,"lineNumbers":"relative","activeLine":false,"whitespace":"trailing",
                 "tabWidths":{"default":8,"javascript":2,"typescript":2,"python":4,"rust":8}}
         }
@@ -56,6 +57,7 @@ fn twelve_full_profiles_round_trip_and_defaults_stay_compact() {
     legacy["settings"]["ligatures"] = json!(false);
     legacy["settings"]["smartPairs"] = json!(false);
     legacy["settings"]["previewLines"] = json!(3);
+    legacy["settings"]["blockTreatment"] = json!("minimal");
     legacy["settings"]["blockSummaries"] = json!(true);
     let compact = save(dir, &saved.revision, json!([legacy])).unwrap();
     assert_eq!(
@@ -92,6 +94,7 @@ fn malformed_inputs_do_not_replace_the_last_valid_list() {
         json!([{"name":"A","settings":{"defaultLevel":3,"fontSize":14,"display":null}}]),
         json!([{"name":"A","settings":{"defaultLevel":3,"fontSize":14,"smartPairs":1}}]),
         json!([{"name":"A","settings":{"defaultLevel":3,"fontSize":14,"previewLines":0}}]),
+        json!([{"name":"A","settings":{"defaultLevel":3,"fontSize":14,"blockTreatment":"plain"}}]),
         json!([{"name":"A","settings":{"defaultLevel":3,"fontSize":14,"theme":"dark"}}]),
         json!([{"name":"A","settings":{"defaultLevel":3,"fontSize":14},"path":"file"}]),
     ] {

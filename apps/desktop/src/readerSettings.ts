@@ -4,6 +4,13 @@ import type { ReaderDisplay } from './editor/readerDisplay'
 import { readTypography, standardType, storedTypography, type Typography } from './typography'
 import type { Level } from './editor/reading'
 
+export const blockTreatments = {
+  minimal: 'Minimal',
+  document: 'Document',
+  bordered: 'Bordered',
+  guides: 'Indent guides',
+}
+
 export const previewCounts = [1, 2, 3, 4, 5] as const
 export const contextLimits = [0, 8, 32, 128] as const
 
@@ -12,6 +19,7 @@ export type Settings = Typography & {
   previewLines: typeof previewCounts[number]
   fontSize: number
   display: ReaderDisplay
+  blockTreatment: keyof typeof blockTreatments
   blockSummaries: boolean
   smartPairs: boolean
   focusDimming: FocusDimming
@@ -23,6 +31,7 @@ export const defaults: Settings = {
   previewLines: 3,
   fontSize: 14,
   ...standardType,
+  blockTreatment: 'minimal',
   blockSummaries: true,
   smartPairs: false,
   focusDimming: 'off',
@@ -31,6 +40,10 @@ export const defaults: Settings = {
 }
 
 export const sizes = Array.from({ length: 13 }, (_, index) => index + 12)
+
+function validTreatment(value: unknown): value is Settings['blockTreatment'] {
+  return typeof value === 'string' && Object.hasOwn(blockTreatments, value)
+}
 
 function validDisplay(value: unknown): value is ReaderDisplay {
   return !!value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).every(key =>
@@ -54,6 +67,8 @@ export function readSettings(value: unknown): Settings | undefined {
   if (previewLines === undefined) return
   const typography = readTypography(value)
   if (!typography) return
+  const blockTreatment = 'blockTreatment' in value ? value.blockTreatment : defaults.blockTreatment
+  if (!validTreatment(blockTreatment)) return
   const blockSummaries = 'blockSummaries' in value ? value.blockSummaries : defaults.blockSummaries
   if (typeof blockSummaries !== 'boolean') return
   const smartPairs = 'smartPairs' in value ? value.smartPairs : defaults.smartPairs
@@ -65,17 +80,24 @@ export function readSettings(value: unknown): Settings | undefined {
   if (contextLimitKiB === undefined) return
   const display = 'display' in value ? value.display : defaults.display
   if (!validDisplay(display)) return
-  return { defaultLevel, previewLines, fontSize, ...typography, display, blockSummaries, smartPairs, focusDimming, contextLimitKiB }
+  return {
+    defaultLevel, previewLines, fontSize, ...typography, display,
+    blockTreatment, blockSummaries, smartPairs, focusDimming, contextLimitKiB,
+  }
 }
 
 export function storedSettings(settings: Settings) {
-  const { defaultLevel, previewLines, fontSize, display, blockSummaries, smartPairs, focusDimming, contextLimitKiB } = settings
+  const {
+    defaultLevel, previewLines, fontSize, display,
+    blockTreatment, blockSummaries, smartPairs, focusDimming, contextLimitKiB,
+  } = settings
   const base = {
     defaultLevel,
     fontSize,
     ...storedTypography(settings),
     ...(previewLines !== defaults.previewLines && { previewLines }),
     ...(contextLimitKiB !== 0 && { contextLimitKiB }),
+    ...(blockTreatment !== defaults.blockTreatment && { blockTreatment }),
     ...(!blockSummaries && { blockSummaries }),
     ...(smartPairs && { smartPairs }),
     ...(focusDimming !== 'off' && { focusDimming }),

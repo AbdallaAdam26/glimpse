@@ -10,6 +10,7 @@ import { replacementChecks } from './replacementChecks.mjs'
 import { smartPairChecks } from './smartPairChecks.mjs'
 import { tabWidthChecks } from './tabWidthChecks.mjs'
 import { displayChecks } from './displayChecks.mjs'
+import { blockTreatmentChecks } from './blockTreatmentChecks.mjs'
 import { focusChecks } from './focusChecks.mjs'
 import { referenceHighlightChecks } from './referenceHighlightChecks.mjs'
 import { definitionPeekChecks } from './definitionPeekChecks.mjs'
@@ -137,6 +138,11 @@ test('desktop editor', async t => {
       window.callPath = callPath
       const root = createRoot(document.body.appendChild(document.createElement('div')))
       window.mount = ([initialText, path='sample.ts', key=1, withOutline=false, initialLevel, withContext=false, withAnchor=false, display, initialHit, readOnly, focusDimming, initialPosition, pinned=false, startEditing, smartPairs, previewLines]) => {
+        let blockTreatment
+        window.setTreatment = (mode, reference) => {
+          blockTreatment = mode
+          window.jump(undefined, withAnchor, undefined, undefined, undefined, reference)
+        }
         window.setPreviewLines = (value, reference) => {
           previewLines = value
           window.jump(undefined, withAnchor, undefined, undefined, undefined, reference)
@@ -159,7 +165,7 @@ test('desktop editor', async t => {
         window.changes = []
         window.outlines = []
         window.jump = (jumpTo, enabled=withAnchor, command, restore, searchHit, reference) => flushSync(() => root.render(<>
-          <Editor previewLines={previewLines} smartPairs={smartPairs} focusDimming={focusDimming} readOnly={readOnly} display={display} key={key} path={path} initialText={initialText} jumpTo={jumpTo} command={command} initialLevel={initialLevel}
+          <Editor blockTreatment={blockTreatment} previewLines={previewLines} smartPairs={smartPairs} focusDimming={focusDimming} readOnly={readOnly} display={display} key={key} path={path} initialText={initialText} jumpTo={jumpTo} command={command} initialLevel={initialLevel}
             searchHit={searchHit} onSearchHitResult={(id, error) => searchResults.push([id, error ?? null])}
             restore={restore} onRestoreResult={(id, error) => restoreResults.push([id, error ?? null, changes.length])}
             startEditing={startEditing} initialPosition={initialPosition} onPositionChange={pinned ? value => positions.push(value) : undefined}
@@ -347,6 +353,7 @@ test('desktop editor', async t => {
   await smartPairChecks(t, page, { mount, key, sample, click, selection })
   await tabWidthChecks(t, page, { mount, click, sample })
   await displayChecks(t, page, { mount, click, sample, selection, key })
+  await blockTreatmentChecks(t, page, { mount, key, selection, click })
   await focusChecks(t, page, { mount, click, selection, key, latest })
   await referenceHighlightChecks(t, page, { mount, click, selection, key })
   await definitionPeekChecks(t, page, { mount, selection, key })
