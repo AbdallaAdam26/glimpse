@@ -22,8 +22,8 @@ export function FileBar({ panel, panelKey, busy, noteStatus, actions, ...workspa
       </div>
       <button className="action" aria-controls="outline" aria-expanded={panel === 'outline'}
         onClick={() => toggle('outline')}>Outline</button>
-      <button className="action" aria-controls="context" aria-expanded={panel === 'context'}
-        aria-keyshortcuts="F8" title="Block context (F8)" onClick={() => toggle('context')}>Context</button>
+      {workspace.canInspect && <button className="action" aria-controls="context" aria-expanded={panel === 'context'}
+        aria-keyshortcuts="F8" title="Block context (F8)" onClick={() => toggle('context')}>Context</button>}
       <button className="action notes-toggle" aria-controls="notes" aria-expanded={panel === 'notes'}
         aria-keyshortcuts="F9" title="Local notes (F9)" data-status={noteStatus}
         onClick={() => toggle('notes')}>Notes</button>

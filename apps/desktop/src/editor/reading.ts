@@ -1,3 +1,5 @@
+import { rustTree } from './rustLanguage'
+import { rustReading } from './rustReading'
 import { ensureSyntaxTree, foldedRanges, foldEffect, syntaxTree, unfoldEffect } from '@codemirror/language'
 import { type EditorState, type StateEffect, Transaction } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
@@ -19,7 +21,8 @@ export function readingLevel(state: EditorState, level: Level, reveal?: number) 
   }
   if (level === 2 || level === 3) {
     const tree = ensureSyntaxTree(state, state.doc.length, 12) ?? syntaxTree(state)
-    if (pythonTree(tree)) pythonReading(state.doc, tree, level, fold)
+    if (rustTree(tree)) rustReading(state.doc, tree, level, fold)
+    else if (pythonTree(tree)) pythonReading(state.doc, tree, level, fold)
     else tree.iterate({
       enter(ref) {
         if (ref.name === 'BlockComment' || ref.name === 'LineComment') {

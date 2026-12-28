@@ -81,8 +81,9 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
     if ((expanded || annotating) && narrow()) setPanel(null)
   }
 
-  const summarize = reader.supported && blockSummaries
-  const context = useBlockContext(reader.supported && (inspecting || blockSummaries), jump)
+  const { canInspect } = reader.actions
+  const summarize = canInspect && blockSummaries
+  const context = useBlockContext(inspecting || summarize, jump)
 
   function change(value: string) {
     reader.invalidate()
@@ -93,6 +94,7 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
   }
 
   function toggle(next: Panel) {
+    if (next === 'context' && !canInspect) return
     context.clearBack()
     setPanel(panel === next ? null : next)
     if (panel === next) focusEditor(workspace.current)

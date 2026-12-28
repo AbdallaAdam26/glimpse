@@ -11,6 +11,7 @@ export type WorkspaceActions = {
   path: string
   reference?: () => void
   symbols?: () => void
+  canInspect: boolean
   canBack: boolean
   canForward: boolean
   toggle: (panel: Panel) => void
@@ -84,7 +85,7 @@ export function commands(actions: Commands) {
   if (canForward) add('Go Forward', 'Editor', () => editor('forward'), 'Alt+→', 'next location')
   if (symbols) {
     add('Go to Symbol', 'Editor', symbols, modifier === '⌘' ? '⇧⌘P' : 'Ctrl+Shift+P', 'declarations in file')
-    add('Toggle block context', 'Panels', () => toggle('context'), 'F8', 'diagram evidence imports')
+    if (workspace.canInspect) add('Toggle block context', 'Panels', () => toggle('context'), 'F8', 'diagram evidence imports')
     add('Toggle outline sidebar', 'Panels', () => toggle('outline'), undefined, 'symbols')
     add('Next block', 'Editor', () => editor('nextBlock'), 'F6 J')
     add('Previous block', 'Editor', () => editor('previousBlock'), 'F6 K')

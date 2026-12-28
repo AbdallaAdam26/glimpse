@@ -1,3 +1,5 @@
+import { rustTree } from './rustLanguage'
+import { visitRust } from './rustStructure'
 import type { syntaxTree } from '@codemirror/language'
 import { pythonTree, visitPython } from './pythonStructure'
 import type { Text } from '@codemirror/state'
@@ -70,6 +72,7 @@ export function visitSymbols(doc: Text, tree: Tree, visit: (item: OutlineItem, f
     }, from, to, name)
   }
 
+  if (rustTree(tree)) return visitRust(doc, tree, (name, kind, from, to) => add(name, kind, from, to))
   if (pythonTree(tree)) return visitPython(doc, tree, (name, kind, from, to) => add(name, kind, from, to))
   tree.iterate({
     enter(ref) {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { start } from './fixture.mjs'
+import { openReader as open } from './readerFixture.mjs'
 
 const python = [
   'class Reader:',
@@ -17,27 +17,6 @@ const python = [
 ].join('\n')
 
 const stub = 'class Service:\n    def start(self) -> None: ...\n    def stop(self) -> None: ...'
-
-async function open(t, path, text, locked = false) {
-  const app = await start(t, text, 360, { defaultLevel: 4, fontSize: 14 }, undefined, locked)
-  const { page, editor, key } = app
-  const scripts = () => page.evaluate(() => performance.getEntriesByType('resource').map(entry => entry.name))
-  assert.ok(!(await scripts()).some(url => /editor\/(Editor.tsx|languages.ts)|lang-python/.test(url)))
-  await page.evaluate(path => { window.next.path = path }, path)
-  await key('Control+o')
-  await editor.waitFor()
-  assert.ok((await scripts()).some(url => url.includes('editor/Editor.tsx')))
-  const picker = page.getByRole('dialog', { name: 'Go to Symbol' })
-  const palette = page.getByRole('dialog', { name: 'Command palette' })
-  async function command(name) {
-    await key('Control+k')
-    await palette.getByRole('combobox').fill(name)
-    await palette.getByRole('option').first().getByText(name, { exact: true }).waitFor()
-    await key('Enter')
-    await palette.waitFor({ state: 'hidden' })
-  }
-  return { ...app, command, picker, active: editor.locator('.cm-activeLine') }
-}
 
 test('Python outline and symbol search preserve final method scope, focus and location history', async t => {
   const { page, key, click, picker, command, active, editor, calls, errors } = await open(t, '/tmp/reader.py', python)

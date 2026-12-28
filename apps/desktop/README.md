@@ -24,7 +24,7 @@ Glimpse creates an empty standalone file and focuses it at **4 · Source** so yo
 
 ## Commands and Quick Open
 
-Press **⌘K** on macOS or **Ctrl+K** elsewhere, or choose **Commands** at startup or the **›_** button in the file bar. Type part of an action, category or shortcut. The palette offers file and folder actions, Reading settings and Appearance. With a file open, it also offers Find, Undo, Redo, Notes and session history. Save appears for unsaved source. JavaScript, TypeScript and Python files add reading levels, block navigation, folds, Outline and block Context.
+Press **⌘K** on macOS or **Ctrl+K** elsewhere, or choose **Commands** at startup or the **›_** button in the file bar. Type part of an action, category or shortcut. The palette offers file and folder actions, Reading settings and Appearance. With a file open, it also offers Find, Undo, Redo, Notes and session history. Save appears for unsaved source. JavaScript, TypeScript, Python and Rust files add reading levels, block navigation, folds and Outline. JavaScript, TypeScript and Python also support block Context.
 
 Press **⌘P** or **Ctrl+P** for **Quick Open**. If no folder is selected, choose one in the native picker. Each opening requests one bounded list of relative paths. Typing searches that list locally. Exact filenames and paths rank first, followed by prefixes, substrings, words and letters in order. **Partial results** means the scan hit a limit. Use **Folder** to browse a specific directory. There is no background index. See [native Quick Open limits](src-tauri/README.md#quick-open).
 
@@ -102,7 +102,7 @@ With a single caret on a verified call, press **F12** to jump to its definition.
 
 ### Go to Symbol and return to a location
 
-In a JavaScript, TypeScript or Python file, press **⇧⌘P** or **Ctrl+Shift+P**, or choose **Go to Symbol** from Commands. The picker reads the current buffer, including unsaved changes. Search by declaration name, kind or enclosing scope. Exact names come first. Nested entries show their enclosing names where line ranges distinguish them. Use ↑ and ↓, then Enter to focus the declaration line. Escape returns to the previous control. Declarations on the same line share a jump target.
+In a JavaScript, TypeScript, Python or Rust file, press **⇧⌘P** or **Ctrl+Shift+P**, or choose **Go to Symbol** from Commands. The picker reads the current buffer, including unsaved changes. Search by declaration name, kind or enclosing scope. Exact names come first. Nested entries show their enclosing names where line ranges distinguish them. Use ↑ and ↓, then Enter to focus the declaration line. Escape returns to the previous control. Declarations on the same line share a jump target.
 
 Use **Alt+←** and **Alt+→** (Option on macOS) or **Go Back** and **Go Forward** in Commands to revisit locations after symbol and source jumps. Commands appear when a destination is available. A new jump clears forward history. Editing source or opening another file clears the location history. Context’s own **Back** still returns to the call or reference. Jumping leaves note drafts intact.
 
@@ -146,7 +146,7 @@ Select a sentence or press **F8** to open Context. Choose the full sentence ther
 
 If settings arrive after a file opens, its current level and edits stay in place. Missing or unreadable preferences use the defaults. If saving fails, the changes still work for this session. Reopen Reading and choose **Retry save** to try again. See [local settings storage](src-tauri/README.md#reader-preferences).
 
-In JavaScript, TypeScript or Python, use the numbered controls to change the current view. Press **F6** in the editor to focus the controls, then press **1** through **4**. With the reading controls focused, use **J** or **K** to move between blocks and **Space** to toggle the current fold. Escape returns to editing. Numbers typed in the editor remain ordinary text.
+In JavaScript, TypeScript, Python or Rust, use the numbered controls to change the current view. Press **F6** in the editor to focus the controls, then press **1** through **4**. With the reading controls focused, use **J** or **K** to move between blocks and **Space** to toggle the current fold. Escape returns to editing. Numbers typed in the editor remain ordinary text.
 
 | Level | View |
 | --- | --- |
@@ -172,6 +172,14 @@ In **Reading → Profiles**, select a saved profile and choose **Export selected
 Choose **Import profile** to preview a [version 1 reading profile](src-tauri/README.md#portable-reading-profile) (UTF-8 JSON, up to 4 KiB). Review the settings, edit **Import as** if the name is taken, then choose **Add as new** to save a separate copy. Cancel or press Escape to discard the preview. **Apply** is a separate step.
 
 At 12 profiles, delete one before importing. If the list changes during an import, **Reload profiles** keeps your preview and proposed name. Review any conflicts before trying again.
+
+### Rust source
+
+Open a `.rs` file directly, through **Folder** or with **Quick Open**. Use **Outline** or **Go to Symbol** (⇧⌘P or Ctrl+Shift+P) to jump to declarations in the current buffer, including unsaved changes. Press **F6** to switch reading levels, move between blocks with **J** and **K**, or toggle a fold with **Space**. These controls also work in read-only mode.
+
+**Summary** folds function bodies and supported data declarations. **Preview** shows selected lines from longer bodies. **Source** reveals the full text. Rust support is limited to structural reading and editing. F8 Context, block summaries and Find Workspace Symbols do not analyze Rust.
+
+Syntax highlighting and reading use [@codemirror/lang-rust 6.0.2](https://github.com/codemirror/lang-rust) and [@lezer/rust 1.0.3](https://www.npmjs.com/package/@lezer/rust/v/1.0.3), both MIT-licensed. Reading a file does not compile or run it.
 
 ### Python source and stubs
 

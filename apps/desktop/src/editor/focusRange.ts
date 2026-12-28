@@ -1,3 +1,4 @@
+import { rustTree } from './rustLanguage'
 import { syntaxTree, syntaxTreeAvailable } from '@codemirror/language'
 import type { EditorState } from '@codemirror/state'
 import { enclosing, type Tree } from './enclosing'
@@ -25,7 +26,7 @@ export function focusRange(state: EditorState) {
   const { doc, selection } = state
   if (selection.ranges.length !== 1 || !selection.main.empty) return
   const tree = syntaxTree(state)
-  if (tree.length !== doc.length || !syntaxTreeAvailable(state) || !reliable(tree)) return
+  if (rustTree(tree) || tree.length !== doc.length || !syntaxTreeAvailable(state) || !reliable(tree)) return
   const { head } = selection.main
   const line = doc.lineAt(head)
   if (line.length > 8192) return
