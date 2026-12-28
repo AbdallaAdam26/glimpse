@@ -1,6 +1,6 @@
 import type { PinCommand } from '../pins/useWorkspacePins'
 import type { SourceMode } from '../useSourceMode'
-import { useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import type { Location } from '../folders/pickFolder'
 import { modifier, useFileShortcuts } from '../shortcuts'
 import { commands, type FocusCommand, type WorkspaceActions } from './commands'
@@ -35,6 +35,12 @@ type Props = {
 export function Navigation(props: Props) {
   const [mode, setMode] = useState<'commands' | 'referenceCommands' | 'files' | 'search' | 'symbols'>()
   const { open, browse, save, disabled, location, navigate, openFile } = props
+  const checkDiagram = props.workspace?.checkDiagram
+  useLayoutEffect(() => {
+    if (mode !== 'commands' || !checkDiagram) return
+    checkDiagram(true)
+    return () => checkDiagram(false)
+  }, [mode, checkDiagram])
   const close = () => setMode(undefined)
   const inReference = () => document.activeElement?.closest('[data-reference]')
   function palette() {

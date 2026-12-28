@@ -347,3 +347,5 @@ Original evidence instructions use the existing [Structured Outputs](https://dev
 Go consent uses the existing lease implementation and [documented Go destination](docs/OPENCODE-GO.md).
 
 Evidence previews reuse Glimpse source extraction and the native synthetic selection fixture.
+
+The diagram command uses existing Glimpse navigation and rendering components.

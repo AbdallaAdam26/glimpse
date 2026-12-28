@@ -1,10 +1,9 @@
-import { useState } from 'react'
 import { isPython, supportsAnalysis, supportsContext } from './editor/languages'
 import { callerTarget } from './context/workspace/callerPaths'
 import { SinceLastSave } from './context/SinceLastSave'
 import { SourceEvidence } from './context/SourceEvidence'
 import type { BlockContext } from './editor/blockContext'
-import { diagramViews } from './context/flow/diagramViews'
+import type { diagramViews } from './context/flow/diagramViews'
 import { ContextDiagram } from './context/flow/ContextDiagram'
 import { BlockIsolation } from './context/BlockIsolation'
 import { ContextPreview } from './context/preview/ContextPreview'
@@ -24,6 +23,9 @@ type Props = {
   navigationId: number
   block: BlockContext | null
   expandTradeoffs: boolean
+  views: ReturnType<typeof diagramViews>
+  diagram: boolean
+  toggleDiagram: () => void
   close: () => void
   jump: (line: number) => void
   follow: (target: number, origin: number, offset?: number) => void
@@ -34,12 +36,11 @@ function range(start: number, end: number) {
   return start === end ? 'L' + start : 'L' + start + '–' + end
 }
 
-export function ContextPanel({ workspaceFile: workspace, original, path, text, navigationId, block, expandTradeoffs, close, jump, follow, back }: Props) {
-  const [diagram, setDiagram] = useState(false)
+export function ContextPanel({ workspaceFile: workspace, original, path, text, navigationId, block, expandTradeoffs,
+  views, diagram, toggleDiagram, close, jump, follow, back }: Props) {
   const dirty = text !== original
   const analysis = supportsAnalysis(path)
   const language = isPython(path) ? 'Python' : analysis ? 'JavaScript or TypeScript' : 'Rust'
-  const views = block && diagramViews(path, block, !!workspace)
   return <aside id="context" data-language={language} aria-labelledby="context-title" onKeyDown={event => {
     if (event.key === 'Escape') {
       event.preventDefault()
@@ -49,7 +50,7 @@ export function ContextPanel({ workspaceFile: workspace, original, path, text, n
     <header>
       <h2 id="context-title">Context</h2>
       {back && <button className="action" onClick={back}>Back</button>}
-      {views && <button className="action" onClick={() => setDiagram(!diagram)}>
+      {views && <button className="action" onClick={toggleDiagram}>
         {diagram ? 'Evidence' : 'Diagram'}
       </button>}
       <button className="action" aria-label="Close context" onClick={close} autoFocus>Close</button>

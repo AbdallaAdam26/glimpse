@@ -16,7 +16,7 @@ function supported({ branchFlow, line, endLine }: BlockContext) {
   if (last.label && valid(last.line) && last.line >= previous) return branchFlow
 }
 
-export function diagramViews(path: string, block: BlockContext, workspace: boolean) {
+export function diagramViews(path: string, block: BlockContext, workspace: boolean, preferDirect = false) {
   const calls = block.facts.some(item => item.kind === 'call')
   const branches = supported(block)
   const rust = isRust(path)
@@ -33,5 +33,10 @@ export function diagramViews(path: string, block: BlockContext, workspace: boole
   if (dependencies) choices.push('Dependencies')
   if (incoming.sites.length) choices.push('Callers')
   if (!choices.length) return
-  return { branches, incoming, choices, initial: flowFirst && branches ? 'Flow' : choices[0] }
+  const initial = flowFirst && branches ? 'Flow' : choices[0]
+  const relationships = calls || block.facts.some(item => item.kind === 'import')
+  const direct = initial === 'Relationships' && !relationships
+    ? choices.find(choice => choice !== 'Relationships' && choice !== 'Dependencies')
+    : initial
+  return { branches, incoming, choices, initial: preferDirect && direct ? direct : initial, direct }
 }
