@@ -172,6 +172,10 @@ Desktop maps these names to local monospace font stacks and line heights of 1.4,
 
 Summaries default to enabled, including for legacy files with or without `display`. Only JSON booleans are accepted for `blockSummaries`. Saving `false` persists the flag. Saving `true` or omitting the key restores the default. Both the file and the load response omit the key when enabled. The native settings file stores no summary text, line numbers or source excerpts.
 
+The optional top-level `summaryPlacement` accepts only the exact string `"inline"`. Omit it to use the bottom reading line, including when loading older settings or profiles. Saving a full settings object without this field restores the bottom placement. Explicit `"bottom"` and `null` are invalid.
+
+With `"summaryPlacement": "inline"`, the primary editor shows an available summary above the active declaration while Context is closed. Either placement opens Context on activation. The `blockSummaries` flag controls visibility for both placements. Send `"summaryPlacement": "inline"` alongside `"blockSummaries": false` to keep the inline choice while summaries are hidden. Settings, named profiles and version 1 portable profiles preserve that combination. Placement leaves source text and the reference pane unchanged.
+
 The optional top-level `blockTreatment` preference selects how the primary and reference editors display code blocks. It accepts four exact, case-sensitive JSON strings.
 
 | Value | Treatment |

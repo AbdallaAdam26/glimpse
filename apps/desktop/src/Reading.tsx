@@ -2,7 +2,7 @@ import { useRef, useState, type Ref } from 'react'
 import type { Level } from './editor/reading'
 import { DisplayControls } from './DisplayControls'
 import { TypographyControls } from './TypographyControls'
-import { blockTreatments, defaults, previewCounts, type Settings } from './readerSettings'
+import { blockTreatments, defaults, previewCounts, summaryPlacements, type Settings } from './readerSettings'
 import type { useReaderSettings } from './useReaderSettings'
 import { Profiles } from './profiles/Profiles'
 import { useReadingSearch } from './readingSearch'
@@ -65,6 +65,12 @@ export function Reading({ settings, status, save, appearance, trigger }: Props) 
         {matches('Block summaries') && <label>Block summaries
           <input type="checkbox" checked={settings.blockSummaries}
             onChange={event => save({ ...settings, blockSummaries: event.target.checked })} />
+        </label>}
+        {matches('Summary placement') && <label>Summary placement
+          <select className="summary-placement" value={settings.summaryPlacement}
+            onChange={event => save({ ...settings, summaryPlacement: event.target.value as Settings['summaryPlacement'] })}>
+            {Object.entries(summaryPlacements).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
         </label>}
         <div className="reading-pair">
           {matches('Block treatment') && <label>Block treatment

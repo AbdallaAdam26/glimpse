@@ -91,3 +91,27 @@
   .glimpse-tools { padding-inline: 4px; }
   .glimpse-tools button { padding-inline: 5px; }
 }
+
+.glimpse-editor .glimpse-inline-summary {
+  display: block;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: min(100%, max(6ch, 100cqi - 96px));
+  height: 24px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: none;
+  border-radius: 4px;
+  padding: 0 6px;
+  background: transparent;
+  color: var(--dim, #a3acb7);
+  font: 12px/24px system-ui, sans-serif;
+  text-align: left;
+  user-select: none;
+  cursor: pointer;
+}
+.glimpse-editor .glimpse-inline-summary:is(:hover, :focus-visible) {
+  background: var(--panel, #181b1f);
+  color: var(--accent, #9cc5fe);
+}

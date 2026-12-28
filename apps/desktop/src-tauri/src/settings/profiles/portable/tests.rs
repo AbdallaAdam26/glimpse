@@ -20,7 +20,7 @@ fn legacy_and_complete_profiles_round_trip_without_other_state() {
         "name":"🦀".repeat(40),
         "settings":{
             "defaultLevel":1,"fontSize":24,"fontFamily":"monaco","lineSpacing":"compact",
-            "ligatures":true,"smartPairs":true,"previewLines":1,"blockSummaries":false,
+            "ligatures":true,"smartPairs":true,"previewLines":1,"blockSummaries":false,"summaryPlacement":"inline",
             "blockTreatment":"guides","focusDimming":"medium","contextLimitKiB":32,
             "display":{"wrap":true,"lineNumbers":"relative","activeLine":false,"whitespace":"all",
                 "tabWidths":{"default":2,"python":8,"rust":4}}
@@ -94,6 +94,9 @@ fn invalid_profiles_reject_before_save_dialog_and_on_import() {
         ("lineSpacing", Value::Null),
         ("focusDimming", json!("high")),
         ("blockSummaries", json!("true")),
+        ("summaryPlacement", json!("bottom")),
+        ("summaryPlacement", json!({"inline":null})),
+        ("summaryPlacement", Value::Null),
         ("blockTreatment", json!("Document")),
         ("blockTreatment", json!({"minimal":null})),
         ("blockTreatment", Value::Null),
@@ -134,6 +137,12 @@ fn strict_version_object_keys_and_utf8_byte_limit() {
             .replace(
                 r#""fontSize":14"#,
                 r#""fontSize":14,"blockTreatment":"guides","blockTreatment":"document""#,
+            )
+            .into_bytes(),
+        valid
+            .replace(
+                r#""fontSize":14"#,
+                r#""fontSize":14,"summaryPlacement":"inline","summaryPlacement":"inline""#,
             )
             .into_bytes(),
         vec![0xff],

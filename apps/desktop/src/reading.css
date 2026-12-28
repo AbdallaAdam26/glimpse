@@ -53,6 +53,7 @@
   background: var(--line);
   font: inherit;
 }
+#reading .summary-placement { width: 110px }
 #reading p, #reading footer span { color: var(--dim); font-size: 12px }
 #reading p { margin: 6px 0 14px }
 #reading [role="alert"] { color: var(--warning) }

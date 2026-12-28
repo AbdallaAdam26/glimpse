@@ -11,6 +11,7 @@ import { pairExtension, updatePairs } from './smartPairs'
 import { sourceAccess, updateAccess } from './sourceAccess'
 import { plainTextMetrics, syntaxColors } from './syntaxColors'
 import type { BlockContext } from './blockContext'
+import { inlineSummaries, summaryField, type InlineSummary } from './inlineSummary'
 import { contextUpdates } from './contextUpdates'
 import { availability, locationHistory, type LocationState } from './locationHistory'
 import { lineEndings, serialize } from './endings'
@@ -46,12 +47,13 @@ export type BufferProps = {
   readOnly?: boolean
   smartPairs?: boolean
   onAnchorChange?: (anchor: NoteAnchor | null) => void
+  inlineSummary?: InlineSummary
   onContextChange?: (context: BlockContext | null) => void
 }
 
 export function useBuffer({
   initialText, path, display, blockTreatment, focusDimming, readOnly = false, smartPairs = false, onChange, onLocationChange, onOutlineChange,
-  onContextChange, onAnchorChange, initialLevel = 3, previewLines, initialPosition, startEditing,
+  inlineSummary, onContextChange, onAnchorChange, initialLevel = 3, previewLines, initialPosition, startEditing,
 }: BufferProps) {
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView | null>(null)
@@ -63,7 +65,11 @@ export function useBuffer({
   const caret = useRef(onAnchorChange)
   const [anchors] = useState(() => anchorUpdates(path, value => caret.current?.(value)))
   const report = useRef(onContextChange)
-  const [context] = useState(() => contextUpdates(path, value => report.current?.(value)))
+  const [summaries] = useState(() => inlineSummaries(editor))
+  const [context] = useState(() => contextUpdates(path, value => {
+    summaries.track(value)
+    report.current?.(value)
+  }))
   const [review, setReview] = useState(false)
   const supported = supportsReading(path)
   const contextSupported = supportsContext(path)
@@ -85,7 +91,7 @@ export function useBuffer({
         supported ? [
           readingLanguage(path), focusExtension(focusDimming), blockExtension(blockTreatment),
           /\.(?:pyi|d\.[cm]?ts)$/i.test(path) ? [] : [referenceHighlights, definitionPeek, referenceNavigation],
-          syntaxColors, bracketMatching(), folding, foldGutter(),
+          syntaxColors, bracketMatching(), folding, foldGutter(), summaryField,
         ] : plainTextMetrics,
         pairExtension(path, smartPairs), search({ top: true }), replacementReview, commandFeedback,
         keymap.of([...searchKeymap, ...historyKeymap, ...foldKeymap, ...defaultKeymap, indentWithTab]),
@@ -173,6 +179,12 @@ export function useBuffer({
     else report.current?.(null)
     return context.cancel
   }, [contextEnabled, contextSupported, context])
+
+  useLayoutEffect(() => {
+    if (!supported) return
+    summaries.update(contextEnabled ? inlineSummary : undefined)
+    if (!contextEnabled) summaries.track(null)
+  }, [supported, contextEnabled, inlineSummary, summaries])
 
   const outlineEnabled = !!onOutlineChange
   useLayoutEffect(() => {

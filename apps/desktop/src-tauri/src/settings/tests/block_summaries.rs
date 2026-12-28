@@ -15,6 +15,7 @@ fn block_summaries_default_on_and_omit_true_for_legacy_settings() {
         fs::write(&path, input.to_string()).unwrap();
         let loaded = load(dir.path()).unwrap();
         assert!(loaded.block_summaries);
+        assert_eq!(loaded.summary_placement, SummaryPlacement::Bottom);
         assert_eq!(serde_json::to_value(&loaded).unwrap(), legacy);
         assert_eq!(fs::read_to_string(&path).unwrap(), input.to_string());
         let ipc = ReaderSettings::from_input(input).unwrap();
@@ -36,7 +37,9 @@ fn block_summaries_round_trip_independently_of_display_overrides() {
     custom["display"] = json!({
         "wrap": true, "lineNumbers": "relative", "activeLine": false, "whitespace": "trailing"
     });
-    for settings in [base, custom] {
+    let mut inline = custom.clone();
+    inline["summaryPlacement"] = json!("inline");
+    for settings in [base, inline, custom] {
         for flag in [None, Some(false), Some(true), Some(false), None] {
             let mut input = settings.clone();
             if let Some(value) = flag {
@@ -79,4 +82,30 @@ fn block_summaries_reject_non_booleans_and_duplicate_disk_keys() {
     fs::write(&path, duplicate).unwrap();
     assert_eq!(load(dir.path()), Err(INVALID));
     assert_eq!(fs::read_to_string(&path).unwrap(), duplicate);
+}
+
+#[test]
+fn summary_placement_accepts_only_one_exact_inline_string() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join(FILE);
+    for value in [
+        Value::Null,
+        json!(false),
+        json!(1),
+        json!(["inline"]),
+        json!({"inline":null}),
+        json!(""),
+        json!("bottom"),
+        json!("Inline"),
+        json!("inline "),
+    ] {
+        let input = json!({"defaultLevel":3,"fontSize":14,"summaryPlacement":value});
+        assert_eq!(ReaderSettings::from_input(input.clone()), Err(INVALID));
+        fs::write(&path, input.to_string()).unwrap();
+        assert_eq!(load(dir.path()), Err(INVALID));
+        assert_eq!(fs::read_to_string(&path).unwrap(), input.to_string());
+    }
+    let duplicate = r#"{"defaultLevel":3,"fontSize":14,"summaryPlacement":"inline","summaryPlacement":"inline"}"#;
+    fs::write(&path, duplicate).unwrap();
+    assert_eq!(load(dir.path()), Err(INVALID));
 }
