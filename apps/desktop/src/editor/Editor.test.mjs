@@ -102,6 +102,8 @@ test('desktop editor', async t => {
       }
       import { EditorSelection } from '@codemirror/state'
       import Editor from './Editor'
+      import { tradeoffHint } from './tradeoffHint'
+      window.tradeoffHint = tradeoffHint
       import { IsolatedBlock } from './IsolatedBlock'
       const dialog = document.body.appendChild(document.createElement('div'))
       const isolated = createRoot(dialog)
@@ -166,8 +168,8 @@ test('desktop editor', async t => {
         window.withPeek = fn => { peekImport = fn; window.jump() }
         let inlineSummary
         window.opened = []
-        window.inline = (block = contexts.at(-1), token = 1) => {
-          inlineSummary = block ? { block, open: () => opened.push(token) } : undefined
+        window.inline = (block = contexts.at(-1), token = 1, hints = true) => {
+          inlineSummary = block ? { block, hint: hints ? tradeoffHint(block) : undefined, open: () => opened.push(token) } : undefined
           window.jump()
         }
         let blockTreatment

@@ -9,6 +9,7 @@ import { useSymbolTrail } from './navigation/useSymbolTrail'
 import { useReaderNavigation } from './navigation/useReaderNavigation'
 import { useImportPeek } from './context/useImportPeek'
 import { BlockSummary } from './context/BlockSummary'
+import { tradeoffHint } from './editor/tradeoffHint'
 import { ContextPanel } from './ContextPanel'
 import { useBlockContext } from './useBlockContext'
 import type { SearchHit, WorkspaceFile } from './search/search'
@@ -88,9 +89,10 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
   const { canInspect } = reader.actions
   const showSummary = canInspect && blockSummaries && !inspecting
   const context = useBlockContext(inspecting || showSummary, jump)
-  const openContext = () => toggle('context')
+  const hint = showSummary && settings.tradeoffHints && context.block ? tradeoffHint(context.block) : undefined
+  const openContext = () => toggle('context', !!hint)
   const inlineSummary = showSummary && summaryPlacement === 'inline' && context.block?.summary
-    ? { block: context.block, open: openContext } : undefined
+    ? { block: context.block, hint, open: openContext } : undefined
 
   function change(value: string) {
     reader.invalidate()
@@ -100,9 +102,9 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
     else onChange(value)
   }
 
-  function toggle(next: Panel) {
+  function toggle(next: Panel, expandTradeoffs = false) {
     if (next === 'context' && !canInspect) return
-    context.clearBack()
+    context.reset(expandTradeoffs)
     setPanel(panel === next ? null : next)
     if (panel === next) focusEditor(workspace.current)
   }
@@ -138,7 +140,7 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
             initialLevel={initialLevel} previewLines={settings.previewLines} smartPairs={settings.smartPairs}
             display={display} blockTreatment={settings.blockTreatment} focusDimming={focusDimming} jumpTo={jumpTo} />
           {showSummary && summaryPlacement === 'bottom' &&
-            <BlockSummary summary={context.block?.summary} open={openContext} />}
+            <BlockSummary hint={hint} summary={context.block?.summary} open={openContext} />}
         </div>
         {workspaceFile && <ReferenceSplit key={workspaceFile.id} id={workspaceFile.id} path={path}
           current={workspaceFile.relativePath} reference={reference}
@@ -148,7 +150,8 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
         reference.open(destination)
         if (narrow()) setPanel(null)
       }}>
-        {inspecting ? <ContextPanel workspaceFile={workspaceFile} original={original} path={path} text={text} block={context.block}
+        {inspecting ? <ContextPanel expandTradeoffs={context.expandTradeoffs}
+          workspaceFile={workspaceFile} original={original} path={path} text={text} block={context.block}
           navigationId={reader.travels + (searchHit?.requestId ?? 0) + (jumpTo?.requestId ?? 0)} close={() => toggle('context')}
           jump={context.evidence} follow={context.follow} back={context.back} /> : <aside id="context" hidden />}
       </OpenReference>

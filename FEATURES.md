@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Trade-off hints](apps/desktop/tests/tradeoff-hints.test.mjs) mark supported summaries with a direct link to the active block’s evidence. Reading profiles can disable hints. Production build, Rust formatting, 276 native tests and 400 editor and browser checks passed with mocked browser IPC.
+
 - [x] [Preview completion](apps/desktop/tests/preview-completion.test.mjs) preserves manual folds while finishing large files. The 200-function fixture retained 199 folds after opening one, up from 13 before the fix. Desktop build and 380 editor and browser checks passed with mocked IPC.
 
 - [x] [Exact definition jumps](apps/desktop/tests/definition-offset.test.mjs) distinguish same-line declarations. Corrected Python method lookup, Rust error propagation and occurrence scrolling. Desktop build and 386 editor and browser tests passed with mocked IPC. Initial preview reaches 200 functions when untouched.

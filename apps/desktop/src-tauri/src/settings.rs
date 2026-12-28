@@ -20,7 +20,7 @@ const INVALID: &str = concat!(
     "Optional settings include fontFamily (system, menlo, monaco or courier), ",
     "lineSpacing (compact, standard or relaxed), boolean ligatures, display preferences, ",
     "boolean smartPairs, integer previewLines (1–5), boolean blockSummaries, summaryPlacement (inline), ",
-    "symbolBreadcrumbs (true only), peekInsights (false only), ",
+    "symbolBreadcrumbs (true only), peekInsights (false only), tradeoffHints (false only), ",
     "blockTreatment (minimal, document, bordered or guides), focusDimming (off, subtle or medium) ",
     "and integer contextLimitKiB (0, 8, 32 or 128)."
 );
@@ -146,6 +146,12 @@ pub struct ReaderSettings {
     )]
     peek_insights: bool,
     #[serde(
+        default = "enabled_by_default",
+        deserialize_with = "require_literal::<false, _>",
+        skip_serializing_if = "is_true"
+    )]
+    tradeoff_hints: bool,
+    #[serde(
         default,
         deserialize_with = "typography::from_string",
         skip_serializing_if = "is_default"
@@ -176,6 +182,7 @@ impl Default for ReaderSettings {
             summary_placement: SummaryPlacement::default(),
             symbol_breadcrumbs: false,
             peek_insights: enabled_by_default(),
+            tradeoff_hints: enabled_by_default(),
             block_treatment: BlockTreatment::default(),
             focus_dimming: FocusDimming::default(),
             context_limit_kib: ContextLimit::default(),

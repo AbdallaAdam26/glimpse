@@ -227,4 +227,5 @@ mod preview_lines;
 mod smart_pairs;
 mod symbol_breadcrumbs;
 mod tab_widths;
+mod tradeoff_hints;
 mod typography;

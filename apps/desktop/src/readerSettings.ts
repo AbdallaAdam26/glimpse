@@ -23,6 +23,7 @@ export type Settings = Typography & {
   blockTreatment: keyof typeof blockTreatments
   blockSummaries: boolean
   summaryPlacement: keyof typeof summaryPlacements
+  tradeoffHints: boolean
   peekInsights: boolean
   symbolBreadcrumbs: boolean
   smartPairs: boolean
@@ -38,6 +39,7 @@ export const defaults: Settings = {
   blockTreatment: 'minimal',
   blockSummaries: true,
   summaryPlacement: 'bottom',
+  tradeoffHints: true,
   peekInsights: true,
   symbolBreadcrumbs: false,
   smartPairs: false,
@@ -80,7 +82,9 @@ export function readSettings(value: unknown): Settings | undefined {
   if (typeof blockSummaries !== 'boolean') return
   if ('summaryPlacement' in value && value.summaryPlacement !== 'inline') return
   const summaryPlacement = 'summaryPlacement' in value ? 'inline' : defaults.summaryPlacement
+  if ('tradeoffHints' in value && value.tradeoffHints !== false) return
   if ('peekInsights' in value && value.peekInsights !== false) return
+  const tradeoffHints = !('tradeoffHints' in value)
   const peekInsights = !('peekInsights' in value)
   if ('symbolBreadcrumbs' in value && value.symbolBreadcrumbs !== true) return
   const symbolBreadcrumbs = 'symbolBreadcrumbs' in value
@@ -95,14 +99,16 @@ export function readSettings(value: unknown): Settings | undefined {
   if (!validDisplay(display)) return
   return {
     defaultLevel, previewLines, fontSize, ...typography, display,
-    blockTreatment, blockSummaries, summaryPlacement, peekInsights, symbolBreadcrumbs, smartPairs, focusDimming, contextLimitKiB,
+    blockTreatment, blockSummaries, summaryPlacement, tradeoffHints, peekInsights,
+    symbolBreadcrumbs, smartPairs, focusDimming, contextLimitKiB,
   }
 }
 
 export function storedSettings(settings: Settings) {
   const {
     defaultLevel, previewLines, fontSize, display,
-    blockTreatment, blockSummaries, summaryPlacement, peekInsights, symbolBreadcrumbs, smartPairs, focusDimming, contextLimitKiB,
+    blockTreatment, blockSummaries, summaryPlacement, tradeoffHints, peekInsights,
+    symbolBreadcrumbs, smartPairs, focusDimming, contextLimitKiB,
   } = settings
   const base = {
     defaultLevel,
@@ -113,6 +119,7 @@ export function storedSettings(settings: Settings) {
     ...(blockTreatment !== defaults.blockTreatment && { blockTreatment }),
     ...(!blockSummaries && { blockSummaries }),
     ...(summaryPlacement === 'inline' && { summaryPlacement }),
+    ...(!tradeoffHints && { tradeoffHints }),
     ...(!peekInsights && { peekInsights }),
     ...(symbolBreadcrumbs && { symbolBreadcrumbs }),
     ...(smartPairs && { smartPairs }),

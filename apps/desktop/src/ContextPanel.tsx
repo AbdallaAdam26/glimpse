@@ -23,6 +23,7 @@ type Props = {
   text: string
   navigationId: number
   block: BlockContext | null
+  expandTradeoffs: boolean
   close: () => void
   jump: (line: number) => void
   follow: (target: number, origin: number, offset?: number) => void
@@ -33,7 +34,7 @@ function range(start: number, end: number) {
   return start === end ? 'L' + start : 'L' + start + '–' + end
 }
 
-export function ContextPanel({ workspaceFile: workspace, original, path, text, navigationId, block, close, jump, follow, back }: Props) {
+export function ContextPanel({ workspaceFile: workspace, original, path, text, navigationId, block, expandTradeoffs, close, jump, follow, back }: Props) {
   const [diagram, setDiagram] = useState(false)
   const dirty = text !== original
   const analysis = supportsAnalysis(path)
@@ -63,7 +64,7 @@ export function ContextPanel({ workspaceFile: workspace, original, path, text, n
           <span>{block.kind}</span><span>{range(block.line, block.endLine)}</span>
           <code>{block.signature || block.name}</code>
         </button>
-        <SourceInsights summary={block.summary} insights={block.insights} jump={jump} />
+        <SourceInsights expandTradeoffs={expandTradeoffs} summary={block.summary} insights={block.insights} jump={jump} />
         {dirty && supportsContext(path) && <SinceLastSave path={path} original={original} current={text} block={block} jump={jump} />}
         <div className="block-tools">
           <BlockIsolation path={path} text={text} block={block} jump={jump} />
