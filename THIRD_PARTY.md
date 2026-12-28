@@ -415,3 +415,5 @@ Context stepping uses existing React components and CodeMirror block navigation.
 The ChatGPT parser reuses the existing Go JSON visitor built on Serde. Event framing references are in docs/PROVIDERS.md. No new dependencies or external implementation code.
 
 Exception walkthroughs reuse the existing Lezer JavaScript syntax tree and CodeMirror document positions. No additional dependencies or external code.
+
+Claim comparison uses JavaScript string normalization and a local Set. Tests use synthetic explanations without external material.

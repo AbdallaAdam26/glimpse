@@ -53,6 +53,7 @@ export function readExplanation(
   if (value.requestId !== target.requestId || value.revision !== target.revision ||
       value.from !== target.from || value.to !== target.to) return 'stale'
 
+  const seen = new Set<string>()
   function claim(item: unknown) {
     if (!fields(item, ['text', 'from', 'to'])) return
     const { text, from, to } = item
@@ -65,9 +66,13 @@ export function readExplanation(
     const excerpt = source.slice(start, to - target.from)
     const firstMeaningful = excerpt.search(/[^\s{}()\[\],;]/u)
     if (firstMeaningful < 0 || /[\uD800-\uDFFF]/u.test(excerpt)) return
+    const prose = text.trim()
+    const key = prose.replace(/\s+/gu, ' ').replace(/ ?\.$/u, '')
+    if (seen.has(key)) return
+    seen.add(key)
     let line = firstLine
     for (let i = 0; i < start + firstMeaningful; i++) if (source[i] === '\n') line++
-    return { text: text.trim(), line }
+    return { text: prose, line }
   }
 
   const summary = claim(value.behavior)
@@ -78,7 +83,7 @@ export function readExplanation(
     if (!Array.isArray(items) || items.length > 3) return
     for (const item of items) {
       const row = claim(item)
-      if (!row || insights.some(other => other.text === row.text && other.line === row.line)) return
+      if (!row) return
       insights.push({ kind, ...row })
     }
   }
