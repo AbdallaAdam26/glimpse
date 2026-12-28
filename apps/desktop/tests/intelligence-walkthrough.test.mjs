@@ -126,3 +126,87 @@ test('bounded excerpts stay inert at narrow widths and the final step stops at t
   await show.click()
   assert.deepEqual(await page.evaluate(() => jumps), [14])
 })
+
+const consecutive = text + '\r\nfunction save(id) {\r\n  validate(id)\r\n  return store(id)\r\n}'
+
+test('ordinary switches collapse and only a resumed mount opens at step one without focus or scroll', async t => {
+  const { page, select, toggle, region, next, show, code } = await setup(t)
+  const visit = (line, resume = false) => select({ text: consecutive, line, resume })
+  await page.evaluate(() => {
+    const editor = document.createElement('textarea')
+    editor.setAttribute('aria-label', 'Editor')
+    const navigation = document.createElement('button')
+    navigation.textContent = 'Context navigation'
+    document.body.prepend(editor, navigation)
+    window.scrolls = 0
+    const scroll = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = function (options) {
+      if (this.closest('.block-walkthrough')) window.scrolls++
+      return scroll.call(this, options)
+    }
+  })
+  const editor = page.getByRole('textbox', { name: 'Editor' })
+  const navigation = page.getByRole('button', { name: 'Context navigation' })
+  await visit(2)
+  await toggle.press('Enter')
+  await next.press('End')
+  await editor.focus()
+  await visit(7)
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false')
+  assert.ok(await editor.evaluate(el => el === document.activeElement))
+  await page.evaluate(() => render({ resume: true }))
+  assert.equal(await region.count(), 0)
+  await page.evaluate(() => render({ resume: false }))
+  await toggle.press('Enter')
+  await next.press('End')
+  assert.equal(await code.textContent(), 'return store(id)')
+  await navigation.focus()
+  const scrolls = await page.evaluate(() => window.scrolls)
+  await visit(2, true)
+  await page.evaluate(() => render({ resume: false }))
+  assert.ok(await navigation.evaluate(el => el === document.activeElement))
+  assert.equal(await page.evaluate(() => window.scrolls), scrolls)
+  assert.equal(await code.textContent(), 'if (!id) return null')
+  assert.match(await region.innerText(), /Step 1 of 3/)
+  assert.doesNotMatch(await region.innerText(), /store|validate/)
+  assert.deepEqual(await page.evaluate(() => jumps), [])
+  await show.press('Enter')
+  await next.press('End')
+  await editor.focus()
+  await visit(7, true)
+  assert.ok(await editor.evaluate(el => el === document.activeElement))
+  assert.equal(await code.textContent(), 'validate(id)')
+  await show.press('Enter')
+  assert.deepEqual(await page.evaluate(() => jumps), [3, 8])
+  await page.keyboard.press('Escape')
+  await page.evaluate(() => render({ resume: true }))
+  assert.equal(await region.count(), 0)
+  await toggle.press('Enter')
+  assert.ok(await next.evaluate(el => el === document.activeElement))
+  await visit(2)
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false')
+})
+
+test('scope loss, different files, edits and unsupported blocks end a walkthrough', async t => {
+  const { page, select, toggle, region } = await setup(t)
+  const visit = patch => select({ text: consecutive, ...patch })
+  const workspace = { id: 'first', relativePath: 'sample.ts' }
+  await visit()
+  await page.evaluate(workspace => render({ workspace }), workspace)
+  for (const change of [
+    () => page.evaluate(workspace => render({ workspace: { ...workspace, id: 'second' } }), workspace),
+    () => page.evaluate(() => render({ workspace: undefined })),
+    () => visit({ path: 'other.ts', line: 7 }),
+    () => visit({ revision: 1, line: 7 }),
+    () => visit({ text: consecutive.replace('store', 'write'), line: 7 }),
+    () => visit({ line: 1 }),
+    () => visit({ text: '\nfunction empty() {}' }),
+  ]) {
+    await toggle.press('Enter')
+    await region.waitFor()
+    await change()
+    assert.equal(await region.count(), 0)
+    await visit()
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false')
+  }
+})

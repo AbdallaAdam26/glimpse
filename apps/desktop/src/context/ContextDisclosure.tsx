@@ -7,18 +7,20 @@ type Props = Snapshot & {
   label: string
   region: string
   closeLabel?: string
+  initiallyOpen?: boolean
   children: ReactNode
 }
 
-export function ContextDisclosure({ block, text, original, className, label, region, closeLabel, children }: Props) {
-  const [snapshot, setSnapshot] = useState<Snapshot>()
+export function ContextDisclosure({ block, text, original, className, label, region, closeLabel, initiallyOpen, children }: Props) {
+  const [snapshot, setSnapshot] = useState<(Snapshot & { resumed?: boolean }) | undefined>(() =>
+    initiallyOpen ? { block, text, original, resumed: true } : undefined)
   const open = snapshot?.block === block && snapshot.text === text && snapshot.original === original
   const trigger = useRef<HTMLButtonElement>(null)
   const id = useId()
 
   useLayoutEffect(() => {
-    if (open) trigger.current?.scrollIntoView({ block: 'start' })
-    else if (snapshot) setSnapshot(undefined)
+    if (open && !snapshot.resumed) trigger.current?.scrollIntoView({ block: 'start' })
+    if (!open && snapshot) setSnapshot(undefined)
   }, [open, snapshot])
 
   return <div className={className} onKeyDown={event => {

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { blockNavigationChecks } from './blockNavigationChecks.mjs'
 import { distractionFreeChecks } from './distractionFreeChecks.mjs'
 
 export async function actionChecks(t, page, { mount, key, latest, sample }) {
@@ -6,6 +7,7 @@ export async function actionChecks(t, page, { mount, key, latest, sample }) {
   let request = 0
   const run = (action, requestId = ++request) =>
     page.evaluate(command => window.jump(undefined, false, command), { action, requestId })
+  await blockNavigationChecks(t, page, { mount, key, run })
   const line = () => page.evaluate(() => view.state.doc.lineAt(view.state.selection.main.head).number)
   const folds = () => page.evaluate(() => foldCount())
   const editing = () => page.evaluate(() => view.hasFocus)

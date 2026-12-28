@@ -35,6 +35,7 @@
 .context-views { display: contents }
 #context[data-short] .context-views { display: block; overflow: auto }
 #context header {
+  container: context-tools / inline-size;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -45,6 +46,16 @@
 }
 #context h2 { margin: 0 auto 0 0; font-size: 12px; font-weight: 550 }
 #context header button { font-size: 12px; padding: 4px 7px; color: inherit }
+#context header:has(.block-steps) { gap: 2px; padding-inline: 12px 6px }
+@container context-tools (max-width: 280px) {
+  #context header > button { padding-inline: 4px }
+  #context h2:has(+ .context-back) { position: absolute; clip-path: inset(50%) }
+  #context .context-back { margin-right: auto }
+}
+#context .block-steps { display: flex }
+#context .block-steps button { padding: 5px }
+#context .block-steps [aria-disabled=true] { opacity: .45; cursor: default; background: none }
+#context .block-steps [aria-disabled=false]:hover { color: var(--ink) }
 #context header .diagram-size { padding: 5px }
 #context header .diagram-size:hover { color: var(--ink) }
 #context section, #context > p { margin: 0; padding: 14px 10px; overflow: auto }
