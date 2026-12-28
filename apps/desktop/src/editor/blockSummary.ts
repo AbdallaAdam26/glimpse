@@ -1,11 +1,12 @@
 import type { Text } from '@codemirror/state'
 import { isFunction, type Enclosing, type Node } from './enclosing'
+import { conditionalSummary } from './conditionalSummary'
 import { multiGuardSummary } from './multiGuardSummary'
 import { exitText, guardTest, resultText, simpleName } from './insightSyntax'
 
 const unsupported = new Set([
   'ClassExpression', 'ClassDeclaration', 'AssignmentExpression', 'PostfixExpression',
-  'ConditionalExpression', 'SequenceExpression', 'YieldExpression', 'delete',
+  'SequenceExpression', 'YieldExpression', 'delete',
 ])
 
 function supported({ fn, body }: Enclosing) {
@@ -13,11 +14,16 @@ function supported({ fn, body }: Enclosing) {
   const asyncFunction = !!fn.getChild('async')
   const cursor = body.cursor()
   let count = 0
+  let conditional = false
   do {
     if (++count > 160 || cursor.type.isError || unsupported.has(cursor.name) || isFunction(cursor.node)) return false
+    if (cursor.name === 'ConditionalExpression') {
+      if (conditional) return false
+      conditional = true
+    }
     if (cursor.name === 'AwaitExpression' && !asyncFunction) return false
   } while (cursor.next() && cursor.from < body.to)
-  return true
+  return conditional ? 'conditional' : 'simple'
 }
 
 function expressionText(doc: Text, node: Node, returns: boolean): string | undefined {
@@ -98,9 +104,16 @@ type Sentence = { text: string, line: number }
 
 export function blockSummary(doc: Text, block: Enclosing, rangesPartial = false):
   { summary: Sentence, comparison?: Sentence } | undefined {
-  if (!supported(block)) return
+  const kind = supported(block)
+  if (!kind) return
   const { body } = block
   const statements = body.name === 'Block' ? body.getChildren('Statement') : null
+  if (kind === 'conditional') {
+    if (rangesPartial || statements && (statements.length !== 1 || statements[0].name !== 'ReturnStatement')) return
+    const expression = statements ? statements[0].getChild('Expression') : body
+    const summary = expression && conditionalSummary(doc, expression, statements?.[0])
+    return summary ? { summary } : undefined
+  }
   if (!rangesPartial && statements && statements.length >= 3) {
     const multiple = multiGuardSummary(doc, statements)
     if (multiple) return multiple

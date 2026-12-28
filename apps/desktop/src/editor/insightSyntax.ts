@@ -8,7 +8,7 @@ export function simpleName(doc: Text, node: Node | null) {
   if (/^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*$/.test(text)) return text
 }
 
-function value(doc: Text, node: Node) {
+export function simpleValue(doc: Text, node: Node) {
   if (node.to - node.from > 48) return
   if (['Number', 'BooleanLiteral', 'null', 'String'].includes(node.name)) {
     return doc.sliceString(node.from, node.to)
@@ -24,7 +24,7 @@ export function exitText(doc: Text, statement: Node) {
       const type = simpleName(doc, expression.firstChild?.nextSibling ?? null)
       if (type) return 'Throws ' + (/^[AEIOU]/.test(type) ? 'an ' : 'a ') + type
     }
-    const thrown = value(doc, expression)
+    const thrown = simpleValue(doc, expression)
     if (thrown) return 'Throws ' + thrown
   } else {
     return resultText(doc, expression)
@@ -32,7 +32,7 @@ export function exitText(doc: Text, statement: Node) {
 }
 
 export function resultText(doc: Text, expression: Node) {
-  const result = value(doc, expression)
+  const result = simpleValue(doc, expression)
   if (result) return 'Returns ' + result
   const call = operation(doc, expression)
   if (call) return 'Returns the result of ' + call.name
@@ -49,7 +49,11 @@ export function operation(doc: Text, expression: Node | null) {
 
 export function guardTest(doc: Text, statement: Node) {
   const condition = statement.getChild('ParenthesizedExpression')?.getChild('Expression')
-  if (!condition || condition.to - condition.from > 48) return
+  return condition && conditionText(doc, condition)
+}
+
+export function conditionText(doc: Text, condition: Node) {
+  if (condition.to - condition.from > 48) return
   const text = doc.sliceString(condition.from, condition.to)
   const negated = condition.name === 'UnaryExpression' && text.startsWith('!')
   const name = simpleName(doc, negated ? condition.getChild('Expression') : condition)
