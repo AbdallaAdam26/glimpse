@@ -1,8 +1,12 @@
 import type { KeyboardEvent, ReactNode } from 'react'
+import type { OutlineItem } from '../editor/outline'
+import { SymbolTrail } from './SymbolTrail'
 import type { NoteStatus } from '../notes/model'
 import type { Panel, WorkspaceActions } from './commands'
 
 type Props = WorkspaceActions & {
+  trail?: OutlineItem[]
+  jump: (line: number) => void
   panel: Panel | null
   panelKey: (event: KeyboardEvent<HTMLElement>) => void
   busy: boolean
@@ -10,15 +14,16 @@ type Props = WorkspaceActions & {
   actions: (workspace: WorkspaceActions) => ReactNode
 }
 
-export function FileBar({ panel, panelKey, busy, noteStatus, actions, ...workspace }: Props) {
+export function FileBar({ trail, jump, panel, panelKey, busy, noteStatus, actions, ...workspace }: Props) {
   const { path, history, toggle } = workspace
   const name = path.split(/[\\/]/).pop() ?? path
 
   return (
-    <header className="filebar" onKeyDown={panelKey}>
+    <header className="filebar" data-breadcrumbs={trail ? true : undefined} onKeyDown={panelKey}>
       <div className="filepath" title={path}>
-        <span dir="rtl"><bdi>{path.slice(0, -name.length)}</bdi></span>
+        {!trail?.length && <span dir="rtl"><bdi>{path.slice(0, -name.length)}</bdi></span>}
         <strong>{name}</strong>
+        {!!trail?.length && <SymbolTrail items={trail} jump={jump} />}
       </div>
       <button className="action" aria-controls="outline" aria-expanded={panel === 'outline'}
         onClick={() => toggle('outline')}>Outline</button>

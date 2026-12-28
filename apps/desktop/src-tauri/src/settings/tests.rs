@@ -224,5 +224,6 @@ mod context_limit;
 mod focus_dimming;
 mod preview_lines;
 mod smart_pairs;
+mod symbol_breadcrumbs;
 mod tab_widths;
 mod typography;

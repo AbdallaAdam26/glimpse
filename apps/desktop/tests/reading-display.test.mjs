@@ -147,6 +147,8 @@ test('explicit display defaults compact on save and controls stay reachable in a
   await key('Tab')
   assert.ok(await dialog.locator('.tab-widths summary').evaluate(el => el === document.activeElement))
   await key('Tab')
+  assert.ok(await dialog.getByLabel('Symbol breadcrumbs').evaluate(el => el === document.activeElement))
+  await key('Tab')
   assert.ok(await dialog.getByLabel('Block summaries').evaluate(el => el === document.activeElement))
   await key('Tab')
   assert.ok(await dialog.getByLabel('Summary placement').evaluate(el => el === document.activeElement))

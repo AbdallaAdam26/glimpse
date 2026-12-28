@@ -255,3 +255,5 @@ The [desktop Rust reader](apps/desktop/src/editor/rustLanguage.ts) uses [@codemi
 [Import detection](apps/desktop/src/editor/importAtCaret.ts) uses the existing Lezer syntax trees and CodeMirror tooltips. The native reader rechecks file identity using same-file and existing workspace guards. No new dependencies.
 
 [Imported reference navigation](apps/desktop/src/reference/ReferenceLink.tsx) builds on the existing CodeMirror keymap and import resolver. Native reference and attachment checks use same-file and the shared Rust reader. No new dependencies.
+
+[Symbol trails](apps/desktop/src/editor/symbolTrail.ts) reuse the existing Lezer outline visitors and CodeMirror syntax tree. Profile storage reuses Serde. No new dependencies.

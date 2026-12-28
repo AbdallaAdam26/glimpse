@@ -176,6 +176,8 @@ The optional top-level `summaryPlacement` accepts only the exact string `"inline
 
 With `"summaryPlacement": "inline"`, the primary editor shows an available summary above the active declaration while Context is closed. Either placement opens Context on activation. The `blockSummaries` flag controls visibility for both placements. Send `"summaryPlacement": "inline"` alongside `"blockSummaries": false` to keep the inline choice while summaries are hidden. Settings, named profiles and version 1 portable profiles preserve that combination. Placement leaves source text and the reference pane unchanged.
 
+Set the optional top-level `symbolBreadcrumbs` field to JSON `true` to enable the primary editor’s symbol trail. Omit it to disable the trail. Older settings and profiles default to off. Explicit `false`, `null`, strings and numbers are invalid. Reader settings, named profiles and version 1 portable profiles preserve only the opt-in flag. Symbol names, caret positions and source text stay out of the preference.
+
 The optional top-level `blockTreatment` preference selects how the primary and reference editors display code blocks. It accepts four exact, case-sensitive JSON strings.
 
 | Value | Treatment |

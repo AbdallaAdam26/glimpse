@@ -28,6 +28,7 @@ import type { Level } from './reading'
 import { openingState, positionUpdates, type ReadingPosition } from './readingPosition'
 import type { NoteAnchor } from './noteAnchor'
 import type { OutlineItem } from './outline'
+import { symbolTrailUpdates } from './symbolTrailUpdates'
 import { outlineUpdates } from './outlineUpdates'
 
 export type BufferProps = {
@@ -35,6 +36,7 @@ export type BufferProps = {
   path: string
   onChange: (text: string) => void
   onLocationChange?: (state: LocationState) => void
+  onSymbolTrailChange?: (items: OutlineItem[]) => void
   onOutlineChange?: (items: OutlineItem[]) => void
   initialLevel?: Level
   previewLines?: PreviewLines
@@ -55,12 +57,14 @@ export type BufferProps = {
 
 export function useBuffer({
   initialText, path, display, blockTreatment, focusDimming, readOnly = false, smartPairs = false, onChange, onLocationChange, onOutlineChange,
-  peekImport, openImport, inlineSummary, onContextChange, onAnchorChange, initialLevel = 3, previewLines, initialPosition, startEditing,
+  onSymbolTrailChange, peekImport, openImport, inlineSummary, onContextChange, onAnchorChange, initialLevel = 3, previewLines, initialPosition, startEditing,
 }: BufferProps) {
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView | null>(null)
   const location = useRef(onLocationChange)
   const notify = useRef(onChange)
+  const trail = useRef(onSymbolTrailChange)
+  const [breadcrumbs] = useState(() => symbolTrailUpdates(items => trail.current?.(items)))
   const publish = useRef(onOutlineChange)
   const [updates] = useState(() => outlineUpdates(items => publish.current?.(items)))
   const [positions] = useState(positionUpdates)
@@ -80,10 +84,11 @@ export function useBuffer({
   useLayoutEffect(() => {
     location.current = onLocationChange
     notify.current = onChange
+    trail.current = onSymbolTrailChange
     publish.current = onOutlineChange
     caret.current = onAnchorChange
     report.current = onContextChange
-  }, [onChange, onLocationChange, onOutlineChange, onContextChange, onAnchorChange])
+  }, [onChange, onLocationChange, onSymbolTrailChange, onOutlineChange, onContextChange, onAnchorChange])
 
   useLayoutEffect(() => {
     const state = EditorState.create({
@@ -118,6 +123,7 @@ export function useBuffer({
             if (supported && publish.current) updates.refresh(update.state)
           }
           if (update.docChanged || update.selectionSet) {
+            if (supported && trail.current) breadcrumbs.refresh(update.state)
             positions.refresh(update.state)
             setReview(false)
             if (caret.current) anchors.refresh(update.state)
@@ -192,6 +198,14 @@ export function useBuffer({
     summaries.update(contextEnabled ? inlineSummary : undefined)
     if (!contextEnabled) summaries.track(null)
   }, [supported, contextEnabled, inlineSummary, summaries])
+
+  const trailEnabled = !!onSymbolTrailChange
+  useLayoutEffect(() => {
+    if (!trailEnabled) return
+    if (supported) breadcrumbs.refresh(editor.current!.state)
+    else trail.current?.([])
+    return breadcrumbs.cancel
+  }, [trailEnabled, supported, breadcrumbs])
 
   const outlineEnabled = !!onOutlineChange
   useLayoutEffect(() => {
