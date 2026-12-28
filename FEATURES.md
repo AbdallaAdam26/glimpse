@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Python sequential awaits](apps/desktop/src/editor/pythonAwaitChecks.mjs) link the first await to behavior and the second to a timing trade-off. Desktop build and 315 editor tests passed, including unsupported and edited calls.
+
 - [x] [Python context definitions](apps/desktop/tests/python-context-definitions.test.mjs) offer local helpers and imports independently. Desktop build, 311 editor tests and five browser workflows passed, including exact endings, copy limits, stale edits and unsupported declarations.
 
 - [x] [Branch details](apps/desktop/src/context/flow/BranchDetails.tsx) explain each route and show the current source line on demand. The build and 12 browser tests passed, including keyboard focus, long excerpts and stale edits.
