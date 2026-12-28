@@ -33,6 +33,7 @@ The `ignore` crate matches local `.gitignore` then `.ignore` patterns in each di
 | Keys | Action |
 | --- | --- |
 | 1 / 2 / 3 / 4 | Outline / Signatures / Preview / Source |
+| f | Fold or unfold the selected function |
 | [ / ] | Previous / next symbol, without wrapping |
 | d | Follow a unique direct local call |
 | u or Backspace | Return to the call site |
@@ -51,7 +52,13 @@ The current line uses reverse video. Other matching lines appear in yellow. Sear
 
 ## Reading JavaScript and TypeScript
 
-Interactive Unix sessions parse JS, JSX, MJS, CJS, TS, TSX, MTS and CTS once with Tree-sitter. Outline shows top-level named functions, generators and single `const` bindings to arrow functions or function expressions. Ranges include the export and use one-based, inclusive lines. The Signatures view folds the body. Preview opens by default and adds the starting lines of the first two and last body statements where available, plus surrounding source. Source shows every line.
+Interactive Unix sessions parse JS, JSX, MJS, CJS, TS, TSX, MTS and CTS once with Tree-sitter. Outline shows top-level named functions, generators and single `const` bindings to arrow functions or function expressions. Ranges include the export and use one-based, inclusive lines. The Signatures view folds the body. Preview opens by default and adds the starting lines of the first two and last body statements where available, plus surrounding source. Source shows every line outside manual folds.
+
+### Manual folds
+
+Press `f` on a function heading or any visible line in its body. In Preview and Source this collapses the function to a row such as `▸ L6–13  validateSession`. The marker gives the inclusive source range. Press `f` again to show the entire function. In Outline and Signatures the first press on a compact heading expands it. Toggling from inside a function moves selection to its declaration. Scrolling skips hidden lines.
+
+Manual closures survive level changes. Expanded functions return to the chosen density when the level changes, keeping a focused body line or search hit visible. Search, symbol jumps, following definitions and returning to calls open just the destination fold. Returning to the folder drops the file’s folds, query and call history. Reopening starts in Preview. Folding applies only to the top-level functions recognized above. Plain output and fallback source views are unchanged.
 
 Try the example above. Press `1` then `d` twice to follow `requireAuth` → `validateSession` → `readCache`. Press `u` twice to reveal the original calls on lines 7 and 3. Back remembers up to 64 call sites and pans to the callee. Search also reveals hidden source lines.
 
@@ -69,7 +76,7 @@ The Unix client saves the terminal settings, enters the alternate screen and res
 
 ## Verification
 
-Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies folder traversal, selection restoration, failed opens, density changes, local jumps, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
+Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies folder traversal, selection restoration, failed opens, manual folds, file switching, density changes, local jumps, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
 
 ```sh
 cargo fmt --check

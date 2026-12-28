@@ -50,6 +50,32 @@ def navigate(master):
     os.write(master, b"q")
 
 
+def folding(master):
+    def frame(key, line, expected, hidden=()):
+        if key:
+            os.write(master, key)
+        screen = until(master, f" {line}/19 ".encode()).rsplit(b"\x1b[2J", 1)[-1].decode()
+        assert all(text in screen for text in expected), (key, screen)
+        assert all(text not in screen for text in hidden), (key, screen)
+
+    first, second, third = "▸ L1–4", "▸ L6–13", "▸ L15–19"
+    frame(b"", 1, ["3 Preview", "return validateSession"])
+    frame(b"4", 1, ["4 Source"])
+    frame(b"j", 2, ["if (!cookie)"])
+    frame(b"f", 1, [first], ["return validateSession"])
+    frame(b"]", 6, [first, "const expiry ="])
+    frame(b"f", 6, [first, second], ["const expiry ="])
+    frame(b"]", 15, ["JSON.parse"])
+    frame(b"f", 15, [first, second, third])
+    frame(b"g", 1, [first, second, third])
+    frame(b"d", 6, [first, third, "const expiry ="], [second])
+    frame(b"f", 6, [first, second, third])
+    frame(b"u", 3, [second, third, "return validateSession"], [first])
+    frame(b"1", 3, [second, third, "return validateSession"])
+    frame(b"/const expiry\r", 10, [third, "const expiry = session"], [second])
+    os.write(master, b"q")
+
+
 def browse(master):
     def frame(key, marker, expected):
         if key:
@@ -59,24 +85,36 @@ def browse(master):
         assert b"\x1b]52" not in screen and b"\x07" not in screen
         assert all(name not in screen for name in (b"ignored", b"node_modules", b"alias"))
 
-    frame(b"", b"1/2   Enter", b"empty/")
-    frame(b"h", b"1/2   Enter", b"empty/")
+    frame(b"", b"1/2   Enter", b"examples/")
+    frame(b"h", b"1/2   Enter", b"examples/")
     frame(b"j", b"2/2   Enter", b"\x1b[7m src/")
     frame(b"\r", b"1/2   Enter", b"\\x1b]52")
     frame(b"\r", b"Cannot open", b"bad")
     frame(b"\x1b[B", b"2/2   Enter", b"\x1b[7m session.ts")
     frame(b"\r", b"q folder", b"3 Preview")
+    frame(b"f", b"q folder", "▸ L1–4".encode())
     frame(b"d", b"6/19 ", b"validateSession")
     frame(b"q", b"2/2   Enter", b"\x1b[7m session.ts")
     frame(b"h", b"2/2   Enter", b"\x1b[7m src/")
     frame(b"r", b"2/2   Enter", b"\x1b[7m src/")
+    frame(b"k", b"1/2   Enter", b"examples/")
+    frame(b"\r", b"1/1   Enter", b"other.js")
+    frame(b"\r", b"q folder", b"return 42")
+    frame(b"u", b"No earlier call", b"return 42")
+    frame(b"q", b"1/1   Enter", b"other.js")
+    frame(b"h", b"1/2   Enter", b"examples/")
+    frame(b"j", b"2/2   Enter", b"src/")
+    frame(b"\r", b"1/2   Enter", b"session.ts")
+    frame(b"j", b"2/2   Enter", b"session.ts")
+    frame(b"\r", b"q folder", b"return validateSession")
+    frame(b"q", b"2/2   Enter", b"session.ts")
     os.write(master, b"q")
 
 
 def exercise(source, action):
     master, slave = pty.openpty()
     try:
-        resize(slave, 7, 100)
+        resize(slave, 24 if action == "folding" else 7, 100)
         original = termios.tcgetattr(slave)
         with subprocess.Popen(
             [sys.argv[1], source], stdin=slave, stdout=slave, stderr=slave,
@@ -85,6 +123,8 @@ def exercise(source, action):
             try:
                 if action == "folder":
                     browse(master)
+                elif action == "folding":
+                    folding(master)
                 elif action == "navigation":
                     navigate(master)
                 else:
@@ -146,10 +186,15 @@ with tempfile.TemporaryDirectory() as directory:
     assert source.read_bytes() == fixture.read_bytes()
     print("reader navigation passed, terminal restored and fixture copy unchanged")
 
+    exercise(source, "folding")
+    assert source.read_bytes() == fixture.read_bytes()
+    print("manual folding passed, terminal restored and fixture copy unchanged")
+
     root = Path(directory) / "folder"
     src = root / "src"
     src.mkdir(parents=True)
-    (root / "empty").mkdir()
+    (root / "examples").mkdir()
+    (root / "examples/other.js").write_text("function other() {\n  return 42\n}\n")
     (root / "node_modules").mkdir()
     (root / ".gitignore").write_text("ignored*\n")
     (root / "alias").symlink_to(source)

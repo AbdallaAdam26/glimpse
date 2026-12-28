@@ -57,7 +57,7 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 - [x] The [desktop journey](apps/desktop/tests/reader-journey.test.mjs) follows definitions, changes reading levels and returns to the original call sites in the [shared fixture](tests/fixtures/reader/session.ts). The [terminal journey](apps/terminal/tests/terminal.py) now exercises the same fixture interactively and verifies terminal restoration and unchanged source.
 - [x] Unix terminal supports four reading levels, top-level JS and TS function jumps and return from unique direct local calls. Malformed and oversized files fall back to source. All 16 Rust tests and four pseudo-terminal scenarios passed.
 - [x] [Interactive Unix folder browsing](apps/terminal/README.md#browsing-a-folder) respects local ignore rules and restores the selection after reading a file. All 22 terminal Rust tests and five pseudo-terminal scenarios passed. Listings are bounded snapshots.
-- [ ] Manual terminal folds.
+- [x] [Manual terminal folds](apps/terminal/README.md#manual-folds) toggle with f on recognized top-level functions. Search and jumps reveal the destination. All 27 Rust tests and six pseudo-terminal scenarios passed.
 
 ## HTML prototype 01
 

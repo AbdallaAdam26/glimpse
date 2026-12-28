@@ -20,7 +20,9 @@ impl Viewer<'_> {
         } else if !self.query.is_empty() {
             format!("/{}   n next   N previous   Esc clear", self.query)
         } else if self.reading.is_some() {
-            format!("{exit}   1–4 view   [ ] symbol   d definition   u back   / search")
+            format!(
+                "{exit}   f fold/unfold   1–4 view   [ ] symbol   d definition   u back   / search"
+            )
         } else {
             format!("{exit}   / search   hjkl scroll   g/G first/last   Space/b page")
         };

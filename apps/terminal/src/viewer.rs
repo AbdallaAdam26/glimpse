@@ -1,3 +1,4 @@
+mod folds;
 mod navigation;
 mod reading;
 mod render;
@@ -101,7 +102,7 @@ impl<'a> Viewer<'a> {
             }
             return true;
         }
-        if key != Key::Ignore {
+        if !matches!(key, Key::Ignore | Key::Char('1'..='4')) {
             self.hit = None;
         }
         let pos = self.position();
@@ -121,7 +122,7 @@ impl<'a> Viewer<'a> {
             }
             Key::Char('h') | Key::Left => self.left = self.left.saturating_sub(8),
             Key::Char('l') | Key::Right => self.left = (self.left + 8).min(self.text.len() * 4),
-            Key::Char(key @ ('1'..='4' | '[' | ']' | 'd' | 'u')) => self.navigate(key),
+            Key::Char(key @ ('1'..='4' | '[' | ']' | 'd' | 'u' | 'f')) => self.navigate(key),
             Key::Backspace => self.navigate('u'),
             Key::Char('0') => self.left = 0,
             Key::Char('/') => self.draft = Some(String::new()),
