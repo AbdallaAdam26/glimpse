@@ -130,6 +130,34 @@ def symbols(master):
     os.write(master, b"q")
 
 
+def context(master):
+    def frame(key, marker, expected):
+        if key:
+            os.write(master, key)
+        screen = until(master, marker.encode()).rsplit(b"\x1b[2J", 1)[-1].decode()
+        assert expected in screen, (key, screen)
+        return screen
+
+    frame(b"", "i context", "3 Preview")
+    frame(b"1", "1/19 ", "1 Outline")
+    frame(b"/const expiry\r", "10/19 ", "const expiry =")
+    screen = frame(b"i", "1/2   Enter", "L6–13  function validateSession")
+    assert "in  L3:10  requireAuth" in screen and "out L7:19  readCache" in screen
+    resize(master, 3, 12)
+    frame(b"", "1/2   Enter", "in  L3:10")
+    frame(b"\x1b[B", "2/2   Enter", "out L7:19")
+    resize(master, 7, 100)
+    frame(b"", "2/2   Enter", "readCache")
+    frame(b"\x1b", "n next", "10/19   /const expiry")
+    frame(b"i", "1/2   Enter", "requireAuth")
+    frame(b"\r", "3/19 ", "return validateSession(")
+    frame(b"u", "10/19 ", "const expiry =")
+    frame(b"iG", "2/2   Enter", "out L7:19")
+    frame(b"\r", "7/19 ", "const session = readCache")
+    frame(b"u", "10/19 ", "const expiry =")
+    os.write(master, b"q")
+
+
 def callers(master):
     def frame(key, marker, expected):
         if key:
@@ -170,6 +198,9 @@ def python_reader(master, stub):
     frame(b"1", 1, "fetch  L1–9", "method")
     frame(b"]", 11, "format_label  L11–12")
     if stub:
+        os.write(master, b"i")
+        until(master, b"No resolved local calls")
+        frame(b"i", 11, "format_label")
         os.write(master, b"c")
         until(master, b"No resolved local callers")
     else:
@@ -298,6 +329,8 @@ def exercise(source, action):
                     highlighting(master, action == "color")
                 elif action == "symbols":
                     symbols(master)
+                elif action == "context":
+                    context(master)
                 elif action == "callers":
                     callers(master)
                 elif action == "python":
@@ -395,6 +428,10 @@ with tempfile.TemporaryDirectory() as directory:
     exercise(source, "line")
     assert source.read_bytes() == fixture.read_bytes()
     print("line prompt, folded jump and return passed, terminal restored and fixture copy unchanged")
+
+    exercise(source, "context")
+    assert source.read_bytes() == fixture.read_bytes()
+    print("function context, both call directions, resize, cancellation and return passed")
 
     exercise(source, "folding")
     assert source.read_bytes() == fixture.read_bytes()

@@ -106,7 +106,6 @@ impl<'a> Viewer<'a> {
             self.handle_picker(key, page);
             return true;
         }
-        self.notice = None;
         if self.callers.is_some() {
             return self.handle_callers(key, page);
         }
@@ -131,6 +130,11 @@ impl<'a> Viewer<'a> {
             self.handle_line_prompt(key);
             return true;
         }
+        if matches!(key, Key::Char('c' | 'i')) {
+            self.show_callers(key == Key::Char('i'));
+            return true;
+        }
+        self.notice = None;
         if key == Key::Char('@') {
             self.show_picker();
             return true;
@@ -141,10 +145,6 @@ impl<'a> Viewer<'a> {
         }
         if matches!(key, Key::Char('u') | Key::Backspace) {
             self.go_back();
-            return true;
-        }
-        if key == Key::Char('c') {
-            self.show_callers();
             return true;
         }
         if !matches!(key, Key::Ignore | Key::Char('1'..='4')) {

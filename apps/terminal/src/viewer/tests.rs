@@ -173,5 +173,6 @@ mod folds;
 mod highlight;
 
 mod callers;
+mod context;
 mod line_prompt;
 mod picker;

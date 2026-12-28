@@ -64,6 +64,7 @@ The terminal uses the `ignore` crate with strict bracket parsing and case-insens
 | f | Fold or unfold the selected function |
 | [ / ] | Previous / next symbol, without wrapping |
 | `@` | Filter symbols in the current file and jump to a declaration |
+| i | Show function context and resolved local calls in both directions |
 | c | List incoming local calls to the selected function |
 | d | Follow a unique direct local call |
 | `:` then digits then Enter | Go to a one-based source line, even if hidden |
@@ -120,6 +121,10 @@ Manual closures survive level changes. Expanded functions return to the chosen d
 
 Open the `session.ts` example above. Press `1` then `d` twice to follow `requireAuth` → `validateSession` → `readCache`. Press `u` twice to reveal the original calls on lines 7 and 3. Search also reveals hidden source lines.
 
+Press `i` on a function heading, folded row or body line to open its read-only context. The header shows the inclusive source range and indexed signature. Rows follow source order. `in` names the caller, `out` names the callee and `self` marks a recursive site once. The location is the call site in each case. For example, `validateSession` in `session.ts` has an incoming call from `requireAuth` on line 3 and an outgoing call to `readCache` on line 7.
+
+Use ↑/↓ or `k`/`j` to select a site, Enter to reveal it and `u` or Backspace to return. Escape, `i` or `q` closes context without moving or changing the search. The view uses the existing same-file syntax index. If no calls resolve, the signature and range remain available and Enter does nothing. A lack of resolved calls does not establish that a function is unused.
+
 Press `c` on a function heading, folded row or body line to see its incoming calls. For example, select `validateSession` and press `c` to see `requireAuth` on line 3. Each row shows the one-based line and character column, caller name and a source preview. Two calls on one line have separate entries. The list uses only calls already resolved to the selected function and attributed to a top-level caller in this file. Unresolved sites and calls without an indexed owner are omitted.
 
 Use ↑/↓ or `k`/`j` to select a site. Page Up, Page Down, Home and End also work. Enter reveals the call, opening only its destination fold. Press `u` or Backspace to return to the original selection. Escape, `q` or `c` cancels the list without moving the reader or changing folds.
@@ -140,7 +145,7 @@ The Unix client saves the terminal settings, enters the alternate screen and res
 
 ## Verification
 
-Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies symbol filtering and jumps, syntax colors, `NO_COLOR`, folder traversal, pinning, fresh reads, root exclusions, selection restoration, failed opens, manual folds, file switching, Python and stub views, density changes, caller selection and cancellation, local jumps, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
+Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies function context and call-site jumps, symbol filtering and jumps, syntax colors, `NO_COLOR`, folder traversal, pinning, fresh reads, root exclusions, selection restoration, failed opens, manual folds, file switching, Python and stub views, density changes, caller selection and cancellation, local jumps, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
 
 ```sh
 cargo fmt --check

@@ -96,6 +96,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Terminal preview
 
+- [x] [Function context](apps/terminal/src/viewer/callers.rs) opens with `i` on an indexed function. Inspect the signature, line range and resolved incoming, outgoing and recursive calls in the same file. Enter jumps to a site and `u` returns. Verified 59 Rust unit tests, five CLI tests and the [Unix pseudo-terminal suite](apps/terminal/tests/terminal.py), including resize, cancellation and return.
+
 - [x] [In-file symbol picker](apps/terminal/src/viewer/picker.rs) opens with `@`. Filter indexed names, distinguish duplicates by line, jump through folds and return with `u`. Escape preserves search and position. Verified 54 Rust unit tests, 5 CLI tests and [Unix pseudo-terminal workflows](apps/terminal/tests/terminal.py), including narrow layouts and cancellation. Limited to indexed declarations and a 256-byte filter.
 
 - [x] [Terminal syntax colors](apps/terminal/src/language/highlight.rs) for interactive JavaScript, TypeScript and Python. Search and selection take priority. Nonempty `NO_COLOR` disables foreground colors. Over-budget queries fall back to plain source. Verified 48 unit tests, 5 CLI tests and [Unix pseudo-terminal workflows](apps/terminal/tests/terminal.py), including clipping, control escaping and terminal restoration.

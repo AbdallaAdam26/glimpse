@@ -1,4 +1,5 @@
 use super::Reading;
+use crate::language::Symbol;
 
 #[derive(PartialEq, Eq)]
 pub(super) enum Fold {
@@ -7,12 +8,15 @@ pub(super) enum Fold {
 }
 
 impl Reading<'_> {
-    pub fn owner(&self, source: usize) -> Option<usize> {
+    pub fn symbol(&self, source: usize) -> Option<&Symbol<'_>> {
         self.index
             .symbols
             .iter()
             .find(|s| s.line <= source + 1 && s.end_line > source)
-            .map(|s| s.line - 1)
+    }
+
+    pub fn owner(&self, source: usize) -> Option<usize> {
+        self.symbol(source).map(|s| s.line - 1)
     }
 
     pub fn toggle(&mut self, source: usize) -> Option<usize> {

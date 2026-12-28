@@ -129,3 +129,5 @@ The [reference pane](apps/desktop/src/editor/ReferenceEditor.tsx) uses React and
 [Python sibling links](apps/desktop/src/editor/pythonImports.ts) use the existing [CodeMirror Python](https://github.com/codemirror/lang-python) and [Lezer](https://lezer.codemirror.net/) packages. [Sibling identity checks](apps/desktop/src-tauri/src/workspace/imports/python.rs) use the installed [same-file](https://crates.io/crates/same-file) crate and Glimpse workspace policy. No new dependencies or vendored code.
 
 [Python caller navigation](apps/desktop/src/editor/pythonWorkspaceCallers.ts) builds on the installed [CodeMirror Python](https://github.com/codemirror/lang-python) language, [Lezer](https://lezer.codemirror.net/) trees and existing workspace verification. No new dependencies or copied code.
+
+[Terminal function context](apps/terminal/src/viewer/callers.rs) reuses Glimpse’s [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) index and existing terminal rendering helpers. No additional dependencies or vendored source.
