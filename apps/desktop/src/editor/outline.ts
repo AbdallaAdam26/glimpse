@@ -59,7 +59,7 @@ export function outline(doc: Text, tree: Tree): OutlineItem[] {
   return items
 }
 
-export function visitSymbols(doc: Text, tree: Tree, visit: (item: OutlineItem, from: number, to: number) => void) {
+export function visitSymbols(doc: Text, tree: Tree, visit: (item: OutlineItem, from: number, to: number, name: Node) => void) {
   function add(name: Node | null, kind: string, from: number, to: number, nameEnd = name?.to) {
     if (!name || name.from === name.to || name.type.isError) return
     visit({
@@ -67,7 +67,7 @@ export function visitSymbols(doc: Text, tree: Tree, visit: (item: OutlineItem, f
       kind,
       line: doc.lineAt(from).number,
       endLine: doc.lineAt(Math.max(from, to - 1)).number,
-    }, from, to)
+    }, from, to, name)
   }
 
   if (pythonTree(tree)) return visitPython(doc, tree, (name, kind, from, to) => add(name, kind, from, to))

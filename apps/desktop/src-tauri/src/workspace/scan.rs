@@ -23,12 +23,14 @@ struct Budget {
     bytes: usize,
     deadline: Instant,
     skip_unreadable: bool,
+    include: fn(&str) -> bool,
 }
 
 impl Default for Budget {
     fn default() -> Self {
         Self {
             skip_unreadable: false,
+            include: |_| true,
             directories: 512,
             examined: 32_768,
             files: 4096,
@@ -43,11 +45,20 @@ pub(super) fn collect(root: &Root, current: impl Fn() -> io::Result<()>) -> io::
 }
 
 pub(super) fn candidates(root: &Root, current: impl Fn() -> io::Result<()>) -> io::Result<Files> {
+    filtered_candidates(root, current, |_| true)
+}
+
+pub(super) fn filtered_candidates(
+    root: &Root,
+    current: impl Fn() -> io::Result<()>,
+    include: fn(&str) -> bool,
+) -> io::Result<Files> {
     walk(
         root,
         current,
         Budget {
             files: 1024,
+            include,
             skip_unreadable: true,
             ..Budget::default()
         },
@@ -128,7 +139,7 @@ impl Budget {
                 if result.truncated {
                     break;
                 }
-            } else {
+            } else if (self.include)(&entry.name) {
                 if self.files == 0 || entry.relative_path.len() > self.bytes {
                     result.truncated = true;
                     break;

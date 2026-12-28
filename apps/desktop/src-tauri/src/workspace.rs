@@ -9,6 +9,7 @@ mod scan;
 mod scope;
 mod search;
 mod sibling;
+mod symbols;
 
 use crate::files::{Document, Session};
 use glimpse_core::read_text;

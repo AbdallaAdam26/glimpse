@@ -46,6 +46,7 @@ fn main() {
             workspace::commands::list_workspace,
             workspace::commands::workspace_files,
             workspace::commands::search_workspace,
+            workspace::commands::workspace_symbol_candidates,
             workspace::commands::open_workspace_file,
             workspace::commands::peek_workspace_file,
             workspace::commands::active::read_context_attachment,

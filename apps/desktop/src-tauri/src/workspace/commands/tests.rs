@@ -114,3 +114,27 @@ fn search_workspace_requires_current_grant_and_does_not_take_a_session() {
     assert!(result.is_err());
     assert!(state.search(&id, "disk").is_err());
 }
+
+#[test]
+fn workspace_symbol_candidates_share_scan_slot_and_reject_stale_roots() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().canonicalize().unwrap().join("project");
+    fs::create_dir(&path).unwrap();
+    fs::write(path.join("demo.ts"), "function demo() {}").unwrap();
+    let state = WorkspaceState::default();
+    assert!(state.symbols("1", "demo").is_err());
+    let id = state.choose(|| Some(path.clone())).unwrap().unwrap().id;
+    let guard = state.enumeration.try_lock().unwrap();
+    assert!(state.symbols(&id, "demo").is_err());
+    drop(guard);
+    let result = state.symbols(&id, "demo").unwrap();
+    assert_eq!(
+        serde_json::json!(result)["files"][0]["relativePath"],
+        "demo.ts"
+    );
+    let next = state.choose(|| Some(path.clone())).unwrap().unwrap().id;
+    assert!(state.symbols(&id, "demo").is_err());
+    fs::rename(&path, temp.path().join("old")).unwrap();
+    fs::create_dir(&path).unwrap();
+    assert!(state.symbols(&next, "demo").is_err());
+}

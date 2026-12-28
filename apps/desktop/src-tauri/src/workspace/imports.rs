@@ -7,7 +7,7 @@ use std::io::{self, Error, ErrorKind};
 
 const EXTENSIONS: [&str; 8] = ["js", "jsx", "mjs", "cjs", "ts", "tsx", "mts", "cts"];
 
-fn supported(path: &str) -> bool {
+pub(super) fn supported(path: &str) -> bool {
     path.rsplit_once('.')
         .is_some_and(|(_, ext)| EXTENSIONS.iter().any(|e| ext.eq_ignore_ascii_case(e)))
 }
