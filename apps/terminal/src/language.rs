@@ -1,5 +1,6 @@
 mod calls;
 mod deadline;
+mod evidence;
 mod highlight;
 mod index;
 use deadline::Deadline;
@@ -21,6 +22,7 @@ pub struct Symbol<'a> {
     pub end_line: usize,
     pub bytes: std::ops::Range<usize>,
     pub signature: String,
+    pub evidence: evidence::Evidence,
     pub preview: Vec<usize>,
 }
 

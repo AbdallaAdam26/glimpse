@@ -99,7 +99,7 @@ The terminal uses the `ignore` crate with strict bracket parsing and case-insens
 | z | Read the selected function in isolation. Press z or Escape to return |
 | [ / ] | Previous / next symbol, without wrapping |
 | `@` | Filter symbols in the current file and jump to a declaration |
-| i | Show function context and resolved local calls in both directions |
+| i | Show function context, resolved local calls and syntax sites |
 | c | List incoming local calls to the selected function |
 | d | Follow a unique direct local call |
 | `:` then digits then Enter | Go to a one-based source line, even if hidden |
@@ -137,7 +137,7 @@ Signatures hides the body. Preview opens by default and adds the starting lines 
 
 Try the Python example above. Press `1` to see `fetch` on lines 1–9, `format_label` on 11–12 and `outer` on 18–21. Use `]` and `[` to jump between functions. Press `4` then `f` to fold a function, and press `f` again to expand it.
 
-For Rust, run `cargo run --locked -- tests/fixtures/reader.rs` from `apps/terminal`. Press `1` to see `twice` on lines 1–3 and `café` on 8–13. Type `@CAFÉ` and press Enter to jump to the method. Use `2` for its signature, `3` for a preview and `4` then `f` to fold it. Methods with identical names have separate line numbers. Rust navigation uses syntax alone. It does not expand macros, evaluate conditional compilation, load other modules or resolve calls. Context shows the signature and range without caller or definition targets.
+For Rust, run `cargo run --locked -- tests/fixtures/reader.rs` from `apps/terminal`. Press `1` to see `twice` on lines 1–3 and `café` on 8–13. Type `@CAFÉ` and press Enter to jump to the method. Use `2` for its signature, `3` for a preview and `4` then `f` to fold it. Methods with identical names have separate line numbers. Rust navigation uses syntax alone. It does not expand macros, evaluate conditional compilation, load other modules or resolve calls. Context links explicit returns and postfix `.await` to their source lines.
 
 ### Syntax colors
 
@@ -167,13 +167,17 @@ Scroll and pan as usual. Home and End stay inside the function. Use `/` and Ente
 
 Press `z` or Escape outside prompts and help to restore the original selection, reading level, folds, viewport, search and jump history. A resized terminal adjusts the viewport to keep the selection visible. Reload, line and symbol jumps, calls, folding and level changes are unavailable until you return. The usual quit keys still work, including `q` to return to the folder when applicable.
 
-### Local calls
+### Function context and local calls
 
 Open the `session.ts` example above. Press `1` then `d` twice to follow `requireAuth` → `validateSession` → `readCache`. Press `u` twice to reveal the original calls on lines 7 and 3. Search also reveals hidden source lines.
 
-Press `i` on a function heading, folded row or body line to open its read-only context. The header shows the inclusive source range and indexed signature. Rows follow source order. `in` names the caller, `out` names the callee and `self` marks a recursive site once. The location is the call site in each case. For example, `validateSession` in `session.ts` has an incoming call from `requireAuth` on line 3 and an outgoing call to `readCache` on line 7.
+Press `i` on a function heading, folded row or body line to open its read-only context. The header shows the inclusive source range and indexed signature. Resolved calls appear first in source order. `in` names the caller, `out` names the callee and `self` marks a recursive site once. The location is the call site in each case. For example, `validateSession` in `session.ts` has an incoming call from `requireAuth` on line 3 and an outgoing call to `readCache` on line 7.
 
-Use ↑/↓ or `k`/`j` to select a site, Enter to reveal it and `u` or Backspace to return. Escape, `i` or `q` closes context without moving or changing the search. The view uses the existing same-file syntax index. If no calls resolve, the signature and range remain available and Enter does nothing. A lack of resolved calls does not establish that a function is unused.
+Even when no calls resolve, context lists up to 32 explicit syntax sites per indexed function in source order. Each row points to the keyword at a one-based line and character column. JavaScript and TypeScript show `return`, `throw` and `await`. Python shows `return`, `raise` and `await`. Rust shows `return` and `.await`. The `guard` label marks a return alone in an `if` branch without an alternative. For example, `validateSession` has guards on lines 8, 9 and 11. The header shows `[syntax limited]` when more sites exist.
+
+The viewer reuses the parsed function body and indexing budget. It skips nested functions, closures, classes, macros, Rust async blocks, Python comprehensions and stubs, comments and strings including template interpolation. It makes no prediction about execution, implicit returns or error propagation.
+
+Use ↑/↓ or `k`/`j` to select a site, Enter to reveal it and `u` or Backspace to return. Escape, `i` or `q` closes context without moving or changing the search. The view uses the existing same-file syntax index. If neither calls nor syntax sites are available, the signature and range remain visible and Enter does nothing. A lack of resolved calls does not establish that a function is unused.
 
 Press `c` on a function heading, folded row or body line to see its incoming calls. For example, select `validateSession` and press `c` to see `requireAuth` on line 3. Each row shows the one-based line and character column, caller name and a source preview. Two calls on one line have separate entries. The list uses only calls already resolved to the selected function and attributed to a top-level caller in this file. Unresolved sites and calls without an indexed owner are omitted.
 

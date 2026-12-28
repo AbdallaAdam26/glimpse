@@ -31,6 +31,7 @@ fn visit<'a>(
             body,
             &text[node.start_byte()..body.start_byte()],
             body.start_position().row + 1,
+            super::super::evidence::Evidence::collect(body, deadline)?,
         )?;
     }
     let items = eligible

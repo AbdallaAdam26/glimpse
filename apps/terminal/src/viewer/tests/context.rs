@@ -8,11 +8,11 @@ fn context_shows_both_directions_and_jumps_through_folds() {
     assert!(frame.contains("L6–13  function validateSession(key: string"));
     assert!(frame.contains("in  L3:10  requireAuth"));
     assert!(frame.contains("out L7:19  readCache"));
-    assert!(frame.contains("1/2   Enter jump"));
+    assert!(frame.contains("1/6   Enter jump"));
     view.handle(Key::Enter, 4);
     assert_eq!((view.row, view.hit), (2, Some((9, 15))));
     assert!(view.frame("session.ts", 100, 18).contains("▸ L6–13"));
-    press(&mut view, "uiG");
+    press(&mut view, "uij");
     assert!(view.frame("session.ts", 16, 1).contains("out L7:19"));
     view.handle(Key::Enter, 1);
     assert_eq!((view.row, view.hit), (6, Some((18, 9))));
@@ -50,7 +50,7 @@ fn context_without_evidence_never_jumps_or_infers_targets() {
             "a.ts",
             "function a(){ b() }\nfunction b(){}\nfunction b(){}",
         ),
-        ("a.py", "def a(b): return b()\ndef b(): pass"),
+        ("a.py", "def a(b): b()\ndef b(): pass"),
         ("a.pyi", "def a(): ..."),
     ] {
         let mut view = monochrome(path, source);
@@ -93,4 +93,34 @@ fn context_shortcut_stays_inside_active_prompts() {
         view.handle(Key::Escape, 6);
     }
     assert_eq!(view.row, 0);
+}
+
+#[test]
+fn evidence_jumps_to_hidden_unicode_site_and_returns_to_outline() {
+    let text =
+        "async fn run() {\r\n    if ok { return; }\r\n    中().await; // \x1b]52;bad\x07\r\n}";
+    let mut view = monochrome("demo.rs", text);
+    press(&mut view, "1");
+    let before = view.frame("demo.rs", 80, 6);
+    press(&mut view, "ij");
+    let frame = view.frame("demo.rs", 80, 6);
+    assert!(frame.contains("guard L2:13  return"));
+    assert!(frame.contains("L3:9  await") && frame.contains("\\x1b]52;bad\\x07"));
+    assert!(!frame.contains("\x1b]52"));
+    assert!(view.frame("demo.rs", 12, 1).contains("L3:9  await"));
+    view.handle(Key::Enter, 2);
+    assert_eq!((view.row, view.hit), (2, Some((9, 5))));
+    assert!(view.frame("demo.rs", 80, 6).contains("中().await"));
+    press(&mut view, "u");
+    assert_eq!(view.frame("demo.rs", 80, 6), before);
+}
+
+#[test]
+fn shadowed_python_call_only_offers_the_return_keyword() {
+    let mut view = monochrome("a.py", "def a(b): return b()\ndef b(): pass");
+    press(&mut view, "i");
+    let frame = view.frame("a.py", 80, 5);
+    assert!(frame.contains("1/1   Enter") && frame.contains("L1:11  return"));
+    view.handle(Key::Enter, 3);
+    assert_eq!(view.hit, Some((10, 6)));
 }

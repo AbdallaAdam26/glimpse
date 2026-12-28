@@ -144,6 +144,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Terminal preview
 
+- [x] [Function context](apps/terminal/src/language/evidence.rs) links explicit returns, guards, throws, raises and awaits to their source. Passed 96 unit tests, 5 CLI tests, PTY coverage, formatting and strict Clippy.
+
 - [x] [Isolated function reading](apps/terminal/src/viewer/isolation.rs) with z limits scrolling and search to a declaration, including exact boundaries on shared lines. Escape restores the original folds, position, search and history. Verified with 90 unit tests, five CLI tests, PTY coverage, formatting, Clippy and a locked offline build.
 
 - [x] [Find in Files](apps/terminal/src/browser/find.rs) searches workspace text on Ctrl+F then Enter. Selecting a result rechecks identity, exclusions and the exact match before revealing the line. Results report partial coverage at scan limits. Verified with 84 unit tests, five CLI tests, the PTY suite, formatting, Clippy and an offline build.
