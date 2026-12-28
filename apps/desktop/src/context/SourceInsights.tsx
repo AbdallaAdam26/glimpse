@@ -1,6 +1,7 @@
 import type { BlockContext } from '../editor/blockContext'
 
 type Props = {
+  imported?: boolean
   summary?: BlockContext['summary']
   insights?: BlockContext['insights']
   jump: (line: number) => void
@@ -8,15 +9,15 @@ type Props = {
 
 const labels = { behavior: 'Behavior', strength: 'Strength', tradeoff: 'Trade-off' }
 
-export function SourceInsights({ insights = [], summary, jump }: Props) {
+export function SourceInsights({ insights = [], summary, jump, imported }: Props) {
   function link(label: string, { text, line }: { text: string; line: number }) {
     return <button key={label + line + text} className="action source-link" onClick={() => jump(line)}
-      aria-label={label + ' · ' + text + ' · line ' + line}>
+      aria-label={(imported ? 'Imported ' : '') + label + ' · ' + text + ' · line ' + line}>
       <span>{text}</span><small>L{line}</small>
     </button>
   }
 
-  const sentence = summary && link('Block summary', summary)
+  const sentence = summary && link(imported ? 'summary' : 'Block summary', summary)
   if (!insights.length) return sentence ?? null
 
   function rows(kind: keyof typeof labels) {
@@ -30,7 +31,7 @@ export function SourceInsights({ insights = [], summary, jump }: Props) {
   const strengths = rows('strength')
   const tradeoffs = rows('tradeoff')
 
-  return <div className="insights" role="group" aria-label="Source insights">
+  return <div className="insights" role="group" aria-label={imported ? 'Imported source insights' : 'Source insights'}>
     {sentence}
     {rows('behavior')}
     {strengths.length > 0 && <details>

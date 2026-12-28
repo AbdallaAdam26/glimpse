@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Peek insights](apps/desktop/tests/peek-insights.test.mjs) show evidence from verified imported functions. Production build, formatting, 274 native tests and 395 serial editor and browser checks passed with mocked IPC. A concurrent run returned null for one bounded analysis fixture.
+
 - [x] [Attach imported definition](apps/desktop/tests/import-attachments.test.mjs) includes a selected whole-line declaration in Preview context. Copy rechecks the resolved path and full file. Production build, Rust formatting, 272 native tests and 391 editor and browser checks passed with mocked browser IPC.
 
 - [x] [Symbol breadcrumbs](apps/desktop/tests/symbol-breadcrumbs.test.mjs) optionally show the enclosing declarations in the file bar with jumps and Back. Production build, Rust formatting, 269 native tests, 360 editor checks and 13 browser checks passed with mocked shell IPC.

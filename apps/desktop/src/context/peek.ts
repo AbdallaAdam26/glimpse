@@ -69,11 +69,11 @@ export async function readPanelDefinition(...args: Parameters<typeof readDefinit
 
   const { line, endLine } = range
   const lines = text.split(/\r\n?|\n/).slice(line - 1, Math.min(endLine, line - 1 + maxLines))
-  const shortened = lines.some(row => row.length > maxColumns)
+  const shortened = new Set(lines.flatMap((row, i) => row.length > maxColumns ? [line + i] : []))
   return {
     relativePath,
     excerpt: {
-      line, shortened, omitted: endLine - line + 1 - lines.length,
+      text, line, shortened, omitted: endLine - line + 1 - lines.length,
       rows: lines.map(row => row.length <= maxColumns ? row :
         row.slice(0, maxColumns).replace(/[\uD800-\uDBFF]$/, '') + '…'),
     },

@@ -259,3 +259,5 @@ The [desktop Rust reader](apps/desktop/src/editor/rustLanguage.ts) uses [@codemi
 [Symbol trails](apps/desktop/src/editor/symbolTrail.ts) reuse the existing Lezer outline visitors and CodeMirror syntax tree. Profile storage reuses Serde. No new dependencies.
 
 [Imported attachments](apps/desktop/src/editor/importAttachment.ts) reuse existing Lezer export resolvers, whole-line extraction, native workspace checks and the shared Rust text reader. No new dependencies.
+
+[Import insights](apps/desktop/src/editor/importInsights.ts) reuse existing Lezer parsers, source facts and workspace import checks. No new dependencies.

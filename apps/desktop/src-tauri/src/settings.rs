@@ -20,7 +20,8 @@ const INVALID: &str = concat!(
     "Optional settings include fontFamily (system, menlo, monaco or courier), ",
     "lineSpacing (compact, standard or relaxed), boolean ligatures, display preferences, ",
     "boolean smartPairs, integer previewLines (1–5), boolean blockSummaries, summaryPlacement (inline), ",
-    "symbolBreadcrumbs (true only), blockTreatment (minimal, document, bordered or guides), focusDimming (off, subtle or medium) ",
+    "symbolBreadcrumbs (true only), peekInsights (false only), ",
+    "blockTreatment (minimal, document, bordered or guides), focusDimming (off, subtle or medium) ",
     "and integer contextLimitKiB (0, 8, 32 or 128)."
 );
 
@@ -71,15 +72,19 @@ enum SummaryPlacement {
     Inline,
 }
 
-fn summaries_enabled_by_default() -> bool {
+fn enabled_by_default() -> bool {
     true
 }
 
-fn require_true<'de, D: serde::Deserializer<'de>>(input: D) -> Result<bool, D::Error> {
-    if bool::deserialize(input)? {
-        Ok(true)
+fn require_literal<'de, const EXPECTED: bool, D: serde::Deserializer<'de>>(
+    input: D,
+) -> Result<bool, D::Error> {
+    if bool::deserialize(input)? == EXPECTED {
+        Ok(EXPECTED)
     } else {
-        Err(serde::de::Error::custom("Expected true or omission"))
+        Err(serde::de::Error::custom(format_args!(
+            "Expected {EXPECTED} or omission"
+        )))
     }
 }
 
@@ -120,10 +125,7 @@ pub struct ReaderSettings {
         skip_serializing_if = "ReaderDisplay::is_default"
     )]
     display: ReaderDisplay,
-    #[serde(
-        default = "summaries_enabled_by_default",
-        skip_serializing_if = "is_true"
-    )]
+    #[serde(default = "enabled_by_default", skip_serializing_if = "is_true")]
     block_summaries: bool,
     #[serde(
         default,
@@ -133,10 +135,16 @@ pub struct ReaderSettings {
     summary_placement: SummaryPlacement,
     #[serde(
         default,
-        deserialize_with = "require_true",
+        deserialize_with = "require_literal::<true, _>",
         skip_serializing_if = "is_default"
     )]
     symbol_breadcrumbs: bool,
+    #[serde(
+        default = "enabled_by_default",
+        deserialize_with = "require_literal::<false, _>",
+        skip_serializing_if = "is_true"
+    )]
+    peek_insights: bool,
     #[serde(
         default,
         deserialize_with = "typography::from_string",
@@ -164,9 +172,10 @@ impl Default for ReaderSettings {
             smart_pairs: false,
             preview_lines: PreviewLines::default(),
             display: ReaderDisplay::default(),
-            block_summaries: summaries_enabled_by_default(),
+            block_summaries: enabled_by_default(),
             summary_placement: SummaryPlacement::default(),
             symbol_breadcrumbs: false,
+            peek_insights: enabled_by_default(),
             block_treatment: BlockTreatment::default(),
             focus_dimming: FocusDimming::default(),
             context_limit_kib: ContextLimit::default(),

@@ -19,7 +19,7 @@ test('keyboard search filters labels and synonyms, clears before closing and nev
   for (const [query, label] of [
     ['font SIZE', 'Text size'], ['leading', 'Line spacing'], ['relative', 'Line numbers'],
     ['word wrap', 'Wrap long lines'], ['brackets', 'Auto-close pairs'], ['indent guides', 'Block treatment'],
-    ['trailing', 'Whitespace'], ['block summaries', 'Block summaries'], ['preview lines', 'Preview lines'],
+    ['import explanation', 'Peek insights'], ['trailing', 'Whitespace'], ['block summaries', 'Block summaries'], ['preview lines', 'Preview lines'],
   ]) {
     await search.fill(query)
     await key('Enter')

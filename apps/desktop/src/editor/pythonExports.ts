@@ -27,7 +27,7 @@ export function pythonExport(text: string, path: string, imported: string) {
     const names = pythonNames(doc, tree, new Map([[imported, name.from]]))
     if (!names || names.blocked.has(imported)) return null
     return {
-      doc, node, to: range.to, signature: source.slice(node.from, range.from).trim(),
+      doc, tree, node, to: range.to, signature: source.slice(node.from, range.from).trim(),
       range: { line: line.number, endLine: doc.lineAt(range.to - 1).number },
       target: { line: row.number, column: name.from - row.from + 1, query: imported },
     }

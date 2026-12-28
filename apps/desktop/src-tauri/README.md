@@ -178,6 +178,8 @@ With `"summaryPlacement": "inline"`, the primary editor shows an available summa
 
 Set the optional top-level `symbolBreadcrumbs` field to JSON `true` to enable the primary editor’s symbol trail. Omit it to disable the trail. Older settings and profiles default to off. Explicit `false`, `null`, strings and numbers are invalid. Reader settings, named profiles and version 1 portable profiles preserve only the opt-in flag. Symbol names, caret positions and source text stay out of the preference.
 
+Omit the top-level `peekInsights` field to enable local explanations of imported functions in F8 Peek under Evidence and Dependencies. This is the default for older settings and profiles. Set `"peekInsights": false` to disable them independently of `blockSummaries`. Reader settings, named profiles and version 1 portable profiles accept only literal JSON `false` when the key is present. Explicit `true`, `null`, strings and numbers are invalid. Explanations describe the imported function using the verified text already in Peek. The preference adds no file reads or network requests and stores no source or findings.
+
 The optional top-level `blockTreatment` preference selects how the primary and reference editors display code blocks. It accepts four exact, case-sensitive JSON strings.
 
 | Value | Treatment |

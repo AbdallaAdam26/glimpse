@@ -30,7 +30,7 @@ test('Rust Evidence reads one sibling on demand and reference rechecks its path 
   await link(peek).waitFor()
   assert.equal(await peek.locator('bdi').innerText(), file.relativePath)
   assert.deepEqual(await peek.locator('code').allTextContents(), ['pub fn run() {}'])
-  assert.equal(await peek.locator('small').innerText(), '2')
+  assert.equal(await peek.locator('.peek-line small').innerText(), '2')
   await page.evaluate(() => { window.definition.text = '\n' + window.definition.text })
   await link(peek).press('Space')
   assert.equal(await selected(), 'run')

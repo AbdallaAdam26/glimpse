@@ -45,7 +45,7 @@ test('Python alias peeks on demand and selects the original name in fresh siblin
   await key('Enter')
   await link(peek).waitFor()
   assert.equal(await peek.locator('bdi').innerText(), target.relativePath)
-  assert.deepEqual(await peek.locator('small').allTextContents(), ['2', '3'])
+  assert.deepEqual(await peek.locator('.peek-line small').allTextContents(), ['2', '3'])
   assert.deepEqual(await peek.locator('code').allTextContents(), ['def foo(value):', '    return value + 1'])
   await page.evaluate(() => { window.definition.text = '# moved\r\n' + window.definition.text })
   await link(peek).press('Space')

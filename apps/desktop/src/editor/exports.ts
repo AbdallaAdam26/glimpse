@@ -76,7 +76,7 @@ function resolveExport(text: string, relativePath: string, imported: string) {
   if (!parsed) return null
   const { tree, source, doc } = parsed
   const found = directExport(tree.topNode, source, imported)
-  return found ? { found, doc, source } : null
+  return found ? { found, doc, source, tree } : null
 }
 
 export function exportDeclaration(text: string, relativePath: string, imported: string) {
@@ -85,8 +85,8 @@ export function exportDeclaration(text: string, relativePath: string, imported: 
   if (relativePath.endsWith('.rs')) return rustExport(text, relativePath, imported)
   const resolved = resolveExport(text, relativePath, imported)
   if (!resolved) return null
-  const { found, doc } = resolved
-  return { doc, node: found, range: { line: doc.lineAt(found.from).number, endLine: doc.lineAt(found.to - 1).number } }
+  const { found, doc, tree } = resolved
+  return { doc, tree, node: found, range: { line: doc.lineAt(found.from).number, endLine: doc.lineAt(found.to - 1).number } }
 }
 
 export function findExport(text: string, relativePath: string, imported: string): { line: number, endLine: number } | null {
