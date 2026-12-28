@@ -70,14 +70,8 @@ export function useFile(readOnly: boolean, workspaceLevel?: Pick<WorkspaceLevel,
     }
   }
 
-  const history = useFileHistory(workspaceId, file?.workspaceId === workspaceId ? file?.relativePath : undefined, async visit => {
-    if (!workspaceId) return
-    try {
-      await openDocument({ workspaceId, relativePath: visit.path }, visit)
-    } catch (reason) {
-      setError(`Couldn’t open ${visit.path}. ${reason}`)
-    }
-  })
+  const history = useFileHistory(workspaceId, file?.workspaceId === workspaceId ? file?.relativePath : undefined,
+    async visit => workspaceId ? openDocument({ workspaceId, relativePath: visit.path }, visit) : false, setError)
 
   async function openDocument(source: Source, destination?: ReadingVisit) {
     if (operating.current || busy || pendingNotes) return false

@@ -55,7 +55,9 @@ In these pickers, use ↑ and ↓ to move, Home and End to reach the first and l
 
 From a workspace file, open **Commands** (⌘K or Ctrl+K) and choose **Previous workspace file** or **Next workspace file**. These reopen files from disk and restore the caret and reading level where possible. **Go Back** and **Go Forward** still move within the current file.
 
-The session keeps up to 32 distinct workspace-relative paths and reading positions in memory. Opening another file after going back replaces the forward history. Canceling a discard prompt or failing to open a file keeps your edits, note draft and history position. Direct opens stay outside this history. Changing workspaces, reloading or quitting clears it. No source text or history is saved by these commands.
+Choose **Workspace file history** in Commands to search other files visited in this folder. The picker starts in history order and shows relative paths to distinguish matching filenames. It searches in memory without scanning the folder. Selecting a visit reopens the file from disk at its saved position where possible and keeps the forward history available. Press Escape to return without switching.
+
+The session keeps up to 32 distinct workspace-relative paths and reading positions in memory. Opening a file outside the history controls after going back replaces the forward history. Canceling a discard prompt or failing to open a file keeps your edits, note draft and history position. Direct opens stay outside this history. Changing workspaces, reloading or quitting clears it. No source text or history is saved by these commands.
 
 ### Workspace pins
 

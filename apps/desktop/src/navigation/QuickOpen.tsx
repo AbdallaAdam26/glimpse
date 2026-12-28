@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { relatedTests } from '../editor/relatedTests'
 import { workspaceScan } from '../folders/workspaceScan'
 import { pickFolder, type Location } from '../folders/pickFolder'
-import { Picker } from './Picker'
+import { FilePicker } from './FilePicker'
 
 type Listing = { files: string[]; truncated: boolean }
 type Props = {
@@ -15,7 +15,6 @@ type Props = {
 
 export function QuickOpen({ relatedTo, location, navigate, openFile, close }: Props) {
   const [loaded, setLoaded] = useState<{ id: string; listing: Listing }>()
-  const [opening, setOpening] = useState(false)
   const [error, setError] = useState('')
   const id = location?.id
   const listing = loaded && loaded.id === id ? loaded.listing : undefined
@@ -43,29 +42,11 @@ export function QuickOpen({ relatedTo, location, navigate, openFile, close }: Pr
     return () => { active = false }
   }, [id, relatedTo])
 
-  const choices = useMemo(() => {
-    async function select(path: string) {
-      if (!id) return
-      setOpening(true)
-      setError('')
-      try {
-        if (await openFile(id, path)) close()
-      } catch (reason) {
-        setError('Couldn’t open file. ' + String(reason))
-      } finally {
-        setOpening(false)
-      }
-    }
-    return listing?.files.map(path => {
-      const split = path.lastIndexOf('/')
-      return { title: path.slice(split + 1), detail: path.slice(0, split + 1), path, run: () => select(path) }
-    }) ?? []
-  }, [id, listing, openFile, close])
-
   const choosing = !id && !error
-  const busy = opening ? 'Opening…' : choosing ? 'Choosing folder…' : !listing && !error ? 'Listing files…' : undefined
-  return <Picker title={relatedTo ? 'Related tests or source' : 'Quick Open'}
+  const busy = choosing ? 'Choosing folder…' : !listing && !error ? 'Listing files…' : undefined
+  return <FilePicker title={relatedTo ? 'Related tests or source' : 'Quick Open'}
     placeholder={relatedTo ? 'Filter filename suggestions' : 'Search workspace files'}
-    empty={relatedTo ? 'No related filenames found' : undefined} choices={choices} close={close}
-    locked={opening || choosing} busy={busy} error={error} truncated={listing?.truncated} />
+    empty={relatedTo ? 'No related filenames found' : undefined} files={listing?.files} close={close}
+    open={async path => id ? openFile(id, path) : false}
+    locked={choosing} busy={busy} error={error} truncated={listing?.truncated} />
 }

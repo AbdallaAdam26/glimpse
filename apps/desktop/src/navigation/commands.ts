@@ -42,6 +42,7 @@ type Commands = {
   compare: () => void
   copy: () => void
   save?: () => void
+  fileHistory: () => void
   related: () => void
   quick: () => void
   search: () => void
@@ -92,7 +93,10 @@ export function commands(actions: Commands) {
 
   const { editor, toggle, history, symbols, canBack, canForward } = workspace
   add('Toggle notes', 'Panels', () => toggle('notes'), 'F9', 'bookmarks questions')
-  if (isTauri()) add('Session history', 'Panels', history, undefined, 'revisions')
+  if (isTauri()) {
+    add('Session history', 'Panels', history, undefined, 'revisions')
+    if (actions.steps.history) add('Workspace file history', 'Files', actions.fileHistory, undefined, 'search visited paths')
+  }
   add('Find in file', 'Editor', () => editor('find'), modifier + 'F', 'search')
   add('Select next occurrence', 'Editor', () => editor('selectNextOccurrence'), undefined, 'multiple cursors match')
   add('Copy visible selection', 'Editor', () => editor('copyVisibleSelection'), undefined, 'clipboard excerpt')
