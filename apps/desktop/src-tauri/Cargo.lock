@@ -1299,6 +1299,7 @@ dependencies = [
 name = "glimpse"
 version = "0.1.0"
 dependencies = [
+ "glimpse-core",
  "hex",
  "libc",
  "regex",
@@ -1313,6 +1314,10 @@ dependencies = [
  "tempfile",
  "winapi-util",
 ]
+
+[[package]]
+name = "glimpse-core"
+version = "0.1.0"
 
 [[package]]
 name = "glob"

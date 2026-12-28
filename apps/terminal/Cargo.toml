@@ -1,0 +1,19 @@
+[package]
+name = "glimpse-terminal"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.96"
+license = "MIT"
+publish = false
+
+[dependencies]
+glimpse-core = { path = "../../crates/core" }
+unicode-width = "0.2"
+unicode-segmentation = "1"
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["fs", "termios"] }
+signal-hook = { version = "0.3", default-features = false }
+
+[dev-dependencies]
+tempfile = "3"

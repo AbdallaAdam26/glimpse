@@ -1,4 +1,5 @@
 use crate::history::{History, Version};
+use glimpse_core::{SOURCE_LIMIT, check_text, read_text};
 use same_file::Handle;
 use std::{
     fs::{self, OpenOptions},
@@ -7,7 +8,6 @@ use std::{
 };
 use tempfile::NamedTempFile;
 
-const LIMIT: u64 = 16 * 1024 * 1024;
 const CONFLICT: &str = "File changed on disk. Reopen it to review the changes.";
 
 #[derive(serde::Serialize, Clone)]
@@ -45,37 +45,6 @@ fn regular_file(path: &Path, writable: bool) -> io::Result<Handle> {
     Handle::from_file(file)
 }
 
-fn check_size(size: u64, limit: u64) -> io::Result<()> {
-    if size > limit {
-        return Err(Error::other(format!(
-            "File exceeds the {} KiB limit.",
-            limit / 1024
-        )));
-    }
-    Ok(())
-}
-
-fn check_text(text: &str, limit: u64) -> io::Result<()> {
-    check_size(text.len() as u64, limit)?;
-    if text.contains('\0') {
-        return Err(Error::other(
-            "Only UTF-8 text without NUL bytes is supported.",
-        ));
-    }
-    Ok(())
-}
-
-pub(crate) fn read_text(identity: &Handle, limit: u64) -> io::Result<String> {
-    check_size(identity.as_file().metadata()?.len(), limit)?;
-    let mut text = String::new();
-    identity
-        .as_file()
-        .take(limit + 1)
-        .read_to_string(&mut text)?;
-    check_text(&text, limit)?;
-    Ok(text)
-}
-
 impl Session {
     pub fn open(&mut self, selection: Option<PathBuf>) -> io::Result<Option<Document>> {
         let Some(selected) = selection else {
@@ -95,7 +64,7 @@ impl Session {
             .into_os_string()
             .into_string()
             .map_err(|_| Error::other("Path is not UTF-8."))?;
-        let text = read_text(&identity, LIMIT)?;
+        let text = read_text(identity.as_file(), SOURCE_LIMIT)?;
         let document = Document { path, text };
         if !self.active.as_ref().is_some_and(|active| {
             active.document.path == document.path && active.identity == identity
@@ -155,7 +124,7 @@ impl Session {
         if active.document.text != original {
             return Err(Error::other(CONFLICT));
         }
-        check_text(&text, LIMIT)?;
+        check_text(&text, SOURCE_LIMIT)?;
         let path = Path::new(&active.document.path);
         let current = regular_file(path, true)?;
         if current != active.identity {

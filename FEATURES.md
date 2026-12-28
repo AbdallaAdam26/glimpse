@@ -38,6 +38,12 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 - [x] **F8 → Preview context** shows the complete selected block, including folded and unsaved lines. Same-file supporting ranges start excluded. [Chromium tests](apps/desktop/tests/context-preview.test.mjs) check explicit copying, invalidation and mixed line endings with a simulated clipboard.
 - [ ] Verify native clipboard behavior. No source is sent to a provider.
 
+## Terminal preview
+
+- [x] [Read-only terminal client](apps/terminal/README.md) opens a file using the same Rust text checks as the desktop. Scroll, pan and search on Unix or print numbered source with `--plain`. A macOS pseudo-terminal verified resizing, control escaping and restoration after quit, interrupt and termination.
+- [x] The [desktop journey](apps/desktop/tests/reader-journey.test.mjs) follows definitions, changes reading levels and returns to the original call sites in the [shared fixture](tests/fixtures/reader/session.ts). The terminal displayed the fixture as numbered source.
+- [ ] Terminal symbol navigation, folding, reading levels and folder browsing.
+
 ## HTML prototype 01
 
 These checks refer only to [index.html](index.html). The sample TypeScript snippets and commentary are authored fixtures. The current styling is superseded by the design decisions below.

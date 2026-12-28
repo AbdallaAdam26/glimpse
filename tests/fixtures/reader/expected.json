@@ -1,0 +1,14 @@
+{
+  "file": "session.ts",
+  "symbols": [
+    { "name": "requireAuth", "kind": "function", "line": 1, "endLine": 4 },
+    { "name": "validateSession", "kind": "function", "line": 6, "endLine": 13 },
+    { "name": "readCache", "kind": "function", "line": 15, "endLine": 19 }
+  ],
+  "calls": [
+    { "caller": "requireAuth", "callee": "validateSession", "line": 3, "targetLine": 6 },
+    { "caller": "validateSession", "callee": "readCache", "line": 7, "targetLine": 15 },
+    { "caller": "readCache", "callee": "cache.get", "line": 16 },
+    { "caller": "readCache", "callee": "JSON.parse", "line": 18 }
+  ]
+}

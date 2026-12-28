@@ -175,3 +175,16 @@ fn reopening_a_replacement_at_the_same_path_drops_history() {
     session.open(Some(path.clone().into())).unwrap();
     assert!(session.list_history(&path).unwrap().is_empty());
 }
+
+#[test]
+fn shared_fixture_opens_verbatim_and_rejects_a_replaced_source() {
+    let original = include_str!("../../../../../crates/core/tests/fixtures/navigation.ts");
+    let (dir, mut session, path) = fixture();
+    fs::write(&path, original).unwrap();
+    let doc = session.open(Some(path.clone().into())).unwrap().unwrap();
+    assert_eq!(doc.text, original);
+    fs::rename(&path, dir.path().join("prior")).unwrap();
+    fs::write(&path, original).unwrap();
+    assert!(session.save(&path, original, "replacement".into()).is_err());
+    assert_eq!(fs::read_to_string(path).unwrap(), original);
+}
