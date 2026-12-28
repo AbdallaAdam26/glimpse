@@ -1,3 +1,4 @@
+import type { FileSteps } from './useFileHistory'
 import type { PinCommand } from '../pins/useWorkspacePins'
 import type { SourceMode } from '../useSourceMode'
 import { useLayoutEffect, useState } from 'react'
@@ -10,6 +11,7 @@ import { Picker } from './Picker'
 import { QuickOpen } from './QuickOpen'
 
 type Props = {
+  steps: FileSteps
   pin?: PinCommand
   managePins?: () => void
   source: SourceMode

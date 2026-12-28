@@ -1,24 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ReadingPosition } from '../editor/readingPosition'
+import { readingVisit as pin, type ReadingVisit } from '../navigation/readingVisit'
 import { pinLimit as limit, type Pin } from './pinSnapshot'
-
-function pin(path: string, position?: ReadingPosition, skipInitial = false) {
-  return {
-    path,
-    read: () => position,
-    remember({ line, column, level }: ReadingPosition) {
-      if (skipInitial) skipInitial = false
-      else position = { line, column, level }
-    },
-  }
-}
 
 type Session = { id?: string; items: ReturnType<typeof pin>[] }
 type Open = (id: string, relativePath: string) => Promise<boolean>
 export type PinCommand = { pinned: boolean; toggle: () => void }
 export type WorkspacePins = ReturnType<typeof useWorkspacePins>
 
-export function useWorkspacePins(id: string | undefined, path: string | undefined, open: Open, disabled: boolean) {
+export function useWorkspacePins(id: string | undefined, visit: ReadingVisit | undefined, open: Open, disabled: boolean) {
+  const path = visit?.path
   const opening = useRef(false)
   const [session, setSession] = useState<Session>({ id, items: [] })
   const [managing, manage] = useState(false)
@@ -41,12 +31,12 @@ export function useWorkspacePins(id: string | undefined, path: string | undefine
     if (!id || !path || disabled) return
     if (active) return remove(path)
     if (items.length >= limit) return setError(`Unpin a file first. This workspace has all ${limit} pins in use.`)
-    setSession({ id, items: [...items, pin(path)] })
+    setSession({ id, items: [...items, pin(path, visit.read())] })
     setError('')
   }
 
   function restore(pins: Pin[]) {
-    const restored = pins.map(item => pin(item.path, item.position, !active && item.path === path && !!item.position))
+    const restored = pins.map(item => pin(item.path, item.position))
     setSession(current => current.id === id ? { id, items: restored } : current)
     setError('')
   }

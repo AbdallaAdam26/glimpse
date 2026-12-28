@@ -24,10 +24,10 @@ const Workspace = lazy(() => import('./Workspace'))
 function App() {
   const source = useSourceMode()
   const [location, setLocation] = useState<Location>()
-  const { file, recovery, reload, reloadBlocked, disk, busy, dirty, pendingNotes, setNoteStatus, open, create, openWorkspaceFile, openMatch, openCaller, save, change, error, dismiss, prompt } = useFile(source.readOnly, location?.id)
+  const { file, visit, steps, recovery, reload, reloadBlocked, disk, busy, dirty, pendingNotes, setNoteStatus, open, create, openWorkspaceFile, openMatch, openCaller, save, change, error, dismiss, prompt } = useFile(source.readOnly, location?.id)
   const workspaceFile = location && file?.workspaceId === location.id && file.relativePath
     ? { id: location.id, relativePath: file.relativePath, openCaller } : undefined
-  const pins = useWorkspacePins(location?.id, workspaceFile?.relativePath, openWorkspaceFile, !!busy || pendingNotes)
+  const pins = useWorkspacePins(location?.id, visit, openWorkspaceFile, !!busy || pendingNotes)
   const [browsing, setBrowsing] = useState(false)
   function browse() {
     if (!busy && !pendingNotes) setBrowsing(true)
@@ -50,7 +50,7 @@ function App() {
 
   function actions(workspace?: WorkspaceActions) {
     const appearance = () => setAppearance(true)
-    const navigation = <Navigation managePins={pins.manage} pin={pins.command} source={source} workspace={workspace} check={disk.check} compare={recovery.compare} copy={recovery.copy} disabled={!!busy || pendingNotes}
+    const navigation = <Navigation steps={steps} managePins={pins.manage} pin={pins.command} source={source} workspace={workspace} check={disk.check} compare={recovery.compare} copy={recovery.copy} disabled={!!busy || pendingNotes}
       location={location} navigate={setLocation} openFile={openWorkspaceFile} openMatch={openMatch}
       open={open} create={create} save={save} dirty={dirty} browse={browse}
       focus={reader.focus} reading={() => trigger.current?.click()} appearance={appearance} />
@@ -81,7 +81,7 @@ function App() {
       <ReaderPreferences value={reader}>
         <Workspace readOnly={source.readOnly} key={file.id} path={file.path} initialText={file.initialText} startEditing={file.startEditing}
           text={file.text} original={file.original} searchHit={file.searchHit} onNoteStatus={setNoteStatus}
-          workspaceFile={workspaceFile} pins={pins}
+          workspaceFile={workspaceFile} pins={pins} visit={visit}
           onChange={change} busy={busy} actions={actions}
         />
       </ReaderPreferences>

@@ -1,3 +1,4 @@
+import type { FileSteps } from './useFileHistory'
 import type { Settings } from '../readerSettings'
 import type { PinCommand } from '../pins/useWorkspacePins'
 import type { SourceMode } from '../useSourceMode'
@@ -28,6 +29,7 @@ export type FocusCommand = { mode: Settings['focusDimming']; toggle: () => void 
 
 type Commands = {
   inReference?: boolean
+  steps: FileSteps
   pin?: PinCommand
   managePins?: () => void
   source: SourceMode
@@ -65,6 +67,8 @@ export function commands(actions: Commands) {
     if (workspace?.reference) add('Open reference file', 'Files', workspace.reference, undefined, 'split read-only workspace')
     if (!actions.inReference && !source.readOnly && save) add('Save file', 'Files', save, modifier + 'S')
     if (workspace && !actions.inReference) {
+      if (actions.steps.previous) add('Previous workspace file', 'Files', actions.steps.previous)
+      if (actions.steps.next) add('Next workspace file', 'Files', actions.steps.next)
       if (actions.pin) add(actions.pin.pinned ? 'Unpin current file' : 'Pin current file', 'Files', actions.pin.toggle, undefined, 'workspace pins')
       add('Check for external changes', 'Files', actions.check, undefined, 'disk status')
       add('Compare with Disk', 'Files', actions.compare, undefined, 'diff external changes')
