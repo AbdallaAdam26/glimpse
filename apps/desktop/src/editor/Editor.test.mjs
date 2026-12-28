@@ -1,5 +1,6 @@
 import './attachmentRange.test.mjs'
 import './contextBudget.test.mjs'
+import './readingGuide.test.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { build } from 'esbuild'

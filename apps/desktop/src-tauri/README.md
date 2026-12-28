@@ -197,6 +197,7 @@ These native commands are independent of the single-file picker. The frontend mu
 | --- | --- |
 | `invoke("open_workspace")` | Opens the native directory picker. Returns `{ name: string, id: string }` or `null` on cancel. Selection does not enumerate the tree. |
 | `invoke("list_workspace", { id, relativePath: "" })` | Lists the selected root. Pass a returned directory’s `relativePath` to list just that directory. Returns `{ entries: Array<{ name: string, relativePath: string, directory: boolean }>, truncated: boolean }`. |
+| `invoke("workspace_overview", { id })` | Returns `{ paths: string[], readme: { relativePath: string, text: string } \| null, truncated: boolean, skipped: number }` for the current folder guide. |
 | `invoke("workspace_files", { id })` | Explicitly enumerates eligible files below the current root. Returns `{ files: string[], truncated: boolean }` with sorted, slash-separated relative paths. |
 | `invoke("search_workspace", { id, query })` | Searches eligible disk text and returns `{ matches: Array<{ relativePath: string, line: number, column: number, preview: string }>, truncated: boolean, skipped: number }`. |
 | `invoke("workspace_symbol_candidates", { id, query })` | Returns eligible disk snapshots containing the literal query as `{ files: Array<{ relativePath: string, text: string }>, truncated: boolean, skipped: number }`. |
@@ -228,6 +229,14 @@ Each request returns an independent disk snapshot with original line endings. Re
 Use the same arguments and scope as a reference read. The editor selects the requested lines locally from the full attachment text. Native code does not store attachments, copy to the clipboard or send data externally. Copying the preview remains an explicit user action.
 
 Run `cargo test --locked --offline workspace::tests::attachment` for disposable fixture checks covering both commands.
+
+### Folder overview
+
+Request `workspace_overview` for the folder browser root only. Direct file opens bypass it. The command shares the Quick Open scan slot, traversal limits and exclusions, including both ignore files, with a smaller cap of 1,024 sorted workspace-relative file paths. A stale grant or replaced root rejects the request. The scan leaves the active document and history untouched and builds no persistent index.
+
+Only the first eligible root name in the returned paths is considered, in order of preference `README.md`, `README.txt`, then `README` (exact spelling). The command verifies the file before and after reading. Treat the returned UTF-8 text as untrusted plain text. A missing README yields `null`. An unreadable, replaced, oversized (over 64 KiB), invalid UTF-8 or NUL-containing README yields `null` and adds one to `skipped`. No partial text is returned. Apart from ignore rules, no other file contents are read.
+
+`truncated` means a traversal limit stopped the scan, so even a root README can be absent from the snapshot. `skipped` also counts directory iteration errors and unreadable subtrees. Policy exclusions do not add to this count. Open suggested paths through the usual workspace checks.
 
 ### Quick Open
 

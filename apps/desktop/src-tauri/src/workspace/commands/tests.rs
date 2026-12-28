@@ -138,3 +138,22 @@ fn workspace_symbol_candidates_share_scan_slot_and_reject_stale_roots() {
     fs::create_dir(&path).unwrap();
     assert!(state.symbols(&next, "demo").is_err());
 }
+
+#[test]
+fn overview_requires_current_grant_original_root_and_free_scan_slot() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().canonicalize().unwrap().join("project");
+    fs::create_dir(&path).unwrap();
+    let state = WorkspaceState::default();
+    let choose = || state.choose(|| Some(path.clone())).unwrap().unwrap().id;
+    let id = choose();
+    let guard = state.enumeration.try_lock().unwrap();
+    assert!(state.overview(&id).is_err());
+    drop(guard);
+    assert!(state.overview(&id).is_ok());
+    let next = choose();
+    assert!(state.overview(&id).is_err());
+    fs::rename(&path, temp.path().join("old")).unwrap();
+    fs::create_dir(&path).unwrap();
+    assert!(state.overview(&next).is_err());
+}

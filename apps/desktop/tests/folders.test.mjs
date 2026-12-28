@@ -1,50 +1,18 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { launch, start } from './fixture.mjs'
+import { folders } from './folderFixture.mjs'
 
-async function folders(page) {
-  await page.evaluate(() => {
-    window.root = { name: 'project', id: 'opaque-42' }
-    const entry = (relativePath, directory = false) => ({
-      name: relativePath.split('/').at(-1), relativePath, directory,
-    })
-    window.listings = {
-      '': { entries: [entry('src', true), entry('README.md')], truncated: true },
-      src: { entries: [entry('src/lib', true), entry('src/index.ts')], truncated: false },
-      'src/lib': { entries: [], truncated: false },
-    }
-    const fileInvoke = window.__TAURI_INTERNALS__.invoke
-    window.__TAURI_INTERNALS__.invoke = async (cmd, args) => {
-      if (!cmd.includes('workspace')) return fileInvoke(cmd, args)
-      window.calls.push([cmd, args])
-      if (cmd === 'open_workspace') {
-        if (window.pickerError) throw 'Picker unavailable'
-        return window.root
-      }
-      if (cmd === 'list_workspace') {
-        if (window.listError) throw 'Folder unavailable'
-        if (window.delayPath === args.relativePath) return new Promise(resolve => { window.release = resolve })
-        return window.listings[args.relativePath]
-      }
-      if (cmd === 'open_workspace_file') {
-        if (window.fileError) throw 'Unreadable file'
-        if (window.delayFile) await new Promise(resolve => { window.finishOpen = resolve })
-        return { path: '/actual/' + args.relativePath, text: 'loaded' }
-      }
-      throw Error(cmd)
-    }
-  })
-  return page.getByRole('dialog', { name: 'Browse folder' })
-}
-
-test('startup lists only the requested folder, navigates by keyboard and saves to the returned path', async t => {
+test('startup lists the root with its guide, navigates by keyboard and saves to the returned path', async t => {
   const { page, key, calls, editor, click, status, errors } = await start(t, '', 390, { defaultLevel: 3, fontSize: 14 })
   const browser = await folders(page)
   assert.deepEqual(await calls(), [])
   await key('Control+Shift+o')
   await browser.getByText(/Partial listing/).waitFor()
   const id = 'opaque-42'
-  assert.deepEqual(await calls(), [['open_workspace', {}], ['list_workspace', { id, relativePath: '' }]])
+  assert.deepEqual(await calls(), [
+    ['open_workspace', {}], ['list_workspace', { id, relativePath: '' }], ['workspace_overview', { id }],
+  ])
   await key('ArrowDown')
   await key('ArrowRight')
   await browser.getByRole('button', { name: 'src', exact: true }).waitFor()
@@ -138,12 +106,12 @@ test('back ignores late listings and a failed or canceled reselection retains th
   await page.evaluate(() => { window.listError = false })
   await click('Refresh')
   await browser.getByText('README.md').waitFor()
-  assert.deepEqual((await calls()).at(-1), ['list_workspace', { id: 'opaque-42', relativePath: '' }])
+  assert.deepEqual((await calls()).filter(([cmd]) => cmd === 'list_workspace').at(-1), ['list_workspace', { id: 'opaque-42', relativePath: '' }])
   await page.evaluate(() => { window.root = { id: 'next', name: 'other' } })
   await click('Change folder…')
   await browser.getByText('other').waitFor()
   await browser.getByText('README.md').waitFor()
-  assert.deepEqual((await calls()).at(-1), ['list_workspace', { id: 'next', relativePath: '' }])
+  assert.deepEqual((await calls()).filter(([cmd]) => cmd === 'list_workspace').at(-1), ['list_workspace', { id: 'next', relativePath: '' }])
   assert.deepEqual(errors, [])
 })
 
@@ -169,6 +137,6 @@ test('a dismissed listing cannot replace a later one, even at the same path', as
   await latest.waitFor()
   assert.equal(await browser.evaluate(node => node.scrollWidth <= node.clientWidth), true)
   assert.equal(await page.evaluate(() => document.body.scrollWidth), 340)
-  assert.deepEqual((await calls()).map(([cmd]) => cmd), ['open_file', 'open_workspace', 'list_workspace', 'list_workspace'])
+  assert.deepEqual((await calls()).map(([cmd]) => cmd), ['open_file', 'open_workspace', 'list_workspace', 'list_workspace', 'workspace_overview'])
   assert.deepEqual(errors, [])
 })

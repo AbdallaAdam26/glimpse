@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { invoke } from '@tauri-apps/api/core'
+import { workspaceScan } from '../folders/workspaceScan'
 import { Picker } from './Picker'
 
 type Listing = { files: string[]; truncated: boolean }
@@ -17,7 +17,7 @@ export function WorkspacePicker({ title, id, current, close, select }: Props) {
 
   useEffect(() => {
     let active = true
-    invoke<Listing>('workspace_files', { id }).then(result => {
+    workspaceScan<Listing>('workspace_files', { id }, () => active).then(result => {
       if (active) setListing(result)
     }, () => {
       if (active) setError('Couldn’t list workspace files. Close the picker and try again.')

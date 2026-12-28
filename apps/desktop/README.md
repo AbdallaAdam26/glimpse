@@ -88,7 +88,15 @@ Choose **Open folder…** at startup or **Folder** in the file bar. **⇧⌘O** 
 - Select a breadcrumb to return to an ancestor. **Back** or **Alt+↑** moves up one directory. On a row, → enters a folder and ← goes up. **Refresh** lists the current directory again.
 - Escape closes the browser. Browsing leaves your edits in place. Opening a file uses the same discard prompt as **Open…**. Canceling or encountering an error keeps the current editor and undo history.
 
-The browser shows up to 200 visible children per directory. **Partial listing** means the native listing reached a limit. Filtering searches only the returned entries. There is no recursive scan. Ignore rules and file exclusions can hide entries. See [native folder navigation](src-tauri/README.md#on-demand-workspace-navigation) for limits and exclusions.
+The browser shows up to 200 visible children per directory. **Partial listing** means the native listing reached a limit. Filtering searches only the returned entries in this directory. Ignore rules and file exclusions can hide entries. See [native folder navigation](src-tauri/README.md#on-demand-workspace-navigation) for limits and exclusions.
+
+### Reading guide
+
+At the workspace root, **Reading guide** suggests up to three files in reading order. The hints use filenames, so a possible entry point can be different from what the project runs. When a short introduction is available, the guide quotes plain text from the named root README. Without a suitable introduction, the guide omits the description. It runs locally without a network request, change history or saved index.
+
+The filter stays focused while the guide loads. Type to hide the guide and filter the directory, or press Tab to reach the guide and Enter to collapse or expand it. It starts collapsed in short windows. Tab to a suggestion and press Enter to open it with the usual access and discard checks. Arrow keys in the filter still move through directory entries. **Refresh** updates both the listing and the root guide. Direct file opens bypass the guide.
+
+The separate [local overview scan](src-tauri/README.md#folder-overview) checks up to 1,024 eligible workspace paths and can read one root README up to 64 KiB. **Partial guide** indicates scan limits or skipped entries. Subfolders still list one directory at a time. If the guide is unavailable, browsing continues.
 
 ## Reading controls
 

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { invoke } from '@tauri-apps/api/core'
+import { workspaceScan } from '../folders/workspaceScan'
 import { pickFolder, type Location } from '../folders/pickFolder'
 import { Picker } from './Picker'
 
@@ -29,7 +29,7 @@ export function QuickOpen({ location, navigate, openFile, close }: Props) {
           else close()
           return
         }
-        const result = await invoke<Listing>('workspace_files', { id })
+        const result = await workspaceScan<Listing>('workspace_files', { id }, () => active)
         if (active) setLoaded({ id, listing: result })
       } catch (reason) {
         if (active) setError((id ? 'Couldn’t list files. ' : 'Couldn’t choose folder. ') + String(reason))
