@@ -175,8 +175,14 @@ impl<'a> Viewer<'a> {
         if self.isolation.is_some() {
             return self.handle_source(key, page);
         }
-        if matches!(key, Key::Char('c' | 'i')) {
-            self.show_callers(key == Key::Char('i'));
+        let list = match key {
+            Key::Char('c') => Some(callers::Kind::Incoming),
+            Key::Char('i') => Some(callers::Kind::Context),
+            Key::Char('t') => Some(callers::Kind::Paths),
+            _ => None,
+        };
+        if let Some(kind) = list {
+            self.show_callers(kind);
             return true;
         }
         self.notice = None;

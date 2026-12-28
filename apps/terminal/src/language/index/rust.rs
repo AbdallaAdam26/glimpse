@@ -9,7 +9,11 @@ pub(super) fn build<'a>(
 ) -> Option<Structure<'a>> {
     let mut structure = Structure::default();
     visit(root, text, deadline, 0, true, &mut structure)?;
-    structure.calls = links::collect(root, text, deadline).unwrap_or_default();
+    if let Some(calls) = links::collect(root, text, deadline) {
+        structure.calls = calls;
+    } else {
+        structure.links_unavailable = true;
+    }
     Some(structure)
 }
 

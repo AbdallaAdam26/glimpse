@@ -4,6 +4,7 @@ pub enum Topic {
     Folder,
     Pins,
     Calls { context: bool },
+    Paths,
 }
 
 pub(super) type Line = (&'static str, &'static str);
@@ -37,6 +38,7 @@ impl Topic {
                         ("z", "Isolate function source"),
                         ("i", "Function context and syntax"),
                         ("c", "Incoming callers"),
+                        ("t", "Outgoing call paths, two hops"),
                         ("d", "Follow local definition"),
                         ("", "Reading levels"),
                         ("1 / 2", "Outline / Signatures"),
@@ -96,6 +98,20 @@ impl Topic {
                 ]);
                 lines.extend_from_slice(MOVE);
                 "Pins help"
+            }
+            Self::Paths => {
+                lines.extend([
+                    ("", "Outgoing calls, two hops"),
+                    ("Enter", "Jump to the selected call site"),
+                    ("u", "Return after a jump"),
+                    ("t / Esc / q", "Close paths"),
+                    ("cycle", "Link closes a cycle"),
+                    ("shared", "Declaration already listed"),
+                    ("Partial", "Some calls unresolved or unavailable"),
+                    ("Truncated", "Limit of 8 declarations or 12 links"),
+                ]);
+                lines.extend_from_slice(MOVE);
+                "Call paths help"
             }
             Self::Calls { context } => {
                 lines.extend([

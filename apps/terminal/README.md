@@ -13,7 +13,7 @@ For paths named like options, use `--` before the filename, for example `cargo r
 
 ## Keyboard help
 
-Press `?` in the file reader, isolated function, folder browser, pinned list, function context or callers list. Help groups shortcuts for the current view. Function controls appear when the reader has a syntax index. A file opened from the browser shows how to get back to the folder.
+Press `?` in the file reader, isolated function, folder browser, pinned list, function context, call paths or callers list. Help groups shortcuts for the current view. Function controls appear when the reader has a syntax index. A file opened from the browser shows how to get back to the folder.
 
 Scroll help with ↑/↓ or `k`/`j`. Page Up and Page Down (or `b` and Space) move a page. Home and End (or `g` and `G`) go to the first and last pages. Text wraps on narrow screens. Escape or `?` closes help and restores the previous view, including search, folds and selection. While typing a search or filtering symbols, entries or pins, `?` stays literal. The line prompt still accepts digits only.
 
@@ -119,6 +119,7 @@ The terminal uses the `ignore` crate with strict bracket parsing and case-insens
 | [ / ] | Previous / next symbol, without wrapping |
 | `@` | Filter symbols in the current file and jump to a declaration |
 | i | Show function context, resolved local calls and syntax sites |
+| t | Show outgoing local call paths up to two hops |
 | c | List incoming local calls to the selected function |
 | d | Follow a unique direct local call |
 | `:` then digits then Enter | Go to a one-based source line, even if hidden |
@@ -186,6 +187,17 @@ Scroll and pan as usual. Home and End stay inside the function. Use `/` and Ente
 
 Press `z` or Escape outside prompts and help to restore the original selection, reading level, folds, viewport, search and jump history. A resized terminal adjusts the viewport to keep the selection visible. Reload, line and symbol jumps, calls, folding and level changes are unavailable until you return. The usual quit keys still work, including `q` to return to the folder when applicable.
 
+### Two-hop call paths
+
+Press `t` on an indexed function heading, folded row or body line. The text tree shows outgoing calls in the current file, followed under each branch by calls made by that callee. In `session.ts`, start on `requireAuth` and press `1` then `t`. The tree links `validateSession` at line 3 and its call to `readCache` at line 7.
+
+Select with ↑/↓, `k`/`j`, Page Up/Down or Home/End. Each row shows the one-based call line and character column, callee and escaped source preview. Separate occurrences on the same line have their own rows. Enter reveals the exact call site, including a hidden line. Press `u` or Backspace in the reader to return. Escape, `t` or `q` closes the tree without moving or changing the search. Press `?` for help.
+
+The tree uses only existing same-file syntax links in JavaScript, TypeScript, Python and Rust. It describes no runtime order or inferred calls. Direct sites take priority, then second-hop sites in branch order. Each declaration expands at most once. A `shared` link revisits a declaration. A `cycle` link closes a loop among the included links, including self-recursion. Both remain selectable.
+
+- `Partial` indicates an unresolved call in an expanded function or an unavailable Rust link pass. Only resolved sites appear. The language restrictions below still apply, so even an unmarked tree can omit unsupported constructs.
+- `Truncated` indicates that a link was omitted to stay within eight distinct declarations including the root, or twelve call sites. The tree always stops at two hops.
+
 ### Function context and local calls
 
 Open the `session.ts` example above. Press `1` then `d` twice to follow `requireAuth` → `validateSession` → `readCache`. Press `u` twice to reveal the original calls on lines 7 and 3. Search also reveals hidden source lines.
@@ -235,7 +247,7 @@ The Unix client saves the terminal settings, enters the alternate screen and res
 
 ## Verification
 
-Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies contextual help, scrolling and dismissal, function context and call-site jumps, symbol filtering and jumps, syntax colors, `NO_COLOR`, folder traversal, Quick Open, Find in Files, Workspace Symbols, session resume across folders, pins and Quick Open, folder and pin filtering, pinning, direct and scoped reloads, root exclusions, selection restoration, failed opens, manual folds, isolated function reading and search, file switching, Python and stub views, Rust functions, impl methods and direct free-function calls, density changes, caller selection and cancellation, local jumps, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
+Run these from this directory with dependencies cached. The Python 3 check runs the built binary on a disposable Unix pseudo-terminal and verifies contextual help, scrolling and dismissal, function context, two-hop call paths and call-site jumps, symbol filtering and jumps, syntax colors, `NO_COLOR`, folder traversal, Quick Open, Find in Files, Workspace Symbols, session resume across folders, pins and Quick Open, folder and pin filtering, pinning, direct and scoped reloads, root exclusions, selection restoration, failed opens, manual folds, isolated function reading and search, file switching, Python and stub views, Rust functions, impl methods and direct free-function calls, density changes, caller selection and cancellation, local jumps, line entry and cancellation, folded returns, scrolling, search, resize, control escaping, unchanged bytes and terminal restoration.
 
 ```sh
 cargo fmt --check
