@@ -3,17 +3,46 @@ mod roundtrip;
 use super::*;
 use crate::{
     explanation_gate,
-    providers::go::{BalanceFallback, Coverage, Privacy},
+    providers::go::{Access, BalanceFallback, Coverage, Privacy},
 };
 use serde_json::json;
 
 const WORKSPACE: &str = "17";
 const NOW: u64 = 1_893_456_000_000;
 
-fn usage() -> Usage {
+struct Account {
+    session: Session,
+    id: SessionId,
+    access: BoundAccess,
+    usage: BoundUsage,
+}
+
+fn facts() -> Access {
+    Access {
+        workspace_consent: false,
+        model_request_allowed: true,
+        coverage: Coverage::Covered,
+        privacy: Privacy::Approved,
+        balance_fallback: BalanceFallback::Prevented,
+    }
+}
+
+fn account() -> Account {
+    let mut session = Session::default();
+    let id = session.begin();
+    Account {
+        session,
+        access: id.bind_access(facts()),
+        usage: meters(&id),
+        id,
+    }
+}
+
+fn meters(id: &SessionId) -> BoundUsage {
     let meter = json!({"status":"ok","percent":20,"resetsAt":"2030-01-02T00:00:00Z"});
     let body = json!({"usage":{"rolling":meter,"weekly":meter,"monthly":meter}});
-    Usage::parse(200, body.to_string().as_bytes(), NOW).unwrap()
+    id.parse_usage(200, body.to_string().as_bytes(), NOW)
+        .unwrap()
 }
 
 fn grant(consent: &mut Consent, target: Scope) -> Lease {
@@ -22,26 +51,21 @@ fn grant(consent: &mut Consent, target: Scope) -> Lease {
     consent.lease(&target).unwrap()
 }
 
-fn current<'a>(consent: &'a Consent, usage: &'a Usage) -> Current<'a> {
+fn current<'a>(consent: &'a Consent, account: &'a Account) -> Current<'a> {
     Current {
         verified_workspace_id: WORKSPACE,
         consent,
         policy: Policy::SelectionOnly,
-        access: Access {
-            workspace_consent: false,
-            model_request_allowed: true,
-            coverage: Coverage::Covered,
-            privacy: Privacy::Approved,
-            balance_fallback: BalanceFallback::Prevented,
-        },
-        usage: Some(usage),
+        session: &account.session,
+        access: &account.access,
+        usage: Some(&account.usage),
     }
 }
 
 #[test]
 fn only_the_current_generation_can_supply_consent() {
     let mut consent = Consent::default();
-    let usage = usage();
+    let account = account();
     let target = Scope::new(
         WORKSPACE,
         Provider::OpenCodeGo,
@@ -51,31 +75,35 @@ fn only_the_current_generation_can_supply_consent() {
     .unwrap();
     let lease = grant(&mut consent, target.clone());
     assert_eq!(
-        current(&consent, &usage).check_selection(&lease, NOW),
+        current(&consent, &account).check_selection(&account.id, &lease, NOW),
         Ok(())
     );
     consent.revoke();
     let fresh = grant(&mut consent, target);
-    let mut stale = current(&consent, &usage);
-    stale.access.workspace_consent = true;
+    let mut stale = current(&consent, &account);
+    let forged = account.id.bind_access(Access {
+        workspace_consent: true,
+        ..facts()
+    });
+    stale.access = &forged;
     assert_eq!(
-        stale.check_selection(&lease, NOW),
+        stale.check_selection(&account.id, &lease, NOW),
         Err(Block::ConsentRequired)
     );
     assert_eq!(
-        current(&consent, &usage).check_selection(&fresh, NOW),
+        current(&consent, &account).check_selection(&account.id, &fresh, NOW),
         Ok(())
     );
     fresh.cancel();
     assert_eq!(
-        current(&consent, &usage).check_selection(&fresh, NOW),
+        current(&consent, &account).check_selection(&account.id, &fresh, NOW),
         Err(Block::ConsentRequired)
     );
 }
 
 #[test]
 fn caller_flag_cannot_substitute_for_workspace_provider_or_destination() {
-    let usage = usage();
+    let account = account();
     for target in [
         scope("18"),
         explanation_gate::scope(WORKSPACE),
@@ -88,10 +116,14 @@ fn caller_flag_cannot_substitute_for_workspace_provider_or_destination() {
     ] {
         let mut consent = Consent::default();
         let lease = grant(&mut consent, target.unwrap());
-        let mut check = current(&consent, &usage);
-        check.access.workspace_consent = true;
+        let mut check = current(&consent, &account);
+        let forged = account.id.bind_access(Access {
+            workspace_consent: true,
+            ..facts()
+        });
+        check.access = &forged;
         assert_eq!(
-            check.check_selection(&lease, NOW),
+            check.check_selection(&account.id, &lease, NOW),
             Err(Block::ConsentRequired)
         );
     }
@@ -101,20 +133,31 @@ fn caller_flag_cannot_substitute_for_workspace_provider_or_destination() {
 fn consent_cannot_override_disabled_policy_missing_access_or_balance_risk() {
     let mut consent = Consent::default();
     let lease = grant(&mut consent, scope(WORKSPACE).unwrap());
-    let usage = usage();
-    let mut disabled = current(&consent, &usage);
+    let account = account();
+    let mut disabled = current(&consent, &account);
     disabled.policy = Policy::default();
-    assert_eq!(disabled.check_selection(&lease, NOW), Err(Block::Disabled));
-    let mut missing = current(&consent, &usage);
-    missing.access = Access::default();
     assert_eq!(
-        missing.check_selection(&lease, NOW),
+        disabled.check_selection(&account.id, &lease, NOW),
+        Err(Block::Disabled)
+    );
+    let mut missing = current(&consent, &account);
+    let absent = account.id.bind_access(Access::default());
+    missing.access = &absent;
+    assert_eq!(
+        missing.check_selection(&account.id, &lease, NOW),
         Err(Block::PermissionRequired)
     );
     for risk in [BalanceFallback::Unknown, BalanceFallback::Possible] {
-        let mut check = current(&consent, &usage);
-        check.access.balance_fallback = risk;
-        assert_eq!(check.check_selection(&lease, NOW), Err(Block::BalanceRisk));
+        let mut check = current(&consent, &account);
+        let risky = account.id.bind_access(Access {
+            balance_fallback: risk,
+            ..facts()
+        });
+        check.access = &risky;
+        assert_eq!(
+            check.check_selection(&account.id, &lease, NOW),
+            Err(Block::BalanceRisk)
+        );
     }
 }
 
@@ -122,19 +165,19 @@ fn consent_cannot_override_disabled_policy_missing_access_or_balance_risk() {
 fn usage_must_still_be_fresh_when_rechecked() {
     let mut consent = Consent::default();
     let lease = grant(&mut consent, scope(WORKSPACE).unwrap());
-    let usage = usage();
-    let mut missing = current(&consent, &usage);
+    let account = account();
+    let mut missing = current(&consent, &account);
     missing.usage = None;
     assert_eq!(
-        missing.check_selection(&lease, NOW),
+        missing.check_selection(&account.id, &lease, NOW),
         Err(Block::UsageUnknown)
     );
     assert_eq!(
-        current(&consent, &usage).check_selection(&lease, NOW + 59_999),
+        current(&consent, &account).check_selection(&account.id, &lease, NOW + 59_999),
         Ok(())
     );
     assert_eq!(
-        current(&consent, &usage).check_selection(&lease, NOW + 60_000),
+        current(&consent, &account).check_selection(&account.id, &lease, NOW + 60_000),
         Err(Block::UsageStale)
     );
 }

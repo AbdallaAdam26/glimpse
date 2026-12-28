@@ -5,7 +5,7 @@ use crate::{
     consent::{Consent, Lease, Scope},
     providers::{
         Capability, Provider, Selection,
-        go::{self, Access, Block, MessageError, Policy, Usage},
+        go::{self, Block, BoundAccess, BoundUsage, MessageError, Policy, Session, SessionId},
     },
     reviewed_selection::ReviewedSelection,
 };
@@ -23,16 +23,28 @@ pub struct Current<'a> {
     pub verified_workspace_id: &'a str,
     pub consent: &'a Consent,
     pub policy: Policy,
-    pub access: Access,
-    pub usage: Option<&'a Usage>,
+    pub session: &'a Session,
+    pub access: &'a BoundAccess,
+    pub usage: Option<&'a BoundUsage>,
 }
 
 impl Current<'_> {
-    pub fn check_selection(mut self, lease: &Lease, now_ms: u64) -> Result<(), Block> {
-        self.access.workspace_consent = scope(self.verified_workspace_id)
+    pub fn check_selection(
+        self,
+        expected: &SessionId,
+        lease: &Lease,
+        now_ms: u64,
+    ) -> Result<(), Block> {
+        let consent = scope(self.verified_workspace_id)
             .is_some_and(|current| self.consent.valid(lease, &current));
-        self.policy
-            .check_selection(Provider::OpenCodeGo, self.access, self.usage, now_ms)
+        self.policy.check_bound_selection(
+            self.session,
+            expected,
+            self.access,
+            self.usage,
+            consent,
+            now_ms,
+        )
     }
 }
 
@@ -46,22 +58,31 @@ pub enum Error {
 }
 
 pub struct Pending<'a> {
+    expected: SessionId,
     lease: Lease,
     reviewed: ReviewedSelection<'a>,
 }
 
 pub fn prepare<'a>(
     current: Current<'_>,
+    expected: &SessionId,
     lease: Lease,
     selection: Selection<'a>,
     now_ms: u64,
 ) -> Result<(String, Pending<'a>), Error> {
     current
-        .check_selection(&lease, now_ms)
+        .check_selection(expected, &lease, now_ms)
         .map_err(Error::Blocked)?;
     let body = go::prepare_body(&selection).ok_or(Error::InvalidSelection)?;
     let reviewed = ReviewedSelection::new(&selection);
-    Ok((body, Pending { lease, reviewed }))
+    Ok((
+        body,
+        Pending {
+            expected: expected.clone(),
+            lease,
+            reviewed,
+        },
+    ))
 }
 
 impl Pending<'_> {
@@ -78,7 +99,7 @@ impl Pending<'_> {
         body: &[u8],
     ) -> Result<String, Error> {
         current
-            .check_selection(&self.lease, now_ms)
+            .check_selection(&self.expected, &self.lease, now_ms)
             .map_err(Error::Blocked)?;
         if !self.reviewed.matches(&selection) {
             return Err(Error::StaleSelection);

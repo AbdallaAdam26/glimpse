@@ -369,3 +369,5 @@ The [OpenCode account permissions](https://opencode.ai/docs/console/api/) and [u
 Native import forwarding uses existing regex and file identity checks. No external code added.
 
 Diagram expansion uses existing Glimpse rendering and layout components.
+
+The native gate uses Glimpse session handles and the [documented authorization contract](docs/PROVIDERS.md#account-and-authorization-binding).

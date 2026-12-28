@@ -1,3 +1,5 @@
+mod authorization;
+
 use super::*;
 use serde_json::Value;
 
@@ -29,21 +31,33 @@ fn message(answer: &Value) -> Vec<u8> {
     .unwrap()
 }
 
-fn start<'a>(fixture: &'a Value, consent: &Consent, usage: &Usage) -> Pending<'a> {
+fn start<'a>(fixture: &'a Value, consent: &Consent, account: &Account) -> Pending<'a> {
     let lease = consent.lease(&scope(WORKSPACE).unwrap()).unwrap();
-    prepare(current(consent, usage), lease, selection(fixture), NOW)
-        .unwrap()
-        .1
+    prepare(
+        current(consent, account),
+        &account.id,
+        lease,
+        selection(fixture),
+        NOW,
+    )
+    .unwrap()
+    .1
 }
 
 #[test]
 fn reviewed_body_and_verified_message_round_trip() {
     let fixture = fixture();
     let mut consent = Consent::default();
-    let usage = usage();
+    let account = account();
     let lease = grant(&mut consent, scope(WORKSPACE).unwrap());
-    let (body, pending) =
-        prepare(current(&consent, &usage), lease, selection(&fixture), NOW).unwrap();
+    let (body, pending) = prepare(
+        current(&consent, &account),
+        &account.id,
+        lease,
+        selection(&fixture),
+        NOW,
+    )
+    .unwrap();
     let request: Value = serde_json::from_str(&body).unwrap();
     assert_eq!(request["model"], "qwen3.8-flash");
     assert_eq!(
@@ -53,7 +67,7 @@ fn reviewed_body_and_verified_message_round_trip() {
     assert_eq!(request["stream"], false);
     let answer = &fixture["answer"];
     let result = pending.accept(
-        current(&consent, &usage),
+        current(&consent, &account),
         selection(&fixture),
         NOW + 1,
         200,
@@ -66,11 +80,19 @@ fn reviewed_body_and_verified_message_round_trip() {
 fn preparation_requires_current_access_usage_and_complete_selection() {
     let fixture = fixture();
     let mut consent = Consent::default();
-    let usage = usage();
+    let account = account();
     let lease = grant(&mut consent, scope(WORKSPACE).unwrap());
     lease.cancel();
-    let check =
-        |lease, selection, now| prepare(current(&consent, &usage), lease, selection, now).err();
+    let check = |lease, selection, now| {
+        prepare(
+            current(&consent, &account),
+            &account.id,
+            lease,
+            selection,
+            now,
+        )
+        .err()
+    };
     assert_eq!(
         check(lease, selection(&fixture), NOW),
         Some(Error::Blocked(Block::ConsentRequired))
@@ -94,14 +116,14 @@ fn preparation_requires_current_access_usage_and_complete_selection() {
 fn acceptance_rechecks_consent_usage_and_billing_before_releasing_text() {
     let fixture = fixture();
     let reply = message(&fixture["answer"]);
-    let usage = usage();
+    let account = account();
     let mut consent = Consent::default();
     grant(&mut consent, scope(WORKSPACE).unwrap());
-    let pending = || start(&fixture, &consent, &usage);
+    let pending = || start(&fixture, &consent, &account);
     let accept = |pending: Pending<'_>, context, now| {
         pending.accept(context, selection(&fixture), now, 200, &reply)
     };
-    let context = || current(&consent, &usage);
+    let context = || current(&consent, &account);
     let mut disabled = context();
     disabled.policy = Policy::default();
     assert_eq!(
@@ -113,7 +135,11 @@ fn acceptance_rechecks_consent_usage_and_billing_before_releasing_text() {
         Err(Error::Blocked(Block::UsageStale))
     );
     let mut changed = context();
-    changed.access.balance_fallback = BalanceFallback::Unknown;
+    let unknown = account.id.bind_access(Access {
+        balance_fallback: BalanceFallback::Unknown,
+        ..facts()
+    });
+    changed.access = &unknown;
     assert_eq!(
         accept(pending(), changed, NOW),
         Err(Error::Blocked(Block::BalanceRisk))
@@ -129,7 +155,7 @@ fn acceptance_rechecks_consent_usage_and_billing_before_releasing_text() {
     grant(&mut consent, scope(WORKSPACE).unwrap());
     assert_eq!(
         revoked.accept(
-            current(&consent, &usage),
+            current(&consent, &account),
             selection(&fixture),
             NOW,
             200,
@@ -144,10 +170,10 @@ fn rejects_stale_source_crossed_responses_and_failed_envelopes() {
     let fixture = fixture();
     let mut consent = Consent::default();
     grant(&mut consent, scope(WORKSPACE).unwrap());
-    let usage = usage();
+    let account = account();
     let accept = |selection, status, body: &[u8]| {
-        start(&fixture, &consent, &usage).accept(
-            current(&consent, &usage),
+        start(&fixture, &consent, &account).accept(
+            current(&consent, &account),
             selection,
             NOW,
             status,
