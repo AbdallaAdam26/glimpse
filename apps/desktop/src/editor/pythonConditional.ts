@@ -22,7 +22,7 @@ function atom(doc: Text, node: Node) {
   return ['Number', 'Boolean', 'None'].includes(node.name) || named(doc, node)
 }
 
-function branch(doc: Text, node: Node) {
+export function pythonBranch(doc: Text, node: Node) {
   if (node.name !== 'CallExpression') return atom(doc, node)
   const target = node.firstChild
   const args = target?.nextSibling
@@ -63,7 +63,7 @@ export function pythonConditional(doc: Text, statement: Node) {
   if (!yes || !test || !no || no.nextSibling || yes.nextSibling?.name !== 'if' || test.nextSibling?.name !== 'else') return
   if ([yes, test, no].some(node => node.to - node.from > 48)) return
   const predicate = condition(doc, unwrap(test))
-  if (!predicate || !branch(doc, unwrap(yes)) || !branch(doc, unwrap(no))) return
+  if (!predicate || !pythonBranch(doc, unwrap(yes)) || !pythonBranch(doc, unwrap(no))) return
   const branchFlow = conditionalFlow(doc, test, yes, no)
   const text = 'Returns ' + branchFlow.guards[0].exit.label + ' when ' + predicate + ' and ' + branchFlow.fallback.label + ' otherwise.'
   if (text.length > 120) return

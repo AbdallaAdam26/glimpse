@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Python summaries show the named exception handler and return fallback for supported functions. Verified 503 editor checks.
+
 - [x] Local source review displays exact line counts and UTF-8 bytes for the normalized selection. Verified the desktop build and 527 combined checks.
 
 - [x] Local JS and TS summaries distinguish synchronous throws from awaited rejections in simple catch fallbacks. Verified the desktop build and 500 editor tests.
