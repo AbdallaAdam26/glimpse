@@ -53,6 +53,98 @@ export async function focusChecks(t, page, { mount, click, selection, key, lates
     assert.deepEqual(await dimmed(), [])
   })
 
+  await t.test('Rust focus follows attributed methods and inner functions and clears inside closures', async () => {
+    const code = [
+      'impl Café {', '    #[cfg(test)]', '    #[inline]', '    fn lire(&self) {',
+      '        fn inner() {', '            run();', '        }',
+      '        let f = || {', '            inner();', '        };', '        f();', '    }',
+      '    fn other(&self) {}', '}', 'fn last() {}',
+    ].join('\r\n')
+    await mount(code, 'lib.RS', 958, false, 4, false, false, undefined, undefined, false, 'medium')
+    assert.deepEqual(await dimmed(), [])
+    for (const line of [2, 3, 4, 11, 12]) {
+      await at(line)
+      assert.deepEqual(await dimmed(), [1, 13, 14, 15])
+    }
+    await at(6)
+    assert.deepEqual(await dimmed(), [1, 2, 3, 4, 8, 9, 10, 11, 12, 13, 14, 15])
+    await at(9)
+    assert.deepEqual(await dimmed(), [])
+    await at(13)
+    assert.equal((await dimmed()).length, 14)
+    assert.equal((await opacity())[12], 1)
+    await page.evaluate(() => select([[1, 1], [view.state.doc.line(13).from, view.state.doc.line(13).from]]))
+    assert.deepEqual(await dimmed(), [])
+    assert.deepEqual(await page.evaluate(() => [changes, contexts]), [[], []])
+  })
+
+  await t.test('Rust focus excludes bodyless signatures and clears on malformed edits until undo', async () => {
+    const code = 'trait Read {\n    fn empty(&self);\n    fn read(&self) {\n        run();\n    }\n}'
+    await mount(code, 'trait.rs', 959, false, 4)
+    await set('subtle')
+    await at(2)
+    assert.deepEqual(await dimmed(), [])
+    await at(4)
+    assert.deepEqual(await dimmed(), [1, 2, 6])
+    await page.evaluate(() => view.dispatch({ changes: { from: view.state.doc.line(4).to, insert: '(' } }))
+    assert.deepEqual(await dimmed(), [])
+    await click('Undo')
+    assert.deepEqual(await dimmed(), [1, 2, 6])
+    assert.equal(await latest(), code)
+    await click('Redo')
+    assert.deepEqual(await dimmed(), [])
+  })
+
+  await t.test('Rust focus stays off for oversized blocks even at a short signature', async () => {
+    const code = 'fn small() {}\nfn large() {\n' + (' '.repeat(4000) + '\n').repeat(32) + '}'
+    await mount(code, 'size.rs', 965, false, 4)
+    await set('medium')
+    await page.locator('.glimpse-dim-medium').first().waitFor({ state: 'attached' })
+    await at(2)
+    assert.deepEqual(await dimmed(), [])
+  })
+
+  await t.test('Rust focus preserves folds, visible controls and read-only source', async () => {
+    const code = 'fn a() {\n    first();\n}\nfn b() {\n    second();\n}\nconst N: i32 = 1;'
+    await mount(code, 'fold.rs', 962, false, 2, false, false, undefined, undefined, true)
+    const before = await selection()
+    assert.equal(await page.evaluate(() => foldCount()), 2)
+    await set('medium')
+    assert.deepEqual(await dimmed(), [3])
+    assert.deepEqual(await lines.filter({ has: page.locator('button') }).evaluateAll(rows =>
+      rows.map(row => getComputedStyle(row).opacity)), ['1', '1'])
+    assert.deepEqual(await selection(), before)
+    assert.deepEqual(await page.evaluate(() => [foldCount(), view.state.readOnly, sourceState()[0], changes]), [2, true, code, []])
+    await click('Source')
+    assert.deepEqual(await dimmed(), [4, 5, 6, 7])
+  })
+
+  await t.test('Rust reference and main editor dim independently, including a method nested in an impl', async () => {
+    const code = [
+      'fn outer() {', '    struct Inner;', '    impl Inner {', '        fn method(&self) {',
+      '            work();', '        }', '    }', '}', 'fn next() {}',
+    ].join('\n')
+    await mount('fn active() {}\nfn other() {}', 'main.rs', 963, false, 4)
+    await set('subtle')
+    await page.evaluate(text => jump(undefined, false, undefined, undefined, undefined,
+      { text, path: 'ref.rs', focusDimming: 'medium' }), code)
+    const ref = page.locator('.glimpse-reference .cm-content')
+    const rows = ref.locator('.cm-line')
+    const faded = () => rows.evaluateAll(items =>
+      items.flatMap((item, i) => Number(getComputedStyle(item).opacity) < 1 ? [i + 1] : []))
+    assert.equal(await ref.getAttribute('aria-readonly'), 'true')
+    assert.deepEqual(await faded(), [9])
+    await ref.getByText('work', { exact: true }).click()
+    assert.deepEqual(await faded(), [1, 2, 3, 7, 8, 9])
+    await key('ControlOrMeta+f')
+    await page.locator('.glimpse-reference .cm-search input[name=search]').waitFor()
+    assert.deepEqual(await faded(), [])
+    assert.deepEqual(await dimmed(), [2])
+    await key('Escape')
+    assert.deepEqual(await faded(), [1, 2, 3, 7, 8, 9])
+    await page.evaluate(() => jump())
+  })
+
   await t.test('TypeScript edits move the active range and invalid syntax clears it through redo', async () => {
     await mount('export function f() {\n  return 1\n}\nconst after = 2', 'edit.ts', 957, false, 4)
     await set('subtle')

@@ -57,8 +57,16 @@ test('TypeScript focus follows live Reading and keyboard changes without replaci
   assert.deepEqual(errors, [])
 })
 
-for (const ext of ['js', 'py']) {
-  const text = ext === 'js' ? source : 'class A:\n    def one(self):\n        return 1\n    def two(self):\n        return 2'
+const examples = {
+  js: source,
+  py: 'class A:\n    def one(self):\n        return 1\n    def two(self):\n        return 2',
+  rs: [
+    'impl Store {', '    #[inline]', '    fn one(&self) -> u8 {', '        return 1;', '    }',
+    '    fn two(&self) -> u8 {', '        return 2;', '    }', '}',
+  ].join('\n'),
+}
+
+for (const [ext, text] of Object.entries(examples)) {
   test(ext + ' read-only focus follows the caret across themes and clears for selections and Find', async t => {
     const app = await start(t, text, 880, { ...settings, focusDimming: 'medium' }, undefined, true)
     const { page, key, click, editor, errors, calls } = app
@@ -71,6 +79,8 @@ for (const ext of ['js', 'py']) {
     const second = lines(editor).filter({ hasText: 'return 2' })
     await first.getByText('return', { exact: true }).click()
     assert.equal(await opacity(first), 1)
+    const attribute = lines(editor).filter({ hasText: '#[inline]' })
+    if (ext === 'rs') assert.equal(await opacity(attribute), 1)
     const dim = await opacity(second)
     assert.ok(dim > 0.7 && dim < 1)
     await click('Reading')
@@ -84,6 +94,7 @@ for (const ext of ['js', 'py']) {
     await second.getByText('return', { exact: true }).click()
     assert.equal(await opacity(first), dim)
     assert.equal(await opacity(second), 1)
+    if (ext === 'rs') assert.equal(await opacity(attribute), dim)
     await key('Shift+ArrowLeft')
     assert.equal(await opacity(first), 1)
     await key('ArrowRight')
