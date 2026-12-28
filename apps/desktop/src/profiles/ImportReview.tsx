@@ -41,6 +41,7 @@ export function ImportReview({ profile, profiles, input, rename, add, busy }: Pr
       <dt>Block summaries</dt><dd>{enabled(settings.blockSummaries)}</dd>
       <dt>Summary placement</dt><dd>{summaryPlacements[settings.summaryPlacement]}</dd>
       <dt>Trade-off hints</dt><dd>{enabled(settings.tradeoffHints)}</dd>
+      <dt>Evidence rows</dt><dd>{settings.evidenceRows}</dd>
       <dt>Peek insights</dt><dd>{enabled(settings.peekInsights)}</dd>
       <dt>Block treatment</dt><dd>{blockTreatments[settings.blockTreatment]}</dd>
       <dt>Focus dimming</dt><dd>{settings.focusDimming}</dd>

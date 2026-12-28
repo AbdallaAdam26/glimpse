@@ -17,11 +17,13 @@ export const cursorLabel = (style?: ReaderDisplay['cursorStyle']) => style ? cur
 export const readingWidths = [80, 100, 120] as const
 export const widthLabel = (width?: ReaderDisplay['readingWidth']) => width ? width + ' columns' : 'Full width'
 export const previewCounts = [1, 2, 3, 4, 5] as const
+export const evidenceCounts = [3, 5, 10] as const
 export const contextLimits = [0, 8, 32, 128] as const
 
 export type Settings = Typography & {
   defaultLevel: Level
   previewLines: typeof previewCounts[number]
+  evidenceRows: typeof evidenceCounts[number]
   fontSize: number
   display: ReaderDisplay
   blockTreatment: keyof typeof blockTreatments
@@ -39,6 +41,7 @@ export type Settings = Typography & {
 export const defaults: Settings = {
   defaultLevel: 3,
   previewLines: 3,
+  evidenceRows: 5,
   fontSize: 14,
   ...standardType,
   blockTreatment: 'minimal',
@@ -82,6 +85,9 @@ export function readSettings(value: unknown): Settings | undefined {
   const count = 'previewLines' in value ? value.previewLines : defaults.previewLines
   const previewLines = previewCounts.find(size => size === count)
   if (previewLines === undefined) return
+  const rows = 'evidenceRows' in value ? value.evidenceRows : defaults.evidenceRows
+  const evidenceRows = evidenceCounts.find(size => size === rows)
+  if (evidenceRows === undefined) return
   const typography = readTypography(value)
   if (!typography) return
   const blockTreatment = 'blockTreatment' in value ? value.blockTreatment : defaults.blockTreatment
@@ -108,7 +114,7 @@ export function readSettings(value: unknown): Settings | undefined {
   const display = 'display' in value ? value.display : defaults.display
   if (!validDisplay(display)) return
   return {
-    defaultLevel, previewLines, fontSize, ...typography, display,
+    defaultLevel, previewLines, evidenceRows, fontSize, ...typography, display,
     blockTreatment, blockSummaries, summaryPlacement, tradeoffHints, peekInsights,
     symbolBreadcrumbs, smartPairs, localCompletions, focusDimming, contextLimitKiB,
   }
@@ -116,7 +122,7 @@ export function readSettings(value: unknown): Settings | undefined {
 
 export function storedSettings(settings: Settings) {
   const {
-    defaultLevel, previewLines, fontSize, display,
+    defaultLevel, previewLines, evidenceRows, fontSize, display,
     blockTreatment, blockSummaries, summaryPlacement, tradeoffHints, peekInsights,
     symbolBreadcrumbs, smartPairs, localCompletions, focusDimming, contextLimitKiB,
   } = settings
@@ -125,6 +131,7 @@ export function storedSettings(settings: Settings) {
     fontSize,
     ...storedTypography(settings),
     ...(previewLines !== defaults.previewLines && { previewLines }),
+    ...(evidenceRows !== defaults.evidenceRows && { evidenceRows }),
     ...(contextLimitKiB !== 0 && { contextLimitKiB }),
     ...(blockTreatment !== defaults.blockTreatment && { blockTreatment }),
     ...(!blockSummaries && { blockSummaries }),

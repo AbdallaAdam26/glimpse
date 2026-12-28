@@ -157,6 +157,8 @@ test('explicit display defaults compact on save and controls stay reachable in a
   await key('Tab')
   assert.ok(await dialog.getByLabel('Trade-off hints').evaluate(el => el === document.activeElement && el.checked))
   await key('Tab')
+  assert.ok(await dialog.getByLabel('Evidence rows').evaluate(el => el === document.activeElement && el.value === '5'))
+  await key('Tab')
   assert.ok(await dialog.getByLabel('Peek insights').evaluate(el => el === document.activeElement && el.checked))
   await key('Tab')
   assert.ok(await dialog.getByLabel('Block treatment').evaluate(el => el === document.activeElement))

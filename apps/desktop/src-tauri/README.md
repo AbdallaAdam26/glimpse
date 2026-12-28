@@ -156,6 +156,8 @@ Run `cargo test --locked --offline export` for temporary-file tests with an inje
 
 Both `defaultLevel` and `fontSize` are required integers. Reading levels run from 1 through 4 and font sizes from 12 through 24, inclusive. The optional `display` object controls how the editor shows source. The separate top-level `blockSummaries` flag controls whether to show a short summary of the current block while reading.
 
+The optional top-level `evidenceRows` preference controls how many evidence rows are initially shown. It accepts only JSON integers 3, 5 or 10, independently of `previewLines`. Older settings and profiles without this field use 5. Settings responses, saved settings, named profiles and version 1 portable profiles omit 5 and preserve 3 or 10.
+
 The optional top-level `previewLines` preference accepts only JSON integers from 1 through 5. It controls how many representative body lines the editor shows at level 3 (Preview). The signature and closing boundary are separate from this count. Other reading levels are unaffected. Missing values in older settings and profiles default to 3. Saving 3 or omitting the key restores that default. Settings, load responses, named profiles and version 1 portable profiles omit the default and preserve other valid counts.
 
 The optional top-level `smartPairs` setting enables automatic bracket and quote pairing in the primary editor only. It accepts JSON booleans. Older settings and profiles default to `false`. A full save with `false` or without the key turns pairing off. Settings, named profiles and version 1 portable profiles preserve `true` and omit `false` when serialized. Native code only stores the preference. It provides no suggestions, code execution or completion service.
@@ -203,7 +205,7 @@ The optional top-level `contextLimitKiB` sets a local size limit for F8 Preview 
 
 The editor counts the exact UTF-8 bytes of the assembled preview, including separators. One KiB is 1,024 bytes. A preview exactly at the limit fits. Native settings store only the chosen number. This preference leaves the separate workspace attachment and reference read limits unchanged.
 
-Send the full settings object on each save, including any overrides to keep. This example sets level 3 to show two body lines, limits F8 context to 32 KiB, enables subtle dimming, disables summaries, enables smart pairs, wraps lines and shows trailing whitespace.
+Send the full settings object on each save, including any overrides to keep. This example sets level 3 to show two body lines, selects three evidence rows, limits F8 context to 32 KiB, enables subtle dimming, disables summaries, enables smart pairs, wraps lines and shows trailing whitespace.
 
 ```ts
 await invoke("save_reader_settings", {
@@ -213,6 +215,7 @@ await invoke("save_reader_settings", {
     blockSummaries: false,
     smartPairs: true,
     previewLines: 2,
+    evidenceRows: 3,
     focusDimming: "subtle",
     contextLimitKiB: 32,
     display: {

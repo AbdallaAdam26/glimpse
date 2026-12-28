@@ -106,6 +106,7 @@ export function Profiles({ settings, save, status, close }: Props) {
               <br />Summary placement · {summaryPlacements[selected.settings.summaryPlacement]}
               {!selected.settings.blockSummaries && ' (summaries off)'}
               <br />Trade-off hints · {selected.settings.tradeoffHints ? 'On' : 'Off'}
+              <br />Evidence rows · {selected.settings.evidenceRows}
               <br />Peek insights · {selected.settings.peekInsights ? 'On' : 'Off'}
               <br />Block treatment · {blockTreatments[selected.settings.blockTreatment]}
               <br />Auto-close pairs · {selected.settings.smartPairs ? 'On' : 'Off'}

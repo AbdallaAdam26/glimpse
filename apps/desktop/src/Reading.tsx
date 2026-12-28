@@ -2,7 +2,7 @@ import { useRef, useState, type Ref } from 'react'
 import type { Level } from './editor/reading'
 import { DisplayControls } from './DisplayControls'
 import { TypographyControls } from './TypographyControls'
-import { blockTreatments, defaults, previewCounts, summaryPlacements, type Settings } from './readerSettings'
+import { blockTreatments, defaults, evidenceCounts, previewCounts, summaryPlacements, type Settings } from './readerSettings'
 import type { useReaderSettings } from './useReaderSettings'
 import { Profiles } from './profiles/Profiles'
 import { useReadingSearch } from './readingSearch'
@@ -80,6 +80,12 @@ export function Reading({ settings, status, save, appearance, trigger }: Props) 
         {matches('Trade-off hints') && <label>Trade-off hints
           <input type="checkbox" checked={settings.tradeoffHints}
             onChange={event => save({ ...settings, tradeoffHints: event.target.checked })} />
+        </label>}
+        {matches('Evidence rows') && <label>Evidence rows
+          <select value={settings.evidenceRows}
+            onChange={event => save({ ...settings, evidenceRows: Number(event.target.value) as Settings['evidenceRows'] })}>
+            {evidenceCounts.map(count => <option key={count} value={count}>{count} rows</option>)}
+          </select>
         </label>}
         {matches('Peek insights') && <label>Peek insights
           <input type="checkbox" checked={settings.peekInsights}

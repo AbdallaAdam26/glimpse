@@ -20,7 +20,7 @@ fn legacy_and_complete_profiles_round_trip_without_other_state() {
         "name":"🦀".repeat(40),
         "settings":{
             "defaultLevel":1,"fontSize":24,"fontFamily":"monaco","lineSpacing":"compact",
-            "ligatures":true,"smartPairs":true,"previewLines":1,"blockSummaries":false,"summaryPlacement":"inline",
+            "ligatures":true,"smartPairs":true,"previewLines":1,"evidenceRows":3,"blockSummaries":false,"summaryPlacement":"inline",
             "localCompletions":true,"symbolBreadcrumbs":true,"peekInsights":false,"tradeoffHints":false,
             "blockTreatment":"guides","focusDimming":"medium","contextLimitKiB":32,
             "display":{"wrap":true,"lineNumbers":"relative","activeLine":false,"whitespace":"all",
@@ -50,6 +50,7 @@ fn portable_defaults_serialize_like_a_legacy_profile() {
     let mut disabled = profile();
     disabled["settings"]["smartPairs"] = json!(false);
     disabled["settings"]["previewLines"] = json!(3);
+    disabled["settings"]["evidenceRows"] = json!(5);
     disabled["settings"]["blockTreatment"] = json!("minimal");
     assert!(export(disabled, || Some(path.clone())).unwrap());
     assert_eq!(
@@ -91,6 +92,9 @@ fn invalid_profiles_reject_before_save_dialog_and_on_import() {
         ("previewLines", json!(6)),
         ("previewLines", json!("3")),
         ("previewLines", Value::Null),
+        ("evidenceRows", json!(6)),
+        ("evidenceRows", json!("5")),
+        ("evidenceRows", Value::Null),
         ("fontFamily", json!("url")),
         ("lineSpacing", Value::Null),
         ("focusDimming", json!("high")),
@@ -140,6 +144,12 @@ fn strict_version_object_keys_and_utf8_byte_limit() {
     assert_eq!(json!(import(|| Some(path.clone())).unwrap()), profile());
     for bytes in [
         format!("{padded} ").into_bytes(),
+        valid
+            .replace(
+                r#""fontSize":14"#,
+                r#""fontSize":14,"evidenceRows":3,"evidenceRows":5"#,
+            )
+            .into_bytes(),
         valid
             .replace(
                 r#""fontSize":14"#,
