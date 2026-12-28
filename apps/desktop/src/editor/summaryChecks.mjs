@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { multiGuardChecks } from './multiGuardChecks.mjs'
 
 export async function summaryChecks(t, page, { mount, click, selection }) {
   let key = 1000
@@ -7,6 +8,8 @@ export async function summaryChecks(t, page, { mount, click, selection }) {
   const summary = async () => (await current())?.summary
   const open = (source, path = 'summary.ts', level = 4) => mount(source, path, ++key, false, level, true)
   const jump = line => page.evaluate(value => window.jump(value), { line, requestId: ++request })
+
+  await multiGuardChecks(t, page, { open, current, jump, click })
 
   await t.test('summaries use the folded source and follow the cursor without changing selection or text', async () => {
     await open(['/** Always returns a valid session. */', 'function read(id: string) {',

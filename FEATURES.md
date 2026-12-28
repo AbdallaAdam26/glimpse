@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Multi-guard summaries](apps/desktop/src/editor/multiGuardChecks.mjs) link matching early returns and the final comparison separately in supported JavaScript and TypeScript functions. Build and editor checks passed including an unsaved comparison edit, undo and malformed source.
+
 - [x] [Selection copying](apps/desktop/tests/selection-copy.test.mjs) offers visible excerpts or exact selected source including folds. Desktop build and 353 editor and browser tests passed. Clipboard tests used mocks for denial, line endings and hidden ranges.
 
 - [x] [Block treatments](apps/desktop/tests/block-treatment.test.mjs) offer Minimal, Document, Bordered and Indent guides across both panes and portable profiles. Passed the desktop build, 347 editor and browser tests, 246 native tests, formatting and strict Clippy.

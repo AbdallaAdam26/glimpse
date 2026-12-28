@@ -1,5 +1,6 @@
 import type { Text } from '@codemirror/state'
 import { isFunction, type Enclosing, type Node } from './enclosing'
+import { multiGuardSummary } from './multiGuardSummary'
 import { exitText, guardTest, resultText, simpleName } from './insightSyntax'
 
 const unsupported = new Set([
@@ -93,13 +94,20 @@ function behavior(doc: Text, first: Node, next?: Node) {
   }
 }
 
-export function blockSummary(doc: Text, block: Enclosing) {
+type Sentence = { text: string, line: number }
+
+export function blockSummary(doc: Text, block: Enclosing, rangesPartial = false):
+  { summary: Sentence, comparison?: Sentence } | undefined {
   if (!supported(block)) return
   const { body } = block
   const statements = body.name === 'Block' ? body.getChildren('Statement') : null
+  if (!rangesPartial && statements && statements.length >= 3) {
+    const multiple = multiGuardSummary(doc, statements)
+    if (multiple) return multiple
+  }
   if (statements?.[1]?.name === 'IfStatement' && singleConst(statements[0])) statements.shift()
   if (statements && (!statements.length || statements.length > 2)) return
   const text = statements ? behavior(doc, statements[0], statements[1]) : expressionText(doc, body, true)
   if (!text || text.length >= 120 || /[\r\n\u2028\u2029]/.test(text)) return
-  return { text: text + '.', line: doc.lineAt(statements?.[0].from ?? body.from).number }
+  return { summary: { text: text + '.', line: doc.lineAt(statements?.[0].from ?? body.from).number } }
 }
