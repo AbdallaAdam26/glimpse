@@ -84,6 +84,10 @@ Results show declaration names, kinds, relative paths and one-based lines and UT
 
 Search covers JavaScript and TypeScript (`.js`, `.jsx`, `.mjs`, `.cjs`, `.ts`, `.tsx`, `.mts`, `.cts`) and Python (`.py`, `.pyi`). It checks on-disk syntax locally, without a persistent index. Comments and references can use candidate slots but only declarations appear in results. **Partial results** indicates skipped entries, incomplete parsing or a search limit. Each search examines up to 24 candidate files totaling at most 2 MiB and displays up to 100 declarations. See [native scan limits](src-tauri/README.md#find-workspace-symbols). Use **Go to Symbol** for unsaved declarations in the open file.
 
+### Preview a local function
+
+In JavaScript, TypeScript or Python, place the caret on a direct function call and press **Alt+F12** (Option+F12 on macOS). The preview shows the definition from the current buffer, including unsaved edits. It marks excerpts shortened to seven lines or 480 UTF-16 units. Press **Escape** to dismiss it without moving. Selecting a whole function identifier highlights its related calls. Both features skip ambiguous targets and stubs.
+
 ### Go to Symbol and return to a location
 
 In a JavaScript, TypeScript or Python file, press **⇧⌘P** or **Ctrl+Shift+P**, or choose **Go to Symbol** from Commands. The picker reads the current buffer, including unsaved changes. Search by declaration name, kind or enclosing scope. Exact names come first. Nested entries show their enclosing names where line ranges distinguish them. Use ↑ and ↓, then Enter to focus the declaration line. Escape returns to the previous control. Declarations on the same line share a jump target.

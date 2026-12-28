@@ -1,8 +1,9 @@
 import { syntaxTree, syntaxTreeAvailable } from '@codemirror/language'
 import { searchPanelOpen } from '@codemirror/search'
 import { Decoration, ViewPlugin, type ViewUpdate } from '@codemirror/view'
-import type { Tree } from './enclosing'
-import { functionReferences, maxReferenceLength, relatedIdentifiers } from './functionReferences'
+import type { EditorState } from '@codemirror/state'
+import type { Node, Tree } from './enclosing'
+import { functionReferences, maxReferenceLength, verifiedGroup } from './functionReferences'
 
 const mark = Decoration.mark({ class: 'glimpse-reference-highlight' })
 
@@ -39,12 +40,17 @@ export const referenceHighlights = ViewPlugin.define(() => {
       const token = tree.resolveInner(main.from, 1)
       if (token.from !== main.from || token.to !== main.to ||
           token.name !== 'VariableDefinition' && token.name !== 'VariableName') return
+      const group = this.references(state, token)
+      if (group) this.decorations = Decoration.set(group.identifiers.filter(node => node.from !== token.from)
+        .map(node => mark.range(node.from, node.to)), true)
+    },
+    references(state: EditorState, token: Node) {
+      const tree = syntaxTree(state)
       if (tree !== indexed) {
         indexed = tree
         lookup = functionReferences(state.doc, tree)
       }
-      if (lookup) this.decorations = Decoration.set(relatedIdentifiers(lookup, token).map(
-        node => mark.range(node.from, node.to)), true)
+      return lookup && verifiedGroup(lookup, token)
     },
   }
 }, { decorations: plugin => plugin.decorations })

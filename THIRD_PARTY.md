@@ -153,3 +153,5 @@ The [reference pane](apps/desktop/src/editor/ReferenceEditor.tsx) uses React and
 [Terminal shortcut help](apps/terminal/src/help/keys.rs) uses the existing [unicode-width](https://github.com/unicode-rs/unicode-width) crate and Glimpse terminal display utilities. No new dependencies or copied code.
 
 [Reference highlights](apps/desktop/src/editor/referenceHighlights.ts) use existing [CodeMirror view decorations](https://codemirror.net/docs/ref/#view.Decoration) and Glimpse parser bindings. No new dependencies or copied code.
+
+[Definition preview](apps/desktop/src/editor/definitionPeek.ts) reuses [CodeMirror tooltips](https://codemirror.net/docs/ref/#view.showTooltip), Lezer trees and existing Glimpse bindings. No new dependencies or copied code.
