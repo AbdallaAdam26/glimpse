@@ -219,6 +219,7 @@ fn duplicate_display_keys_on_disk_are_rejected() {
 }
 
 mod block_summaries;
+mod block_treatment;
 mod context_limit;
 mod focus_dimming;
 mod preview_lines;

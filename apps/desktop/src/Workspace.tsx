@@ -128,7 +128,7 @@ export default function Workspace({ pins, readOnly, workspaceFile, searchHit, pa
             onAnchorChange={anchor.onAnchorChange}
             onContextChange={context.onContextChange}
             initialLevel={initialLevel} previewLines={settings.previewLines} smartPairs={settings.smartPairs}
-            display={display} focusDimming={focusDimming} jumpTo={jumpTo} />
+            display={display} blockTreatment={settings.blockTreatment} focusDimming={focusDimming} jumpTo={jumpTo} />
           {summarize && !inspecting && <BlockSummary summary={context.block?.summary} open={() => toggle('context')} />}
         </div>
         {workspaceFile && <ReferenceSplit key={workspaceFile.id} id={workspaceFile.id} path={path}

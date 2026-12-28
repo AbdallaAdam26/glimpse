@@ -4,6 +4,7 @@ import { bracketMatching, foldedRanges, foldGutter, foldKeymap } from '@codemirr
 import { search, searchKeymap } from '@codemirror/search'
 import { EditorState } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
+import { blockExtension, updateTreatment, type BlockTreatment } from './blockTreatment'
 import { focusExtension, updateFocus, type FocusDimming } from './focusDimming'
 import { dispatchSafely, folding } from './folds'
 import { readingLanguage, supportsReading } from './languages'
@@ -21,12 +22,13 @@ type Props = {
   display?: ReaderDisplay
   level?: 2 | 3 | 4
   previewLines?: PreviewLines
+  blockTreatment?: BlockTreatment
   focusDimming?: FocusDimming
   target?: TargetRequest
   onTargetResult?: (requestId: number, error?: string) => void
 }
 
-export function ReferenceEditor({ path, text, display, focusDimming, level, previewLines, target, onTargetResult }: Props) {
+export function ReferenceEditor({ path, text, display, blockTreatment, focusDimming, level, previewLines, target, onTargetResult }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView | null>(null)
   const lastTarget = useRef<number | undefined>(undefined)
@@ -40,7 +42,7 @@ export function ReferenceEditor({ path, text, display, focusDimming, level, prev
       extensions: [
         sourceAccess(true), displayExtensions(path, display),
         supported ? [
-          readingLanguage(path), syntaxColors, bracketMatching(), folding, foldGutter(), focusExtension(focusDimming),
+          readingLanguage(path), syntaxColors, bracketMatching(), folding, foldGutter(), focusExtension(focusDimming), blockExtension(blockTreatment),
         ] : plainTextMetrics,
         search({ top: true }),
         keymap.of([...searchKeymap, ...historyKeymap, ...foldKeymap, ...standardKeymap]),
@@ -59,6 +61,10 @@ export function ReferenceEditor({ path, text, display, focusDimming, level, prev
   useLayoutEffect(() => {
     if (editor.current) updateDisplay(editor.current, path, display)
   }, [path, display])
+
+  useLayoutEffect(() => {
+    if (supported && editor.current) updateTreatment(editor.current, blockTreatment)
+  }, [supported, blockTreatment])
 
   useLayoutEffect(() => {
     if (supported && editor.current) updateFocus(editor.current, focusDimming)

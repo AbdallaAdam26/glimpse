@@ -267,3 +267,40 @@ test('narrow reference selector is keyboard reachable, resets between files and 
   assert.deepEqual(await page.evaluate(() => window.preferences), [['load_reader_settings', {}]])
   assert.deepEqual(errors, [])
 })
+
+test('Reading switches live block treatments on both panes without reopening or changing source', async t => {
+  const { page, click, primary, reference, open, reads, status, errors } = await setup(t, 410)
+  await page.keyboard.insertText('export ')
+  await status('Unsaved')
+  await open()
+  await reference.waitFor()
+  const panes = [primary, reference]
+  const mounted = await Promise.all(panes.map(loc => loc.elementHandle()))
+  await click('Reading')
+  const select = page.getByRole('combobox', { name: 'Block treatment' })
+  assert.equal(await select.inputValue(), 'minimal')
+  for (const mode of ['minimal', 'bordered', 'guides', 'document', 'minimal']) {
+    if (await select.inputValue() !== mode) {
+      await select.selectOption(mode)
+      const expected = { defaultLevel: 4, fontSize: 14 }
+      if (mode !== 'minimal') expected.blockTreatment = mode
+      assert.deepEqual(await page.evaluate(() => window.preferences.at(-1)[1].settings), expected)
+    }
+    for (const pane of panes) {
+      for (const style of ['minimal', 'bordered', 'guides']) {
+        assert.equal(await pane.locator('.glimpse-' + style).count() > 0, mode === style, mode + ' / ' + style)
+      }
+    }
+  }
+  await click('Done')
+  for (const node of mounted) assert.ok(await node.evaluate(el => el.isConnected))
+  assert.equal((await reads()).length, 1)
+  assert.equal(await reference.getAttribute('contenteditable'), 'false')
+  assert.equal(await reference.innerText(), python)
+  assert.equal(await primary.innerText(), 'export ' + text)
+  await click('Close reference')
+  await click('Undo')
+  await status('Saved')
+  assert.equal(await primary.innerText(), text)
+  assert.deepEqual(errors, [])
+})

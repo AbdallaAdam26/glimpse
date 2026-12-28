@@ -19,6 +19,7 @@ import { replacementReview } from './replacementReview'
 import { referenceHighlights } from './referenceHighlights'
 import { referenceNavigation } from './referenceNavigation'
 import { definitionPeek } from './definitionPeek'
+import { blockExtension, updateTreatment, type BlockTreatment } from './blockTreatment'
 import { focusExtension, updateFocus, type FocusDimming } from './focusDimming'
 import { displayExtensions, updateDisplay, type ReaderDisplay } from './readerDisplay'
 import type { PreviewLines } from './preview'
@@ -40,6 +41,7 @@ export type BufferProps = {
   initialPosition?: ReadingPosition
   onPositionChange?: (position: ReadingPosition) => void
   display?: ReaderDisplay
+  blockTreatment?: BlockTreatment
   focusDimming?: FocusDimming
   readOnly?: boolean
   smartPairs?: boolean
@@ -48,7 +50,7 @@ export type BufferProps = {
 }
 
 export function useBuffer({
-  initialText, path, display, focusDimming, readOnly = false, smartPairs = false, onChange, onLocationChange, onOutlineChange,
+  initialText, path, display, blockTreatment, focusDimming, readOnly = false, smartPairs = false, onChange, onLocationChange, onOutlineChange,
   onContextChange, onAnchorChange, initialLevel = 3, previewLines, initialPosition, startEditing,
 }: BufferProps) {
   const host = useRef<HTMLDivElement>(null)
@@ -81,7 +83,7 @@ export function useBuffer({
         lineEndings(initialText), history(), locationHistory, sourceAccess(readOnly), displayExtensions(path, display),
         EditorState.allowMultipleSelections.of(true),
         supported ? [
-          readingLanguage(path), focusExtension(focusDimming),
+          readingLanguage(path), focusExtension(focusDimming), blockExtension(blockTreatment),
           /\.(?:pyi|d\.[cm]?ts)$/i.test(path) ? [] : [referenceHighlights, definitionPeek, referenceNavigation],
           syntaxColors, bracketMatching(), folding, foldGutter(),
         ] : plainTextMetrics,
@@ -143,6 +145,10 @@ export function useBuffer({
   useLayoutEffect(() => {
     if (editor.current) updateDisplay(editor.current, path, display)
   }, [path, display])
+
+  useLayoutEffect(() => {
+    if (supported && editor.current) updateTreatment(editor.current, blockTreatment)
+  }, [supported, blockTreatment])
 
   useLayoutEffect(() => {
     if (supported && editor.current) updateFocus(editor.current, focusDimming)

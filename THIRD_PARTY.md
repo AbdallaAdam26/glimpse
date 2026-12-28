@@ -231,3 +231,5 @@ The [desktop Rust reader](apps/desktop/src/editor/rustLanguage.ts) uses [@codemi
 [Reference reading levels](apps/desktop/src/editor/ReferenceEditor.tsx) reuse Glimpse’s reading projection and existing CodeMirror folding and selection APIs. No new dependencies.
 
 [Terminal preview density](apps/terminal/src/viewer/reading.rs) uses Glimpse’s existing Tree-sitter statement index and reading projection. No new dependencies.
+
+[Block treatments](apps/desktop/src/editor/blockTreatment.ts) reuse CodeMirror line decorations, Lezer syntax trees and Glimpse theme variables. The native preference uses the existing Serde implementation. No new dependencies.

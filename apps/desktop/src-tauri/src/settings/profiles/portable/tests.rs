@@ -20,7 +20,8 @@ fn legacy_and_complete_profiles_round_trip_without_other_state() {
         "name":"🦀".repeat(40),
         "settings":{
             "defaultLevel":1,"fontSize":24,"fontFamily":"monaco","lineSpacing":"compact",
-            "ligatures":true,"smartPairs":true,"previewLines":1,"blockSummaries":false,"focusDimming":"medium","contextLimitKiB":32,
+            "ligatures":true,"smartPairs":true,"previewLines":1,"blockSummaries":false,
+            "blockTreatment":"guides","focusDimming":"medium","contextLimitKiB":32,
             "display":{"wrap":true,"lineNumbers":"relative","activeLine":false,"whitespace":"all",
                 "tabWidths":{"default":2,"python":8,"rust":4}}
         }
@@ -48,6 +49,7 @@ fn portable_defaults_serialize_like_a_legacy_profile() {
     let mut disabled = profile();
     disabled["settings"]["smartPairs"] = json!(false);
     disabled["settings"]["previewLines"] = json!(3);
+    disabled["settings"]["blockTreatment"] = json!("minimal");
     assert!(export(disabled, || Some(path.clone())).unwrap());
     assert_eq!(
         serde_json::from_slice::<Value>(&fs::read(&path).unwrap()).unwrap(),
@@ -92,6 +94,9 @@ fn invalid_profiles_reject_before_save_dialog_and_on_import() {
         ("lineSpacing", Value::Null),
         ("focusDimming", json!("high")),
         ("blockSummaries", json!("true")),
+        ("blockTreatment", json!("Document")),
+        ("blockTreatment", json!({"minimal":null})),
+        ("blockTreatment", Value::Null),
         ("theme", json!("dark")),
     ] {
         let mut bad = profile();
@@ -123,6 +128,12 @@ fn strict_version_object_keys_and_utf8_byte_limit() {
             .replace(
                 r#""fontSize":14"#,
                 r#""fontSize":14,"previewLines":2,"previewLines":4"#,
+            )
+            .into_bytes(),
+        valid
+            .replace(
+                r#""fontSize":14"#,
+                r#""fontSize":14,"blockTreatment":"guides","blockTreatment":"document""#,
             )
             .into_bytes(),
         vec![0xff],

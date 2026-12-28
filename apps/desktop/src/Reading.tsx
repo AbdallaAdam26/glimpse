@@ -2,7 +2,7 @@ import { useRef, useState, type Ref } from 'react'
 import type { Level } from './editor/reading'
 import { DisplayControls } from './DisplayControls'
 import { TypographyControls } from './TypographyControls'
-import { defaults, previewCounts, type Settings } from './readerSettings'
+import { blockTreatments, defaults, previewCounts, type Settings } from './readerSettings'
 import type { useReaderSettings } from './useReaderSettings'
 import { Profiles } from './profiles/Profiles'
 import './reading.css'
@@ -33,7 +33,7 @@ export function Reading({ settings, status, save, appearance, trigger }: Props) 
           <h2 id="reading-title">Reading settings</h2>
           <button className="action" aria-haspopup="dialog" onClick={() => setProfiles(true)}>Profiles</button>
         </div>
-        <div className="reading-levels">
+        <div className="reading-pair">
           <label>Default level
             <select value={settings.defaultLevel} aria-describedby="level-hint"
               onChange={event => save({ ...settings, defaultLevel: Number(event.target.value) as Level })}>
@@ -59,14 +59,22 @@ export function Reading({ settings, status, save, appearance, trigger }: Props) 
           <input type="checkbox" checked={settings.blockSummaries}
             onChange={event => save({ ...settings, blockSummaries: event.target.checked })} />
         </label>
-        <label>Focus dimming
-          <select value={settings.focusDimming}
-            onChange={event => save({ ...settings, focusDimming: event.target.value as Settings['focusDimming'] })}>
-            <option value="off">Off</option>
-            <option value="subtle">Subtle</option>
-            <option value="medium">Medium</option>
-          </select>
-        </label>
+        <div className="reading-pair">
+          <label>Block treatment
+            <select value={settings.blockTreatment}
+              onChange={event => save({ ...settings, blockTreatment: event.target.value as Settings['blockTreatment'] })}>
+              {Object.entries(blockTreatments).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
+          <label>Focus dimming
+            <select value={settings.focusDimming}
+              onChange={event => save({ ...settings, focusDimming: event.target.value as Settings['focusDimming'] })}>
+              <option value="off">Off</option>
+              <option value="subtle">Subtle</option>
+              <option value="medium">Medium</option>
+            </select>
+          </label>
+        </div>
         <label>Auto-close pairs
           <input type="checkbox" checked={settings.smartPairs}
             onChange={event => save({ ...settings, smartPairs: event.target.checked })} />

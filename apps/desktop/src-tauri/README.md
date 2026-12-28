@@ -172,6 +172,17 @@ Desktop maps these names to local monospace font stacks and line heights of 1.4,
 
 Summaries default to enabled, including for legacy files with or without `display`. Only JSON booleans are accepted for `blockSummaries`. Saving `false` persists the flag. Saving `true` or omitting the key restores the default. Both the file and the load response omit the key when enabled. The native settings file stores no summary text, line numbers or source excerpts.
 
+The optional top-level `blockTreatment` preference selects how the primary and reference editors display code blocks. It accepts four exact, case-sensitive JSON strings.
+
+| Value | Treatment |
+| --- | --- |
+| `"minimal"` | Minimal separators (default) |
+| `"document"` | Plain, unadorned code |
+| `"bordered"` | Function outlines |
+| `"guides"` | Indentation guides |
+
+Older settings and profiles use `"minimal"`. Saving `"minimal"` or omitting the field resets the preference. Settings files, load responses, named profiles and version 1 portable profiles omit the default and preserve the other three values. This visual preference leaves source and indentation unchanged.
+
 The optional top-level `focusDimming` preference controls dimming outside the active function or method. It accepts only the exact strings `"off"`, `"subtle"` and `"medium"`. Older files default to `"off"`. Saving `"off"` or omitting the key disables dimming. Both the saved JSON and the load response omit the key when off. This preference is independent of `display` and `blockSummaries` and never changes source.
 
 The optional top-level `contextLimitKiB` sets a local size limit for F8 Preview context. It accepts only the integers `0`, `8`, `32` and `128`. Missing or zero means unlimited, including for older files. Saving zero or omitting the field clears a previous limit. Both the saved JSON and the load response omit the field when unlimited.
