@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { pythonConditionalChecks } from './pythonConditionalChecks.mjs'
 
 export async function pythonFlowChecks(t, page, mount, click) {
   let key = 930
@@ -9,6 +10,8 @@ export async function pythonFlowChecks(t, page, mount, click) {
     select([[pos, pos]])
     return contexts.at(-1)
   }, line)
+
+  await pythonConditionalChecks(t, page, { open, current, at, click })
 
   await t.test('Python Flow maps four guards including elif and preserves original raise lines', async () => {
     await open([

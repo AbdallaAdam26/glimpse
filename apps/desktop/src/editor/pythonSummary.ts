@@ -13,7 +13,7 @@ export function pythonSummary(doc: Text, fn: Node, body: Node, literal?: Node) {
   let complex = false
   statement.cursor().iterate(node => {
     if (node.name === 'YieldExpression' || node.name === 'LambdaExpression' ||
-        node.name === 'for' || node.name === 'NamedExpression') complex = true
+        node.name === 'for' || node.name === 'NamedExpression' || node.name === 'ConditionalExpression') complex = true
     if (complex) return false
   })
   if (complex) return

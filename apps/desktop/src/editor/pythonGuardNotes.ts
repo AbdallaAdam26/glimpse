@@ -3,6 +3,11 @@ import type { BlockContext } from './blockContext'
 import type { BranchFlow } from './branchFlow'
 import type { Node } from './enclosing'
 
+export function namedCondition(condition: string) {
+  const simple = /^(not\s+)?([\p{ID_Start}_]\p{ID_Continue}*(?:\.[\p{ID_Start}_]\p{ID_Continue}*)*)$/u.exec(condition)
+  return simple ? simple[2] + (simple[1] ? ' is falsy' : ' is truthy') : undefined
+}
+
 function operation(doc: Text, statement: Node) {
   const expression = statement.firstChild?.nextSibling
   if (!expression) return { action: 'returns None' }
@@ -43,8 +48,7 @@ export function guardNotes(doc: Text, flow: BranchFlow, first: Node, last: Node)
   }
   const notes = insights.length ? { insights } : {}
   if (!result || guard.condition.length > 48 || /["'\\]/.test(guard.condition)) return notes
-  const simple = /^(not\s+)?([\p{ID_Start}_]\p{ID_Continue}*(?:\.[\p{ID_Start}_]\p{ID_Continue}*)*)$/u.exec(guard.condition)
-  const test = simple ? simple[2] + (simple[1] ? ' is falsy' : ' is truthy') : guard.condition
+  const test = namedCondition(guard.condition) ?? guard.condition
   let text = result.action[0].toUpperCase() + result.action.slice(1) + ' when ' + test
   if (flow.guards.length === 1 && fallback && fallback.action !== result.action) {
     text += ' and otherwise ' + fallback.action

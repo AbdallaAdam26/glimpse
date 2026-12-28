@@ -75,7 +75,10 @@ export async function pythonContextChecks(t, page, mount) {
     assert.deepEqual(next.summary, { text: 'Returns the result of fresh.', line: 2 })
     assert.equal(await replace('def get(): return run(await load())'), null)
     assert.equal((await replace('def get(): return run((yield value))')).summary, undefined)
-    for (const expr of ['a, b', 'a if ok else b', 'lambda: hidden()', '[hidden(v) for v in data]', 'run(hidden(v) for v in data)']) {
+    const conditional = await replace('def get(): return a if ok else b')
+    assert.deepEqual(conditional.summary, { text: 'Returns a when ok is truthy and b otherwise.', line: 1 })
+    assert.equal(conditional.branchFlow.form, 'conditional')
+    for (const expr of ['a, b', 'a if ok else b if other else c', 'lambda: hidden()', '[hidden(v) for v in data]', 'run(hidden(v) for v in data)']) {
       const block = await replace('def get(): return ' + expr)
       assert.equal(block.summary, undefined)
       assert.ok(!JSON.stringify(block.facts).includes('hidden'))
