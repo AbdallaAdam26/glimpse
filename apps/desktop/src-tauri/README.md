@@ -72,7 +72,28 @@ Run `cargo test --locked --offline export` for temporary-file tests with an inje
 
 `invoke("load_reader_settings")` returns `{ defaultLevel: 3, fontSize: 14 }` when no preferences exist. Loading defaults creates no files. To save, use `invoke("save_reader_settings", { settings: { defaultLevel: 2, fontSize: 16 } })`. A successful save resolves with no value.
 
-Both fields are required integers. Reading levels run from 1 through 4 and font sizes from 12 through 24, inclusive. Unknown fields are rejected. The native app stores only these two numbers in `reader-settings.json` under Tauri’s app config directory. Neither command accepts a destination path or grants filesystem access. Document contents, file paths, session history and personal details stay out of the file.
+Both `defaultLevel` and `fontSize` are required integers. Reading levels run from 1 through 4 and font sizes from 12 through 24, inclusive. The optional `display` object controls how the editor shows source. For example, to enable wrapping and show trailing whitespace, save the complete settings object.
+
+```ts
+await invoke("save_reader_settings", {
+  settings: {
+    defaultLevel: 2,
+    fontSize: 16,
+    display: { wrap: true, lineNumbers: "absolute", activeLine: true, whitespace: "trailing" }
+  }
+})
+```
+
+| Display field | Accepted values | Default |
+| --- | --- | --- |
+| `wrap` | Boolean | `false` |
+| `lineNumbers` | `"absolute"`, `"relative"`, `"off"` | `"absolute"` |
+| `activeLine` | Boolean | `true` |
+| `whitespace` | `"off"`, `"trailing"`, `"all"` | `"off"` |
+
+Legacy two-key files use the display defaults. Saving replaces the full settings object, so omitting `display` resets it to defaults. Both the saved JSON and the load response omit `display` when all four values are default. Otherwise all four fields are included. A supplied `display` must be a complete object. Nulls, unknown fields, invalid values and duplicate keys on disk are rejected.
+
+The native app stores these preferences in `reader-settings.json` under Tauri’s app config directory. Neither command accepts a destination path or grants filesystem access. Document contents, file paths, session history and personal details stay out of the file.
 
 A save validates the input, writes and syncs a temporary file in the same directory, then atomically replaces the settings file. Invalid input leaves the previous settings intact. Loading rejects malformed files, files over 4 KiB and storage errors without rewriting the file. Both commands refuse symlinks at the app directory or settings file. An explicit valid save can replace malformed JSON.
 

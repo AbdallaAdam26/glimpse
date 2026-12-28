@@ -4,7 +4,7 @@ import { javascript } from '@codemirror/lang-javascript'
 import { bracketMatching, foldGutter, foldKeymap } from '@codemirror/language'
 import { search, searchKeymap } from '@codemirror/search'
 import { EditorState } from '@codemirror/state'
-import { EditorView, highlightActiveLine, keymap, lineNumbers } from '@codemirror/view'
+import { EditorView, keymap } from '@codemirror/view'
 import { anchorUpdates } from './anchorUpdates'
 import { syntaxColors } from './syntaxColors'
 import type { BlockContext } from './blockContext'
@@ -12,6 +12,7 @@ import { contextUpdates } from './contextUpdates'
 import { availability, locationHistory, type LocationState } from './locationHistory'
 import { lineEndings, serialize } from './endings'
 import { dispatchSafely, folding, reviewMessage } from './folds'
+import { displayExtensions, updateDisplay, type ReaderDisplay } from './readerDisplay'
 import { readingLevel, type Level } from './reading'
 import type { NoteAnchor } from './noteAnchor'
 import type { OutlineItem } from './outline'
@@ -24,12 +25,13 @@ export type BufferProps = {
   onLocationChange?: (state: LocationState) => void
   onOutlineChange?: (items: OutlineItem[]) => void
   initialLevel?: Level
+  display?: ReaderDisplay
   onAnchorChange?: (anchor: NoteAnchor | null) => void
   onContextChange?: (context: BlockContext | null) => void
 }
 
 export function useBuffer({
-  initialText, path, onChange, onLocationChange, onOutlineChange, onContextChange, onAnchorChange, initialLevel = 3,
+  initialText, path, display, onChange, onLocationChange, onOutlineChange, onContextChange, onAnchorChange, initialLevel = 3,
 }: BufferProps) {
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView | null>(null)
@@ -56,7 +58,7 @@ export function useBuffer({
     const state = EditorState.create({
       doc: initialText,
       extensions: [
-        lineEndings(initialText), history(), locationHistory, lineNumbers(), highlightActiveLine(),
+        lineEndings(initialText), history(), locationHistory, displayExtensions(display),
         EditorState.allowMultipleSelections.of(true),
         supported ? [
           javascript({ typescript: /\.[cm]?tsx?$/i.test(path), jsx: /\.[jt]sx$/i.test(path) }),
@@ -97,6 +99,10 @@ export function useBuffer({
       view.destroy()
     }
   }, [])
+
+  useLayoutEffect(() => {
+    if (editor.current) updateDisplay(editor.current, display)
+  }, [display?.wrap, display?.lineNumbers, display?.activeLine, display?.whitespace])
 
   const locationsEnabled = !!onLocationChange
   useLayoutEffect(() => {

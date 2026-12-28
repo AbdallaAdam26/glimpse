@@ -1,6 +1,8 @@
 import { useRef, type Ref } from 'react'
 import type { Level } from './editor/reading'
-import { defaults, sizes, type useReaderSettings } from './useReaderSettings'
+import { DisplayControls } from './DisplayControls'
+import { defaults, sizes } from './readerSettings'
+import type { useReaderSettings } from './useReaderSettings'
 import './reading.css'
 
 type Props = ReturnType<typeof useReaderSettings> & { appearance: () => void; trigger: Ref<HTMLButtonElement> }
@@ -11,7 +13,7 @@ export function Reading({ settings, status, save, appearance, trigger }: Props) 
   function show(button: HTMLButtonElement) {
     const panel = dialog.current!
     const { right, bottom } = button.getBoundingClientRect()
-    panel.style.top = bottom + 5 + 'px'
+    panel.style.setProperty('--reading-top', bottom + 5 + 'px')
     panel.style.setProperty('--trigger-right', window.innerWidth - right + 'px')
     panel.showModal()
   }
@@ -39,6 +41,7 @@ export function Reading({ settings, status, save, appearance, trigger }: Props) 
             {sizes.map(size => <option key={size} value={size}>{size} px</option>)}
           </select>
         </label>
+        <DisplayControls display={settings.display} change={display => save({ ...settings, display })} />
         {status === 'fallback' && <p role="status">Couldn’t load preferences. Using defaults.</p>}
         {status === 'failed' && <p id="settings-error" role="alert">Couldn’t save settings. Changes apply only to this session.
           <button className="action" onClick={() => save(settings)}>Retry save</button>

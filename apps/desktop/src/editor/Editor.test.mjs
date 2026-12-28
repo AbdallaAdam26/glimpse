@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { build } from 'esbuild'
 import { chromium, webkit } from 'playwright'
+import { displayChecks } from './displayChecks.mjs'
 import { diskChecks } from './diskChecks.mjs'
 import { restoreChecks } from './restoreChecks.mjs'
 import { rangeChecks } from './rangeChecks.mjs'
@@ -50,7 +51,8 @@ test('desktop editor', async t => {
       import { findExport } from './exports'
       window.findExport = findExport
       const root = createRoot(document.body.appendChild(document.createElement('div')))
-      window.mount = ([initialText, path='sample.ts', key=1, withOutline=false, initialLevel, withContext=false, withAnchor=false]) => {
+      window.mount = ([initialText, path='sample.ts', key=1, withOutline=false, initialLevel, withContext=false, withAnchor=false, display]) => {
+        window.setDisplay = next => { display = next; window.jump() }
         window.locations = []
         window.contexts = []
         window.anchors = []
@@ -58,7 +60,7 @@ test('desktop editor', async t => {
         window.changes = []
         window.outlines = []
         window.jump = (jumpTo, enabled=withAnchor, command, restore) => flushSync(() => root.render(
-          <Editor key={key} path={path} initialText={initialText} jumpTo={jumpTo} command={command} initialLevel={initialLevel}
+          <Editor display={display} key={key} path={path} initialText={initialText} jumpTo={jumpTo} command={command} initialLevel={initialLevel}
             restore={restore} onRestoreResult={(id, error) => restoreResults.push([id, error ?? null, changes.length])}
             onLocationChange={value => locations.push(value)}
             onAnchorChange={enabled ? value => anchors.push(value) : undefined}
@@ -215,6 +217,7 @@ test('desktop editor', async t => {
   await rangeChecks(t, page, { mount, click, latest })
   await actionChecks(t, page, { mount, key, latest, sample })
   await anchorChecks(t, page, { mount, click, sample, latest })
+  await displayChecks(t, page, { mount, click, sample, selection, key })
   await appearanceChecks(t, page, { mount, click, sample, selection, latest })
   await restoreChecks(t, page, { mount, sample, selection, key })
   await diskChecks(t, page)

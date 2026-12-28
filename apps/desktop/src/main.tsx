@@ -61,7 +61,7 @@ function App() {
     {file ? <Workspace key={file.id} path={file.path} initialText={file.initialText}
       text={file.text} dirty={dirty} onNoteStatus={setNoteStatus}
       workspaceId={file.workspaceId === location?.id ? file.workspaceId : undefined}
-      onChange={change} busy={busy} defaultLevel={reader.settings.defaultLevel}
+      onChange={change} busy={busy} defaultLevel={reader.settings.defaultLevel} display={reader.settings.display}
       actions={actions}
     /> : <main className="start">
       <img src={folio} width="84" height="84" alt="" />

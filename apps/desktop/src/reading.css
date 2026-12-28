@@ -16,12 +16,14 @@
 #reading {
   --panel-width: 284px;
   inset: auto;
+  top: var(--reading-top);
   right: clamp(10px, var(--trigger-right), 100vw - var(--panel-width) - 12px);
   margin: 0;
   padding: 0;
   width: var(--panel-width);
   max-width: calc(100vw - 24px);
-  max-height: calc(100dvh - 110px);
+  max-height: calc(100dvh - var(--reading-top) - 12px);
+  scroll-padding-block: 8px;
   font-size: 13px;
   box-shadow: 0 10px 32px #0005;
 }
@@ -62,3 +64,11 @@
   background: var(--panel);
   color: var(--ink);
 }
+#reading .display-controls {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+#reading .display-controls label:has(input) { cursor: pointer; min-height: 24px }
+#reading input[type=checkbox] { width: 16px; height: 16px; margin: 0 4px 0 0; accent-color: var(--accent) }
+#reading :is(input, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }

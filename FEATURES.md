@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Reading display preferences](apps/desktop/tests/reading-display.test.mjs) change wrapping, absolute or relative line numbers, active-line highlighting and whitespace markers without reopening the file. Older settings remain valid. All 160 desktop checks and 93 native tests passed. Chromium used mocked IPC and native settings used isolated files.
+
 - [x] [Compare with Disk and Save a Copy](apps/desktop/tests/disk-comparison.test.mjs) are available from the palette and after failed saves. The snapshot is read-only. Saving a copy leaves the original and dirty state intact. All 143 desktop checks and 89 native tests passed with mocked IPC and disposable files. The live Save dialog remains unverified.
 
 - [x] [Go to Symbol](apps/desktop/tests/reader-navigation.test.mjs) filters the active JS or TS outline with Cmd/Ctrl+Shift+P. Alt+Left and Alt+Right retrace up to 64 locations per buffer. Edits clear the trail. The production build and all 135 Chromium and desktop checks passed. Native shortcut behavior remains unverified.
@@ -114,7 +116,7 @@ Start with polished defaults. Offer a searchable visual settings page with live 
 - [ ] Agent permissions, daily, monthly and per-task API budgets, retention and explicit provider choices per capability
 - [ ] Configuration import and export plus optional private Git synchronization under user control. No Glimpse account required. Keep secrets in OS secure storage and outside portable settings.
 - [ ] Reduced motion, high contrast, color-vision support, adjustable focus dimming, keyboard-only navigation, screen readers and text scaling
-- [ ] Cursor appearance, line highlighting, distraction-free mode, whitespace visibility, wrapping, reading width and relative line numbers
+- [ ] Cursor appearance, distraction-free mode and reading width
 
 ### Editing essentials
 
