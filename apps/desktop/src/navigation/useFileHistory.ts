@@ -3,13 +3,18 @@ import { readingVisit, type ReadingVisit } from './readingVisit'
 
 const limit = 32
 type History = { id?: string; visits: ReadingVisit[]; index: number }
-export type FileSteps = { previous?: () => void; next?: () => void }
+export type FileSteps = {
+  previous?: () => void
+  next?: () => void
+  history?: { files: string[]; open: (path: string) => Promise<boolean> }
+}
 
-export function useFileHistory(id: string | undefined, path: string | undefined, open: (visit: ReadingVisit) => void) {
+export function useFileHistory(id: string | undefined, path: string | undefined,
+  open: (visit: ReadingVisit) => Promise<boolean>, report: (error: string) => void) {
   const [history, setHistory] = useState<History>({ id, visits: [], index: -1 })
   if (history.id !== id) setHistory({ id, visits: [], index: -1 })
   const { visits, index } = history
-  const active = id && path && visits[index]?.path === path ? visits[index] : undefined
+  const active = id && history.id === id && path && visits[index]?.path === path ? visits[index] : undefined
 
   function record(workspaceId: string, target: string, destination?: ReadingVisit) {
     setHistory(current => {
@@ -28,8 +33,18 @@ export function useFileHistory(id: string | undefined, path: string | undefined,
 
   function step(at: number) {
     const visit = visits[at]
-    return active && visit ? () => open(visit) : undefined
+    if (active && visit) return () => open(visit).catch(reason => report(`Couldn’t open ${visit.path}. ${reason}`))
   }
 
-  return { active, record, steps: { previous: step(index - 1), next: step(index + 1) } }
+  const steps: FileSteps = { previous: step(index - 1), next: step(index + 1) }
+  if (active && visits.length > 1) {
+    steps.history = {
+      files: visits.filter(visit => visit !== active).map(visit => visit.path),
+      async open(path) {
+        const visit = visits.find(item => item.path === path)
+        return visit && visit !== active ? open(visit) : false
+      },
+    }
+  }
+  return { active, record, steps }
 }

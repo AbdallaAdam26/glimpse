@@ -8,6 +8,7 @@ import { commands, type FocusCommand, type WorkspaceActions } from './commands'
 import { FindInFiles } from '../search/FindInFiles'
 import type { OpenMatch } from '../search/search'
 import { Picker } from './Picker'
+import { FilePicker } from './FilePicker'
 import { QuickOpen } from './QuickOpen'
 
 type Props = {
@@ -35,7 +36,7 @@ type Props = {
 }
 
 export function Navigation(props: Props) {
-  const [mode, setMode] = useState<'commands' | 'referenceCommands' | 'files' | 'related' | 'search' | 'symbols'>()
+  const [mode, setMode] = useState<'commands' | 'referenceCommands' | 'files' | 'history' | 'related' | 'search' | 'symbols'>()
   const { open, browse, save, disabled, location, navigate, openFile } = props
   const checkDiagram = props.workspace?.checkDiagram
   useLayoutEffect(() => {
@@ -48,6 +49,7 @@ export function Navigation(props: Props) {
   function palette() {
     if (!disabled) setMode(inReference() ? 'referenceCommands' : 'commands')
   }
+  const fileHistory = () => { if (!disabled && props.steps.history) setMode('history') }
   const relatedTo = props.workspace?.relatedTo
   const related = () => { if (!disabled && location && relatedTo) setMode('related') }
   const quick = () => { if (!disabled) setMode('files') }
@@ -68,9 +70,11 @@ export function Navigation(props: Props) {
     </button>
     {(mode === 'commands' || mode === 'referenceCommands') && <Picker title="Command palette" placeholder="Search commands"
       close={close} closeOnSelect choices={commands({ ...props,
-        inReference: mode === 'referenceCommands', quick, related, search, workspaceSymbols, save: props.dirty ? save : undefined })} />}
+        inReference: mode === 'referenceCommands', quick, fileHistory, related, search, workspaceSymbols, save: props.dirty ? save : undefined })} />}
     {(mode === 'search' || mode === 'symbols') && <FindInFiles symbols={mode === 'symbols'} key={mode + location?.id}
       location={location} navigate={navigate} openMatch={props.openMatch} close={close} />}
+    {mode === 'history' && props.steps.history && <FilePicker key={location?.id} {...props.steps.history}
+      title="Workspace file history" placeholder="Search workspace file history" close={close} />}
     {mode === 'related' && location && relatedTo && <QuickOpen key={location.id} relatedTo={relatedTo}
       location={location} navigate={navigate} openFile={openFile} close={close} />}
     {mode === 'files' && <QuickOpen location={location} navigate={navigate} openFile={openFile} close={close} />}
