@@ -5,6 +5,8 @@ import { Restore, type HistorySource } from './Restore'
 import { byteCount } from './useLocalDraft'
 import { maxBytes, maxEntries, useLocalRevisions } from './useLocalRevisions'
 
+const timestamp = new Intl.DateTimeFormat(undefined, { dateStyle: 'short', timeStyle: 'medium', hourCycle: 'h23' })
+
 type Props = HistorySource & { path: string }
 
 export function LocalRevisions({ path, buffer, dirty, controls }: Props) {
@@ -47,7 +49,7 @@ export function LocalRevisions({ path, buffer, dirty, controls }: Props) {
           select(event.currentTarget.selectedIndex)
         }}>
           {list.entries.map((item, i) => <option key={item.id} value={item.id}>
-            {i === 0 ? 'Newest' : '#' + (list.entries.length - i)} · {new Date(item.savedAt).toLocaleString()} · {item.size.toLocaleString()} bytes
+            {i === 0 ? 'Newest' : '#' + (list.entries.length - i)} · {timestamp.format(item.savedAt)} · {item.size} B
           </option>)}
         </select>
         {text === undefined ? <p role="status">Loading revision…</p> : <>
