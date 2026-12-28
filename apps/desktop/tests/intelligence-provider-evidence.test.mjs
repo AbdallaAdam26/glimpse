@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import selection from '../src-tauri/tests/fixtures/selection.json' with { type: 'json' }
-import { mount } from './intelligence-fixture.mjs'
+import { mountWithClock } from './intelligence-fixture.mjs'
 
 const { answer, firstLine, source } = selection
 const text = ('const prefix = 1;\n\n\n' + source).replaceAll('\n', '\r\n')
 
 async function open(t) {
-  const page = await mount(t)
+  const page = await mountWithClock(t)
   await page.evaluate(input => select(input), { text, line: firstLine, revision: answer.revision, enabled: true })
+  await page.clock.runFor(400)
   const { requestId, ...range } = await page.evaluate(() => requests[0].target)
   assert.deepEqual(range, { from: answer.from, to: answer.to, revision: answer.revision })
   await page.evaluate(value => requests[0].finish(JSON.stringify(value)), { ...answer, requestId })
@@ -60,6 +61,7 @@ test('closing, replacing the resolver and editing clear provider previews', asyn
   await page.evaluate(answer => render({
     resolve: async target => JSON.stringify({ ...answer, requestId: target.requestId }),
   }), answer)
+  await page.clock.runFor(400)
   await heading.waitFor()
   assert.equal(await page.locator('.explanation-evidence').count(), 0)
   await heading.press('Enter')
@@ -92,10 +94,11 @@ test('only the latest local or provider preview survives overlapping hover and f
 })
 
 test('multiline provider focus and hover preview and jump to the first meaningful cited lines', async t => {
-  const page = await mount(t)
+  const page = await mountWithClock(t)
   const prefix = 'const marker = "🌱";\n\n'
   const block = 'function read(x) {\n  \n  if (!x) {\n    return "🌿";\n  }\n\n  return x.trim();\n}'
   await page.evaluate(text => select({ text, line: 3, enabled: true }), (prefix + block).replaceAll('\n', '\r\n'))
+  await page.clock.runFor(400)
   const target = await page.evaluate(() => requests[0].target)
   assert.equal(target.from, prefix.length)
   assert.equal(target.to, prefix.length + block.length)

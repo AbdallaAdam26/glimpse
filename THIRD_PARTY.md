@@ -361,3 +361,5 @@ Citation navigation reuses the existing selection validator and original Unicode
 Rust observations use the existing Lezer Rust syntax tree. No new libraries.
 
 Context resizing shares the existing reference split interaction. No external code added.
+
+The selection timer follows the [intelligence specification](docs/INTELLIGENCE.md) and uses browser APIs.

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { mount, source } from './intelligence-fixture.mjs'
+import { mount, mountWithClock, source } from './intelligence-fixture.mjs'
 
 test('the active parser supplies keyboard-accessible local evidence and resets disclosures on edit', async t => {
   const page = await mount(t)
@@ -24,10 +24,12 @@ test('the active parser supplies keyboard-accessible local evidence and resets d
 })
 
 test('only the latest result appears and markup stays inert with client-owned line jumps', async t => {
-  const page = await mount(t)
+  const page = await mountWithClock(t)
   const open = path => page.evaluate(({ text, path }) => select({ text, path, enabled: true }), { text: source, path })
   await open('first.ts')
+  await page.clock.runFor(400)
   await open('second.ts')
+  await page.clock.runFor(400)
   assert.deepEqual(await page.evaluate(() => requests.map(r => r.signal.aborted)), [true, false])
   const attack = '<img src="https://invalid.example/x"> [go](javascript:alert(1))'
   await page.evaluate(text => answer(1, text), attack)
@@ -40,36 +42,42 @@ test('only the latest result appears and markup stays inert with client-owned li
   assert.deepEqual(await page.evaluate(() => jumps), [4])
   await page.evaluate(text => select({ text, revision: 1, path: 'second.ts', enabled: true }), source)
   assert.equal(await heading.count(), 0)
+  await page.clock.runFor(400)
   await page.evaluate(() => requests[2].reject(new Error('private error')))
   await page.getByText('Local parser evidence').waitFor()
   assert.doesNotMatch(await page.locator('#context').textContent(), /private error|Provider explanation/)
 })
 
 test('mismatched snapshots and cleared selection cancel work without dispatching another request', async t => {
-  const page = await mount(t)
+  const page = await mountWithClock(t)
   await page.evaluate(text => select({ text, enabled: true }), source)
+  await page.clock.runFor(400)
   await page.evaluate(() => render({ text: 'different buffer' }))
+  await page.clock.runFor(400)
   await page.evaluate(() => render({ block: null }))
   assert.deepEqual(await page.evaluate(() => requests.map(r => r.signal.aborted)), [true])
   assert.equal(await page.locator('#context').innerHTML(), '')
 })
 
 test('partial parser evidence remains available locally and never starts a resolver', async t => {
-  const page = await mount(t)
+  const page = await mountWithClock(t)
   const text = 'function value() { return 42 }\n' + Array.from({ length: 20 }, (_, i) =>
     'function call' + i + '() { value() }').join('\n')
   await page.evaluate(text => select({ text, line: 1, enabled: true }), text)
   await page.getByText('Local parser evidence · Partial').waitFor()
   await page.getByRole('button', { name: /Returns 42.*line 1/ }).click()
+  await page.clock.runFor(400)
   assert.deepEqual(await page.evaluate(() => [jumps, requests.length]), [[1], 0])
 })
 
 test('replacing the resolver for the same snapshot cancels the old call and rejects replay', async t => {
-  const page = await mount(t)
+  const page = await mountWithClock(t)
   await page.evaluate(text => select({ text, enabled: true }), source)
+  await page.clock.runFor(400)
   await page.evaluate(() => render({
     resolve: (target, signal) => new Promise(finish => requests.push({ target, signal, finish })),
   }))
+  await page.clock.runFor(400)
   const [old, next] = await page.evaluate(() => requests.map(r => r.target))
   assert.notEqual(old.requestId, next.requestId)
   assert.deepEqual({ ...old, requestId: next.requestId }, next)
@@ -84,17 +92,18 @@ test('replacing the resolver for the same snapshot cancels the old call and reje
 })
 
 test('the editor byte limit gates resolver metadata while source stays local', async t => {
-  const page = await mount(t)
+  const page = await mountWithClock(t)
   const head = 'function read() { /*'
   const tail = '*/ return 42 }'
   const remaining = 128 * 1024 - head.length - tail.length
   const body = '🌿'.repeat(Math.floor(remaining / 4)) + 'a'.repeat(remaining % 4)
   const open = extra => page.evaluate(text => select({ text, line: 1, enabled: true }), head + body + extra + tail)
   await open('')
-  await page.waitForFunction(() => requests.length === 1)
+  await page.clock.runFor(1000)
   const target = await page.evaluate(() => requests[0].target)
   assert.deepEqual(target, { requestId: target.requestId, revision: 0, from: 0, to: head.length + body.length + tail.length })
   await open('a')
+  await page.clock.runFor(1000)
   await page.getByRole('button', { name: /Returns 42/ }).waitFor()
   assert.deepEqual(await page.evaluate(() => requests.map(r => r.signal.aborted)), [true])
 })

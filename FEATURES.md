@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Selection settling](apps/desktop/tests/intelligence-settling.test.mjs) cancels stale injected requests during skimming. 44 offline checks passed.
+
 - [x] [Context resizing](apps/desktop/tests/context-resize.test.mjs) supports pointer, keyboard and reset. 13 browser checks passed with simulated native IPC.
 
 - [x] [Rust walkthroughs](apps/desktop/src/editor/rustWalkthroughChecks.mjs) identify possible early exits and match arms. 455 Chromium editor checks passed.

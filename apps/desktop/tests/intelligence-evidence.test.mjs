@@ -97,6 +97,7 @@ test('workspace changes clear hover without preflight and provider evidence stay
   assert.equal(await excerpt.count(), 0)
   assert.deepEqual(await page.evaluate(() => [calls, jumps, requests]), [[], [], []])
   await page.evaluate(text => select({ text, enabled: true }), source)
+  await page.waitForFunction(() => requests.length === 1)
   await page.evaluate(() => answer(0, 'Provider claim'))
   await page.getByText('Provider explanation').click()
   await page.getByRole('button', { name: /Provider claim/ }).focus()
