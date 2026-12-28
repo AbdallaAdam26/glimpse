@@ -105,3 +105,32 @@ test('editing the primary cancels a pending caller read before any further verif
   assert.equal(await pane.count(), 0)
   assert.deepEqual(errors, [])
 })
+
+test('reference Summary reveals the verified caller on refresh and on a new jump in the same file', async t => {
+  const { page, reference, pane, primary, scan, results, selected, refresh, errors } = await setup(t)
+  await page.evaluate(() => {
+    window.caller = [
+      'import { run as exec } from "./api"',
+      'function first() {', '  exec(1)', '}',
+      'function second() {', '  exec(2)', '}',
+    ].join('\r\n')
+  })
+  await scan()
+  await link(results).first().click()
+  assert.equal(await selected(), 'exec')
+  const level = pane.getByRole('combobox', { name: 'Reference reading level' })
+  await level.selectOption('2')
+  assert.match(await reference.innerText(), /exec\(1\)/)
+  assert.doesNotMatch(await reference.innerText(), /exec\(2\)/)
+  await refresh()
+  assert.equal(await selected(), 'exec')
+  assert.equal(await level.inputValue(), '2')
+  assert.match(await reference.innerText(), /exec\(1\)/)
+  await link(results).last().click()
+  assert.equal(await selected(), 'exec')
+  assert.equal(await level.inputValue(), '2')
+  assert.match(await reference.innerText(), /exec\(2\)/)
+  assert.doesNotMatch(await reference.innerText(), /exec\(1\)/)
+  assert.equal(await primary.innerText(), source)
+  assert.deepEqual(errors, [])
+})

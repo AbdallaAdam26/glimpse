@@ -1,7 +1,7 @@
 import { rustTree } from './rustLanguage'
 import { rustReading } from './rustReading'
 import { ensureSyntaxTree, foldedRanges, foldEffect, syntaxTree, unfoldEffect } from '@codemirror/language'
-import { type EditorState, type StateEffect, Transaction } from '@codemirror/state'
+import { type EditorState, type SelectionRange, type StateEffect, Transaction } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { pythonTree } from './pythonStructure'
 import { pythonReading } from './pythonReading'
@@ -10,10 +10,11 @@ import { previewGaps, type PreviewLines } from './preview'
 export type Level = 1 | 2 | 3 | 4
 const functions = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunction', 'MethodDeclaration', 'Property'])
 
-export function readingLevel(state: EditorState, level: Level, reveal?: number, limit: PreviewLines = 3) {
+export function readingLevel(state: EditorState, level: Level, reveal?: number | SelectionRange, limit: PreviewLines = 3) {
   const effects: StateEffect<unknown>[] = []
   const fold = (from: number, to: number) => {
-    if (reveal !== undefined && from <= reveal && reveal <= to) return
+    if (typeof reveal === 'number' && from <= reveal && reveal <= to) return
+    if (typeof reveal === 'object' && from < reveal.to && to > reveal.from) return
     if (from < to) effects.push(foldEffect.of({ from, to }))
   }
   for (const iter = foldedRanges(state).iter(); iter.value; iter.next()) {
@@ -54,10 +55,12 @@ export function readingLevel(state: EditorState, level: Level, reveal?: number, 
 }
 
 export function changeLevel(view: EditorView, level: Level, limit: PreviewLines, keepCaret = false) {
-  const head = view.state.selection.main.head
+  const selection = view.state.selection.main
+  const { head } = selection
   const coords = view.coordsAtPos(view.lineBlockAt(head).from)
   const row = coords ? coords.top - view.scrollDOM.getBoundingClientRect().top : -1
-  const transaction = readingLevel(view.state, level, keepCaret ? head : undefined, limit)
+  const reveal = selection.empty ? head : selection
+  const transaction = readingLevel(view.state, level, keepCaret ? reveal : undefined, limit)
   let scroll: StateEffect<unknown> = view.scrollSnapshot()
   if (row >= 0 && row < view.scrollDOM.clientHeight) {
     let anchor = head

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import { historyKeymap, standardKeymap } from '@codemirror/commands'
-import { bracketMatching, foldGutter, foldKeymap } from '@codemirror/language'
+import { bracketMatching, foldedRanges, foldGutter, foldKeymap } from '@codemirror/language'
 import { search, searchKeymap } from '@codemirror/search'
 import { EditorState } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
@@ -8,7 +8,8 @@ import { focusExtension, updateFocus, type FocusDimming } from './focusDimming'
 import { dispatchSafely, folding } from './folds'
 import { readingLanguage, supportsReading } from './languages'
 import { displayExtensions, updateDisplay, type ReaderDisplay } from './readerDisplay'
-import type { PreviewLines } from './preview'
+import { previewLimit, type PreviewLines } from './preview'
+import { changeLevel, finishReading } from './reading'
 import { sourceAccess } from './sourceAccess'
 import { plainTextMetrics, syntaxColors } from './syntaxColors'
 import { matchTarget, selectTarget, type TargetRequest } from './textTarget'
@@ -18,17 +19,20 @@ type Props = {
   path: string
   text: string
   display?: ReaderDisplay
+  level?: 2 | 3 | 4
   previewLines?: PreviewLines
   focusDimming?: FocusDimming
   target?: TargetRequest
   onTargetResult?: (requestId: number, error?: string) => void
 }
 
-export function ReferenceEditor({ path, text, display, focusDimming, target, onTargetResult }: Props) {
+export function ReferenceEditor({ path, text, display, focusDimming, level, previewLines, target, onTargetResult }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView | null>(null)
   const lastTarget = useRef<number | undefined>(undefined)
   const supported = supportsReading(path)
+  const density = supported && (level === 2 || level === 3) ? level : 4
+  const limit = density === 3 ? previewLimit(previewLines) : 3
 
   useLayoutEffect(() => {
     const state = EditorState.create({
@@ -62,6 +66,13 @@ export function ReferenceEditor({ path, text, display, focusDimming, target, onT
 
   useLayoutEffect(() => {
     const view = editor.current
+    if (!view || density === 4 && !foldedRanges(view.state).size) return
+    const keep = (!target || target.requestId === lastTarget.current) && view.state.selection.main.to > 0
+    changeLevel(view, density, limit, keep)
+  }, [path, text, density, limit])
+
+  useLayoutEffect(() => {
+    const view = editor.current
     if (!view || !target || target.requestId === lastTarget.current) return
     lastTarget.current = target.requestId
     const selection = matchTarget(view.state.doc, target, 'The target no longer matches this reference.')
@@ -69,6 +80,11 @@ export function ReferenceEditor({ path, text, display, focusDimming, target, onT
     selectTarget(view, selection)
     onTargetResult?.(target.requestId)
   }, [path, text, target?.requestId])
+
+  useLayoutEffect(() => {
+    const view = editor.current
+    if (view) return finishReading(view, density, limit, view.state.selection.main.to > 0)
+  }, [path, text, density, limit, target?.requestId])
 
   return <div className="glimpse-buffer glimpse-reference" ref={host} />
 }
