@@ -25,6 +25,7 @@ import { definitionPeekChecks } from './definitionPeekChecks.mjs'
 import { referenceNavigationChecks } from './referenceNavigationChecks.mjs'
 import { searchHitChecks } from './searchHitChecks.mjs'
 import { diskChecks } from './diskChecks.mjs'
+import { explanationSourceChecks } from './explanationSourceChecks.mjs'
 import { isolationChecks } from './isolationChecks.mjs'
 import { referenceReadingChecks } from './referenceReadingChecks.mjs'
 import { referenceChecks } from './referenceChecks.mjs'
@@ -143,6 +144,8 @@ test('desktop editor', async t => {
       window.supportsContext = supportsContext
       window.supportsAnalysis = supportsAnalysis
       window.supportsReading = supportsReading
+      import { explanationSource } from './explanationSource'
+      window.explanationSource = explanationSource
       import { sliceSource } from './sourceRanges'
       window.sliceSource = sliceSource
       import { resolveAnchor } from './noteAnchor'
@@ -417,6 +420,7 @@ test('desktop editor', async t => {
   await tokenStyleChecks(t, page, { mount, key, selection, latest })
   await typographyChecks(t, page, { mount, key, selection, latest, sample })
   await restoreChecks(t, page, { mount, sample, selection, key })
+  await explanationSourceChecks(t, page, { mount, sample })
   await isolationChecks(t, page, { mount, key })
   await referenceReadingChecks(t, page, { mount, sample, selection, key })
   await referenceChecks(t, page, { mount, sample, selection, key, latest })

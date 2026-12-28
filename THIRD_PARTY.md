@@ -303,3 +303,5 @@ Caller activation regressions use existing Glimpse fixtures and Rust standard li
 Caller activation reuses Glimpse import resolution, local parsers and existing Tauri session guards. No new dependencies or copied sources.
 
 The workspace caller map reuses Glimpse SVG connectors, existing module eligibility rules and the local scan pipeline. No additional dependencies or borrowed code.
+
+[Explanation validation](apps/desktop/src/intelligence/explanation.ts) uses Glimpse block snapshots, React, browser cancellation and plain text. No third-party code or new dependencies.

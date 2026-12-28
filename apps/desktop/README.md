@@ -322,7 +322,7 @@ Canceling leaves notes and drafts intact. Existing files are never replaced. If 
 
 Place the caret in a JavaScript, TypeScript, Python or Rust function or method and choose **Context** in the file bar or press **F8**. The panel follows the caret. It shows the signature, source lines, attached documentation when available, and local syntax such as calls, guards, returns, throws, awaits and imports. These are source observations. They do not establish what runs at runtime. **Partial context** means some details may be missing.
 
-When local analysis identifies behavior, it appears below the signature. Expand **Strengths** or **Trade-offs** to inspect additional observations. Each observation links to the source line that supports it. Groups without observations stay hidden.
+**Local parser evidence** appears below the signature when the current buffer supports a summary or observations. It follows unsaved edits and uses no external service. **Partial** flags incomplete block evidence or supporting source ranges. Expand **Strengths** or **Trade-offs** to inspect additional observations. Press Enter or Space on a sentence to reveal its supporting line, even inside a fold. Groups without observations stay hidden.
 
 For JavaScript, TypeScript, Python and Rust, **Callers in this file** lists direct call sites the parser can resolve to this declaration. Select a caller to reveal the call, then choose **Back** to return to the declaration. Larger lists start collapsed. Use [Find workspace callers](#find-workspace-callers) to check supported imports in other files.
 

@@ -1,0 +1,74 @@
+import type { BlockContext } from '../editor/blockContext'
+
+export type ExplanationTarget = Readonly<{
+  requestId: string
+  revision: number
+  from: number
+  to: number
+}>
+
+export type Explanation = {
+  summary: NonNullable<BlockContext['summary']>
+  insights: NonNullable<BlockContext['insights']>
+}
+
+export type ExplanationResponse = ExplanationTarget & {
+  behavior: Claim
+  strengths: Claim[]
+  tradeoffs: Claim[]
+}
+
+type Claim = { text: string; from: number; to: number }
+
+function fields(value: unknown, keys: string[]): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value) &&
+    Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key))
+}
+
+export function validateExplanation(
+  json: unknown, target: ExplanationTarget, source: string, firstLine: number,
+): Explanation | undefined {
+  if (typeof json !== 'string' || json.length > 8192 || !target.requestId ||
+      !Number.isSafeInteger(target.revision) || target.revision < 0 ||
+      !Number.isSafeInteger(target.from) || target.from < 0 || !Number.isSafeInteger(target.to) ||
+      !Number.isSafeInteger(firstLine) || firstLine < 1 || source.length !== target.to - target.from) return
+  let value: unknown
+  try {
+    value = JSON.parse(json)
+  } catch {
+    return
+  }
+  if (!fields(value, ['requestId', 'revision', 'from', 'to', 'behavior', 'strengths', 'tradeoffs']) ||
+      value.requestId !== target.requestId || value.revision !== target.revision ||
+      value.from !== target.from || value.to !== target.to) return
+
+  function claim(item: unknown) {
+    if (!fields(item, ['text', 'from', 'to'])) return
+    const { text, from, to } = item
+    if (typeof text !== 'string' || !text.trim() || text.length > 240 ||
+        /[\p{Cc}\p{Cs}\p{Bidi_Control}\u2028\u2029]/u.test(text) ||
+        typeof from !== 'number' || typeof to !== 'number' ||
+        !Number.isSafeInteger(from) || !Number.isSafeInteger(to) ||
+        from < target.from || to > target.to || from >= to) return
+    const start = from - target.from
+    const excerpt = source.slice(start, to - target.from)
+    if (!excerpt.trim() || /[\uD800-\uDFFF]/u.test(excerpt)) return
+    let line = firstLine
+    for (let i = 0; i < start; i++) if (source[i] === '\n') line++
+    return { text: text.trim(), line }
+  }
+
+  const summary = claim(value.behavior)
+  if (!summary) return
+  const insights: Explanation['insights'] = []
+  for (const kind of ['strength', 'tradeoff'] as const) {
+    const items = value[kind + 's']
+    if (!Array.isArray(items) || items.length > 3) return
+    for (const item of items) {
+      const row = claim(item)
+      if (!row || insights.some(other => other.text === row.text && other.line === row.line)) return
+      insights.push({ kind, ...row })
+    }
+  }
+  return { summary, insights }
+}
