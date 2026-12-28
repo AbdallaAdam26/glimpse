@@ -25,7 +25,7 @@ export function pythonCalls(text: string, path: string, exported: string) {
   const parsed = parseSource(text, pythonReader.parser)
   if (!parsed) return { calls, partial: true }
   const { doc, tree } = parsed
-  const references = siblingReferences(doc, tree, path, tree.topNode)
+  const references = siblingReferences(doc, tree, path)
   if (!references) return { calls, partial: true }
   for (const { row, reference } of references) {
     const { imported, specifier, local } = row.item

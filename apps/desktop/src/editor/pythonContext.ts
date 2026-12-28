@@ -1,4 +1,5 @@
 import { pythonImports } from './pythonImports'
+import { pythonCallIndex } from './pythonCalls'
 import type { Text } from '@codemirror/state'
 import type { BlockContext } from './blockContext'
 import type { Node, Tree } from './enclosing'
@@ -46,7 +47,12 @@ function complete(root: Node) {
   return false
 }
 
-export function pythonContext(doc: Text, fn: Node, revision: number, tree: Tree, stub: boolean, path?: string): BlockContext | null {
+export function pythonNavigation(doc: Text, tree: Tree, path: string) {
+  return { calls: pythonCallIndex(doc, tree), imports: pythonImports(doc, tree, path) }
+}
+
+export function pythonContext(doc: Text, fn: Node, revision: number, tree: Tree, stub: boolean,
+  navigation = stub ? undefined : pythonNavigation(doc, tree, '')): BlockContext | null {
   const root = fn.parent?.name === 'DecoratedStatement' ? fn.parent : fn
   if (!complete(root)) return null
   const identifier = fn.getChild('VariableName')
@@ -65,10 +71,12 @@ export function pythonContext(doc: Text, fn: Node, revision: number, tree: Tree,
   const literal = docstring(body)
   const marker = literal && /^(?:r|u)?("""|'{3}|"|')/i.exec(doc.sliceString(literal.from, literal.from + 4))
   const documentation = literal && marker && excerpt(literal.from + marker[0].length, literal.to - marker[1].length, 800)
-  const evidence = pythonFacts(doc, body, excerpt)
+  const calls = navigation?.calls
+  const incoming = calls?.incoming.get(fn.from)
+  const evidence = pythonFacts(doc, body, excerpt, calls?.targets)
   if (evidence.awaited && !fn.getChild('async')) return null
-  partial ||= evidence.partial
-  const links = !stub && path ? pythonImports(doc, tree, body, path) : undefined
+  partial ||= evidence.partial || !!incoming?.partial
+  const links = navigation?.imports.get(fn.from)
   const candidate = !partial && !stub ? pythonFlow(doc, body, marker ? literal : undefined) : undefined
   const flow = candidate && !pythonErrors(tree).malformed ? candidate : undefined
   const summary = !partial && !stub && !flow && pythonSummary(doc, fn, body, literal)
@@ -80,6 +88,7 @@ export function pythonContext(doc: Text, fn: Node, revision: number, tree: Tree,
     ...(documentation ? { documentation } : {}),
     ...(summary ? { summary } : {}),
     ...flow,
+    ...(incoming ? { callers: incoming.callers } : {}),
     ...(links ? { imports: links.imports } : {}),
     sourceRanges: [{
       kind: 'block', label: name, from: root.from, to: range.to,

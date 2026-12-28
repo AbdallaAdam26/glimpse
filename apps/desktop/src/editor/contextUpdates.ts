@@ -3,7 +3,7 @@ import type { EditorState, Text } from '@codemirror/state'
 import { blockContext, type BlockContext } from './blockContext'
 import { contextBindings, type Bindings } from './contextBindings'
 import { pythonTree } from './pythonStructure'
-import { pythonAt, pythonContext } from './pythonContext'
+import { pythonAt, pythonContext, pythonNavigation } from './pythonContext'
 import { enclosing } from './enclosing'
 
 const snapshots = new WeakMap<BlockContext, { path: string, doc: Text, revision: number }>()
@@ -18,11 +18,12 @@ export function contextUpdates(path: string, publish: (value: BlockContext | nul
   let revision = 0
   let pending: ReturnType<typeof setTimeout> | undefined
   let bindings: Bindings | undefined
+  let navigation: ReturnType<typeof pythonNavigation> | undefined
   let last: { from: number, to: number } | undefined
 
   function cancel() {
     clearTimeout(pending)
-    bindings = last = undefined
+    bindings = navigation = last = undefined
   }
 
   function changed() {
@@ -47,7 +48,8 @@ export function contextUpdates(path: string, publish: (value: BlockContext | nul
         const fn = pythonAt(tree, state.doc, head)
         if (!fn || last?.from !== fn.from || last.to !== fn.to) {
           last = fn && { from: fn.from, to: fn.to }
-          report(fn ? pythonContext(state.doc, fn, revision, tree, stub, path) : null)
+          if (fn && !stub) navigation ??= pythonNavigation(state.doc, tree, path)
+          report(fn ? pythonContext(state.doc, fn, revision, tree, stub, navigation) : null)
         }
         return true
       }

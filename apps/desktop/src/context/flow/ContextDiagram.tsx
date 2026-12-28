@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { BlockContext } from '../../editor/blockContext'
 import { sliceSource } from '../../editor/sourceRanges'
 import { BlockDiagram } from '../../editor/diagram/BlockDiagram'
+import { Callers } from '../Callers'
 import { BranchFlow } from './BranchFlow'
 import './flow.css'
 
@@ -38,6 +39,7 @@ function conditionLabels(block: BlockContext, guards: NonNullable<BlockContext['
 
 export function ContextDiagram({ pythonSource, ...props }: Props) {
   const branches = supported(props.block)
+  const relationships = <BlockDiagram {...props} />
   const [flow, setFlow] = useState(() => pythonSource !== undefined && !props.block.facts.some(item => item.kind === 'call'))
   return <>
     {branches && <div className="diagram-choice" role="group" aria-label="Diagram type">
@@ -47,6 +49,11 @@ export function ContextDiagram({ pythonSource, ...props }: Props) {
     {branches && flow
       ? <BranchFlow flow={branches} name={props.block.name} jump={props.jump}
           conditions={conditionLabels(props.block, branches.guards, pythonSource)} />
-      : <BlockDiagram {...props} />}
+      : pythonSource !== undefined && props.block.callers?.length
+        ? <div className="relationships-with-callers">
+            {relationships}
+            <Callers block={props.block} follow={props.follow} />
+          </div>
+        : relationships}
   </>
 }

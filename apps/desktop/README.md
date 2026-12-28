@@ -157,6 +157,8 @@ Python reading uses [CodeMirror’s Python language package](https://github.com/
 
 Press **F8** inside a Python function or method to inspect its signature, docstring and source evidence such as calls, guards, returns, raises and awaits. Simple returns and calls can also show a one-line summary below the editor. Select it to open Context, then select the full sentence to jump to its evidence. A stub declaration with an ellipsis shows its signature and source without inferring an implementation.
 
+In a `.py` file, **Definition** follows a direct call to a unique, undecorated top-level function. **Callers in this file** links back to verified call sites. Both use the current buffer, including folded code and unsaved edits. No folder or disk search is required. In **Diagram**, select a call node for **Definition** or follow an incoming call below the relationships. A target without a diagram opens in Evidence. **Back** returns to the originating line. Shadowed names, attribute calls, ambiguous targets and type stubs do not get local definition links.
+
 **Preview context** includes the function’s decorators and docstring in the selected source. Selecting the signature jumps to the declaration itself. **Diagram** links direct calls to their locations and shows [early exits](#trace-early-exits) for supported Python source. Workspace Python source also supports [Peek for sibling imports](#peek-at-an-imported-definition). For saved functions, [Find workspace callers](#find-workspace-callers) can check direct calls in sibling Python files.
 
 ## Appearance
@@ -196,7 +198,7 @@ Place the caret in a JavaScript, TypeScript or Python function or method and cho
 
 When local analysis identifies behavior, it appears below the signature. Expand **Strengths** or **Trade-offs** to inspect additional observations. Each observation links to the source line that supports it. Groups without observations stay hidden.
 
-For JavaScript and TypeScript, **Callers in this file** lists direct call sites the parser can resolve to this declaration. Select a caller to reveal the call, then choose **Back** to return to the declaration. Larger lists start collapsed. Use the separate workspace lookup to check other files.
+For JavaScript, TypeScript and Python, **Callers in this file** lists direct call sites the parser can resolve to this declaration. Select a caller to reveal the call, then choose **Back** to return to the declaration. Larger lists start collapsed. Use the separate workspace lookup to check other files.
 
 - Select the signature or an evidence row to reveal its source line. **Definition** appears only for an unambiguous target in the same file.
 - Press **F8** again from the editor to focus the panel. **Back** returns from a definition to the call site, or from an import outside the block to the original block. Editing or closing the panel clears these return points.
