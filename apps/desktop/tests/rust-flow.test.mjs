@@ -53,6 +53,7 @@ test('call-free Rust Flow traces exact exits and jumps into folded source by key
   assert.equal(await current.innerText(), 'x + 1')
   await key('End')
   await key('Enter')
+  assert.equal(await flow.locator('.branch-details code').textContent(), '    x + 1')
   await click('Show source at line 6')
   assert.match(await active.innerText(), /x \+ 1/)
   assert.ok(await page.getByRole('button', { name: 'Evidence' }).isVisible())
