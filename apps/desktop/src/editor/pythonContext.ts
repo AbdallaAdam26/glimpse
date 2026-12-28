@@ -6,6 +6,7 @@ import type { Node, Tree } from './enclosing'
 import { pythonRanges } from './pythonRanges'
 import { pythonFacts } from './pythonFacts'
 import { bodyRange, docstring, pythonErrors } from './pythonStructure'
+import { pythonAwaitInsights } from './pythonAwaitInsights'
 import { pythonFlow } from './pythonFlow'
 import { pythonSummary } from './pythonSummary'
 import { completeBlock, maxBlockLength } from './completeBlock'
@@ -60,8 +61,15 @@ export function pythonContext(doc: Text, fn: Node, revision: number, tree: Tree,
   const links = navigation?.imports.get(fn.from)
   const candidate = !partial && !stub ? pythonFlow(doc, body, marker ? literal : undefined) : undefined
   const flow = candidate && !pythonErrors(tree).malformed ? candidate : undefined
-  const summary = !partial && !stub && !flow && pythonSummary(doc, fn, body, literal)
   const endLine = doc.lineAt(range.to - 1).number
+  const ranges = pythonRanges(doc, {
+    kind: 'block', label: name, from: root.from, to: range.to,
+    line: doc.lineAt(root.from).number, endLine,
+  }, links, calls?.definitions.get(fn.from))
+  const analyze = !partial && !stub && !flow
+  const sequence = analyze && evidence.awaited && calls && !ranges.rangesPartial &&
+    pythonAwaitInsights(doc, fn, body, calls, marker ? literal : undefined)
+  const summary = analyze && !sequence && pythonSummary(doc, fn, body, literal)
   return {
     name, signature, revision, partial, facts: evidence.facts,
     kind: root.parent?.parent?.name === 'ClassDefinition' ? 'method' : 'function',
@@ -69,11 +77,9 @@ export function pythonContext(doc: Text, fn: Node, revision: number, tree: Tree,
     ...(documentation ? { documentation } : {}),
     ...(summary ? { summary } : {}),
     ...flow,
+    ...sequence,
     ...(incoming ? { callers: incoming.callers } : {}),
     ...(links ? { imports: links.imports } : {}),
-    ...pythonRanges(doc, {
-      kind: 'block', label: name, from: root.from, to: range.to,
-      line: doc.lineAt(root.from).number, endLine,
-    }, links, calls?.definitions.get(fn.from)),
+    ...ranges,
   }
 }
