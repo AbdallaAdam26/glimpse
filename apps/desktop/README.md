@@ -36,7 +36,17 @@ Open a file from the selected workspace, then choose **Pin current file** in **â
 
 Up to 12 pins keep only workspace-relative paths and reading positions (one-based line, UTF-16 column and reading level). Switching reads the file from disk again and restores the position, bounded by the current text. An explicit search hit takes priority. There is one open buffer. Switching checks unsaved edits and note drafts, and cancellation or an inaccessible, stale or excluded target leaves the current work intact.
 
-Directly opened files cannot be pinned. Existing pins remain available while browsing the same workspace. Changing the workspace, reloading the window or quitting clears all pins. Nothing is persisted.
+Directly opened files cannot be pinned. Existing pins remain available while browsing the same workspace. Pins are session-only by default. Changing workspaces, reloading the window or quitting clears the pin row.
+
+#### Save a workspace snapshot
+
+Select a workspace, then choose **Pins** in the folder browser, **Manage pins** in the pin row or **Manage workspace pins** in Commands. The manager previews current session pins and the available saved pins for this workspace. Selecting a folder alone never loads or restores a snapshot.
+
+- **Save pins** asks before replacing the saved snapshot. Only eligible relative paths and reading positions are saved in plain text in local app data. Filenames can be sensitive. Source text, notes and workspace access are excluded.
+- **Restore pins** rechecks the preview before replacing the session row. No files open. The active file, caret, unsaved edits and note drafts stay in place. Select a pin separately to open it with the usual checks.
+- **Forget saved pins** asks before clearing the entire saved snapshot, including unavailable paths. Session pins stay intact. Clearing does not securely erase previous bytes.
+
+Missing or excluded files are omitted from the preview. Saving skips unavailable pins and can leave an empty snapshot. If the snapshot changes, review the updated list before trying again. Session changes never update the saved copy automatically. Moving or replacing a workspace can make its previous snapshot unavailable. See [native pin storage](src-tauri/README.md#optional-saved-workspace-pins).
 
 ### Read-only reference split
 

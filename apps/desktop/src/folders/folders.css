@@ -84,3 +84,7 @@
   .folders h2 { flex: 1; min-width: 72px }
   .breadcrumbs bdi { max-width: 35vw }
 }
+@media (min-width: 310px) and (max-width: 400px) {
+  .folders header:has(.folder-pins) { flex-wrap: nowrap; font-size: 12px }
+  .folders header:has(.folder-pins) h2 { min-width: 0; font-size: 14px }
+}

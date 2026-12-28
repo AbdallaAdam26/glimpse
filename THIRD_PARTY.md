@@ -155,3 +155,5 @@ The [reference pane](apps/desktop/src/editor/ReferenceEditor.tsx) uses React and
 [Reference highlights](apps/desktop/src/editor/referenceHighlights.ts) use existing [CodeMirror view decorations](https://codemirror.net/docs/ref/#view.Decoration) and Glimpse parser bindings. No new dependencies or copied code.
 
 [Definition preview](apps/desktop/src/editor/definitionPeek.ts) reuses [CodeMirror tooltips](https://codemirror.net/docs/ref/#view.showTooltip), Lezer trees and existing Glimpse bindings. No new dependencies or copied code.
+
+[Workspace pin snapshots](apps/desktop/src-tauri/src/workspace/pins.rs) reuse existing Glimpse workspace and local storage checks, [Serde](https://serde.rs/) and [RustCrypto SHA-2](https://github.com/RustCrypto/hashes/tree/master/sha2). No new dependencies or copied code.

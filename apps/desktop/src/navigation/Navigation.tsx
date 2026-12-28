@@ -11,6 +11,7 @@ import { QuickOpen } from './QuickOpen'
 
 type Props = {
   pin?: PinCommand
+  managePins?: () => void
   source: SourceMode
   workspace?: WorkspaceActions
   disabled: boolean

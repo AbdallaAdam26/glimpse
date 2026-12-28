@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Saved workspace pins](apps/desktop/tests/saved-pins.test.mjs) preview, save, restore or forget up to 12 relative paths and reading positions per workspace. Storage is optional and plaintext. Restore rechecks eligibility without opening files. Desktop build, 469 desktop tests with simulated IPC and 218 native tests passed. Packaged dialogs remain unverified.
+
 - [x] [Local definition preview](apps/desktop/src/editor/definitionPeek.ts) opens with Alt+F12 on verified direct calls. It shows up to seven lines of current source and closes on Escape, edits, scrolling or focus loss. The desktop build and 253 editor and navigation checks passed in Chromium. WebKit remains unverified.
 
 - [x] [Reference highlighting](apps/desktop/src/editor/referenceHighlightChecks.mjs) marks a verified local function and its direct calls when you select a complete identifier in JavaScript, TypeScript or Python. Editing or clearing the selection removes the marks. Analysis skips stubs, ambiguous bindings and files over 128,000 UTF-16 units. Build and 237 editor and navigation checks passed.
