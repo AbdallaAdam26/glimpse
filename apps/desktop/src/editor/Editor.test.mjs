@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { build } from 'esbuild'
 import { chromium, webkit } from 'playwright'
+import { appearanceChecks } from './appearanceChecks.mjs'
 import { importChecks } from './importChecks.mjs'
 import { insightChecks } from './insightChecks.mjs'
 import { contextChecks } from './contextChecks.mjs'
@@ -23,6 +24,13 @@ test('desktop editor', async t => {
       import { foldedRanges } from '@codemirror/language'
       import { EditorSelection } from '@codemirror/state'
       import Editor from './Editor'
+      import { BlockDiagram } from './diagram/BlockDiagram'
+      window.showDiagram = block => {
+        const host = document.body.appendChild(document.createElement('div'))
+        host.id = 'context'
+        const diagram = createRoot(host)
+        flushSync(() => diagram.render(<BlockDiagram block={block} jump={() => {}} follow={() => {}} />))
+      }
       import { findExport } from './exports'
       window.findExport = findExport
       const root = createRoot(document.body.appendChild(document.createElement('div')))
@@ -181,5 +189,6 @@ test('desktop editor', async t => {
   await contextChecks(t, page, mount)
   await insightChecks(t, page, mount)
   await importChecks(t, page, mount)
+  await appearanceChecks(t, page, { mount, click, sample, selection, latest })
   assert.deepEqual(errors, [])
 })

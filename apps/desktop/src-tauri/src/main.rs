@@ -21,6 +21,8 @@ fn main() {
             commands::clear_history,
             commands::load_reader_settings,
             commands::save_reader_settings,
+            commands::load_appearance,
+            commands::save_appearance,
             workspace::commands::open_workspace,
             workspace::commands::list_workspace,
             workspace::commands::open_workspace_file,

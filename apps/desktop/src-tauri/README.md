@@ -32,6 +32,22 @@ A save validates the input, writes and syncs a temporary file in the same direct
 
 Run `cargo test --locked settings` for isolated temporary-directory and input validation tests. They never use the installed app’s configuration.
 
+## Appearance
+
+`invoke("load_appearance")` reads `appearance.json` in Tauri’s app config directory. If absent, it returns `{ mode: "dark", dark: {}, light: {} }` without creating anything. Appearance is independent of `reader-settings.json`.
+
+`invoke("save_appearance", { settings: { mode: "system", dark: { accent: "#A1B2C3" }, light: {} } })` replaces the whole appearance and resolves with no value. All three fields are required. Use `"dark"`, `"light"` or `"system"` for `mode`. Each palette is an object containing only overrides. Omit a key to use its built-in color. Each value must be a string containing `#` followed by exactly six ASCII hex digits, in either case.
+
+| Palette group | Optional keys |
+| --- | --- |
+| Surface | `bg`, `panel`, `ink`, `dim`, `line`, `accent`, `selection` |
+| Code | `keyword`, `function`, `variable`, `property`, `type`, `string`, `number`, `comment`, `operator`, `constant` |
+| Diagram | `diagramBg`, `nodeBg`, `nodeLabel`, `connector`, `activePath` |
+
+Unknown keys, nulls and invalid colors are rejected. Loading rejects duplicate JSON keys, malformed data and files over 4 KiB without rewriting them. A valid save can replace malformed data. Invalid saves leave the previous file intact.
+
+Both preference files use the same 4 KiB storage limit and atomic replacement procedure. The store rejects redirected config directories, linked files and nonregular files. Neither appearance command accepts a path or requires a filesystem permission. Run `cargo test --locked --offline settings` for both sets of isolated tests.
+
 ## On-demand workspace navigation
 
 These native commands are independent of the single-file picker. The frontend must handle unsaved edits before opening another document.

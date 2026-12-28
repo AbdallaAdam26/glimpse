@@ -11,7 +11,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #efc096;
+  background: var(--warning);
 }
 #reading {
   --panel-width: 284px;
@@ -32,7 +32,7 @@
 #reading select {
   width: 130px;
   padding: 5px;
-  border: 1px solid #444b54;
+  border: 1px solid var(--edge);
   border-radius: 5px;
   color: var(--ink);
   background: var(--line);
@@ -40,8 +40,25 @@
 }
 #reading p, #reading footer span { color: var(--dim); font-size: 12px }
 #reading p { margin: 6px 0 14px }
-#reading [role="alert"] { color: #efc096 }
+#reading [role="alert"] { color: var(--warning) }
 #reading .action { padding: 5px 8px; background: transparent }
 #reading .action:hover { background: var(--line) }
 #reading footer { margin: 16px -6px -4px }
 #reading footer button:last-child { color: var(--accent) }
+#reading .appearance-toggle {
+  width: 100%;
+  justify-content: space-between;
+  margin-top: 12px;
+  padding: 6px 0;
+}
+#reading .appearance-toggle span { padding-right: 6px; font-size: 18px; line-height: 1 }
+#reading .appearance-toggle:hover { color: var(--accent); background: transparent }
+[data-low-contrast] .shell :is(#reading, .reading-toggle) {
+  --ink: light-dark(#23262e, #d9dce2);
+  --dim: light-dark(#5b6270, #a3acb7);
+  --line: light-dark(#dce0e6, #292e35);
+  --accent: light-dark(#2459a4, #9cc5fe);
+  --panel: light-dark(#f3f4f6, #181b1f);
+  background: var(--panel);
+  color: var(--ink);
+}

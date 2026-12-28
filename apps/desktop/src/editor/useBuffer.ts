@@ -1,13 +1,11 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { javascript } from '@codemirror/lang-javascript'
-import {
-  bracketMatching, foldGutter, foldKeymap, HighlightStyle, syntaxHighlighting,
-} from '@codemirror/language'
+import { bracketMatching, foldGutter, foldKeymap } from '@codemirror/language'
 import { search, searchKeymap } from '@codemirror/search'
 import { EditorState } from '@codemirror/state'
 import { EditorView, highlightActiveLine, keymap, lineNumbers } from '@codemirror/view'
-import { tags } from '@lezer/highlight'
+import { syntaxColors } from './syntaxColors'
 import type { BlockContext } from './blockContext'
 import { contextUpdates } from './contextUpdates'
 import { lineEndings } from './endings'
@@ -24,15 +22,6 @@ export type BufferProps = {
   initialLevel?: Level
   onContextChange?: (context: BlockContext | null) => void
 }
-
-const colors = HighlightStyle.define([
-  { tag: tags.keyword, color: 'var(--kw, #c5a5eb)' },
-  { tag: [tags.function(tags.variableName), tags.function(tags.propertyName)], color: 'var(--accent, #9cc5fe)' },
-  { tag: [tags.typeName, tags.className], color: 'var(--type, #87cbcc)' },
-  { tag: tags.string, color: 'var(--string, #e8bb8c)' },
-  { tag: [tags.number, tags.bool, tags.null], color: 'var(--num, #e3a9a2)' },
-  { tag: tags.comment, color: 'var(--dim, #9ba2ab)', fontStyle: 'italic' },
-])
 
 export function useBuffer({ initialText, path, onChange, onOutlineChange, onContextChange, initialLevel = 3 }: BufferProps) {
   const host = useRef<HTMLDivElement>(null)
@@ -56,12 +45,11 @@ export function useBuffer({ initialText, path, onChange, onOutlineChange, onCont
     const state = EditorState.create({
       doc: initialText,
       extensions: [
-        EditorView.theme({}, { dark: true }),
         endings.extensions, history(), lineNumbers(), highlightActiveLine(),
         EditorState.allowMultipleSelections.of(true),
         supported ? [
           javascript({ typescript: /\.[cm]?tsx?$/i.test(path), jsx: /\.[jt]sx$/i.test(path) }),
-          syntaxHighlighting(colors), bracketMatching(), folding, foldGutter(),
+          syntaxColors, bracketMatching(), folding, foldGutter(),
         ] : [],
         search({ top: true }),
         keymap.of([...searchKeymap, ...historyKeymap, ...foldKeymap, ...defaultKeymap, indentWithTab]),

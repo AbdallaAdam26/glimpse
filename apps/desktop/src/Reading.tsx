@@ -3,7 +3,9 @@ import type { Level } from './editor/reading'
 import { defaults, sizes, type useReaderSettings } from './useReaderSettings'
 import './reading.css'
 
-export function Reading({ settings, status, save }: ReturnType<typeof useReaderSettings>) {
+type Props = ReturnType<typeof useReaderSettings> & { appearance: () => void }
+
+export function Reading({ settings, status, save, appearance }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
 
   function show(button: HTMLButtonElement) {
@@ -41,6 +43,8 @@ export function Reading({ settings, status, save }: ReturnType<typeof useReaderS
         {status === 'failed' && <p id="settings-error" role="alert">Couldn’t save settings. Changes apply only to this session.
           <button className="action" onClick={() => save(settings)}>Retry save</button>
         </p>}
+        <button className="action appearance-toggle" aria-haspopup="dialog"
+          onClick={() => { dialog.current?.close(); appearance() }}>Appearance<span aria-hidden="true">›</span></button>
         <footer>
           <button className="action" onClick={() => save(defaults)}>Reset</button>
           {status === 'saving' && <span role="status">Saving…</span>}

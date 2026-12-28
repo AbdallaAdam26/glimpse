@@ -1,7 +1,10 @@
 use crate::{
     files::{Document, Session},
     history::Version,
-    settings::{self, ReaderSettings},
+    settings::{
+        self, ReaderSettings,
+        appearance::{self, Appearance},
+    },
 };
 use std::sync::Mutex;
 use tauri::{AppHandle, Manager};
@@ -57,7 +60,7 @@ pub async fn clear_history(app: AppHandle, path: String) -> Result<(), String> {
 fn config_dir(app: &AppHandle) -> Result<std::path::PathBuf, &'static str> {
     app.path()
         .app_config_dir()
-        .map_err(|_| "Reader settings directory unavailable.")
+        .map_err(|_| "Settings directory unavailable.")
 }
 
 #[tauri::command]
@@ -78,4 +81,23 @@ pub async fn save_reader_settings(
     tauri::async_runtime::spawn_blocking(move || settings::save(&dir, settings))
         .await
         .map_err(|_| "Could not save reader settings.")?
+}
+
+#[tauri::command]
+pub async fn load_appearance(app: AppHandle) -> Result<Appearance, &'static str> {
+    let dir = config_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || appearance::load(&dir))
+        .await
+        .map_err(|_| "Could not load appearance.")?
+}
+
+#[tauri::command]
+pub async fn save_appearance(
+    app: AppHandle,
+    settings: serde_json::Value,
+) -> Result<(), &'static str> {
+    let dir = config_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || appearance::save(&dir, settings))
+        .await
+        .map_err(|_| "Could not save appearance.")?
 }

@@ -1,3 +1,5 @@
+@import './codeMirror.css';
+
 .glimpse-editor {
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr);
@@ -15,10 +17,10 @@
   flex-wrap: wrap;
   gap: 2px;
   padding: 4px 12px;
-  border-bottom: 1px solid var(--line, #272b30);
+  border-bottom: 1px solid var(--line, #292e35);
 }
 .glimpse-tools button, .glimpse-editor .glimpse-fold {
-  color: var(--dim, #9ba2ab);
+  color: var(--dim, #a3acb7);
   background: transparent;
   border: 0;
   border-radius: 4px;
@@ -37,13 +39,6 @@
 }
 .glimpse-review { color: var(--accent, #9cc5fe); padding: 4px 18px; font: 13px/1.5 system-ui; }
 .glimpse-buffer { flex: 1; min-height: 0; overflow: hidden; }
-.glimpse-buffer .cm-editor { height: 100%; outline: none; }
-.glimpse-buffer .cm-scroller { font: var(--glimpse-font-size, 14px)/1.65 ui-monospace, Menlo, monospace; }
-.glimpse-buffer .cm-content { padding-block: 14px; caret-color: currentColor; }
-.glimpse-buffer .cm-gutters { color: var(--dim, #9ba2ab); background: transparent; border: none; }
-.glimpse-buffer .cm-activeLine { background: color-mix(in srgb, currentColor 4%, transparent); }
-.glimpse-buffer .cm-panels { background: var(--panel, #181b1f); color: inherit; }
-.glimpse-buffer .cm-searchMatch { background: #ddab364d; }
 .glimpse-buffer, .glimpse-symbols { grid-area: 3 / 1; }
 .glimpse-levels { display: flex; gap: 2px; margin-right: auto; }
 .glimpse-levels button { min-width: 26px; font-variant-numeric: tabular-nums; }
@@ -54,7 +49,7 @@
 }
 .glimpse-editor button:focus-visible { outline: 2px solid var(--accent, #9cc5fe); outline-offset: -2px; }
 .glimpse-editor .glimpse-doc {
-  color: var(--dim, #9ba2ab);
+  color: var(--dim, #a3acb7);
   background: none;
   border: 0;
   padding: 0;
@@ -84,7 +79,7 @@
   text-align: left;
   cursor: pointer;
 }
-.glimpse-symbols small { color: var(--dim, #9ba2ab); }
+.glimpse-symbols small { color: var(--dim, #a3acb7); }
 .glimpse-symbols span { overflow-wrap: anywhere; }
 .glimpse-symbols button:hover, .glimpse-symbols [aria-current="true"] {
   background: var(--panel, #181b1f);

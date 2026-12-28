@@ -43,6 +43,14 @@ In JavaScript or TypeScript, use the numbered controls to change the current vie
 
 The **Outline** button in the file bar toggles a separate sidebar. It starts closed. Select a symbol to focus its declaration. On narrow windows the sidebar closes after a jump.
 
+## Appearance
+
+Choose **Reading → Appearance** at startup or in the file bar. The studio previews changes on sample code at startup and on your current file while editing. Choose **Dark** for Midnight, **Light** for Porcelain or **System** to follow your device. Each palette keeps its own overrides. In System mode you edit the currently active palette. To customize both, switch between Dark and Light, then choose System again before applying.
+
+Search by color name or group (**Surface**, **Code**, **Diagram**). Select a swatch for the native picker or enter a six-digit hex color such as `#9CC5FE`. **Default** identifies a built-in color. **Reset** removes just that override. Expand **Low contrast** to inspect affected pairs and ratios. These checks cover common text and diagram combinations. They cannot guarantee readability in every state. The controls keep their built-in colors during preview.
+
+**Undo** and **Redo** affect the draft only. Use ⌘Z and ⇧⌘Z on macOS or Ctrl+Z and Ctrl+Shift+Z elsewhere. **Cancel** or Escape restores the saved appearance. **Apply** saves both palettes and the mode independently of reading level and text size. Correct invalid values in either palette before applying. If a save fails, the draft stays available for retry or cancellation. A missing or unreadable file falls back to Midnight. See [appearance storage](src-tauri/README.md#appearance).
+
 ## Block context
 
 Place the caret in a JavaScript or TypeScript function or method and choose **Context** in the file bar or press **F8**. The panel follows the caret. It shows the signature, source lines, attached documentation when available, and local syntax such as calls, guards, returns, throws, awaits and imports. These are source observations. They do not establish what runs at runtime. **Partial context** means some details may be missing.
@@ -85,7 +93,7 @@ npm run tauri:build
 ```
 
 - `npm run build` type-checks the frontend and builds `dist`. The Tauri configuration should use `frontendDist` of `../dist` and the dev URL above.
-- `npm test` runs the shell and editor tests in isolated Chromium. Shell tests use the real editor and simulated Tauri IPC to check folder browsing, import previews, source insights, caller navigation, block context, reading preferences, navigation, read-only history, shortcuts, save races, conflicts and close handling. The editor tests bundle their fixture with the desktop project’s pinned [esbuild](https://github.com/evanw/esbuild) dependency.
+- `npm test` runs the shell and editor tests in isolated Chromium. Shell tests use the real editor and simulated Tauri IPC to check appearance previews and persistence, folder browsing, import previews, source insights, caller navigation, block context, reading preferences, navigation, read-only history, shortcuts, save races, conflicts and close handling. The editor tests bundle their fixture with the desktop project’s pinned [esbuild](https://github.com/evanw/esbuild) dependency.
 - `npm run tauri:build` runs the frontend build before the native release build. Append `-- --no-bundle` for an executable without installers.
 
 ## Native integration check

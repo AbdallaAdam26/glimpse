@@ -5,7 +5,7 @@
   flex-direction: column;
   width: clamp(276px, 29vw, 400px);
   border-left: 1px solid var(--line);
-  background: #15171b;
+  background: color-mix(in srgb, var(--panel) 60%, var(--bg));
   font-size: 13px;
   overflow-wrap: anywhere;
 }
@@ -22,7 +22,7 @@
 #context section, #context > p { margin: 0; padding: 14px 10px; overflow: auto }
 #context p { margin: 8px 6px 14px; color: var(--dim) }
 #context .documentation { white-space: pre-wrap; color: var(--ink); line-height: 1.6 }
-#context .partial { color: #efc096; font-size: 12px }
+#context .partial { color: var(--warning); font-size: 12px }
 #context code {
   color: var(--ink);
   font: var(--glimpse-font-size, 14px)/1.5 ui-monospace, Menlo, monospace;

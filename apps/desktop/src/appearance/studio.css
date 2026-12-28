@@ -1,0 +1,122 @@
+#appearance {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  overflow: hidden;
+}
+#appearance::backdrop { background: transparent }
+#appearance[open] { display: flex; justify-content: end }
+.studio {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 378px;
+  padding: 18px 20px 12px;
+  border-left: 1px solid var(--line);
+  color: var(--ink);
+  background: var(--panel);
+  font-size: 13px;
+  overflow-y: auto;
+}
+.studio header, .studio footer { display: flex; align-items: center; gap: 4px }
+#appearance h2 { margin: 0 auto 0 0; font-size: 17px; letter-spacing: -.02em }
+.studio button, .studio input {
+  font: inherit;
+  color: var(--ink);
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+}
+.studio button { padding: 6px 9px; cursor: pointer; font-weight: 500 }
+.studio button:disabled { opacity: .46; cursor: default }
+.studio button:enabled:hover { background: var(--line) }
+.studio :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
+.studio-mode {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  margin-top: 16px;
+}
+.studio-mode [aria-pressed=true] { color: var(--accent); background: var(--line); font-weight: 650 }
+.studio .studio-base { color: var(--dim); margin: 7px 0 14px; font-size: 12px }
+.studio input[type=search], .studio input[type=text] {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 7px 10px;
+  min-width: 0;
+}
+.studio input::placeholder { color: var(--dim) }
+.palette-fields {
+  flex: 1 0 92px;
+  overflow: auto;
+  scrollbar-width: thin;
+  margin: 8px -12px 0;
+  padding: 0 12px 12px;
+  scroll-padding-block: 10px;
+}
+.palette-fields h3 { margin: 10px 0 4px; color: var(--dim); font-size: 12px; font-weight: 600 }
+.palette-fields section + section { border-top: 1px solid var(--line); margin-top: 10px }
+.color-field {
+  display: grid;
+  grid-template-columns: 28px 1fr 86px 48px;
+  gap: 9px;
+  align-items: center;
+  padding-block: 5px;
+}
+.color-field label { overflow-wrap: anywhere }
+.color-field input[type=text] { padding: 5px 7px; font: 13px/1.4 ui-monospace, Menlo, monospace }
+.color-field input[aria-invalid=true] { border-color: var(--danger) }
+.color-field input[type=color] {
+  width: 28px;
+  height: 28px;
+  background: var(--line);
+  padding: 2px;
+  cursor: pointer;
+}
+.color-field input::-webkit-color-swatch-wrapper { padding: 0 }
+.color-field input::-webkit-color-swatch { border: 0; border-radius: 4px }
+.color-field button { font-size: 12px; padding-inline: 4px; color: var(--accent) }
+.color-field span { font-size: 12px; text-align: center; color: var(--dim) }
+.studio-notices { color: var(--warning); max-height: min(12dvh, 6em); flex: none; overflow-y: auto; font-size: 12px }
+.studio-notices p, .studio-notices details { margin: 6px 0 }
+.studio-notices summary { cursor: pointer; outline-offset: -2px }
+.studio footer span { margin-right: auto; color: var(--dim) }
+.studio footer { border-top: 1px solid var(--line); padding-top: 10px; justify-content: end; gap: 10px }
+.studio .apply { background: var(--accent); color: var(--bg); padding-inline: 18px }
+.studio .apply:enabled:hover { background: var(--accent); filter: brightness(1.1) }
+@media (max-width: 760px) {
+  #appearance[open] { flex-direction: column }
+  .studio { width: 100%; height: 62dvh; padding: 8px 16px; border: none; border-top: 1px solid var(--line) }
+  .studio-mode { margin-top: 4px }
+  .studio .studio-base { margin: 4px 0 }
+  .palette-fields { margin-top: 2px; flex-basis: 64px }
+  .studio-notices { max-height: 3.8em }
+  .studio footer { padding-top: 6px }
+}
+.studio ::selection { background: var(--selection); color: var(--ink) }
+.shell:has(#appearance[open]) .filebar > button { display: none }
+.shell:has(#appearance[open]) .filebar::after { display: none }
+@media (min-width: 761px) {
+  .shell:has(#appearance[open]) :is(.workspace, .filebar) { margin-right: 378px }
+}
+@media (min-width: 761px) and (max-width: 959px) {
+  .shell:has(#appearance[open]) .workspace { flex-direction: column }
+  .shell:has(#appearance[open]) :is(#context, #outline) { height: 40%; width: 100% }
+}
+@media (max-width: 760px) {
+  .shell:has(#appearance[open]) .workspace { margin-bottom: 62dvh }
+  .shell:has(#appearance[open]) .filebar { padding-block: 4px }
+  .shell:has(#appearance[open]) :is(#context, #outline) { display: none }
+}
