@@ -14,6 +14,7 @@ import { definitionPeekChecks } from './definitionPeekChecks.mjs'
 import { referenceNavigationChecks } from './referenceNavigationChecks.mjs'
 import { searchHitChecks } from './searchHitChecks.mjs'
 import { diskChecks } from './diskChecks.mjs'
+import { isolationChecks } from './isolationChecks.mjs'
 import { referenceChecks } from './referenceChecks.mjs'
 import { referenceTargetChecks } from './referenceTargetChecks.mjs'
 import { newFileChecks } from './newFileChecks.mjs'
@@ -63,6 +64,7 @@ test('desktop editor', async t => {
       import { undo, redo, undoDepth, redoDepth } from '@codemirror/commands'
       import { revisionEndings, serialize } from './endings'
       window.sourceState = () => [serialize(view.state), undoDepth(view.state), redoDepth(view.state)]
+      window.isolatedText = () => serialize(island.state)
       window.tryEdits = () => {
         undo(view)
         redo(view)
@@ -74,6 +76,19 @@ test('desktop editor', async t => {
       }
       import { EditorSelection } from '@codemirror/state'
       import Editor from './Editor'
+      import { IsolatedBlock } from './IsolatedBlock'
+      const dialog = document.body.appendChild(document.createElement('div'))
+      const isolated = createRoot(dialog)
+      dialog.onkeydown = e => { if (e.key === 'Escape') window.escapes++ }
+      window.isolate = (path, text, block = contexts.at(-1)) => {
+        window.escapes = 0
+        window.jumps = []
+        flushSync(() => isolated.render(path ? <IsolatedBlock path={path} text={text} block={block}
+          onJump={line => jumps.push(line)} /> : null))
+        const content = dialog.querySelector('.cm-content')
+        window.island = content && EditorView.findFromDOM(content)
+        return dialog.querySelector('[role=status]')?.textContent
+      }
       import { ReferenceEditor } from './ReferenceEditor'
       import { DiskComparison } from './DiskComparison'
       window.compare = props => {
@@ -313,6 +328,7 @@ test('desktop editor', async t => {
   await tokenStyleChecks(t, page, { mount, key, selection, latest })
   await typographyChecks(t, page, { mount, key, selection, latest, sample })
   await restoreChecks(t, page, { mount, sample, selection, key })
+  await isolationChecks(t, page, { mount, key })
   await referenceChecks(t, page, { mount, sample, selection, key, latest })
   await referenceTargetChecks(t, page, { mount, sample, selection, key, latest })
   await newFileChecks(t, page, { mount, click, key, latest })

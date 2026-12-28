@@ -254,6 +254,12 @@ Choose **Diagram** to see direct calls and imports grouped by relationship. Sele
 
 Context and Outline share the available space. Opening either closes the other. On narrow windows Context sits below the editor. The panel starts closed, uses the editor’s local parser and makes no model requests.
 
+### Isolate a block
+
+Choose **F8 → Isolate block** in the evidence view to read just the current function or method. The read-only view uses the live buffer, including unsaved changes and folded lines. The title shows the filename, block name and original line span. If the exact range cannot be verified, the dialog reports that the block is unavailable.
+
+Use **⌘F** or **Ctrl+F** to search within the block. **Escape** closes Find first. Press **Escape** again or choose **Close** to return to Context without moving the original caret or changing folds. Press **Enter** in the isolated code to reveal that line in the original editor. This also works in read-only mode. Changing the source or active block dismisses isolation.
+
 ### Since last save
 
 With unsaved JavaScript, TypeScript, Python or Rust edits, choose **F8 → Since last save** to compare the active block’s source evidence with the version opened or last saved successfully. This local comparison runs only when expanded. It uses the editor’s saved text, so external changes on disk are outside this view.

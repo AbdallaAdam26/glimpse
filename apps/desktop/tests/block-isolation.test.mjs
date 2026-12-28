@@ -1,0 +1,148 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { launch } from './fixture.mjs'
+import { openReader } from './readerFixture.mjs'
+
+const block = [
+  'function read(value: number) {',
+  '  const count = value + 1',
+  '  report(count)',
+  '  return count',
+  '}',
+]
+const text = ['const outside = 0', '', ...block, 'function report(n: number) { return n }'].join('\r\n')
+const focused = node => node.evaluate(el => document.activeElement === el)
+
+function controls(page) {
+  const dialog = page.getByRole('dialog', { name: 'Isolated block' })
+  const trigger = page.getByRole('button', { name: 'Isolate block' })
+  const isolated = dialog.getByLabel('Isolated source', { exact: true })
+  const primary = page.locator('#primary-source .cm-content')
+  return { dialog, trigger, isolated, primary }
+}
+
+test('isolating a folded function supports local Find, Escape and an absolute line jump', async t => {
+  const { page, key, click, calls, errors } = await launch(t, text, 980, { defaultLevel: 4, fontSize: 14 })
+  const { dialog, trigger, isolated, primary } = controls(page)
+  await primary.getByText('read', { exact: true }).click()
+  await click('Summary')
+  await key('Escape')
+  assert.doesNotMatch(await primary.innerText(), /report\(count\)/)
+  await key('F8')
+  await trigger.focus()
+  await key('Enter')
+  await isolated.waitFor()
+  assert.ok(await focused(isolated))
+  assert.deepEqual(await isolated.locator('.cm-line').allTextContents(), block)
+  assert.match(await dialog.innerText(), /example\.ts/)
+  await dialog.getByText('L3–7').waitFor()
+  assert.equal(await isolated.getAttribute('contenteditable'), 'false')
+  await key('ControlOrMeta+f')
+  const find = dialog.locator('.cm-search input[name=search]')
+  await find.pressSequentially('report')
+  await key('Enter')
+  await key('Escape')
+  await find.waitFor({ state: 'hidden' })
+  assert.ok(await focused(isolated))
+  assert.equal(await page.evaluate(() => getSelection().toString()), 'report')
+  await key('Escape')
+  await dialog.waitFor({ state: 'hidden' })
+  assert.ok(await focused(trigger))
+  assert.doesNotMatch(await primary.innerText(), /report\(count\)/)
+  await key('Enter')
+  await isolated.waitFor()
+  await key('ArrowDown')
+  await key('ArrowDown')
+  await key('Enter')
+  await dialog.waitFor({ state: 'hidden' })
+  assert.ok(await focused(primary))
+  assert.match(await primary.locator('.cm-activeLine').innerText(), /report\(count\)/)
+  assert.deepEqual(await calls(), [['open_file', {}]])
+  assert.deepEqual(errors, [])
+})
+
+test('isolation follows unsaved source while preserving editor identity, undo and dirty state', async t => {
+  const { page, key, click, status, calls, errors } = await launch(t, text, 860, { defaultLevel: 4, fontSize: 14 })
+  const { dialog, trigger, isolated, primary } = controls(page)
+  const editor = await primary.elementHandle()
+  await primary.getByText('report', { exact: true }).first().dblclick()
+  await page.keyboard.insertText('notify')
+  await status('Unsaved')
+  await key('F8')
+  await trigger.click()
+  await isolated.waitFor()
+  assert.match(await isolated.innerText(), /notify\(count\)/)
+  assert.doesNotMatch(await isolated.innerText(), /outside|function report/)
+  await page.keyboard.type('unwanted')
+  await key('Control+s')
+  await key('Control+o')
+  await key('Control+z')
+  assert.doesNotMatch(await isolated.innerText(), /unwanted/)
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click()
+  assert.ok(await focused(trigger))
+  assert.ok(await editor.evaluate(el => el.isConnected))
+  assert.match(await primary.innerText(), /notify\(count\)/)
+  await status('Unsaved')
+  await click('Undo')
+  await status('Saved')
+  assert.match(await primary.innerText(), /report\(count\)/)
+  assert.deepEqual(await calls(), [['open_file', {}]])
+  assert.deepEqual(errors, [])
+})
+
+test('narrow read-only isolation shows the full attributed Rust range and returns to a locked editor', async t => {
+  const lines = ['#[inline]', 'pub fn count_items_across_all_workspace_files() -> usize {', '    return 1;', '}']
+  const { page, key, calls, errors } = await openReader(t, '/project/src/counter.rs', lines.join('\n'), true)
+  await page.setViewportSize({ width: 320, height: 480 })
+  const { dialog, trigger, isolated, primary } = controls(page)
+  await key('F8')
+  await trigger.click()
+  await isolated.waitFor()
+  await dialog.getByText('L1–4').waitFor()
+  assert.deepEqual(await isolated.locator('.cm-line').allTextContents(), lines)
+  assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().bottom <= innerHeight))
+  await key('ArrowDown')
+  await key('Enter')
+  await dialog.waitFor({ state: 'hidden' })
+  assert.ok(await focused(primary))
+  assert.match(await primary.locator('.cm-activeLine').innerText(), /pub fn count/)
+  assert.equal(await primary.getAttribute('contenteditable'), 'false')
+  assert.deepEqual(await calls(), [['open_file', {}]])
+  assert.deepEqual(errors, [])
+})
+
+test('a primary undo or definition jump invalidates the open snapshot', async t => {
+  const { page, key, status, errors } = await launch(t, text, 980, { defaultLevel: 4, fontSize: 14 })
+  const { dialog, trigger, isolated, primary } = controls(page)
+  await primary.getByText('count', { exact: true }).first().dblclick()
+  await page.keyboard.insertText('edited')
+  await key('F8')
+  await trigger.click()
+  await isolated.getByText('edited', { exact: true }).waitFor()
+  await page.locator('#primary-source button').getByText('Undo', { exact: true }).evaluate(button => button.click())
+  await dialog.waitFor({ state: 'hidden' })
+  await status('Saved')
+  await trigger.click()
+  await isolated.waitFor()
+  assert.doesNotMatch(await isolated.innerText(), /edited/)
+  await page.locator('#context .definition').evaluate(button => button.click())
+  await dialog.waitFor({ state: 'hidden' })
+  assert.match(await primary.locator('.cm-activeLine').innerText(), /function report/)
+  assert.deepEqual(errors, [])
+})
+
+test('an unavailable block shows a status and never substitutes other source', async t => {
+  const { page, key, calls, errors } = await launch(t, 'let = ; function run(){ return 42 }function privateNeighbor(){}', 520,
+    { defaultLevel: 4, fontSize: 14 })
+  const { dialog, trigger, primary } = controls(page)
+  await primary.getByText('run', { exact: true }).click()
+  await key('F8')
+  await trigger.click()
+  await dialog.getByRole('status').getByText(/unavailable/).waitFor()
+  assert.equal(await dialog.locator('.cm-content').count(), 0)
+  assert.doesNotMatch(await dialog.innerText(), /privateNeighbor|return 42|Press Enter/)
+  await key('Escape')
+  assert.ok(await focused(trigger))
+  assert.deepEqual(await calls(), [['open_file', {}]])
+  assert.deepEqual(errors, [])
+})
