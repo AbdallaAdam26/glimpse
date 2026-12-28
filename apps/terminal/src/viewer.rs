@@ -197,7 +197,7 @@ impl<'a> Viewer<'a> {
     fn handle_source(&mut self, key: Key, page: usize) -> bool {
         if !matches!(
             key,
-            Key::Ignore | Key::QuickOpen | Key::FindFiles | Key::Char('1'..='4')
+            Key::Ignore | Key::QuickOpen | Key::FindFiles | Key::FindSymbols | Key::Char('1'..='4')
         ) {
             self.hit = None;
         }

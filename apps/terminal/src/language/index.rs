@@ -65,7 +65,7 @@ mod rust;
 fn add_symbol<'a>(
     structure: &mut Structure<'a>,
     statement: Node<'_>,
-    name: &'a str,
+    (name, name_position): (&'a str, tree_sitter::Point),
     body: Node<'_>,
     header: &str,
     preview_start: usize,
@@ -83,6 +83,7 @@ fn add_symbol<'a>(
     }
     structure.symbols.push(Symbol {
         name,
+        name_position,
         line,
         end_line,
         bytes: statement.byte_range(),
@@ -138,7 +139,7 @@ pub(super) fn build<'a>(
         add_symbol(
             &mut structure,
             statement,
-            name,
+            (name, id.start_position()),
             body,
             &text[statement.start_byte()..signature_end],
             preview_start,
@@ -158,7 +159,7 @@ pub(super) fn build<'a>(
         }
     }
     if structure.symbols.is_empty() {
-        return None;
+        return Some(structure);
     }
     structure.calls = calls::collect(root, text, deadline, owners, allowed, names)?;
     Some(structure)

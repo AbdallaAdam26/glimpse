@@ -160,8 +160,16 @@ impl Browser {
         {
             return self.filter_key(key);
         }
-        if key == Key::FindFiles && self.filter.is_none() && !self.pins.visible {
-            self.filter = Some(filter::Filter::find());
+        if matches!(key, Key::FindFiles | Key::FindSymbols)
+            && self.filter.is_none()
+            && !self.pins.visible
+        {
+            let kind = if key == Key::FindSymbols {
+                find::Kind::Symbols
+            } else {
+                find::Kind::Text
+            };
+            self.filter = Some(filter::Filter::find(kind));
             return Action::Stay;
         }
         if key == Key::QuickOpen && self.filter.is_none() && !self.pins.visible {

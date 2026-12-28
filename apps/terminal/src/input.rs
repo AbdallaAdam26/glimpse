@@ -16,6 +16,7 @@ pub enum Key {
     End,
     QuickOpen,
     FindFiles,
+    FindSymbols,
     Quit,
     Ignore,
 }
@@ -67,6 +68,7 @@ pub fn read() -> io::Result<Option<Key>> {
         3 | 4 => Key::Quit,
         6 => Key::FindFiles,
         16 => Key::QuickOpen,
+        20 => Key::FindSymbols,
         27 => escape()?,
         8 | 127 => Key::Backspace,
         10 | 13 => Key::Enter,

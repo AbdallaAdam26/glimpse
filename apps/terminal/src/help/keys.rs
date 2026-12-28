@@ -76,6 +76,7 @@ impl Topic {
                     ("/", "Filter current names"),
                     ("Ctrl+P", "Quick Open across root"),
                     ("Ctrl+F", "Find in Files, Enter searches"),
+                    ("Ctrl+T", "Workspace Symbols, Enter searches"),
                     ("r", "Refresh listing"),
                     ("", "Pins"),
                     ("p", "Pin or unpin file"),

@@ -1,24 +1,39 @@
 use super::{Action, Root, quick::Quick};
-use crate::display::{crop, escape};
+mod hit;
+use hit::{Hit, Outcome};
 use std::{
     io,
     time::{Duration, Instant},
 };
-use unicode_width::UnicodeWidthStr;
 
 pub(super) const QUERY_LIMIT: usize = 256;
 const FILE_LIMIT: u64 = 512 * 1024;
 const MAX_RESULTS: usize = 128;
 
-struct Hit {
-    file: usize,
-    row: usize,
-    column: usize,
-    prefix: String,
-    excerpt: String,
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum Kind {
+    Text,
+    Symbols,
+}
+
+impl Kind {
+    pub fn title(self) -> &'static str {
+        match self {
+            Self::Text => "Find in Files",
+            Self::Symbols => "Workspace Symbols",
+        }
+    }
+
+    fn file_limit(self) -> u64 {
+        match self {
+            Self::Text => FILE_LIMIT,
+            Self::Symbols => crate::language::MAX_BYTES as u64,
+        }
+    }
 }
 
 pub(super) struct Results {
+    kind: Kind,
     paths: Quick,
     hits: Vec<Hit>,
     _identities: Vec<std::fs::File>,
@@ -32,16 +47,16 @@ struct Budget {
 }
 
 impl Results {
-    pub fn search(root: &Root, query: &str) -> io::Result<Self> {
+    pub fn search(root: &Root, query: &str, kind: Kind) -> io::Result<Self> {
         let budget = Budget {
-            files: 1024,
-            bytes: 16 * 1024 * 1024,
+            files: if kind == Kind::Symbols { 512 } else { 1024 },
+            bytes: if kind == Kind::Symbols { 8 } else { 16 } * 1024 * 1024,
             deadline: Instant::now() + Duration::from_secs(2),
         };
-        Self::collect(root, query, budget)
+        Self::collect(root, query, kind, budget)
     }
 
-    fn collect(root: &Root, query: &str, mut budget: Budget) -> io::Result<Self> {
+    fn collect(root: &Root, query: &str, kind: Kind, mut budget: Budget) -> io::Result<Self> {
         if query.is_empty() {
             return Err(io::Error::other("Type a search term"));
         }
@@ -52,13 +67,17 @@ impl Results {
         let mut partial = paths.partial;
         let mut hits = Vec::new();
         let mut identities = Vec::new();
-        'files: for file in 0..paths.len() {
-            if file >= budget.files || Instant::now() >= budget.deadline {
+        for file in 0..paths.len() {
+            if kind == Kind::Symbols && !crate::language::supported(paths.path(file)) {
+                continue;
+            }
+            if budget.files == 0 || Instant::now() >= budget.deadline {
                 partial = true;
                 break;
             }
+            budget.files -= 1;
             let text = paths.read(root, file, |size| {
-                if size > FILE_LIMIT || size > budget.bytes {
+                if size > kind.file_limit() || size > budget.bytes {
                     return Err(io::Error::other("Search byte limit"));
                 }
                 budget.bytes -= size;
@@ -71,37 +90,30 @@ impl Results {
                 }
                 continue;
             };
-            let mut identity = Some(source._identity);
-            for (row, line) in text.lines().enumerate() {
-                if row.is_multiple_of(256) && Instant::now() >= budget.deadline {
+            let before = hits.len();
+            let outcome = kind.append(
+                &mut hits,
+                file,
+                paths.path(file),
+                &text,
+                query,
+                budget.deadline,
+            );
+            if hits.len() != before {
+                identities.push(source._identity);
+            }
+            match outcome {
+                Outcome::Complete => {}
+                Outcome::Skipped => partial = true,
+                Outcome::Limit => {
                     partial = true;
-                    break 'files;
+                    break;
                 }
-                let Some(column) = line.find(query) else {
-                    continue;
-                };
-                if hits.len() == MAX_RESULTS {
-                    partial = true;
-                    break 'files;
-                }
-                let start = line.ceil_char_boundary(column.saturating_sub(48));
-                let end = line.floor_char_boundary((column + query.len() + 160).min(line.len()));
-                if let Some(handle) = identity.take() {
-                    identities.push(handle);
-                }
-                let prefix = escape(&line[start..column]).into_owned();
-                let excerpt = escape(&line[column..end]).into_owned();
-                hits.push(Hit {
-                    file,
-                    row,
-                    column,
-                    prefix,
-                    excerpt,
-                });
             }
         }
         root.verify()?;
         Ok(Self {
+            kind,
             paths,
             hits,
             partial,
@@ -115,32 +127,18 @@ impl Results {
 
     pub fn line(&self, index: usize, width: usize) -> String {
         let hit = &self.hits[index];
-        let label = format!("{}:{}", self.paths.path(hit.file), hit.row + 1);
-        let label_width = width.saturating_sub((width / 2).min(32));
-        let left = escape(&label).width().saturating_sub(label_width);
-        let label = crop(&label, left, label_width);
-        let available = width.saturating_sub(label.width() + 2);
-        let context = (available / 3).min(12);
-        let prefix = crop(
-            &hit.prefix,
-            hit.prefix.width().saturating_sub(context),
-            context,
-        );
-        format!("{label}  {prefix}{}", hit.excerpt)
+        hit.line(self.paths.path(hit.file), width)
     }
 
     pub fn open(&self, root: &Root, index: usize, query: &str) -> io::Result<Action> {
         let hit = &self.hits[index];
         let (mut source, text) = self.paths.read(root, hit.file, |size| {
-            if size > FILE_LIMIT {
+            if size > self.kind.file_limit() {
                 return Err(io::Error::other("File exceeds search limit"));
             }
             Ok(())
         })?;
-        if text.lines().nth(hit.row).and_then(|line| line.find(query)) != Some(hit.column) {
-            return Err(io::Error::other("Match changed. Search again"));
-        }
-        source.hit = Some((hit.row, hit.column, query.to_owned()));
+        source.hit = Some(hit.verify(&text, query)?);
         Ok(Action::View(source, text))
     }
 }

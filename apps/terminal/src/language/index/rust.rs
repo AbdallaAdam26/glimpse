@@ -7,7 +7,7 @@ pub(super) fn build<'a>(
 ) -> Option<Structure<'a>> {
     let mut structure = Structure::default();
     visit(root, text, deadline, 0, true, &mut structure)?;
-    (!structure.symbols.is_empty()).then_some(structure)
+    Some(structure)
 }
 
 fn visit<'a>(
@@ -27,7 +27,7 @@ fn visit<'a>(
         add_symbol(
             structure,
             node,
-            &text[name.byte_range()],
+            (&text[name.byte_range()], name.start_position()),
             body,
             &text[node.start_byte()..body.start_byte()],
             body.start_position().row + 1,
