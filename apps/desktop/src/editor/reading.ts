@@ -1,0 +1,77 @@
+import { ensureSyntaxTree, foldedRanges, foldEffect, syntaxTree, unfoldEffect } from '@codemirror/language'
+import { type EditorState, type StateEffect, Transaction } from '@codemirror/state'
+import { EditorView } from '@codemirror/view'
+import { previewGaps } from './preview'
+
+export type Level = 1 | 2 | 3 | 4
+const functions = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunction', 'MethodDeclaration', 'Property'])
+
+export function readingLevel(state: EditorState, level: Level) {
+  const effects: StateEffect<unknown>[] = []
+  const fold = (from: number, to: number) => {
+    if (from < to) effects.push(foldEffect.of({ from, to }))
+  }
+  for (const iter = foldedRanges(state).iter(); iter.value; iter.next()) {
+    effects.push(unfoldEffect.of({ from: iter.from, to: iter.to }))
+  }
+  if (level === 2 || level === 3) {
+    const tree = ensureSyntaxTree(state, state.doc.length, 12) ?? syntaxTree(state)
+    tree.iterate({
+      enter(ref) {
+        if (ref.name === 'BlockComment' || ref.name === 'LineComment') {
+          const marker = state.sliceDoc(ref.from, ref.from + 3)
+          if (marker === '///' || (marker === '/**' && state.sliceDoc(ref.to - 2, ref.to) === '*/')) {
+            fold(ref.from, ref.to)
+          }
+          return
+        }
+        if (ref.name !== 'ArrowFunction' && ref.name !== 'Block') return
+        const body = ref.name === 'Block' ? ref.node : ref.node.getChild('Expression', 'Arrow')
+        if (!body) return
+        const block = body.name === 'Block'
+        if (block && (!functions.has(body.parent?.name ?? '') || body.lastChild?.name !== '}')) return
+        if (level === 2) {
+          const inset = block ? 1 : 0
+          fold(body.from + inset, body.to - inset)
+          return false
+        }
+        const gaps = previewGaps(state.doc, body)
+        if (gaps.length) {
+          for (const gap of gaps) fold(gap.from, gap.to)
+          return false
+        }
+      },
+    })
+  }
+  return state.update({ effects, annotations: Transaction.addToHistory.of(false) })
+}
+
+export function changeLevel(view: EditorView, level: Level) {
+  const head = view.state.selection.main.head
+  const coords = view.coordsAtPos(view.lineBlockAt(head).from)
+  const row = coords ? coords.top - view.scrollDOM.getBoundingClientRect().top : -1
+  const transaction = readingLevel(view.state, level)
+  let scroll: StateEffect<unknown> = view.scrollSnapshot()
+  if (row >= 0 && row < view.scrollDOM.clientHeight) {
+    let anchor = head
+    foldedRanges(transaction.state).between(head, head, from => { anchor = Math.min(anchor, from) })
+    scroll = EditorView.scrollIntoView(view.state.doc.lineAt(anchor).from, { y: 'start', yMargin: row })
+  }
+  view.dispatch([transaction, transaction.state.update({ effects: scroll })])
+}
+
+export function finishReading(view: EditorView, level: Level) {
+  const start = view.state
+  if (level === 1 || level === 4 || syntaxTree(start).length === start.doc.length) return
+
+  function resume() {
+    const state = view.state
+    if (state.doc !== start.doc || !state.selection.eq(start.selection) ||
+        foldedRanges(state) !== foldedRanges(start)) return
+    if (ensureSyntaxTree(state, state.doc.length, 8)) changeLevel(view, level)
+    else pending = setTimeout(resume, 16)
+  }
+
+  let pending = setTimeout(resume, 16)
+  return () => clearTimeout(pending)
+}

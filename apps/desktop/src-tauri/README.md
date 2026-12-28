@@ -21,3 +21,13 @@ Use the exact `path` returned by `open_file`. All three commands reject any othe
 History lives in native process memory only. Canceling the picker, failing to open a file or reopening the same file at the same path preserves it. Opening another file, opening a replacement at the same path or quitting drops it. Switching back starts with empty history. There is no history file or crash recovery.
 
 Run `cargo test --locked history` for the retention, IPC metadata and file session checks.
+
+## Reader preferences
+
+`invoke("load_reader_settings")` returns `{ defaultLevel: 3, fontSize: 14 }` when no preferences exist. Loading defaults creates no files. To save, use `invoke("save_reader_settings", { settings: { defaultLevel: 2, fontSize: 16 } })`. A successful save resolves with no value.
+
+Both fields are required integers. Reading levels run from 1 through 4 and font sizes from 12 through 24, inclusive. Unknown fields are rejected. The native app stores only these two numbers in `reader-settings.json` under Tauri’s app config directory. Neither command accepts a destination path or grants filesystem access. Document contents, file paths, session history and personal details stay out of the file.
+
+A save validates the input, writes and syncs a temporary file in the same directory, then atomically replaces the settings file. Invalid input leaves the previous settings intact. Loading rejects malformed files, files over 4 KiB and storage errors without rewriting the file. Both commands refuse symlinks at the app directory or settings file. An explicit valid save can replace malformed JSON.
+
+Run `cargo test --locked settings` for isolated temporary-directory and input validation tests. They never use the installed app’s configuration.

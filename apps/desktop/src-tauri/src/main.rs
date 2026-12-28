@@ -3,6 +3,7 @@
 mod commands;
 mod files;
 mod history;
+mod settings;
 
 use files::Session;
 use std::sync::Mutex;
@@ -15,7 +16,9 @@ fn main() {
             commands::save_file,
             commands::list_history,
             commands::read_history,
-            commands::clear_history
+            commands::clear_history,
+            commands::load_reader_settings,
+            commands::save_reader_settings
         ])
         .run(tauri::generate_context!())
         .expect("failed to run Glimpse");

@@ -53,3 +53,4 @@
   .filepath { flex-basis: 100% }
   .filebar .status { margin-left: auto }
 }
+.history .lifetime { font-size: 13px; color: var(--dim) }

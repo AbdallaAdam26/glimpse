@@ -37,7 +37,7 @@ body { margin: 0 }
   white-space: nowrap;
 }
 .action kbd { color: var(--dim); font: inherit; font-size: 12px }
-.start .action { padding: 10px 16px; gap: 44px; background: var(--line) }
+.start > .action:not(.reading-toggle) { padding: 10px 16px; gap: 44px; background: var(--line) }
 .action:hover:enabled { background: #353b43 }
 .action:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
 .action:disabled { cursor: default; opacity: .48 }

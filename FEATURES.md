@@ -15,7 +15,9 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 - [x] macOS debug bundle opened and saved a temporary file, preserved the buffer on cancellation and rejected an external change. See [native file limits](apps/desktop/src-tauri/README.md).
 - [x] Live JS, TS, JSX and TSX outlines with nested symbol jumps. [Navigation checks](apps/desktop/src/editor/navigationChecks.mjs) cover repeated jumps, folds, edits and a 16,001-line file.
 - [x] Read-only session history for the current file. Keep at most 20 prior versions or 32 MiB in memory. Switching files or quitting clears history. The [native tests](apps/desktop/src-tauri/src/history/tests.rs) and [shell checks](apps/desktop/tests/shell.test.mjs) exercise storage and preview separately.
-- [ ] Verify outline and history together in the native webview. Browser checks use simulated IPC.
+- [x] Outline navigation and history preview verified in a separate macOS instance with a disposable TypeScript file.
+- [x] [Four reading levels](apps/desktop/README.md#reading-controls) for JavaScript and TypeScript. Summary uses signatures and available documentation. Preview keeps representative lines and labels omissions. [Chromium checks](apps/desktop/src/editor/readingChecks.mjs) exercise navigation and editing. AI explanations are still pending.
+- [x] Default reading level and text size persist locally. A macOS restart retained level 2 and 18 px in an isolated configuration. Only these two values are saved. Windows and Linux verification remains open.
 
 ## HTML prototype 01
 

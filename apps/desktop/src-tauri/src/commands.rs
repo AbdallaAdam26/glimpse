@@ -1,6 +1,7 @@
 use crate::{
     files::{Document, Session},
     history::Version,
+    settings::{self, ReaderSettings},
 };
 use std::sync::Mutex;
 use tauri::{AppHandle, Manager};
@@ -51,4 +52,30 @@ pub async fn read_history(app: AppHandle, path: String, id: String) -> Result<St
 #[tauri::command]
 pub async fn clear_history(app: AppHandle, path: String) -> Result<(), String> {
     with_session(app, move |session| session.clear_history(&path)).await
+}
+
+fn config_dir(app: &AppHandle) -> Result<std::path::PathBuf, &'static str> {
+    app.path()
+        .app_config_dir()
+        .map_err(|_| "Reader settings directory unavailable.")
+}
+
+#[tauri::command]
+pub async fn load_reader_settings(app: AppHandle) -> Result<ReaderSettings, &'static str> {
+    let dir = config_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || settings::load(&dir))
+        .await
+        .map_err(|_| "Could not load reader settings.")?
+}
+
+#[tauri::command]
+pub async fn save_reader_settings(
+    app: AppHandle,
+    settings: serde_json::Value,
+) -> Result<(), &'static str> {
+    let settings = ReaderSettings::from_input(settings)?;
+    let dir = config_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || settings::save(&dir, settings))
+        .await
+        .map_err(|_| "Could not save reader settings.")?
 }

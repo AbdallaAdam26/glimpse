@@ -1,0 +1,52 @@
+import { useRef } from 'react'
+import type { Level } from './editor/reading'
+import { defaults, sizes, type useReaderSettings } from './useReaderSettings'
+import './reading.css'
+
+export function Reading({ settings, status, save }: ReturnType<typeof useReaderSettings>) {
+  const dialog = useRef<HTMLDialogElement>(null)
+
+  function show(button: HTMLButtonElement) {
+    const panel = dialog.current!
+    const { right, bottom } = button.getBoundingClientRect()
+    panel.style.top = bottom + 5 + 'px'
+    panel.style.setProperty('--trigger-right', window.innerWidth - right + 'px')
+    panel.showModal()
+  }
+
+  return <>
+    <button className="action reading-toggle" aria-haspopup="dialog" aria-controls="reading"
+      aria-describedby={status === 'failed' ? 'settings-error' : undefined}
+      onClick={event => show(event.currentTarget)}>Reading</button>
+    <dialog id="reading" ref={dialog} aria-labelledby="reading-title"
+      onClick={event => { if (event.target === event.currentTarget) dialog.current?.close() }}>
+      <div>
+        <h2 id="reading-title">Reading settings</h2>
+        <label>Default level
+          <select value={settings.defaultLevel} aria-describedby="level-hint"
+            onChange={event => save({ ...settings, defaultLevel: Number(event.target.value) as Level })}>
+            <option value="1">1 · Outline</option>
+            <option value="2">2 · Summary</option>
+            <option value="3">3 · Preview</option>
+            <option value="4">4 · Source</option>
+          </select>
+        </label>
+        <p id="level-hint">Applies when you open a file.</p>
+        <label>Text size
+          <select value={settings.fontSize} onChange={event => save({ ...settings, fontSize: Number(event.target.value) })}>
+            {sizes.map(size => <option key={size} value={size}>{size} px</option>)}
+          </select>
+        </label>
+        {status === 'fallback' && <p role="status">Couldn’t load preferences. Using defaults.</p>}
+        {status === 'failed' && <p id="settings-error" role="alert">Couldn’t save settings. Changes apply only to this session.
+          <button className="action" onClick={() => save(settings)}>Retry save</button>
+        </p>}
+        <footer>
+          <button className="action" onClick={() => save(defaults)}>Reset</button>
+          {status === 'saving' && <span role="status">Saving…</span>}
+          <button className="action" onClick={() => dialog.current?.close()}>Done</button>
+        </footer>
+      </div>
+    </dialog>
+  </>
+}

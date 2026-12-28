@@ -34,10 +34,11 @@ export function History({ path, close }: { path: string; close: () => void }) {
 
   return <dialog ref={dialog} className="history" aria-labelledby="history-title" onClose={close}>
     <header>
-      <h2 id="history-title">Local history</h2>
+      <h2 id="history-title">Session history</h2>
       <span>Read-only</span>
       <button className="action" onClick={() => dialog.current?.close()}>Close</button>
     </header>
+    <p className="lifetime">Cleared when you open another file or quit Glimpse.</p>
     {error ? <p role="alert">Couldn’t load history. {error}</p>
       : !entries ? <p role="status">Loading history…</p>
       : !entries.length ? <p>No saved revisions for this file.</p>
