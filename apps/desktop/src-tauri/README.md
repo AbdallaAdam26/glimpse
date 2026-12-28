@@ -672,3 +672,9 @@ At clean end of input, `accept` consumes the pending request. It rechecks consen
 There is no IPC, transport, account lookup, persistence, billing fallback or dispatch. Run `cargo test --locked --offline --lib explanation_gate::tests` for synthetic cases.
 
 Run `cargo test --locked --offline --test offline_explanation` for the public library integration test. Two requests share the same synthetic block, revision and UTF-16 range. The test checks the prepared request against the fixture, delivers completed Responses events in reverse order and supplies the latest request ID at acceptance. Only the newer answer passes. The caller tracks that ID. The Rust test uses the response shape from `../src/intelligence/explanation.ts` and runs without a webview or provider connection.
+
+## Offline OpenCode Go consent check
+
+`glimpse::go_gate::scope` binds a verified workspace grant ID to OpenCode Go, `GoPlanPreview` and exactly `https://opencode.ai/inference/go/anthropic/v1/messages`. Each `Current::check_selection` replaces the supplied consent flag with the current lease check before applying the Go policy. A ChatGPT lease cannot authorize this destination.
+
+The caller must verify the workspace and supply current access facts, usage and time. A successful synthetic check reserves no allowance and authorizes no live operation. Usage meters cannot establish that paid overflow is prevented. The default policy remains disabled. See [the Go billing boundary](../../../docs/OPENCODE-GO.md) and run `cargo test --locked --offline --lib go_gate::tests` for synthetic checks.
