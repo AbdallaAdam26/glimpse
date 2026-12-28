@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Trace early exits](apps/desktop/README.md#trace-early-exits) in F8 → Diagram → Flow for supported JavaScript and TypeScript blocks with up to four guards. Follow Yes or No to a return or throw and jump to source. All 197 desktop checks passed in the browser suite. Native WebView layout remains unverified.
+
 - [x] [Read-only exploration](apps/desktop/README.md#read-only-exploration) locks the current session across file changes. Navigation, search and note editing remain available. Unlocking preserves unsaved changes and undo. All 190 desktop checks and 110 native tests passed separately using mocked IPC and disposable files. Native WebView verification remains open.
 
 - [x] [Find in Files](apps/desktop/README.md#find-in-files) searches the selected workspace on disk with Cmd/Ctrl+Shift+F. Results show the first literal match per line, flag partial scans and check the target buffer before selecting text. All 170 desktop checks and 101 native tests passed separately with mocked IPC and isolated files.

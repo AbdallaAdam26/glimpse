@@ -123,6 +123,12 @@ Choose **Diagram** to see direct calls and imports grouped by relationship. Sele
 
 Context and Outline share the available space. Opening either closes the other. On narrow windows Context sits below the editor. The panel starts closed, uses the editor’s local parser and makes no model requests.
 
+### Trace early exits
+
+In **F8 → Diagram**, choose **Flow** for a supported JavaScript or TypeScript function or method. **Relationships** returns to calls and imports. Flow appears for simple chains of up to four conditions with a direct return or throw on each Yes branch and a final fallback. Complex or incomplete blocks keep the relationships view.
+
+Choose **Yes** to trace a condition’s exit or **No** to continue to the next condition or fallback. Choosing a later branch includes the preceding No routes. The diagram reflects the current source, including unsaved edits. It never runs the code. Select a condition or exit and choose **Show source** to jump to its line. Use Tab or the arrow keys to move between controls, Enter or Space to activate, and Escape to clear the trace before closing Context. Changing blocks or editing resets the diagram selection.
+
 ### Find workspace callers
 
 Open a JavaScript or TypeScript file from the current workspace and save any source edits. In **F8 → Context**, select a directly exported named function or a supported function assigned to an exported constant. Choose **Find workspace callers** in the evidence view. Only this action starts a disk search.

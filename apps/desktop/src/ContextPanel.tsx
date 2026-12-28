@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { BlockContext } from './editor/blockContext'
-import { BlockDiagram } from './editor/diagram/BlockDiagram'
+import { ContextDiagram } from './context/flow/ContextDiagram'
 import { ContextPreview } from './context/preview/ContextPreview'
 import { ImportPeek } from './context/ImportPeek'
 import type { WorkspaceFile } from './search/search'
@@ -44,7 +44,7 @@ export function ContextPanel({ workspaceFile, dirty, path, text, navigationId, b
       <button className="action" aria-label="Close context" onClick={close} autoFocus>Close</button>
     </header>
     {!block ? <p role="status">Place the caret in a JavaScript or TypeScript function or method.</p>
-      : diagram ? <BlockDiagram key={[block.revision, block.line, block.endLine, block.name].join(':')}
+      : diagram ? <ContextDiagram key={[block.revision, block.line, block.endLine, block.name].join(':')}
           block={block} jump={jump} follow={follow} />
       : <section key={block.line + '-' + block.name} aria-label={block.name}>
         <button className="action declaration" onClick={() => jump(block.line)}

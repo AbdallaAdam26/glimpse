@@ -5,6 +5,7 @@ import type { Text } from '@codemirror/state'
 import type { Bindings } from './contextBindings'
 import type { Enclosing, Node } from './enclosing'
 import { sourceInsights } from './insights'
+import { branchFlow, type BranchFlow } from './branchFlow'
 import { sourceFacts } from './contextFacts'
 
 export type BlockContext = {
@@ -15,6 +16,7 @@ export type BlockContext = {
   signature: string
   documentation?: string
   revision: number
+  branchFlow?: BranchFlow
   sourceRanges?: SourceRange[]
   rangesPartial?: boolean
   insights?: Array<{ kind: 'behavior' | 'strength' | 'tradeoff', text: string, line: number }>
@@ -71,7 +73,10 @@ export function blockContext(doc: Text, block: Enclosing, bindings: Bindings, re
   const references = contextReferences(doc, block, bindings)
   const incoming = bindings.callers(block)
   const insights = evidence.partial ? [] : sourceInsights(doc, block, bindings, evidence.calls)
+  partial ||= incoming.partial || references.partial
+  const flow = partial || bindings.invalid ? undefined : branchFlow(doc, block)
   return {
+    ...(flow ? { branchFlow: flow } : {}),
     ...contextRanges(doc, block, label, comment, bindings, references),
     ...(references.imports.length ? { imports: references.imports } : {}),
     ...(insights.length ? { insights } : {}),
@@ -79,6 +84,6 @@ export function blockContext(doc: Text, block: Enclosing, bindings: Bindings, re
     name: label,
     kind, line: doc.lineAt(start).number, endLine: doc.lineAt(block.end - 1).number,
     signature, ...(notes ? { documentation: notes } : {}), revision,
-    facts, partial: partial || incoming.partial || references.partial,
+    facts, partial,
   }
 }
