@@ -1,4 +1,6 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { isTauri } from '@tauri-apps/api/core'
+import { useThemeFiles } from './useThemeFiles'
 import { Fields } from './Fields'
 import { Sample } from './Sample'
 import { fields, hex, labels, palettes, variables, type Settings } from './palette'
@@ -22,7 +24,13 @@ export function Studio({ saved, status, sample, close, apply }: Props) {
   const draft = useDraft(saved)
   const { current } = draft
   const { colors, styles, theme, issues } = useTheme(current)
-  const busy = saving || status === 'loading'
+  const files = useThemeFiles(current, next => {
+    draft.change(next)
+    setFailed(false)
+    setQuery('')
+  })
+  const locked = saving || !!files.pending
+  const busy = locked || status === 'loading'
   const invalid = (['dark', 'light'] as const).flatMap(mode => fields
     .filter(key => current[mode][key] !== undefined && !hex(current[mode][key]))
     .map(key => mode + ' ' + labels[key]))
@@ -36,6 +44,7 @@ export function Studio({ saved, status, sample, close, apply }: Props) {
   }
 
   async function save() {
+    files.clear()
     setSaving(true)
     setFailed(false)
     try {
@@ -48,7 +57,7 @@ export function Studio({ saved, status, sample, close, apply }: Props) {
   }
 
   return <dialog id="appearance" aria-labelledby="studio-title" ref={dialog}
-    onCancel={event => { event.preventDefault(); if (!saving) dismiss() }}
+    onCancel={event => { event.preventDefault(); if (!locked) dismiss() }}
     onKeyDown={event => {
       if (busy || !(event.metaKey || event.ctrlKey) || event.altKey || event.nativeEvent.isComposing) return
       if (event.target instanceof HTMLInputElement && event.target.type === 'search') return
@@ -73,13 +82,16 @@ export function Studio({ saved, status, sample, close, apply }: Props) {
           </button>)}
       </div>
       <p className="studio-base">{base} · {theme} palette</p>
-      <input type="search" disabled={saving} placeholder="Search colors and styles" aria-label="Search colors and styles"
+      <input type="search" disabled={locked} placeholder="Search colors and styles" aria-label="Search colors and styles"
         value={query} onChange={event => setQuery(event.target.value)} />
       {status === 'loading' ? <p role="status">Loading…</p> :
-        <Fields inert={saving} colors={colors} values={current[theme]} theme={theme} query={query}
+        <Fields inert={locked} colors={colors} values={current[theme]} theme={theme} query={query}
           styles={styles ?? {}} changeStyle={(key, value) => draft.style(theme, key, value)}
           finish={draft.finish} change={(key, value) => draft.color(theme, key, value)} />}
       <div className="studio-notices">
+        {saving && <p role="status">Saving…</p>}
+        {files.pending && <p role="status">{files.pending === 'import' ? 'Importing…' : 'Exporting…'}</p>}
+        {files.notice && <p role={files.notice.failed ? 'alert' : 'status'}>{files.notice.message}</p>}
         {failed && <p role="alert">Couldn’t save. Apply again to retry or cancel to revert.</p>}
         {invalid.length > 0 && <p role="alert" id="hex-error">Use #RRGGBB for {invalid.join(', ')}.</p>}
         {issues.length > 0 && <details>
@@ -89,8 +101,12 @@ export function Studio({ saved, status, sample, close, apply }: Props) {
         {status === 'fallback' && <p role="status">Couldn’t load appearance. Using defaults.</p>}
       </div>
       <footer>
-        {saving && <span role="status">Saving…</span>}
-        <button disabled={saving} onClick={dismiss}>Cancel</button>
+        {isTauri() && <div className="theme-files" role="group" aria-label="Theme files">
+          <button disabled={busy} onClick={event => files.run('import', event.currentTarget)}>Import theme</button>
+          <button disabled={busy || !!invalid.length} title="Export the draft without applying it"
+            onClick={event => files.run('export', event.currentTarget)}>Export theme</button>
+        </div>}
+        <button disabled={locked} onClick={dismiss}>Cancel</button>
         <button className="apply" disabled={busy || !!invalid.length} onClick={save}>Apply</button>
       </footer>
     </div>

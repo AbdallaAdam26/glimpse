@@ -261,6 +261,28 @@ Unknown keys, nulls, invalid styles and invalid colors are rejected. Loading rej
 
 The appearance and active reader settings files use the same 4 KiB storage limit and atomic replacement procedure. The store rejects redirected config directories, linked files and nonregular files. Neither appearance command accepts a path or requires a filesystem permission. Run `cargo test --locked --offline settings` for both sets of isolated tests.
 
+### Portable Glimpse themes
+
+`invoke("import_appearance")` opens a native file picker and returns a validated `Appearance` draft or `null` on cancellation. It never applies or saves the draft. After review, use the separate `save_appearance` command to persist it.
+
+`invoke("export_appearance", { appearance })` validates the supplied appearance before showing a native Save dialog suggesting `glimpse-theme.json`. It creates a new file and returns `true`, or returns `false` on cancellation. Neither command accepts a path from the frontend. Invalid data, unsafe paths, existing destinations and I/O failures reject the call.
+
+The portable file is plaintext UTF-8 JSON with a case-insensitive `.json` extension. The 16 KiB limit includes all whitespace. The only top-level fields are integer `version` equal to `1` and `appearance` matching the schema above. Both style maps are optional. Unknown or duplicate fields are rejected throughout the file.
+
+```json
+{
+  "version": 1,
+  "appearance": {
+    "mode": "system",
+    "dark": { "accent": "#A1B2C3" },
+    "light": {},
+    "darkStyles": { "keyword": { "bold": true, "italic": false } }
+  }
+}
+```
+
+The same path checks as portable reading profiles apply. Import requires a regular singly linked file and checks its identity again after reading. Export syncs a staged file in the selected directory and publishes it without overwriting. The theme contains only appearance settings. No source, profile, local path or account data is added and Glimpse performs no upload. Run `cargo test --locked --offline portable` for isolated tests with injected picker results.
+
 ## On-demand workspace navigation
 
 These native commands are independent of the single-file picker. The frontend must handle unsaved edits before opening another document.
