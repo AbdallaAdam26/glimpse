@@ -25,3 +25,5 @@ The [desktop editor](apps/desktop/src/editor/) builds on the Glimpse editor stud
 The desktop outline uses the existing CodeMirror JavaScript syntax tree. The [editor checks](apps/desktop/src/editor/Editor.test.mjs) now bundle their fixtures with a direct [esbuild](https://github.com/evanw/esbuild) development dependency. Session history uses the Rust standard library.
 
 [serde_json](https://github.com/serde-rs/json) encodes and validates the two local reader preferences. Reading levels reuse the CodeMirror and Lezer syntax trees and folding APIs listed above.
+
+The [block context extractor](apps/desktop/src/editor/blockContext.ts) reads the installed CodeMirror and Lezer syntax trees. It uses local source evidence and does not depend on an external analysis service.

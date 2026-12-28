@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { build } from 'esbuild'
 import { chromium, webkit } from 'playwright'
+import { contextChecks } from './contextChecks.mjs'
 import { readingChecks } from './readingChecks.mjs'
 import { navigationChecks } from './navigationChecks.mjs'
 
@@ -21,11 +22,13 @@ test('desktop editor', async t => {
       import { EditorSelection } from '@codemirror/state'
       import Editor from './Editor'
       const root = createRoot(document.body.appendChild(document.createElement('div')))
-      window.mount = ([initialText, path='sample.ts', key=1, withOutline=false, initialLevel]) => {
+      window.mount = ([initialText, path='sample.ts', key=1, withOutline=false, initialLevel, withContext=false]) => {
+        window.contexts = []
         window.changes = []
         window.outlines = []
         window.jump = jumpTo => flushSync(() => root.render(
           <Editor key={key} path={path} initialText={initialText} jumpTo={jumpTo} initialLevel={initialLevel}
+            onContextChange={withContext ? value => contexts.push(value) : undefined}
             onOutlineChange={withOutline ? items => outlines.push(items) : undefined}
             onChange={text => changes.push(text)} />
         ))
@@ -171,5 +174,6 @@ test('desktop editor', async t => {
   })
   await navigationChecks(t, page, { mount, click, latest, sample })
   await readingChecks(t, page, { mount, click, latest, sample, selection, key })
+  await contextChecks(t, page, mount)
   assert.deepEqual(errors, [])
 })

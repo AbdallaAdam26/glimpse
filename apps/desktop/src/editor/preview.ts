@@ -3,7 +3,7 @@ import type { Text } from '@codemirror/state'
 
 type Node = ReturnType<typeof syntaxTree>['topNode']
 
-function earlyExit(node: Node) {
+export function earlyExit(node: Node) {
   if (node.name !== 'IfStatement') return false
   const branch = node.getChild('Block') ?? node
   return branch.getChild('ReturnStatement') || branch.getChild('ThrowStatement')
