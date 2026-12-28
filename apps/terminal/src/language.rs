@@ -39,6 +39,7 @@ pub struct Call<'a> {
 #[derive(Debug, Default)]
 pub struct Structure<'a> {
     pub symbols: Vec<Symbol<'a>>,
+    pub links_unavailable: bool,
     pub calls: Vec<Call<'a>>,
 }
 

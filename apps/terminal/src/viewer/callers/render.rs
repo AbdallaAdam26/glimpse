@@ -1,4 +1,4 @@
-use super::{Callers, Viewer};
+use super::{Callers, Kind, Viewer};
 use crate::display::{crop, write_title};
 use std::fmt::Write;
 
@@ -10,7 +10,7 @@ impl Callers<'_> {
             .selected
             .saturating_sub(rows / 2)
             .min(self.sites.len().saturating_sub(rows));
-        let header = height >= 3 || (self.context && height == 2);
+        let header = height >= 3 || (self.kind != Kind::Incoming && height == 2);
         if header {
             write_title(&mut out, &self.title, width, viewer.color);
         }
@@ -19,7 +19,15 @@ impl Callers<'_> {
             write!(
                 out,
                 "\x1b[{first};1H{}",
-                crop("No resolved local calls or syntax sites", 0, width)
+                crop(
+                    if self.kind == Kind::Paths {
+                        "No resolved outgoing calls"
+                    } else {
+                        "No resolved local calls or syntax sites"
+                    },
+                    0,
+                    width
+                )
             )
             .unwrap();
         }

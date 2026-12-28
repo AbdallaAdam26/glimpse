@@ -257,6 +257,30 @@ def callers(master):
     send(master, b"q")
 
 
+def call_paths(master):
+    def frame(key, marker, expected):
+        if key:
+            send(master, key)
+        screen = until(master, marker).rsplit(b"\x1b[2J", 1)[-1].decode()
+        assert expected in screen, (key, screen)
+        return screen
+
+    frame(b"", b"1/8 ", "3 Preview")
+    before = frame(b"1", b"1/8 ", "1 Outline")
+    tree = frame(b"t", b"1/3   Enter", "Partial · Call paths · start")
+    assert "└─ L2:5  step" in tree and "cycle L6:5  start" in tree
+    frame(b"\x1b[B", b"2/3   Enter", "L5:5  leaf")
+    resize(master, 3, 19)
+    frame(b"", b"2/3   Enter", "L5:5  leaf")
+    resize(master, 7, 100)
+    frame(b"", b"2/3   Enter", "Partial")
+    assert frame(b"\x1b", b"1/8 ", "1 Outline") == before
+    frame(b"tj", b"2/3   Enter", "L5:5  leaf")
+    frame(b"\r", b"5/8 ", "leaf();")
+    assert frame(b"u", b"1/8 ", "1 Outline") == before
+    send(master, b"q")
+
+
 def rust_calls(master):
     def frame(key, marker, expected):
         if key:
@@ -692,6 +716,8 @@ def exercise(source, action):
             context(master)
         elif action == "callers":
             callers(master)
+        elif action == "call_paths":
+            call_paths(master)
         elif action == "rust_calls":
             rust_calls(master)
         elif action == "rust":
@@ -850,6 +876,14 @@ with tempfile.TemporaryDirectory() as directory:
     exercise(calls_file, "rust_calls")
     assert calls_file.read_bytes() == code
     print("Rust direct calls, context, caller selection and hidden-site return passed")
+
+    paths_file = Path(directory) / "paths.rs"
+    code = ("fn start() {\n    step();\n}\nfn step() {\n    leaf();\n"
+            "    start(); other();\n}\nfn leaf() {}\n").encode()
+    paths_file.write_bytes(code)
+    exercise(paths_file, "call_paths")
+    assert paths_file.read_bytes() == code
+    print("two-hop call paths, cycle, partial results, resize, cancellation and return passed")
 
     symbols_file = Path(directory) / "symbols.py"
     content = b"def start():\n    return 'origin'\ndef quick():\n    return 1\ndef quick():\n    return 2\n"

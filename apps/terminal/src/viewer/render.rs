@@ -34,7 +34,7 @@ impl Viewer<'_> {
             format!("/{}   n next   N previous   Esc clear", self.query)
         } else if self.reading.is_some() {
             format!(
-                "? help  {exit}  r reload  : line  u back  / find  @ symbols  z isolate  i context  c callers  f fold/unfold  1–4 view"
+                "? help  {exit}  r reload  : line  u back  / find  @ symbols  z isolate  i context  c callers  t paths  f fold/unfold  1–4 view"
             )
         } else {
             format!(
@@ -48,8 +48,9 @@ impl Viewer<'_> {
         if self.help.open {
             use crate::help::Topic;
             let topic = match &self.callers {
+                Some(list) if list.kind == super::callers::Kind::Paths => Topic::Paths,
                 Some(list) => Topic::Calls {
-                    context: list.context,
+                    context: list.kind == super::callers::Kind::Context,
                 },
                 None if self.isolation.is_some() => Topic::Isolation {
                     nested: self.from_folder,

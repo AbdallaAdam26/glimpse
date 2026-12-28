@@ -1,10 +1,19 @@
+mod paths;
 mod render;
 
 use super::Viewer;
 use crate::input::Key;
+use std::borrow::Cow;
+
+#[derive(PartialEq, Eq, Clone, Copy)]
+pub(super) enum Kind {
+    Incoming,
+    Context,
+    Paths,
+}
 
 struct Site<'a> {
-    direction: &'static str,
+    direction: Cow<'static, str>,
     name: &'a str,
     line: usize,
     column: usize,
@@ -13,13 +22,13 @@ struct Site<'a> {
 
 pub(super) struct Callers<'a> {
     title: String,
-    pub(super) context: bool,
+    pub(super) kind: Kind,
     sites: Vec<Site<'a>>,
     selected: usize,
 }
 
 impl Viewer<'_> {
-    pub(super) fn show_callers(&mut self, context: bool) {
+    pub(super) fn show_callers(&mut self, kind: Kind) {
         let Some(reading) = &self.reading else {
             self.notice = Some("No indexed functions".into());
             return;
@@ -33,6 +42,11 @@ impl Viewer<'_> {
             self.notice = Some("No function on this line".into());
             return;
         };
+        if kind == Kind::Paths {
+            self.callers = Some(paths::tree(&reading.index, symbol));
+            return;
+        }
+        let context = kind == Kind::Context;
         let title = if context {
             let prefix = if symbol.evidence.truncated {
                 "[syntax limited] "
@@ -69,7 +83,7 @@ impl Viewer<'_> {
                 continue;
             };
             sites.push(Site {
-                direction,
+                direction: direction.into(),
                 name,
                 line: call.line,
                 column: call.column,
@@ -78,7 +92,7 @@ impl Viewer<'_> {
         }
         if context {
             sites.extend(symbol.evidence.sites.iter().map(|site| Site {
-                direction: if site.guard { "guard " } else { "" },
+                direction: if site.guard { "guard " } else { "" }.into(),
                 name: site.keyword,
                 line: site.line,
                 column: site.column,
@@ -90,7 +104,7 @@ impl Viewer<'_> {
         } else {
             self.callers = Some(Callers {
                 title,
-                context,
+                kind,
                 sites,
                 selected: 0,
             });
@@ -102,7 +116,11 @@ impl Viewer<'_> {
             return true;
         };
         let last = list.sites.len().saturating_sub(1);
-        let toggle = if list.context { 'i' } else { 'c' };
+        let toggle = match list.kind {
+            Kind::Incoming => 'c',
+            Kind::Context => 'i',
+            Kind::Paths => 't',
+        };
         let selected = &mut list.selected;
         match key {
             Key::Escape | Key::Char('q') => return true,

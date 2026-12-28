@@ -177,5 +177,6 @@ mod callers;
 mod context;
 mod isolation;
 mod line_prompt;
+mod paths;
 mod picker;
 mod reload;
