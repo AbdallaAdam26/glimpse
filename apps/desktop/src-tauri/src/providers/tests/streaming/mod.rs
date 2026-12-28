@@ -2,6 +2,7 @@ use super::*;
 use serde_json::{Value, json};
 
 mod framing;
+mod reasoning;
 mod rejection;
 
 const ANSWER: &str = r#"{"requestId":"1-2-3-4","revision":1,"from":0,"to":4,"behavior":{"text":"Reads 茶 🦀","from":0,"to":4},"strengths":[],"tradeoffs":[]}"#;

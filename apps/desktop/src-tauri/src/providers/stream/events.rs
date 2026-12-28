@@ -1,3 +1,4 @@
+use super::output::Item;
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -8,7 +9,7 @@ pub(super) struct Event {
     pub sequence_number: u64,
     pub response_id: Option<String>,
     pub response: Option<Snapshot>,
-    pub item: Option<Message>,
+    pub item: Option<Item>,
     pub output_index: Option<u64>,
     pub content_index: Option<u64>,
     pub item_id: Option<String>,
@@ -41,14 +42,12 @@ pub(super) struct Snapshot {
     pub status: String,
     pub error: Option<Value>,
     pub incomplete_details: Option<Value>,
-    pub output: Vec<Message>,
+    pub output: Vec<Item>,
 }
 
 #[derive(Deserialize)]
 pub(super) struct Message {
     pub id: String,
-    #[serde(rename = "type")]
-    pub kind: String,
     pub role: String,
     pub phase: Option<String>,
     pub status: String,
@@ -76,8 +75,7 @@ impl Part {
 
 impl Message {
     pub fn assistant(&self) -> bool {
-        self.kind == "message"
-            && self.role == "assistant"
+        self.role == "assistant"
             && matches!(self.phase.as_deref(), None | Some("final_answer"))
             && valid_id(&self.id)
     }
@@ -99,6 +97,6 @@ impl Snapshot {
     }
 }
 
-fn valid_id(id: &str) -> bool {
+pub(super) fn valid_id(id: &str) -> bool {
     !id.is_empty() && id.len() <= 256 && id.bytes().all(|b| b.is_ascii_graphic())
 }
