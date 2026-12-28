@@ -181,3 +181,37 @@ fn selecting_a_directory_through_a_link_preserves_the_previous_grant() {
     assert!(workspace.select(Some(root.join("link/subdir"))).is_err());
     assert_eq!(names(&workspace, &id, ""), ["a"]);
 }
+
+#[cfg(target_os = "macos")]
+#[test]
+fn macos_temporary_aliases_preserve_scope_and_reject_additional_links() {
+    use std::{os::unix::fs::symlink, path::Path};
+    for base in [PathBuf::from("/tmp"), std::env::temp_dir()] {
+        let temp = tempfile::tempdir_in(&base).unwrap();
+        let physical = temp.path().canonicalize().unwrap();
+        let alias = match physical.strip_prefix("/private/var") {
+            Ok(rest) => Path::new("/var").join(rest),
+            Err(_) => temp.path().to_owned(),
+        };
+        let root = alias.join("project");
+        fs::create_dir_all(root.join("src/inner")).unwrap();
+        fs::write(root.join("src/inner/code.ts"), "example").unwrap();
+        symlink(root.join("src"), root.join("alias")).unwrap();
+        let mut workspace = Workspace::default();
+        let grant = workspace.select(Some(root.clone())).unwrap().unwrap();
+        assert!(workspace.select(Some(root.join("alias/inner"))).is_err());
+        assert!(workspace.list(&grant.id, "alias/inner").is_err());
+        for _ in 0..3 {
+            assert_eq!(names(&workspace, &grant.id, "src/inner"), ["code.ts"]);
+            assert_eq!(names(&workspace, &grant.id, "src"), ["inner"]);
+            assert_eq!(names(&workspace, &grant.id, ""), ["src"]);
+        }
+        let doc = workspace
+            .open(&grant.id, "src/inner/code.ts", &mut Session::default())
+            .unwrap();
+        assert_eq!(
+            serde_json::to_value(doc).unwrap()["path"],
+            json!(physical.join("project/src/inner/code.ts"))
+        );
+    }
+}

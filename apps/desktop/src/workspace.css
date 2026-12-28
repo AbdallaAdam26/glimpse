@@ -54,7 +54,7 @@
   .filebar .status { margin-left: auto }
 }
 .history .lifetime { font-size: 13px; color: var(--dim) }
-@media (max-width: 480px) {
+@media (max-width: 540px) {
   .filebar { row-gap: 3px }
   .filebar .filepath { flex: 1 }
   .filebar::after { content: ''; flex-basis: 100%; order: 1 }

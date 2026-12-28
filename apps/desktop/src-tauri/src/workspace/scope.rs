@@ -20,6 +20,26 @@ impl Directory {
     }
 }
 
+#[cfg(unix)]
+fn matches_selection(selected: &std::path::Path, canonical: &std::path::Path) -> bool {
+    if selected == canonical {
+        return true;
+    }
+    #[cfg(target_os = "macos")]
+    for (alias, physical) in [
+        ("/tmp", "/private/tmp"),
+        ("/var", "/private/var"),
+        ("/etc", "/private/etc"),
+    ] {
+        if let Ok(suffix) = selected.strip_prefix(alias) {
+            return canonical
+                .strip_prefix(physical)
+                .is_ok_and(|rest| rest == suffix);
+        }
+    }
+    false
+}
+
 impl Root {
     pub fn new(selected: PathBuf) -> io::Result<(Self, String)> {
         if !selected.is_absolute() || !selected.symlink_metadata()?.is_dir() {
@@ -27,7 +47,7 @@ impl Root {
         }
         let path = selected.canonicalize()?;
         #[cfg(unix)]
-        if path != selected {
+        if !matches_selection(&selected, &path) {
             return Err(denied());
         }
         #[cfg(windows)]
