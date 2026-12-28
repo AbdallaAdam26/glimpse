@@ -1,0 +1,89 @@
+import { ensureSyntaxTree } from '@codemirror/language'
+import type { EditorState, Text } from '@codemirror/state'
+import { blockContext } from './blockContext'
+import { completeBlock, maxBlockLength } from './completeBlock'
+import { contextBindings } from './contextBindings'
+import { enclosing, type Node, type Tree } from './enclosing'
+import { supportsContext } from './languages'
+import { visitSymbols } from './outline'
+import { pythonContext, pythonNavigation } from './pythonContext'
+import { pythonTree } from './pythonStructure'
+import { rustContext } from './rustContext'
+import { rustTree } from './rustLanguage'
+
+export type BlockDigest = {
+  items: Array<{ name: string, line: number, offset: number, summary?: string }>
+  partial: boolean
+}
+
+function reader(doc: Text, tree: Tree, path: string) {
+  if (rustTree(tree)) return (name: Node) => {
+    const fn = name.parent
+    if (fn?.name === 'FunctionItem') return rustContext(doc, fn, 0, tree)
+  }
+  if (pythonTree(tree)) {
+    const stub = /\.pyi$/i.test(path)
+    const navigation = stub ? undefined : pythonNavigation(doc, tree, path)
+    return (name: Node) => {
+      const fn = name.parent
+      if (fn?.name === 'FunctionDefinition') return pythonContext(doc, fn, 0, tree, stub, navigation)
+    }
+  }
+  const bindings = contextBindings(doc, tree)
+  return (name: Node) => {
+    const owner = enclosing(tree, doc, name.from)
+    if (owner?.name?.from === name.from) return blockContext(doc, owner, bindings, 0)
+  }
+}
+
+function* collect(state: EditorState, path: string): Generator<void, BlockDigest | null> {
+  const { doc } = state
+  if (!supportsContext(path) || doc.length > maxBlockLength) return null
+  const tree = ensureSyntaxTree(state, doc.length, 12)
+  if (!tree || tree.length !== doc.length || !completeBlock(tree.topNode)) return null
+  yield
+  const digest: BlockDigest = { items: [], partial: false }
+  const names: Node[] = []
+  visitSymbols(doc, tree, ({ kind, name, line }, offset, _end, identifier) => {
+    if (kind !== 'function' && kind !== 'method') return
+    if (names.length >= 100 || name.length > 128 || /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(name)) {
+      digest.partial = true
+      return
+    }
+    digest.items.push({ name, line, offset })
+    names.push(identifier)
+  })
+  if (!names.length) return digest
+  yield
+  const read = reader(doc, tree, path)
+  for (const [index, name] of names.entries()) {
+    yield
+    const block = read(name)
+    if (!block) continue
+    if (block.partial || block.rangesPartial) digest.partial = true
+    if (block.summary) digest.items[index].summary = block.summary.text
+  }
+  return digest
+}
+
+export function digestUpdates(path: string, publish: (digest: BlockDigest | null) => void) {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  function cancel() {
+    clearTimeout(timer)
+  }
+
+  function refresh(state: EditorState) {
+    cancel()
+    const work = collect(state, path)
+    function batch() {
+      const until = performance.now() + 6
+      do {
+        const result = work.next()
+        if (result.done) return publish(result.value)
+      } while (performance.now() < until)
+      timer = setTimeout(batch, 0)
+    }
+    timer = setTimeout(batch, 0)
+  }
+  return { refresh, cancel }
+}

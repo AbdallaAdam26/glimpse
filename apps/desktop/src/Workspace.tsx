@@ -6,6 +6,7 @@ import { useReaderPreferences } from './useReaderSettings'
 import Editor from './editor/Editor'
 import type { Level } from './editor/reading'
 import { sourceExtension } from './editor/modulePaths'
+import { useBlockPicker } from './navigation/useBlockPicker'
 import { useSyntaxPicker } from './navigation/useSyntaxPicker'
 import { SymbolPicker } from './navigation/SymbolPicker'
 import { useSymbolTrail } from './navigation/useSymbolTrail'
@@ -104,6 +105,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
   }
 
   const syntax = useSyntaxPicker(jump)
+  const blocks = useBlockPicker(jump)
   const { canInspect } = reader.actions
   const showSummary = canInspect && blockSummaries && !inspecting
   const context = useBlockContext(inspecting || showSummary || (canInspect && checkingDiagram), jump)
@@ -125,6 +127,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
 
   function change(value: string) {
     syntax.close()
+    blocks.close()
     reader.invalidate()
     reference.invalidate()
     context.invalidate()
@@ -170,7 +173,8 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
   }
 
   return <>
-    <FileBar listIssues={syntax.listIssues} distractionFree={distractionFree} toggleDistractionFree={toggleDistractionFree}
+    <FileBar listIssues={syntax.listIssues} browseBlocks={blocks.browseBlocks}
+      distractionFree={distractionFree} toggleDistractionFree={toggleDistractionFree}
       checkDiagram={checkDiagram} openDiagram={views?.direct ? openDiagram : undefined}
       path={path} trail={distractionFree ? undefined : trail.items} jump={jump} panel={panel} panelKey={panelKey} toggle={toggle} actions={actions}
       localCompletions={localCompletions} busy={!!busy} noteStatus={notes.status} history={history.show}
@@ -185,7 +189,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
           <Editor distractionFree={distractionFree} startEditing={startEditing} readOnly={readOnly} {...reader.props} {...history.editor} initialText={initialText} path={path} onChange={change}
             localCompletions={localCompletions} initialPosition={initialPosition} {...trail.props}
             searchHit={searchHit} onSearchHitResult={onSearchHitResult}
-            onSyntaxIssues={syntax.onSyntaxIssues}
+            onSyntaxIssues={syntax.onSyntaxIssues} onBlockDigest={blocks.onBlockDigest}
             onAnchorChange={anchor.onAnchorChange}
             onContextChange={context.onContextChange} evidenceLine={evidence.line} inlineSummary={inlineSummary}
             peekImport={peekImport} openImport={reference.openImport}
@@ -222,6 +226,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
       <button className="action" onClick={() => setMiss(undefined)}>Dismiss</button>
     </div>}
     {syntax.picker}
+    {blocks.picker}
     {reader.picking && <SymbolPicker items={reader.items} jump={jump} close={reader.close} />}
     {recovery.notice && !history.open && <div className="notice" role="status">
       <span>{recovery.notice} · History → Recovery draft</span>

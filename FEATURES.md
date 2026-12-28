@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Browse block summaries searches up to 100 named functions and methods in the active buffer. The build and 551 combined checks passed offline.
+
 - [x] Source review and both offline provider gates block additional likely credentials and incomplete quoted assignments. Verified 128 native and 40 frontend checks with synthetic data.
 
 - [x] List syntax issues searches local parser recovery positions and jumps to their source. Verified with the desktop build and 541 combined checks.

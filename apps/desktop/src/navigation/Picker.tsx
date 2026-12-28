@@ -6,6 +6,7 @@ type Props = {
   title: string
   placeholder: string
   hint?: string
+  stacked?: boolean
   choices: Choice[]
   empty?: string
   busy?: string
@@ -16,7 +17,7 @@ type Props = {
   close: () => void
 }
 
-export function Picker({ title, placeholder, hint, choices, empty, busy, closeOnSelect, locked, error, truncated, close }: Props) {
+export function Picker({ title, placeholder, hint, stacked, choices, empty, busy, closeOnSelect, locked, error, truncated, close }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLUListElement>(null)
@@ -93,7 +94,7 @@ export function Picker({ title, placeholder, hint, choices, empty, busy, closeOn
     {hint && <p id="picker-hint">{hint}</p>}
     {truncated && <p className="partial" role="status">Partial results · Some workspace files were omitted.</p>}
     {error && <p role="alert">{error}</p>}
-    <ul id="picker-list" ref={list} role="listbox" aria-label={title} aria-busy={!!busy}
+    <ul id="picker-list" data-stacked={stacked} ref={list} role="listbox" aria-label={title} aria-busy={!!busy}
       onScroll={({ currentTarget: node }) => {
         if (node.scrollTop + node.clientHeight >= node.scrollHeight - 100 && shown.length < results.length) {
           setLimit(shown.length + 60)
