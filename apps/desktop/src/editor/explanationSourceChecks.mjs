@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { blockWalkthroughChecks } from './blockWalkthroughChecks.mjs'
 import { explanationEvidenceChecks } from './explanationEvidenceChecks.mjs'
 
 export async function explanationSourceChecks(t, page, { mount, sample }) {
@@ -13,6 +14,7 @@ export async function explanationSourceChecks(t, page, { mount, sample }) {
   }
 
   await explanationEvidenceChecks(t, page, open)
+  await blockWalkthroughChecks(t, page, open)
 
   await t.test('Explanation isolates folded source and revalidates same-length unsaved edits', async () => {
     const before = 'const secret = "😀";\r\n'
