@@ -23,6 +23,7 @@ const { outputFiles } = await build({
     import '../src/context.css'
 
     const root = createRoot(document.querySelector('#context'))
+    window.unmount = () => root.unmount()
     window.jumps = []
     window.requests = []
     const resolve = (target, signal) => new Promise((finish, reject) => {
@@ -68,5 +69,12 @@ export async function mount(t, files = outputFiles) {
     if (file.path.endsWith('.css')) await page.addStyleTag({ content: file.text })
     else await page.addScriptTag({ content: file.text })
   }
+  return page
+}
+
+export async function mountWithClock(t) {
+  const page = await mount(t)
+  await page.clock.install({ time: new Date('2025-01-01T12:00:00Z') })
+  await page.clock.pauseAt(new Date('2025-01-01T12:00:10Z'))
   return page
 }

@@ -13,7 +13,7 @@ export function explanationSource(path: string, text: string, block: BlockContex
   if (!range) return
   const { from, to, line } = range
   const source = snapshot.source.replace(/\r\n?/g, '\n')
-  if (!Number.isSafeInteger(line) || line < 1 || source.length !== to - from ||
-      encoder.encode(source).length > maxBytes) return
+  if (!Number.isSafeInteger(line) || line < 1 || line > from + 1 || source.length !== to - from ||
+      !/[^\p{White_Space}\uFEFF]/u.test(source) || encoder.encode(source).length > maxBytes) return
   return { source, line, from, to, revision: block.revision }
 }
