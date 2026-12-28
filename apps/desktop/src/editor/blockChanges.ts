@@ -1,0 +1,74 @@
+import { blockContext, type BlockContext } from './blockContext'
+import { contextBindings } from './contextBindings'
+import { matchesSnapshot } from './contextUpdates'
+import { describe, type Node } from './enclosing'
+import { isPython } from './languages'
+import { parseModule, parseSource } from './parseModule'
+import { pythonContext } from './pythonContext'
+import { pythonReader } from './pythonStructure'
+import { qualifiedBlocks } from './qualifiedBlocks'
+
+type Facts = BlockContext['facts']
+type Parsed = NonNullable<ReturnType<typeof parseSource>>
+
+function unmatched(facts: Facts, other: Facts) {
+  const counts = new Map<string, number>()
+  const key = (fact: Facts[number]) => fact.kind + ':' + fact.label
+  for (const fact of other) counts.set(key(fact), (counts.get(key(fact)) ?? 0) + 1)
+  return facts.filter(fact => {
+    const count = counts.get(key(fact))
+    if (!count) return true
+    counts.set(key(fact), count - 1)
+    return false
+  })
+}
+
+function evidence({ doc, tree }: Parsed, fn: Node) {
+  if (fn.name === 'FunctionDefinition') return pythonContext(doc, fn, 0, tree, false)
+  const owner = describe(fn)
+  return owner && blockContext(doc, owner, contextBindings(doc, tree), 0)
+}
+
+function complete(block: BlockContext | null) {
+  if (!block || block.partial || block.rangesPartial || !Array.isArray(block.sourceRanges) ||
+      block.sourceRanges.length > 17 || !Array.isArray(block.facts) || block.facts.length > 32) return
+  const ranges = block.sourceRanges.filter(range => range?.kind === 'block')
+  if (ranges.length === 1) return ranges[0]
+}
+
+function matches(block: BlockContext, fresh: BlockContext) {
+  const a = complete(block), b = complete(fresh)
+  return a && b && a.from === b.from && a.to === b.to && a.line === b.line && a.endLine === b.endLine &&
+    block.name === fresh.name && block.kind === fresh.kind && block.signature === fresh.signature &&
+    block.line === fresh.line && block.endLine === fresh.endLine && block.facts.length === fresh.facts.length &&
+    fresh.facts.every((fact, i) => {
+      const seen = block.facts[i]
+      return seen?.kind === fact.kind && seen.label === fact.label && seen.line === fact.line &&
+        seen.targetLine === fact.targetLine
+    })
+}
+
+export function blockChanges(path: string, original: string, current: string, block: BlockContext):
+  { added: Facts, removed: Facts } | null {
+  const range = complete(block)
+  if (!range || typeof path !== 'string' || !Number.isSafeInteger(block.revision) || block.revision < 0) return null
+  const python = isPython(path)
+  const parse = (text: string) => python ? parseSource(text, pythonReader.parser) : parseModule(text, path)
+  const now = parse(current)
+  if (!now || !matchesSnapshot(block, path, now.doc)) return null
+  const blocks = qualifiedBlocks(now.tree, now.source, python)
+  if (!blocks) return null
+  for (const [key, fn] of blocks) {
+    if (fn.from < range.from || fn.to <= range.from || fn.from >= range.to) continue
+    const fresh = evidence(now, fn)
+    if (!fresh || !matches(block, fresh)) return null
+    const before = parse(original)
+    if (!before) return null
+    const prior = qualifiedBlocks(before.tree, before.source, python)?.get(key)
+    if (!prior) return null
+    const old = evidence(before, prior)
+    if (!old || !complete(old) || old.kind !== fresh.kind || old.name !== fresh.name) return null
+    return { added: unmatched(fresh.facts, old.facts), removed: unmatched(old.facts, fresh.facts) }
+  }
+  return null
+}

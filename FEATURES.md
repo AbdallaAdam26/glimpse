@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Since last save](apps/desktop/tests/block-changes.test.mjs) compares source evidence on demand in F8 for matching JavaScript, TypeScript and Python blocks. Added rows jump to current lines. Removed rows reference the saved snapshot. Ambiguous or incomplete matches can be unavailable. This compares syntax facts only. Verified a production build and 174 focused Chromium checks, including [comparison keyboard navigation](apps/desktop/src/editor/changeNavigationChecks.mjs) after clearing stale selections. Tauri events are simulated.
+
 - [x] [External change checks](apps/desktop/tests/disk-status.test.mjs) on window focus or command distinguish changed, replaced, missing and unavailable files. Compare on demand and step through changes in disk and checkpoint views without rewriting the editor. Verified with 155 native tests, a production build, 181 focused editor and browser checks plus a [save-race regression](apps/desktop/tests/disk-status-races.test.mjs). Browser tests simulate Tauri events. Checks are snapshots, with no background watcher or automatic reload.
 
 - [x] [Manual local checkpoint](apps/desktop/README.md#manual-local-checkpoint) keeps one explicit plaintext draft up to 2 MiB per path across restarts. Compare and restore into the editor without writing the source. All 153 native tests and 178 focused desktop checks passed. Native restart checks used disposable data. Automatic crash recovery remains pending.

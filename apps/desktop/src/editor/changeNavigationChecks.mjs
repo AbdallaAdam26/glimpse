@@ -28,7 +28,28 @@ export async function changeNavigationChecks(t, page, compare) {
       const rect = line.getBoundingClientRect()
       return rect.top >= bounds.top - 1 && rect.bottom <= bounds.bottom + 1
     }, label)
+    assert.equal(await page.evaluate(() => diff.state.selection.main.head), offset)
   }
+
+  await t.test('keyboard jumps release only the comparison’s previous native selection', async () => {
+    await compare(disk, buffer)
+    await next.focus()
+    const selectText = selector => page.evaluate(selector => {
+      const selection = getSelection()
+      selection.selectAllChildren(document.querySelector(selector))
+      return selection.toString()
+    }, selector)
+    assert.equal(await selectText('.disk-diff .cm-changedLine'), 'new')
+    await page.keyboard.press('Enter')
+    await check(2, 4 + shared.length, 'removed 🌿', next)
+    assert.equal(await page.evaluate(() => getSelection().rangeCount), 0)
+    const outside = await selectText('.disk-old')
+    assert.match(outside, /On disk/)
+    await page.keyboard.press('Space')
+    await check(3, buffer.indexOf('inserted'), 'inserted', next)
+    assert.equal(await page.evaluate(() => getSelection().toString()), outside)
+    await page.evaluate(() => compare(null))
+  })
 
   for (const baseline of ['disk', 'checkpoint']) {
     await t.test(baseline + ' navigation reaches deletion-only and inserted lines without wrapping or stealing focus', async () => {

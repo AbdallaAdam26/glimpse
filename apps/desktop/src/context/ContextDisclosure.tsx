@@ -1,0 +1,38 @@
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import type { BlockContext } from '../editor/blockContext'
+
+type Snapshot = { block: BlockContext; text: string; original?: string }
+type Props = Snapshot & {
+  className: string
+  label: string
+  region: string
+  closeLabel?: string
+  children: ReactNode
+}
+
+export function ContextDisclosure({ block, text, original, className, label, region, closeLabel, children }: Props) {
+  const [snapshot, setSnapshot] = useState<Snapshot>()
+  const open = snapshot?.block === block && snapshot.text === text && snapshot.original === original
+  const trigger = useRef<HTMLButtonElement>(null)
+  const id = useId()
+
+  useLayoutEffect(() => {
+    if (open) trigger.current?.scrollIntoView({ block: 'start' })
+    else if (snapshot) setSnapshot(undefined)
+  }, [open, snapshot])
+
+  return <div className={className} onKeyDown={event => {
+    if (open && event.key === 'Escape' && !event.nativeEvent.isComposing) {
+      event.stopPropagation()
+      event.preventDefault()
+      setSnapshot(undefined)
+      trigger.current?.focus()
+    }
+  }}>
+    <button ref={trigger} className="action context-disclosure" aria-expanded={open} aria-controls={id}
+      onClick={() => setSnapshot(open ? undefined : { block, text, original })}>{open && closeLabel ? closeLabel : label}</button>
+    <div id={id} role="region" aria-label={region} hidden={!open}>
+      {open && children}
+    </div>
+  </div>
+}

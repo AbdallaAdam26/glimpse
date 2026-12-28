@@ -1,7 +1,5 @@
 #context .context-preview { margin: 4px 0 10px; font-size: 12px }
-#context .preview-toggle, #context .copy-context { font-size: inherit; color: var(--accent) }
-#context .preview-toggle::before { content: ''; border: 4px solid transparent; border-left-color: currentColor }
-#context .preview-toggle[aria-expanded=true]::before { transform: rotate(90deg) translateX(2px) }
+#context .copy-context { font-size: inherit; color: var(--accent) }
 .context-preview [role=region] {
   margin: 4px 6px;
   padding-block: 6px 10px;
