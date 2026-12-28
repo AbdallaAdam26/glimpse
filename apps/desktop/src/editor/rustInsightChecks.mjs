@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { rustFallbackChecks } from './rustFallbackChecks.mjs'
 
 export async function rustInsightChecks(t, page, { mount, click }) {
   let id = 6200
@@ -19,6 +20,8 @@ export async function rustInsightChecks(t, page, { mount, click }) {
     assert.equal(block.summary, undefined)
     assert.equal(block.insights, undefined)
   }
+
+  await rustFallbackChecks(t, page, { mountRust, current, open, omitted, click })
 
   await t.test('Rust guard summary and strength point to the condition and skipped call in a folded method', async () => {
     const text = [
@@ -75,7 +78,7 @@ export async function rustInsightChecks(t, page, { mount, click }) {
       'let f = || bad().unwrap(); let x = async { one().await; two().await; };',
       'fn inner() { bad().unwrap(); } run!(bad().expect("x"));',
       'let f = run!(bad())?; call(|| inner())?;',
-      'unwrap(); expect("x"); a.unwrap_or(1); b.unwrap(2); c.expect();',
+      'unwrap(); expect("x"); a.unwrap_or(1, 2); b.unwrap(2); c.expect();',
       'if flag { return 0; } else { return 1; }',
       'if flag { log(); return; } next();',
       'if a { first().await; } else { second().await; }',

@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Rust fallback summaries identify explicit values, defaults and callbacks without assuming types. Verified 514 editor checks and the desktop build.
+
 - [x] Workspace file history is searchable in the palette without a disk scan. The desktop build and 538 combined checks passed.
 
 - [x] Reading → Workspace level saves an optional local opening level per folder. Verified 344 native tests and overlapping browser runs of 49 and 24 checks with mocked IPC.

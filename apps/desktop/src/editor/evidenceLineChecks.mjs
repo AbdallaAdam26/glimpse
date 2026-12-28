@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 export async function evidenceLineChecks(t, page, { mount, key }) {
   const show = line => page.evaluate(line => setEvidence(line), line)
   const marked = page.locator('.cm-line.cm-evidenceLine')
+  const rendered = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
   const snapshot = () => page.evaluate(() => ({
     source: sourceState(), selection: view.state.selection.toJSON(), folds: foldOffsets(),
     scroll: [view.scrollDOM.scrollTop, view.scrollDOM.scrollLeft], height: view.contentDOM.getBoundingClientRect().height,
@@ -19,6 +20,7 @@ export async function evidenceLineChecks(t, page, { mount, key }) {
     })
     const references = page.locator('.glimpse-reference-highlight')
     assert.equal(await references.count(), 1)
+    await rendered()
     const before = await snapshot()
     await show(1)
     assert.equal(await marked.locator('.glimpse-reference-highlight').count(), 1)
@@ -40,7 +42,7 @@ export async function evidenceLineChecks(t, page, { mount, key }) {
     await show(2)
     assert.deepEqual(await marked.allTextContents(), ['read()'])
     await show(290)
-    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    await rendered()
     assert.equal(await control.evaluate(el => document.activeElement === el), true)
     assert.deepEqual(await snapshot(), before)
     await show(1)
