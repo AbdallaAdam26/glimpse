@@ -1,4 +1,4 @@
-import { invoke } from '@tauri-apps/api/core'
+import { workspaceScan } from '../folders/workspaceScan'
 import type { SearchReport, SymbolMatch } from './search'
 
 type Candidates = {
@@ -10,7 +10,7 @@ type Candidates = {
 const limit = 100
 
 export async function findSymbols(id: string, query: string, current: () => boolean): Promise<SearchReport | undefined> {
-  const { files, truncated, skipped } = await invoke<Candidates>('workspace_symbol_candidates', { id, query })
+  const { files, truncated, skipped } = await workspaceScan<Candidates>('workspace_symbol_candidates', { id, query }, current)
   if (!current()) return
   const matches: SymbolMatch[] = []
   const results = { matches, truncated, skipped, unparsed: 0, limited: false }

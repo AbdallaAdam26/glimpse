@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Folder reading guide](apps/desktop/tests/folder-guide.test.mjs) shows a short attributed README introduction when available and up to three filename-based suggestions. Direct opens bypass it. Scans are bounded and respect workspace exclusions. Verified the production frontend build, 187 native tests, 221 focused browser and editor checks and 11 folder and Quick Open workflows. Chromium uses simulated IPC. Hints do not verify runtime entry points.
+
 - [x] [Python workspace callers](apps/desktop/tests/python-workspace-callers.test.mjs) show direct calls to a saved, unambiguous top-level function from sibling Python files. Reference jumps verify the import and current alias position. This bounded syntax search excludes dynamic resolution and packages. Verified the production frontend build, 207 focused Chromium checks using simulated IPC and 181 native tests.
 
 - [x] [Python sibling import previews](apps/desktop/tests/python-peek.test.mjs) link direct module-level relative imports and aliases in F8 to a verified sibling definition and a read-only reference split. Up to 16 links per block. The native resolver can also verify a reverse path. This is static syntax analysis, with no Python execution or package lookup. Production frontend build, 216 focused Chromium checks with simulated IPC and 181 native tests passed.

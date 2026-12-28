@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { invoke } from '@tauri-apps/api/core'
+import { workspaceScan } from '../folders/workspaceScan'
 import { findSymbols } from './findSymbols'
 import { queryError, type Results, type SearchReport } from './search'
 
@@ -34,7 +34,7 @@ export function useWorkspaceSearch(id: string | undefined, symbols: boolean) {
     try {
       const response = symbols
         ? await findSymbols(id, query, () => request === sequence.current)
-        : await invoke<Results>('search_workspace', { id, query })
+        : await workspaceScan<Results>('search_workspace', { id, query }, () => request === sequence.current)
       if (request === sequence.current) setResults(response)
     } catch (reason) {
       if (request === sequence.current) setError('Couldn’t search this folder. ' + String(reason))

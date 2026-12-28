@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { invoke } from '@tauri-apps/api/core'
+import { ReadingGuide } from './ReadingGuide'
 
 export type Entry = { name: string; relativePath: string; directory: boolean }
 type Listing = { entries: Entry[]; truncated: boolean }
@@ -54,16 +55,17 @@ export function Directory({ id, relativePath, activate, back }: Props) {
     event.preventDefault()
   }
 
-  return <div className="directory" onKeyDown={move}>
-    <input ref={input} aria-describedby="folder-keys" type="search" aria-label="Filter listed entries" placeholder="Filter this folder"
+  return <div className="directory">
+    <input ref={input} onKeyDown={move} aria-describedby="folder-keys" type="search" aria-label="Filter listed entries" placeholder="Filter this folder"
       value={filter} autoComplete="off" spellCheck={false} onChange={event => setFilter(event.target.value)} />
     {error ? <p role="alert">{error}</p> : !listing ? <p role="status">Loading folder…</p> : <>
+      {!relativePath && <ReadingGuide id={id} hidden={!!filter} activate={activate} />}
       {listing.truncated && <p className="truncated" role="status">
         Partial listing · Filtering covers only the entries shown.
       </p>}
       <div className="folder-results" style={{ height: Math.min(10, Math.max(3, listing.entries.length)) * 36 }}>
         {!visible.length ? <p role="status">{filter ? 'No matches in this listing.' : 'No visible entries.'}</p>
-          : <ul ref={list} aria-label="Folder contents">
+          : <ul ref={list} onKeyDown={move} aria-label="Folder contents">
             {visible.map(entry => <li key={entry.relativePath}>
               <button className="action" title={entry.name} onClick={() => activate(entry)}
                 aria-label={entry.name + (entry.directory ? ', folder' : ', file')}>

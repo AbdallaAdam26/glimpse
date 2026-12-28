@@ -1,0 +1,167 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { launch, start } from './fixture.mjs'
+import { folders } from './folderFixture.mjs'
+
+const description = 'Atlas handles local sessions and authentication.'
+const snapshot = {
+  paths: ['README.md', 'src/main.ts', 'src/middleware.ts', 'src/auth.ts', 'tests/login.test.ts'],
+  readme: { relativePath: 'README.md', text: '# Atlas\n\n' + description + '\n\n## Usage\nDo not include this.' },
+  truncated: true, skipped: 2,
+}
+
+async function setup(t, existing = false) {
+  const app = await (existing ? launch : start)(t, 'function main() {}', 360, { defaultLevel: 4, fontSize: 14 })
+  const { page, calls } = app
+  const browser = await folders(page)
+  await page.evaluate(value => { window.guide = value }, snapshot)
+  const guide = browser.getByRole('region', { name: 'Reading guide' })
+  const toggle = guide.getByRole('button', { name: /^Reading guide/ })
+  const filter = browser.getByRole('searchbox')
+  const steps = guide.getByRole('list', { name: 'Suggested reading order' }).getByRole('button')
+  const requests = async command => (await calls()).filter(([cmd]) => cmd === command).map(([, args]) => args)
+  return { ...app, browser, guide, toggle, filter, steps, requests }
+}
+
+test('root guide preserves filter focus, attributes plain README text and opens a nested suggestion by keyboard', async t => {
+  const { page, key, browser, filter, toggle, guide, steps, requests, editor, errors } = await setup(t)
+  await page.evaluate(() => { window.delayGuide = true })
+  await key('Control+Shift+o')
+  await page.waitForFunction(() => !!window.releaseGuide)
+  await browser.getByRole('button', { name: 'src, folder' }).waitFor()
+  assert.ok(await filter.evaluate(el => el === document.activeElement))
+  await page.keyboard.type('src')
+  await page.evaluate(() => window.releaseGuide(window.guide))
+  await filter.clear()
+  await guide.getByText(description).waitFor()
+  assert.ok(await filter.evaluate(el => el === document.activeElement))
+  assert.match(await guide.innerText(), /From README.md/)
+  assert.match(await guide.innerText(), /Partial guide.*2 entries skipped/s)
+  assert.doesNotMatch(await guide.innerText(), /Do not include|recent changes/i)
+  assert.deepEqual(await steps.locator('bdi').allTextContents(), ['README.md', 'src/main.ts', 'src/middleware.ts'])
+  assert.ok(await browser.evaluate(el => el.scrollWidth <= el.clientWidth))
+  await key('Tab')
+  assert.ok(await toggle.evaluate(el => el === document.activeElement))
+  await key('Enter')
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false')
+  await key('Space')
+  await key('Tab')
+  await key('Tab')
+  await key('Enter')
+  await editor.waitFor()
+  assert.deepEqual(await requests('workspace_overview'), [{ id: 'opaque-42' }])
+  assert.deepEqual(await requests('open_workspace_file'), [{ id: 'opaque-42', relativePath: 'src/main.ts' }])
+  assert.deepEqual(errors, [])
+})
+
+test('direct opens bypass the guide and canceled or rejected suggestions retain dirty text and a note draft', async t => {
+  const { page, key, editor, browser, click, steps, status, requests, errors } = await setup(t, true)
+  assert.deepEqual(await requests('workspace_overview'), [])
+  await page.keyboard.insertText('export ')
+  await key('F9')
+  await page.getByRole('button', { name: /New · L1/ }).click()
+  const draft = page.getByLabel('Note text')
+  await draft.fill('Keep me')
+  await click('Folder')
+  const step = steps.last()
+  await step.click()
+  await page.getByText(/unsaved note draft/).waitFor()
+  await click('Cancel')
+  assert.ok(await step.evaluate(el => el === document.activeElement))
+  assert.deepEqual(await requests('open_workspace_file'), [])
+  await page.evaluate(() => { window.fileError = true })
+  await key('Enter')
+  await click('Discard and open…')
+  await browser.getByText(/Unreadable file/).waitFor()
+  assert.deepEqual(await requests('open_workspace_file'), [{ id: 'opaque-42', relativePath: 'src/middleware.ts' }])
+  await key('Escape')
+  await status('Unsaved')
+  assert.match(await editor.innerText(), /export function main/)
+  assert.equal(await draft.inputValue(), 'Keep me')
+  assert.deepEqual(errors, [])
+})
+
+test('changing roots ignores late data and refresh handles untrusted README, failed and empty guides', async t => {
+  const { page, key, click, guide, browser, steps, filter, requests, errors } = await setup(t)
+  await page.evaluate(() => { window.delayGuide = true })
+  await key('Control+Shift+o')
+  await page.waitForFunction(() => !!window.releaseGuide)
+  await page.evaluate(() => {
+    window.root = { name: 'second', id: 'next' }
+    window.delayGuide = false
+    window.guide = { paths: ['main.py'], readme: null, skipped: 0, truncated: false }
+  })
+  await click('Change folder…')
+  await browser.getByText('second').waitFor()
+  await page.evaluate(old => window.releaseGuide(old), snapshot)
+  await steps.getByText('main.py').waitFor()
+  assert.doesNotMatch(await guide.innerText(), /Atlas|README/)
+  await click('src, folder')
+  await browser.getByText('index.ts').waitFor()
+  assert.equal(await guide.count(), 0)
+  assert.deepEqual(await requests('workspace_overview'), [{ id: 'opaque-42' }, { id: 'next' }])
+  await page.evaluate(() => {
+    window.guide.paths.push('README.md')
+    window.guide.readme = { relativePath: 'README.md', text: '<img src=x onerror=alert(1)>\n[link](file:///tmp)' }
+  })
+  await key('Alt+ArrowUp')
+  await steps.getByText('README.md').waitFor()
+  assert.equal(await guide.locator('img, a, .guide-description').count(), 0)
+  await page.evaluate(() => { window.overviewError = true })
+  await click('Refresh')
+  await guide.getByText(/Guide unavailable/).waitFor()
+  assert.ok(await filter.evaluate(el => el === document.activeElement))
+  await page.evaluate(() => {
+    window.overviewError = false
+    window.guide = { paths: [], readme: null, skipped: 0, truncated: false }
+  })
+  await click('Refresh')
+  await page.waitForFunction(() => window.calls.filter(([cmd]) => cmd === 'workspace_overview').length === 5)
+  await guide.waitFor({ state: 'hidden' })
+  await key('ArrowDown')
+  await key('ArrowRight')
+  await browser.getByText('index.ts').waitFor()
+  assert.deepEqual(errors, [])
+})
+
+test('short windows keep directory navigation available and coordinate the guide with explicit searches', async t => {
+  const { page, key, browser, toggle, filter, steps, requests, errors } = await setup(t)
+  await page.setViewportSize({ width: 350, height: 360 })
+  await page.evaluate(() => { window.delayGuide = true })
+  await key('Control+Shift+o')
+  await page.waitForFunction(() => !!window.releaseGuide)
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false')
+  assert.ok(await browser.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight))
+  await key('Escape')
+  await key('Control+Shift+f')
+  const query = page.getByRole('combobox', { name: 'Search text' })
+  await query.fill('session')
+  await key('Enter')
+  await page.getByText('Searching…').waitFor()
+  assert.deepEqual(await requests('search_workspace'), [])
+  await query.fill('login')
+  await key('Enter')
+  await page.evaluate(() => {
+    window.delaySearch = true
+    window.delayGuide = false
+    window.releaseGuide(window.guide)
+  })
+  await page.waitForFunction(() => !!window.releaseSearch)
+  assert.deepEqual(await requests('search_workspace'), [{ id: 'opaque-42', query: 'login' }])
+  await key('Escape')
+  await key('Control+Shift+o')
+  await toggle.waitFor()
+  assert.ok(await filter.evaluate(el => el === document.activeElement))
+  await toggle.press('Enter')
+  await browser.getByText(/Checking local files/).waitFor()
+  assert.equal((await requests('workspace_overview')).length, 1)
+  await page.evaluate(() => window.releaseSearch({ matches: [], skipped: 0, truncated: false }))
+  await steps.last().waitFor()
+  assert.equal((await requests('workspace_overview')).length, 2)
+  await toggle.press('Enter')
+  await filter.focus()
+  await key('ArrowDown')
+  await key('ArrowRight')
+  await browser.getByText('index.ts').waitFor()
+  assert.deepEqual(errors, [])
+})

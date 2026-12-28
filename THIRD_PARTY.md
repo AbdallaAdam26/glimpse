@@ -131,3 +131,5 @@ The [reference pane](apps/desktop/src/editor/ReferenceEditor.tsx) uses React and
 [Python caller navigation](apps/desktop/src/editor/pythonWorkspaceCallers.ts) builds on the installed [CodeMirror Python](https://github.com/codemirror/lang-python) language, [Lezer](https://lezer.codemirror.net/) trees and existing workspace verification. No new dependencies or copied code.
 
 [Terminal function context](apps/terminal/src/viewer/callers.rs) reuses Glimpse’s [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) index and existing terminal rendering helpers. No additional dependencies or vendored source.
+
+[Folder overviews](apps/desktop/src-tauri/src/workspace/overview.rs) reuse Glimpse’s workspace scanner and shared text reader. [Reading suggestions](apps/desktop/src/editor/readingGuide.ts) are local heuristics based on the product specification. No new dependencies or copied code.
