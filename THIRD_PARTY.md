@@ -137,3 +137,5 @@ The [reference pane](apps/desktop/src/editor/ReferenceEditor.tsx) uses React and
 [Terminal filtering](apps/terminal/src/browser/filter.rs) reuses [unicode-segmentation](https://crates.io/crates/unicode-segmentation) and [unicode-width](https://crates.io/crates/unicode-width) for editing and rendering. No new dependencies or copied code.
 
 [Replacement review](apps/desktop/src/editor/replacementReview.ts) previews transactions produced by the installed [CodeMirror search, state and view packages](https://codemirror.net/docs/ref/#search). No additional dependencies or copied code.
+
+[Reading profiles](apps/desktop/src-tauri/src/settings/profiles.rs) use Glimpse’s existing settings validation, [Serde](https://serde.rs/) and [sha2](https://crates.io/crates/sha2) for local revision checks. No additional dependencies or copied code.

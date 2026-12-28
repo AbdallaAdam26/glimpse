@@ -29,7 +29,8 @@
 }
 #reading::backdrop { background: transparent }
 #reading > div { padding: 16px }
-#reading h2 { margin-bottom: 16px; font-size: 15px }
+#reading h2 { margin: 0; font-size: 15px }
+#reading .profile-heading { margin: -5px -6px 10px 0 }
 #reading label, #reading footer { display: flex; align-items: center; justify-content: space-between }
 #reading select {
   width: 130px;
@@ -56,7 +57,7 @@
 }
 #reading .appearance-toggle span { padding-right: 6px; font-size: 18px; line-height: 1 }
 #reading .appearance-toggle:hover { color: var(--accent); background: transparent }
-[data-low-contrast] .shell :is(#reading, .reading-toggle) {
+[data-low-contrast] .shell :is(#reading, #profiles, .reading-toggle) {
   --ink: light-dark(#23262e, #d9dce2);
   --dim: light-dark(#5b6270, #a3acb7);
   --line: light-dark(#dce0e6, #292e35);
@@ -87,7 +88,7 @@
 #reading :is(input, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
 @media (max-height: 640px) {
   #reading > div { padding-block: 10px }
-  #reading h2 { margin-bottom: 7px }
+  #reading .profile-heading { margin-bottom: 3px }
   #reading p { margin: 3px 0 7px }
   #reading select { padding-block: 3px }
   #reading .typography-controls { padding-block: 6px; row-gap: 4px }
