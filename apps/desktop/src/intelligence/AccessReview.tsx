@@ -5,6 +5,7 @@ import type { BlockContext } from '../editor/blockContext'
 import { explanationSource } from '../editor/explanationSource'
 import type { WorkspaceFile } from '../search/search'
 import { accessPolicy } from './accessPolicy'
+import { OpenCodeGoDetails } from './OpenCodeGoDetails'
 import { SourceReview } from './SourceReview'
 
 export type AccessWorkspace = Pick<WorkspaceFile, 'id' | 'relativePath'>
@@ -29,13 +30,15 @@ function ProviderStatus({ id, path, relativePath }: Request) {
     return () => { cancelled = true }
   }, [id, path, relativePath])
 
-  return <div role="status">
-    {providers === undefined ? 'Checking local policy…' : providers === null ? 'Unable to verify AI access.' : <>
-      <div>Direct subscriptions in this build</div>
-      <dl>{providers.map(({ name, status }) =>
-        <div key={name}><dt>{name}</dt><dd>{status}</dd></div>)}</dl>
-      <div>OpenCode Go stays disabled until Glimpse can rule out paid overflow.</div>
-    </>}
+  return <div className="provider-policy">
+    <div role="status">
+      {providers === undefined ? 'Checking local policy…' : providers === null ? 'Unable to verify AI access.' : <>
+        <div>Direct subscriptions in this build</div>
+        <dl>{providers.map(({ name, status }) =>
+          <div key={name}><dt>{name}</dt><dd>{status}</dd></div>)}</dl>
+      </>}
+    </div>
+    {providers && <OpenCodeGoDetails />}
   </div>
 }
 

@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] [Go access details](apps/desktop/src/intelligence/OpenCodeGoDetails.tsx) explain the disabled state and selection privacy. 21 browser checks passed.
+
 - [x] [Forwarded definitions](apps/desktop/tests/reexport-peek.test.mjs) support a single explicit same-name JS/TS re-export. 65 native import checks passed alongside browser fixtures.
 
 - [x] [Go authorization checks](apps/desktop/src-tauri/src/go_gate/tests/roundtrip/authorization.rs) reject replaced sessions before releasing a candidate. 96 offline library tests passed.

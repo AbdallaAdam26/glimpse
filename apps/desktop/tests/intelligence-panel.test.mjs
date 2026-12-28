@@ -150,7 +150,8 @@ test('access review is keyboard-only capable and sends exactly workspace identit
   assert.deepEqual(await review.locator('dt, dd').allTextContents(), [
     'ChatGPT', 'Disabled', 'Claude', 'Unsupported', 'OpenCode ACP', 'Unsupported', 'OpenCode Go', 'Disabled',
   ])
-  assert.match(await review.innerText(), /OpenCode Go stays disabled until Glimpse can rule out paid overflow/)
+  assert.match(await review.innerText(), /Why OpenCode Go is disabled/)
+  assert.equal(await review.getByText('opencode.ai', { exact: true }).isVisible(), false)
   assert.doesNotMatch(await review.innerText(), /account|connected|signed in|quota|balance|remaining|eligible/i)
   assert.ok(await review.evaluate(el => el.scrollWidth <= el.clientWidth))
   assert.match(await review.innerText(), /Local only · No source shared/)
@@ -160,6 +161,55 @@ test('access review is keyboard-only capable and sends exactly workspace identit
   await button.press('Escape')
   assert.equal(await review.count(), 0)
   assert.ok(await button.evaluate(el => document.activeElement === el))
+})
+
+test('Go details are keyboard accessible after verification and make no requests', async t => {
+  const { page, button, review, finish } = await access(t)
+  const details = review.locator('details')
+  const summary = details.locator('summary')
+  await button.press('Enter')
+  await review.getByText('Checking local policy…').waitFor()
+  assert.equal(await details.count(), 0)
+  await finish(0)
+  await summary.waitFor()
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Tab')
+  assert.ok(await summary.evaluate(el => el === document.activeElement))
+  await page.keyboard.press('Enter')
+  const prose = await details.innerText()
+  assert.match(prose, /no live connection.*planned destination.*qwen3\.8-flash at opencode\.ai/)
+  assert.match(prose, /Use balance.*beyond the subscription.*Five-hour, weekly and monthly.*paid overflow/)
+  assert.match(prose, /workspace consent.*only the selection you review/)
+  assert.doesNotMatch(prose, /secrets (?:would be|are) excluded/i)
+  assert.match(prose, /without adding surrounding files or file metadata/)
+  assert.match(prose, /Review the selection for sensitive text.*paths or secrets.*Local checks can miss it/)
+  assert.match(prose, /zero-day retention.*region and training policy/)
+  assert.equal(await details.locator('a, button, input').count(), 0)
+  assert.ok(await review.evaluate(el => el.scrollWidth <= el.clientWidth))
+  await page.keyboard.press('Escape')
+  assert.ok(await summary.evaluate(el => el === document.activeElement && !el.parentElement.open))
+  await page.keyboard.press('Space')
+  assert.ok(await details.evaluate(el => el.open))
+  assert.deepEqual(await page.evaluate(() => [checks.length, requests.length]), [1, 0])
+})
+
+test('Go details reset on dismissal, a new revision and workspace changes', async t => {
+  const { page, button, review, finish } = await access(t)
+  const details = review.locator('details')
+  for (let index = 0; index < 3; index++) {
+    await button.click()
+    await review.getByText('Checking local policy…').waitFor()
+    assert.equal(await details.count(), 0)
+    await finish(index)
+    await details.waitFor()
+    assert.equal(await details.evaluate(el => el.open), false)
+    await details.locator('summary').click()
+    assert.ok(await details.evaluate(el => el.open))
+    if (index === 0) await button.click()
+    if (index === 1) await page.evaluate(file => select({ ...file, revision: 1 }), file)
+    if (index === 2) await page.evaluate(workspace => render({ workspace: { ...workspace, id: 'other' } }), workspace)
+    assert.doesNotMatch(await page.locator('#context').textContent(), /opencode\.ai|qwen3/)
+  }
 })
 
 test('preflight refusals and unexpected provider replies show no policy or error details', async t => {
@@ -179,6 +229,12 @@ test('preflight refusals and unexpected provider replies show no policy or error
   await review.getByText('Unable to verify AI access.').waitFor()
   assert.equal(await review.locator('dt, dd').count(), 0)
   assert.doesNotMatch(await review.innerText(), /OpenCode|paid overflow/)
+  await button.click()
+  await button.click()
+  await finish(3, { providers: [...policy.providers.slice(0, 3), { ...policy.providers[3], host: 'invalid.example' }] })
+  await review.getByText('Unable to verify AI access.').waitFor()
+  assert.equal(await review.locator('details').count(), 0)
+  assert.doesNotMatch(await review.textContent(), /invalid.example|opencode\.ai|OpenCode/)
 })
 
 test('dismissal and workspace, block and file changes discard pending preflight replies', async t => {

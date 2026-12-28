@@ -16,7 +16,11 @@
   font-variant-numeric: tabular-nums;
 }
 #context .access-review > [role=region] > :first-child { color: var(--ink); font-weight: 550 }
-#context .access-review [role=status] { margin-block: 8px }
+#context .provider-policy { margin-block: 8px }
+#context .go-details summary { color: var(--accent); cursor: pointer; padding-block: 3px }
+#context .go-details summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+#context .go-details summary:hover, #context .go-details strong { color: var(--ink) }
+#context .go-details p { margin: 4px 0 8px }
 #context .access-review dl { margin: 2px 0 }
 #context .access-review dl div { display: flex; justify-content: space-between; gap: 6px }
 #context .access-review dt { color: var(--ink) }

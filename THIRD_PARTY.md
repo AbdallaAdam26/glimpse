@@ -373,3 +373,5 @@ Diagram expansion uses existing Glimpse rendering and layout components.
 The native gate uses Glimpse session handles and the [documented authorization contract](docs/PROVIDERS.md#account-and-authorization-binding).
 
 Forwarded definitions reuse the existing Lezer parser and workspace resolution logic. No external code added.
+
+Go access copy follows the [documented provider decision](docs/OPENCODE-GO.md) and the [Go guide](https://opencode.ai/docs/console/go/).
