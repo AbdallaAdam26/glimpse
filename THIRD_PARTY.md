@@ -119,3 +119,5 @@ The [reference pane](apps/desktop/src/editor/ReferenceEditor.tsx) uses React and
 [Terminal symbol filtering](apps/terminal/src/viewer/picker.rs) reuses Glimpse’s Tree-sitter index, [unicode-segmentation](https://crates.io/crates/unicode-segmentation) for grapheme editing and [unicode-width](https://crates.io/crates/unicode-width) for terminal layout. No new dependencies or vendored code.
 
 [Token styling](apps/desktop/src/editor/syntaxColors.ts) uses the installed [CodeMirror](https://codemirror.net/docs/ref/) and [Lezer](https://lezer.codemirror.net/docs/ref/) highlighting APIs. [Native style validation](apps/desktop/src-tauri/src/settings/appearance/styles.rs) uses [Serde](https://serde.rs/). No additional dependencies or copied code.
+
+[Reader typography](apps/desktop/src/typography.ts) uses system-installed font families through CSS and the existing [CodeMirror view](https://codemirror.net/docs/ref/#view) for layout. No font assets are bundled or downloaded. Native preferences use the existing Serde dependency.

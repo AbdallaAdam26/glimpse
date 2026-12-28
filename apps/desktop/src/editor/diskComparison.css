@@ -22,7 +22,7 @@
 .disk-old { color: var(--old) }
 .disk-new { color: var(--new) }
 .disk-diff { min-width: 0; min-height: 0 }
-.disk-diff .cm-editor { height: 100%; font-size: var(--glimpse-font-size, 14px) }
+.disk-diff .cm-editor { height: 100% }
 .disk-diff .cm-editor .cm-gutters {
   color: var(--dim, #a3acb7);
   background: var(--panel, #181b1f);

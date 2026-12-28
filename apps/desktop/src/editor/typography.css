@@ -1,0 +1,5 @@
+:is(.glimpse-buffer, .disk-diff) .cm-editor .cm-scroller,
+.glimpse-symbols {
+  font: var(--glimpse-font-size, 14px)/var(--glimpse-code-leading, 1.65) var(--glimpse-code-font, ui-monospace, Menlo, monospace);
+  font-variant-ligatures: var(--glimpse-code-ligatures, none);
+}
