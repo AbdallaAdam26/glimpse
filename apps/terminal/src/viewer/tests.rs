@@ -164,3 +164,5 @@ fn outline_actions_follow_visible_heading_instead_of_hidden_global_call() {
     press(&mut view, "u4");
     assert_eq!(view.row, 1);
 }
+
+mod folds;

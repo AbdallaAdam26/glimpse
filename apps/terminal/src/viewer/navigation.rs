@@ -11,7 +11,7 @@ impl Viewer<'_> {
     pub(super) fn visible_count(&self) -> usize {
         self.reading
             .as_ref()
-            .filter(|r| r.level != 4)
+            .filter(|r| !r.rows.is_empty())
             .map_or(self.starts.len(), |r| r.rows.len())
     }
 
@@ -31,6 +31,7 @@ impl Viewer<'_> {
             .get(column..column + bytes)
             .map(|found| (escape(&line[..column]).width(), escape(found).width()));
         if let Some(reading) = &mut self.reading {
+            reading.unfold_destination(row);
             reading.project(self.starts.len(), Some(row));
         }
     }
@@ -48,7 +49,14 @@ impl Viewer<'_> {
             .map_or(self.row, |row| row.source);
         match key {
             '1'..='4' => {
-                reading.level = key as u8 - b'0';
+                reading.change_level(key as u8 - b'0', count, self.row, self.hit.is_some());
+            }
+            'f' => {
+                let Some(start) = reading.toggle(selected) else {
+                    reading.notice = Some("No function on this line");
+                    return;
+                };
+                self.row = start;
                 reading.project(count, None);
             }
             '[' | ']' => {
@@ -63,6 +71,7 @@ impl Viewer<'_> {
                     return;
                 };
                 self.row = next.line - 1;
+                reading.unfold_destination(self.row);
                 reading.project(count, None);
             }
             'd' => {
@@ -75,6 +84,7 @@ impl Viewer<'_> {
                 }
                 reading.back.push_back(call);
                 self.row = target - 1;
+                reading.unfold_destination(self.row);
                 reading.project(count, None);
             }
             'u' => {

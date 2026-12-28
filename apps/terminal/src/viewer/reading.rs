@@ -1,5 +1,6 @@
+use super::folds::Fold;
 use crate::language::{Call, Structure};
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, VecDeque};
 
 pub(super) struct Row {
     pub source: usize,
@@ -10,6 +11,7 @@ pub(super) struct Reading<'a> {
     pub index: Structure<'a>,
     pub rows: Vec<Row>,
     pub level: u8,
+    pub folds: BTreeMap<usize, Fold>,
     pub back: VecDeque<Call<'a>>,
     pub notice: Option<&'static str>,
 }
@@ -20,6 +22,7 @@ impl<'a> Reading<'a> {
             index,
             rows: Vec::new(),
             level: 3,
+            folds: BTreeMap::new(),
             back: VecDeque::new(),
             notice: None,
         };
@@ -38,7 +41,7 @@ impl<'a> Reading<'a> {
 
     pub fn project(&mut self, count: usize, reveal: Option<usize>) {
         self.rows.clear();
-        if self.level == 4 {
+        if self.level == 4 && !self.folds.values().any(|mode| *mode == Fold::Closed) {
             return;
         }
         let mut next = 0;
@@ -48,27 +51,37 @@ impl<'a> Reading<'a> {
         };
         for symbol in &self.index.symbols {
             let source = symbol.line - 1;
-            if self.level == 3 {
+            if self.level >= 3 {
                 self.rows.extend((next..source).map(raw));
             }
-            let title = match self.level {
-                1 => format!("{}  L{}–{}", symbol.name, symbol.line, symbol.end_line),
-                _ => format!(
-                    "{} …  L{}–{}",
-                    symbol.signature, symbol.line, symbol.end_line
-                ),
-            };
-            self.rows.push(Row {
-                source,
-                title: Some(title),
-            });
-            if self.level == 3 {
-                self.rows
-                    .extend(symbol.preview.iter().map(|line| raw(line - 1)));
+            let mode = self.folds.get(&source);
+            if mode == Some(&Fold::Open) || (mode.is_none() && self.level == 4) {
+                self.rows.extend((source..symbol.end_line).map(raw));
+            } else {
+                let title = match mode {
+                    Some(Fold::Closed) => {
+                        format!("▸ L{}–{}  {}", symbol.line, symbol.end_line, symbol.name)
+                    }
+                    _ if self.level == 1 => {
+                        format!("{}  L{}–{}", symbol.name, symbol.line, symbol.end_line)
+                    }
+                    _ => format!(
+                        "{} …  L{}–{}",
+                        symbol.signature, symbol.line, symbol.end_line
+                    ),
+                };
+                self.rows.push(Row {
+                    source,
+                    title: Some(title),
+                });
+                if mode.is_none() && self.level == 3 {
+                    self.rows
+                        .extend(symbol.preview.iter().map(|line| raw(line - 1)));
+                }
             }
             next = symbol.end_line;
         }
-        if self.level == 3 {
+        if self.level >= 3 {
             self.rows.extend((next..count).map(raw));
         }
         if let Some(source) = reveal {
@@ -80,25 +93,15 @@ impl<'a> Reading<'a> {
     }
 
     pub fn position(&self, source: usize) -> usize {
-        if self.level == 4 {
+        if self.rows.is_empty() {
             return source;
         }
         match self.rows.binary_search_by_key(&source, |row| row.source) {
             Ok(i) => i,
-            Err(i) => {
-                let owner = self
-                    .index
-                    .symbols
-                    .iter()
-                    .find(|s| s.line <= source + 1 && s.end_line > source);
-                owner
-                    .and_then(|s| {
-                        self.rows
-                            .binary_search_by_key(&(s.line - 1), |r| r.source)
-                            .ok()
-                    })
-                    .unwrap_or(i.saturating_sub(1))
-            }
+            Err(i) => self
+                .owner(source)
+                .and_then(|start| self.rows.binary_search_by_key(&start, |r| r.source).ok())
+                .unwrap_or(i.saturating_sub(1)),
         }
     }
 
