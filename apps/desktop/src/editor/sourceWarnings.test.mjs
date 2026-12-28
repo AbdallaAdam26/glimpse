@@ -35,7 +35,6 @@ test('empty, indirect, interpolated and ambiguous assignments stay quiet', () =>
     'password = "$PASSWORD"', 'accessToken = `${settings.token}`',
     'password === "fixture"', 'passwordHint: "example"', 'my_api_key = "example"',
     'épassword = "fixture"', 'token = "fixture"', 'secret = "fixture"',
-    'accessToken = "unterminated', 'apiKey = "escaped\\"',
   ]
   assert.deepEqual(sourceWarnings(lines.join('\n')), [])
   assert.deepEqual(sourceWarnings('password = ""; apiKey = "fixture"'), [credential(1)])
@@ -69,4 +68,38 @@ test('braced references require an ASCII identifier in every segment', () => {
   for (const path of ['', '.key', 'settings.', 'a..b', '1name', 'a.2key', 'a.b-c', 'a[key]', 'get()', ' name ', 'é']) {
     assert.deepEqual(check('${' + path + '}'), [credential(1)], path)
   }
+})
+
+test('refresh tokens and client secrets match explicit assignment names and retain boundaries', () => {
+  const lines = [
+    'refreshToken: string = "fixture"', "REFRESH_TOKEN = 'fixture'", '{"refresh-token":"fixture"}',
+    'settings.clientSecret = `fixture`', 'CLIENT_SECRET: &str = "fixture"', "'Client-Secret': 'fixture'",
+  ]
+  assert.deepEqual(sourceWarnings(lines.join('\r\n')), lines.map((_, i) => credential(i + 1)))
+  for (const name of ['token', 'secret', 'my_refreshToken', 'éclientSecret', 'pre-client-secret', '$refreshToken',
+    'clientSecretHint', 'refresh_token_count', 'refresh__token', 'client--secret']) {
+    assert.deepEqual(sourceWarnings(name + ' = "fixture"\n' + name + ' = "'), [], name)
+  }
+})
+
+test('unfinished protected quotes warn even for empty or reference-shaped drafts', () => {
+  assert.deepEqual(sourceWarnings('accessToken = "fixture\napiKey = "fixture\\"'), [credential(1), credential(2)])
+  for (const name of ['password', 'apiKey', 'accessToken', 'refresh_token', 'client-secret']) {
+    for (const quote of ["'", '"', '`']) {
+      const start = name + ' = ' + quote
+      for (const value of ['', '  ', '$NAME', '${name}', '${settings.token}']) {
+        assert.deepEqual(sourceWarnings(start + value), [credential(1)])
+        assert.deepEqual(sourceWarnings(start + value + quote), [])
+      }
+      assert.deepEqual(sourceWarnings(start + 'fixture' + '\\' + quote), [credential(1)])
+      assert.deepEqual(sourceWarnings(start + 'fixture' + '\\'), [credential(1)])
+    }
+  }
+})
+
+test('unfinished values cite the opening line across mixed endings and respect the warning cap', () => {
+  const source = 'first\r\nclientSecret = `\nfixture\r`\r\n\npassword = ""; refreshToken = "fixture'
+  assert.deepEqual(sourceWarnings(source), [credential(2), credential(6)])
+  assert.deepEqual(sourceWarnings('CLIENT_SECRET = `\r\n'.repeat(12)),
+    Array.from({ length: 10 }, (_, i) => credential(i + 1)))
 })

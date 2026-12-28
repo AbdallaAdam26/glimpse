@@ -725,8 +725,12 @@ The caller must establish that catalog evidence came from the correct authorized
 
 ## Selection privacy checks
 
-Both offline explanation gates reject selected text containing a recognized private-key header or a nonempty single-line quoted literal assigned to a recognized name such as `password`, `apiKey` or `accessToken`. Rejection happens before constructing a pending request. ChatGPT returns `Preparation(InvalidSelection)` and OpenCode Go returns `InvalidSelection`. Neither error contains the selected source. Selecting just a neighboring eligible block still prepares that block alone.
+Both offline explanation gates reject recognized private-key headers and check quoted assignments to `password`, `apiKey`, `accessToken`, `refreshToken` and `clientSecret`. Names match case-insensitively. Two-word names also accept a single underscore or hyphen between words. Generic `token` and `secret` fields and longer identifiers such as `clientSecretHint` do not trigger this check.
 
-This is a text heuristic. It can flag comments and examples and miss other names, indirect assignments, interpolation, multiline values or sensitive content in other forms. It does not inspect the surrounding file, redact accepted text or guarantee that a selection is safe to share. Review the exact selection and keep prepared bodies private.
+For a recognized assignment using `=` or `:`, a single quote, double quote or backtick must close on the same line. An unfinished edit or the opening line of a multiline template is blocked even if the value so far looks empty or resembles a reference. A closed value is blocked unless its trimmed contents are empty or consist entirely of a recognized simple reference such as `$fixture` or `${fixture.value}`.
+
+Rejection happens before constructing a pending request. ChatGPT returns `Preparation(InvalidSelection)` and OpenCode Go returns `InvalidSelection`. Neither error contains the selected source. Selecting just a neighboring eligible block still prepares that block alone.
+
+This line-based heuristic can flag comments and examples. It can miss other names, indirect assignments, unquoted values and assignments whose opening quote is on a later line. It does not inspect the surrounding file, redact accepted text or guarantee that a selection is safe to share. Review the exact selection and keep prepared bodies private.
 
 Run `cargo test --locked --offline --test selection_privacy` for synthetic public-gate regressions.

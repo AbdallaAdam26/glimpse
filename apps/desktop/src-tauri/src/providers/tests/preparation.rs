@@ -254,6 +254,12 @@ fn both_providers_refuse_quoted_credentials_even_after_empty_values() {
         "ACCESS_TOKEN: &str = ",
         "Password: str = ",
         "accessToken\t=\t",
+        "refreshToken = ",
+        "REFRESH_TOKEN: &str = ",
+        "'refresh-token': ",
+        "settings.clientSecret = ",
+        "Client_Secret: string = ",
+        "\"CLIENT-SECRET\": ",
     ] {
         for quote in ['\'', '"', '`'] {
             blocked_by_both(&format!("{assignment}{quote}\\{quote}fixture🌿{quote}"));
@@ -261,6 +267,25 @@ fn both_providers_refuse_quoted_credentials_even_after_empty_values() {
     }
     let empty = ["password=", "\"\";"].concat().repeat(9000);
     blocked_by_both(&[&empty[..], "api-key=", "'fixture'"].concat());
+}
+
+#[test]
+fn both_providers_refuse_unclosed_values_even_for_empty_or_indirect_edits() {
+    for name in [
+        "password",
+        "apiKey",
+        "accessToken",
+        "refresh_token",
+        "client-secret",
+    ] {
+        for quote in ['\'', '"', '`'] {
+            for value in ["", "fixture", "$NAME", "${settings.value}", "fixture\\"] {
+                blocked_by_both(&format!("{name} = {quote}{value}"));
+            }
+            blocked_by_both(&format!("{name} = {quote}fixture\\{quote}"));
+        }
+        blocked_by_both(&format!("apiKey = ''; {name} = `\nfixture\n`"));
+    }
 }
 
 #[test]
@@ -305,6 +330,13 @@ fn both_providers_preserve_indirect_and_unrelated_source() {
         "password = ''; apiKey: '  '",
         "password === 'fixture'; passwordHint: 'fixture'",
         "épassword = 'fixture'; my_api_key = 'fixture'",
+        "refreshToken = ''; client_secret: '  '",
+        "refresh_token = '${settings.value}'; clientSecret = `$NAME`",
+        "my_refreshToken = 'fixture'; clientSecretHint: 'fixture'",
+        "éclient_secret = 'fixture'; non-refresh-token = 'fixture'",
+        "token = 'fixture'; secret = 'fixture'",
+        "token = 'fixture",
+        "secret = `fixture",
         "-----BEGIN PUBLIC KEY-----",
     ]
     .join("\n");

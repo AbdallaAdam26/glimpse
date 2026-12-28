@@ -18,6 +18,30 @@ fn grant(scope: Scope) -> (Consent, Scope) {
     (consent, scope)
 }
 
+fn flagged_examples(marker: &str, header: &str) -> Vec<String> {
+    let mut examples = vec![format!("const example = \"{header}\";")];
+    for assignment in [
+        "const password =",
+        "const apiKey =",
+        "const accessToken =",
+        "const refreshToken =",
+        "REFRESH_TOKEN =",
+        "'Refresh-Token':",
+        "const clientSecret =",
+        "CLIENT_SECRET =",
+        "'Client-Secret':",
+    ] {
+        for quote in ['\'', '"', '`'] {
+            let open = format!("{assignment} {quote}{marker}");
+            examples.push(format!("{open}{quote};"));
+            examples.push(open);
+        }
+        examples.push(format!("{assignment} `\n{marker}\n`;"));
+        examples.push(format!("{assignment} '$fixture"));
+    }
+    examples
+}
+
 fn check<E: Debug + Eq>(
     scope: Scope,
     messages: &str,
@@ -29,15 +53,7 @@ fn check<E: Debug + Eq>(
     let neighbor = fixture["source"].as_str().unwrap();
     let marker = ["synthetic", "placeholder", "only"].join("-");
     let header = ["-----BEGIN", "PRIVATE", "KEY-----"].join(" ");
-    for (index, line) in [
-        format!("const password = \"{marker}\";"),
-        format!("const apiKey = '{marker}';"),
-        format!("const accessToken = \"{marker}\";"),
-        format!("const example = \"{header}\";"),
-    ]
-    .into_iter()
-    .enumerate()
-    {
+    for (index, line) in flagged_examples(&marker, &header).into_iter().enumerate() {
         let buffer = format!("{line}\n{neighbor}");
         let attempt = |source: &str, from, first_line| {
             let id = format!("1-{index}-{first_line}-1");
@@ -53,21 +69,47 @@ fn check<E: Debug + Eq>(
             prepare(&consent, consent.lease(&scope).unwrap(), selection)
         };
         let Err(error) = attempt(&buffer, 0, 1) else {
-            panic!("sensitive selection reached pending state");
+            panic!("sensitive selection {index} reached pending state");
         };
         let detail = format!("{error:?}");
-        for fragment in [&line, &marker, &header, neighbor] {
+        for fragment in [&line, &marker, &header, "$fixture", neighbor] {
             assert!(!detail.contains(fragment), "error contains selected text");
         }
         assert_eq!(error, expected);
         let body = attempt(
             &buffer[line.len() + 1..],
             line.encode_utf16().count() as u64 + 1,
-            2,
+            line.lines().count() as u64 + 1,
         )
         .unwrap();
         assert_eq!(body[messages], json!([{"role":"user","content":neighbor}]));
+        let serialized = body.to_string();
+        for fragment in [&marker, &header, "$fixture"] {
+            assert!(
+                !serialized.contains(fragment),
+                "neighbor request leaked excluded text"
+            );
+        }
     }
+
+    let clean = [
+        "refreshToken = ''; CLIENT_SECRET = '  '",
+        "refresh_token = '$fixture'; clientSecret = `${fixture.value}`",
+        "token = 'fixture'; secret = 'fixture'",
+        "my_refresh_token = 'fixture'; clientSecretHint = 'fixture'",
+    ]
+    .join("\n");
+    let selection = Selection {
+        request_id: "2-1-1-1",
+        revision: 1,
+        from: 0,
+        to: clean.encode_utf16().count() as u64,
+        first_line: 1,
+        complete: true,
+        source: &clean,
+    };
+    let body = prepare(&consent, consent.lease(&scope).unwrap(), selection).unwrap();
+    assert_eq!(body[messages], json!([{"role":"user","content":clean}]));
 }
 
 #[test]

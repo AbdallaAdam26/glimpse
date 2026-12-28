@@ -14,13 +14,15 @@ The [desktop library](../apps/desktop/src-tauri/src/lib.rs) exposes [`glimpse::p
 
 ## Local safeguard before request preparation
 
-After the existing selection and size checks, both offline request builders run a [local source check](../apps/desktop/src-tauri/src/providers/source_guard.rs) before serializing JSON. It follows the [editor warnings](../apps/desktop/src/editor/sourceWarnings.ts) for embedded private-key headers and nonempty, single-line quoted assignments to `password`, `apiKey` and `accessToken`, including case, underscore and hyphen variants. A match blocks the entire selection. The check neither logs nor redacts the source.
+After the existing selection and size checks, both offline request builders run a [local source check](../apps/desktop/src-tauri/src/providers/source_guard.rs) before serializing JSON. It blocks embedded private-key headers and quoted literals assigned to `password`, `apiKey`, `accessToken`, `refreshToken` and `clientSecret`. Names are case insensitive and compound names can use underscores or hyphens. A match blocks the entire selection. The check neither logs nor redacts the source.
+
+As in the [editor warnings](../apps/desktop/src/editor/sourceWarnings.ts), single quotes, double quotes and backticks must close on the opening line. An unfinished edit or a backtick template that continues onto another line blocks preparation, even if the value so far looks empty or indirect. Only closed values qualify for the empty, whitespace-only or simple reference exemptions.
 
 Core needs no additional call. For a flagged selection, `ResponsesRequirements::prepare` returns `Err(PreparationError::InvalidSelection)` after model validation. `go::prepare_body` returns `None`, which `go_gate::prepare` maps to `Error::InvalidSelection` after eligibility checks. These errors contain no source or matched value.
 
 After trimming whitespace, the check allows a single braced reference such as `${name}` or `${settings.token}`. Each dot-separated segment must start with an ASCII letter or underscore and continue with ASCII letters, digits or underscores. Unbraced references such as `$NAME` and `$settings.token` remain allowed. Mixed values such as `fixture-${suffix}`, adjacent placeholders, malformed paths and expressions inside braces block preparation.
 
-Review the selection before sharing it. Examples in comments and legitimate template expressions can trigger this check. Indirect references, multiline values and credentials under other names can pass. Accepted source stays unchanged.
+Review the selection before sharing it. Examples in comments and legitimate template expressions can trigger this check. The check scans one line at a time, so an assignment with its opening quote on a later line can pass. Generic `token` and `secret` fields, other unrecognized names and indirect assignments can also pass. Accepted source stays unchanged.
 
 ## Supported paths reviewed 2026-12-28
 

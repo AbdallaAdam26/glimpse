@@ -6,7 +6,7 @@ static PRIVATE_KEY: LazyLock<Regex> = LazyLock::new(|| {
 });
 
 static ASSIGNMENT: LazyLock<Regex> = LazyLock::new(|| {
-    let key = r"(?:password|api[_-]?key|access[_-]?token)";
+    let key = r"(?:password|api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret)";
     Regex::new(&format!(
         r#"(?i)(?:^|[^\p{{ID_Continue}}$-])(?:{key}|"{key}"|'{key}')[ \t]*(?::[ \t]*(?:string|&?str)[ \t]*)?[:=][ \t]*["'\x60]"#
     )).unwrap()
@@ -26,7 +26,7 @@ fn has_literal(mut line: &str) -> bool {
         let quote = line.as_bytes()[found.end() - 1];
         line = &line[found.end()..];
         let Some(end) = closing_quote(line, quote) else {
-            return false;
+            return true;
         };
         let value = line[..end].trim();
         if !value.is_empty() && !REFERENCE.is_match(value) {
