@@ -224,6 +224,7 @@ mod context_limit;
 mod focus_dimming;
 mod peek_insights;
 mod preview_lines;
+mod reading_width;
 mod smart_pairs;
 mod symbol_breadcrumbs;
 mod tab_widths;

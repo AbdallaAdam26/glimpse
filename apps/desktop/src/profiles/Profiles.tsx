@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { blockTreatments, summaryPlacements } from '../readerSettings'
+import { blockTreatments, summaryPlacements, widthLabel } from '../readerSettings'
 import { tabSummary } from '../tabWidths'
 import { ConfirmHistory } from '../history/ConfirmHistory'
 import type { useReaderSettings } from '../useReaderSettings'
@@ -109,6 +109,7 @@ export function Profiles({ settings, save, status, close }: Props) {
               <br />Peek insights · {selected.settings.peekInsights ? 'On' : 'Off'}
               <br />Block treatment · {blockTreatments[selected.settings.blockTreatment]}
               <br />Auto-close pairs · {selected.settings.smartPairs ? 'On' : 'Off'}
+              <br />Reading width · {widthLabel(selected.settings.display.readingWidth)}
               <br />Tab widths · {tabSummary(selected.settings.display.tabWidths)}
             </p>
             <div className="choices">

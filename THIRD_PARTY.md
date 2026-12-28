@@ -271,3 +271,5 @@ Review corrections for #1, #5, #52, #70 and #86 use existing CodeMirror navigati
 [Trade-off hints](apps/desktop/src/editor/tradeoffHint.ts) use existing local evidence, CodeMirror widgets, React disclosures and Serde settings. No new dependencies.
 
 [Rust caller analysis](apps/desktop/src/editor/rustWorkspaceCallers.ts) reuses existing Lezer Rust parsing, bounded workspace scans and native sibling import verification. No new dependencies.
+
+[Reading width](apps/desktop/src/editor/readerDisplay.ts) uses the existing CodeMirror theme and compartment APIs, CSS character units and Serde validation. No new dependencies.

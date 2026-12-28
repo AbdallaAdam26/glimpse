@@ -1,4 +1,4 @@
-import { blockTreatments, summaryPlacements } from '../readerSettings'
+import { blockTreatments, summaryPlacements, widthLabel } from '../readerSettings'
 import { tabSummary } from '../tabWidths'
 import { fonts, spacing } from '../typography'
 import { capacity, profileName, type Profile } from './profileStore'
@@ -30,6 +30,7 @@ export function ImportReview({ profile, profiles, input, rename, add, busy }: Pr
       <dt>Code font</dt><dd>{fonts[settings.fontFamily].label} · {settings.fontSize} px</dd>
       <dt>Line spacing</dt><dd>{spacing[settings.lineSpacing].label}</dd>
       <dt>Ligatures</dt><dd>{enabled(settings.ligatures)}</dd>
+      <dt>Reading width</dt><dd>{widthLabel(display.readingWidth)}</dd>
       <dt>Wrap lines</dt><dd>{enabled(display.wrap)}</dd>
       <dt>Line numbers</dt><dd>{display.lineNumbers}</dd>
       <dt>Active line</dt><dd>{enabled(display.activeLine)}</dd>

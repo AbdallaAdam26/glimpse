@@ -10,6 +10,7 @@ const terms = {
   Ligatures: 'typography font joined characters',
   'Line numbers': 'gutter relative absolute numbering',
   Whitespace: 'white space trailing spaces invisible characters',
+  'Reading width': 'code columns center centered centre centred full 80 100 120 measure viewport',
   'Wrap long lines': 'word wrapping text soft wrap',
   'Highlight active line': 'current row cursor caret',
   'Symbol breadcrumbs': 'trail path nested scope navigation file bar class function method',

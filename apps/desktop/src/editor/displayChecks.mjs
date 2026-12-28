@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readingWidthChecks } from './readingWidthChecks.mjs'
 
 const relative = { lineNumbers: 'relative', activeLine: false, whitespace: 'all', wrap: true }
 
@@ -9,6 +10,8 @@ export async function displayChecks(t, page, { mount, click, sample, selection, 
   const count = selector => page.locator(selector).count()
   const settle = () => page.evaluate(() => new Promise(resolve =>
     requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve)))))
+
+  await readingWidthChecks(t, page, { mount, sample, key, settle })
 
   await t.test('relative numbers follow the main head on cursor moves, selections and edits', async () => {
     await mount('a\nb\nc\nd\ne', 'lines.txt', 921, false, 4, false, false, relative)

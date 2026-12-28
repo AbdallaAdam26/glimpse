@@ -18,6 +18,7 @@ test('keyboard search filters labels and synonyms, clears before closing and nev
   assert.ok(await focused(search))
   for (const [query, label] of [
     ['font SIZE', 'Text size'], ['leading', 'Line spacing'], ['relative', 'Line numbers'],
+    ['80 columns', 'Reading width'], ['center', 'Reading width'],
     ['word wrap', 'Wrap long lines'], ['brackets', 'Auto-close pairs'], ['indent guides', 'Block treatment'],
     ['concern', 'Trade-off hints'],
     ['import explanation', 'Peek insights'], ['trailing', 'Whitespace'], ['block summaries', 'Block summaries'], ['preview lines', 'Preview lines'],
