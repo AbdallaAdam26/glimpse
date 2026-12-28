@@ -1,4 +1,4 @@
-use super::chatgpt::{PlanPermission, ResponsesRequirements};
+use super::chatgpt::PlanPermission;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Provider {
@@ -80,6 +80,9 @@ pub enum Block {
     BillingNotIncluded,
 }
 
+#[derive(Debug, Eq, PartialEq)]
+pub struct ResponsesRequirements(());
+
 impl Policy {
     pub fn preflight_selection(
         self,
@@ -113,6 +116,6 @@ impl Policy {
         if access.billing != Billing::IncludedOnly {
             return Err(Block::BillingNotIncluded);
         }
-        Ok(ResponsesRequirements::direct())
+        Ok(ResponsesRequirements(()))
     }
 }

@@ -1,5 +1,7 @@
 use super::*;
 
+mod preparation;
+
 fn included() -> Access {
     Access {
         workspace_consent: true,
@@ -147,15 +149,6 @@ fn no_chargeable_or_uncertain_billing_path() {
             Err(Block::BillingNotIncluded)
         );
     }
-}
-
-#[test]
-fn included_selection_has_only_the_public_streaming_route() {
-    let requirements = check(included()).unwrap();
-    assert_eq!(requirements.method, "POST");
-    assert_eq!(requirements.url, "https://api.openai.com/v1/responses");
-    assert!(!requirements.store);
-    assert!(requirements.stream);
 }
 
 #[test]
