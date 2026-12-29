@@ -1,5 +1,5 @@
 use crate::{
-    files::{Session, disk::read_snapshot},
+    files::{Session, disk::DiskRead},
     workspace::commands::WorkspaceState,
 };
 use glimpse::{
@@ -8,6 +8,7 @@ use glimpse::{
     providers::{Selection, go},
 };
 use glimpse_core::SOURCE_LIMIT;
+use same_file::Handle;
 use std::sync::{
     Arc, Mutex,
     atomic::{AtomicBool, Ordering},
@@ -61,19 +62,35 @@ pub struct Review<'a> {
 }
 
 impl<'a> Review<'a> {
-    fn verified<T>(
+    pub(crate) fn verified<T>(
         &self,
+        cancelled: &AtomicBool,
+        read: impl FnOnce(Handle, u64) -> std::io::Result<DiskRead>,
         action: impl FnOnce(&Session, &State) -> Result<T, Error>,
     ) -> Result<T, Error> {
-        let files = self.files.try_lock().map_err(|_| Error::Unavailable)?;
-        let workspace = self.workspace.read().map_err(|_| Error::Unavailable)?;
-        let resolve = || workspace.verify_explanation(self.id, self.path, self.relative, &files);
-        let (_, disk) = resolve()
-            .and_then(|file| read_snapshot(file, SOURCE_LIMIT, resolve))
-            .map_err(|_| Error::Workspace)?;
-        if files.opened_text() != Some(disk.as_str()) {
+        let acquire = || {
+            check_cancelled(cancelled)?;
+            let files = self.files.try_lock().map_err(|_| Error::Unavailable)?;
+            let workspace = self.workspace.read().map_err(|_| Error::Unavailable)?;
+            let handle = workspace
+                .verify_explanation(self.id, self.path, self.relative, &files)
+                .map_err(|_| Error::Workspace)?;
+            Ok::<_, Error>((files, workspace, handle))
+        };
+        let (generation, handle) = {
+            let (files, _workspace, handle) = acquire()?;
+            (files.generation(), handle)
+        };
+        check_cancelled(cancelled)?;
+        let snapshot = read(handle, SOURCE_LIMIT);
+        check_cancelled(cancelled)?;
+        let snapshot = snapshot.map_err(|_| Error::Workspace)?;
+        let (files, _workspace, current) = acquire()?;
+        let (_, disk) = snapshot.verify(current).map_err(|_| Error::Workspace)?;
+        if files.generation() != generation || files.opened_text() != Some(disk.as_str()) {
             return Err(Error::Workspace);
         }
+        check_cancelled(cancelled)?;
         let state = self.state.try_lock().map_err(|_| Error::Unavailable)?;
         action(&files, &state)
     }
@@ -84,7 +101,8 @@ impl<'a> Review<'a> {
         selection: Selection<'a>,
         now_ms: u64,
     ) -> Result<Request<'a>, Error> {
-        let (generation, pending) = self.verified(|files, state| {
+        let cancelled = Arc::new(AtomicBool::new(false));
+        let (generation, pending) = self.verified(&cancelled, DiskRead::read, |files, state| {
             if !files
                 .opened_text()
                 .is_some_and(|text| contains_selection(text, &selection))
@@ -104,9 +122,16 @@ impl<'a> Review<'a> {
             review: self,
             generation,
             pending,
-            cancelled: Arc::default(),
+            cancelled,
         })
     }
+}
+
+fn check_cancelled(cancelled: &AtomicBool) -> Result<(), Error> {
+    if cancelled.load(Ordering::Acquire) {
+        return Err(Error::Cancelled);
+    }
+    Ok(())
 }
 
 fn contains_selection(text: &str, selection: &Selection<'_>) -> bool {
@@ -190,21 +215,21 @@ impl<'a> Request<'a> {
         send: impl FnOnce(Dispatch<'a>, &AtomicBool) -> Result<Reply<'a>, TransportFailure>,
     ) -> Result<String, Error> {
         let live = |generation| {
-            if self.cancelled.load(Ordering::Acquire) {
-                return Err(Error::Cancelled);
-            }
+            check_cancelled(&self.cancelled)?;
             if generation != self.generation {
                 return Err(Error::Workspace);
             }
             selection().ok_or(Error::Gate(go_gate::Error::StaleSelection))
         };
-        let dispatch = self.review.verified(|files, state| {
-            Ok(self.pending.authorize(
-                state.current(self.review.id),
-                &live(files.generation())?,
-                now(),
-            )?)
-        })?;
+        let dispatch = self
+            .review
+            .verified(&self.cancelled, DiskRead::read, |files, state| {
+                Ok(self.pending.authorize(
+                    state.current(self.review.id),
+                    &live(files.generation())?,
+                    now(),
+                )?)
+            })?;
         let response = send(dispatch, &self.cancelled).map_err(|failure| match failure {
             TransportFailure::Cancelled if !self.cancelled.load(Ordering::Acquire) => {
                 Error::Gate(go_gate::Error::Blocked(go::Block::ConsentRequired))
@@ -212,13 +237,12 @@ impl<'a> Request<'a> {
             TransportFailure::Cancelled => Error::Cancelled,
             TransportFailure::Unavailable => Error::Transport,
         })?;
-        self.review.verified(|files, state| {
-            let selected = live(files.generation())?;
-            let answer = response.accept(state.current(self.review.id), selected, now())?;
-            if self.cancelled.load(Ordering::Acquire) {
-                return Err(Error::Cancelled);
-            }
-            Ok(answer)
-        })
+        self.review
+            .verified(&self.cancelled, DiskRead::read, |files, state| {
+                let selected = live(files.generation())?;
+                let answer = response.accept(state.current(self.review.id), selected, now())?;
+                check_cancelled(&self.cancelled)?;
+                Ok(answer)
+            })
     }
 }
