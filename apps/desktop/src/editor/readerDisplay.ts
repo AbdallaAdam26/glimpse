@@ -24,18 +24,30 @@ const whitespace = { off: [], trailing: highlightTrailingWhitespace(), all: high
 const active = [highlightActiveLine(), highlightActiveLineGutter()]
 const disabled: Extension = []
 const wrapping = new Compartment()
-const measureWrappedRows = ViewPlugin.define(view => {
+const measureViewport = ViewPlugin.define(view => {
   let width = 0
+  let height = 0
   const observer = new ResizeObserver(([entry]) => {
-    if (entry.contentRect.width === width) return
+    const previous = height
+    const resized = entry.contentRect.width !== width
     width = entry.contentRect.width
-    view.requestMeasure()
-    view.lineBlockAtHeight(view.scrollDOM.scrollTop)
+    height = view.scrollDOM.clientHeight
+    if (resized && view.lineWrapping) {
+      view.requestMeasure()
+      view.lineBlockAtHeight(view.scrollDOM.scrollTop)
+    }
+    if (!height || height >= previous) return
+    const row = view.lineBlockAt(view.state.selection.main.head)
+    const bottom = row.bottom + view.documentPadding.top - view.scrollDOM.scrollTop
+    if (bottom > height && bottom <= previous && row.height <= height) {
+      const margin = Math.min(view.documentPadding.bottom, height - row.height)
+      view.scrollDOM.scrollTop += Math.ceil(bottom - height + margin)
+    }
   })
   observer.observe(view.scrollDOM)
   return { destroy: () => observer.disconnect() }
 })
-const wrapped = [EditorView.lineWrapping, measureWrappedRows]
+const wrapped = EditorView.lineWrapping
 const caret = new Compartment()
 const viewport = new Compartment()
 const gutter = new Compartment()
@@ -80,7 +92,7 @@ function settings(path: string, display: ReaderDisplay): [Compartment, Extension
 }
 
 export function displayExtensions(path: string, display = defaultDisplay) {
-  return settings(path, display).map(([slot, extension]) => slot.of(extension))
+  return [measureViewport, ...settings(path, display).map(([slot, extension]) => slot.of(extension))]
 }
 
 const unwrapped = new WeakMap<EditorView, {

@@ -15,6 +15,18 @@
   background: color-mix(in srgb, var(--accent) 12%, transparent);
   color: var(--accent);
 }
+@media (max-width: 760px) and (max-height: 640px) {
+  #context:not([data-expanded]) .context-views:has(.diagram-choice) .relation-intro {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  #context:not([data-expanded]) .context-views:has(.diagram-choice) .relation-graph { margin-block: 0 }
+  #context:not([data-expanded]) .diagram-choice:has(+ .block-diagram .relation-graph) { padding-block: 3px }
+  #context:not([data-expanded]) .relation-node:focus { outline: 2px solid var(--active-path); outline-offset: 2px }
+}
 #context .branch-flow { padding-top: 4px; overflow-wrap: anywhere }
 .flow-tree {
   --route-height: 56px;

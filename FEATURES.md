@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] The editor preserves the reading position through Fold all and keeps a previously visible caret in view when the viewport shrinks. Compact relationship diagrams expose the first child. The Context resize test now waits for the new orientation before measuring both links together. An isolated build and 744 tests passed. Four Chromium walkthroughs verified the last line remained visible after a simulated save failure.
+
 - [x] Connect a session-only Console key, review a saved selection and explicitly approve each send. The UI supports cancellation, retry, disconnect and line-linked explanations. OpenCode controls billing and Use balance can incur charges. The isolated production build and 53 focused tests passed. Four synthetic Chromium walkthroughs confirmed accurate sharing text after reopening review. No live inference was performed.
 
 - [x] Native commands now check OpenCode Go access, reserve cancellable operations, verify the saved selection and require explicit sharing and privacy approvals. Disconnect invalidates the in-memory session. OpenCode controls billing, including Use balance. All 570 native tests passed offline. Live inference and the frontend are separate.

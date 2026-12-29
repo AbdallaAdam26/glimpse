@@ -125,3 +125,36 @@ for (const width of [320, 1120]) test('pointer diagram switch keeps Escape and r
   assert.deepEqual(await requests(), [])
   assert.deepEqual(errors, [])
 })
+
+test('compact Relationships shows the first call and connector before scrolling', async t => {
+  const text = ['// 🌙 synthetic example', 'function first() {', '  return 42', '}',
+    'function second() { return first() }', ...Array(120).fill('// extra line')].join('\r\n')
+  const { page, editor, key, click, errors } = await launch(t, text, 320, { defaultLevel: 4, fontSize: 14 })
+  await editor.getByText('second', { exact: true }).click()
+  await key('F8')
+  await click('Diagram')
+  const panel = page.locator('#context')
+  const graph = panel.getByRole('region', { name: 'Direct relationships for second' })
+  const root = graph.getByRole('button', { name: 'function second' })
+  const child = graph.getByRole('button', { name: 'call first' })
+  await graph.locator('.relation-edges path').waitFor()
+  assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth &&
+    [...el.querySelectorAll('.context-views, .block-diagram')].every(node => node.scrollTop === 0)))
+  for (const item of [root, child]) {
+    assert.ok(await item.evaluate(el => {
+      const rect = el.getBoundingClientRect()
+      return rect.height >= 32 && rect.bottom <= innerHeight - 4 &&
+        [rect.top + 1, rect.bottom - 1].every(y => el.contains(document.elementFromPoint(rect.left + rect.width / 2, y)))
+    }), await item.getAttribute('aria-label'))
+  }
+  await root.press('ArrowDown')
+  await inView(child)
+  assert.ok(await child.evaluate(el => parseFloat(getComputedStyle(el).outlineWidth) >= 2))
+  await key('Enter')
+  await graph.getByRole('button', { name: 'Show source at line 5' }).waitFor()
+  await key('Escape')
+  assert.ok(await focused(child))
+  await key('Escape')
+  assert.ok(await focused(editor))
+  assert.deepEqual(errors, [])
+})
