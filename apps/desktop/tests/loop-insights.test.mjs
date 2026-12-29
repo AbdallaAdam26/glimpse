@@ -2,17 +2,37 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { openBlockPicker } from './blockPickerFixture.mjs'
 
-const statement = 'await work(item)'
+const script = type => [
+  'async function processItems(items' + type + ') {',
+  '  for (const item of items) {',
+  '    await work(item)',
+  '  }',
+  '}',
+]
 
-for (const extension of ['js', 'ts']) {
+const python = [
+  'async def run(items):',
+  '    """🌱"""',
+  '    for item in items:',
+  '        await work(item)',
+]
+
+const rust = [
+  'async fn run(items: Items) {',
+  '    for item in items {',
+  '        work(item)',
+  '            .await;',
+  '    }',
+  '}',
+]
+
+for (const [extension, lines, line] of [
+  ['js', script(''), 3], ['ts', script(': string[]'), 3],
+  ['py', python, 4], ['rs', rust, 4],
+]) {
   test(extension + ' links both loop observations to the folded await and refreshes after edits and undo', async t => {
-    const source = [
-      'async function processItems(items' + (extension === 'ts' ? ': string[]' : '') + ') {',
-      '  for (const item of items) {',
-      '    ' + statement,
-      '  }',
-      '}',
-    ].join('\r\n')
+    const source = lines.join('\r\n')
+    const statement = lines[line - 1].trim()
     const app = await openBlockPicker(t, source, false, '/tmp/loop.' + extension)
     const { page, editor, active, command, key, browse, mode, rows, status, calls, errors } = app
     const requests = []
@@ -21,14 +41,15 @@ for (const extension of ['js', 'ts']) {
     })
     const panel = page.getByRole('complementary', { name: 'Context' })
     const local = panel.getByRole('group', { name: 'Local parser evidence' })
-    const strength = local.getByRole('button', { name: /^Strength .*line 3$/ })
-    const tradeoff = local.getByRole('button', { name: /^Trade-off .*line 3$/ })
+    const claim = pattern => local.getByRole('button', { name: new RegExp(pattern.source + '.*line ' + line + '$', 'i') })
+    const strength = claim(/^Strength /)
+    const tradeoff = claim(/^Trade-off /)
     const folds = editor.locator('.glimpse-fold')
 
     await command('Summary')
     await folds.first().waitFor()
     await key('F8')
-    const behavior = local.getByRole('button', { name: /^(Behavior|Block summary) .*awaits work\(item\).*line 3$/i })
+    const behavior = claim(/^(Behavior|Block summary) .*awaits work\(item\)/)
     await behavior.waitFor()
     await local.getByText('Strengths', { exact: true }).press('Space')
     await local.getByText('Trade-offs', { exact: true }).press('Space')
@@ -36,7 +57,7 @@ for (const extension of ['js', 'ts']) {
     const cost = await tradeoff.locator('span').innerText()
     assert.match(benefit, /waits.*iteration.*do not overlap/i)
     assert.match(cost, /add up/i)
-    const link = extension === 'js' ? strength : tradeoff
+    const link = extension === 'js' || extension === 'py' ? strength : tradeoff
     await link.focus()
     assert.equal(await local.locator('.explanation-evidence code').innerText(), statement)
     assert.ok(!(await editor.innerText()).includes(statement))
@@ -44,12 +65,19 @@ for (const extension of ['js', 'ts']) {
     await active.filter({ hasText: statement }).waitFor()
 
     await command('Source')
-    await editor.getByText('await', { exact: true }).dblclick()
-    await key('Backspace')
+    if (extension === 'py' || extension === 'rs') {
+      await editor.getByText('item', { exact: true }).last().dblclick()
+      await page.keyboard.insertText('elsewhere')
+      assert.match(await editor.innerText(), /work\(elsewhere\)/)
+    } else {
+      await editor.getByText('await', { exact: true }).dblclick()
+      await key('Backspace')
+      assert.ok(!(await editor.innerText()).includes('await'))
+    }
     await status('Unsaved')
-    assert.ok(!(await editor.innerText()).includes('await'))
     await behavior.waitFor({ state: 'hidden' })
-    await panel.getByRole('button', { name: 'call work, line 3', exact: true }).waitFor()
+    const callLine = extension === 'rs' ? 3 : line
+    await panel.getByRole('button', { name: 'call work, line ' + callLine, exact: true }).waitFor()
     assert.equal(await local.getByText(/Strengths|Trade-offs/).count(), 0)
     await browse()
     assert.equal(await mode('Strengths').count(), 0)
@@ -70,12 +98,12 @@ for (const extension of ['js', 'ts']) {
     await key('ArrowRight')
     assert.ok(await mode('Strengths').isChecked())
     assert.equal(await rows.locator('small').innerText(), benefit)
-    assert.equal(await rows.locator('.symbol-location').innerText(), 'L3')
+    assert.equal(await rows.locator('.symbol-location').innerText(), 'L' + line)
     await key('ArrowRight')
     assert.ok(await mode('Trade-offs').isChecked())
     assert.equal(await rows.locator('small').innerText(), cost)
-    assert.equal(await rows.locator('.symbol-location').innerText(), 'L3')
-    if (extension === 'ts') await key('ArrowLeft')
+    assert.equal(await rows.locator('.symbol-location').innerText(), 'L' + line)
+    if (link === tradeoff) await key('ArrowLeft')
     assert.ok(!(await editor.innerText()).includes(statement))
     await key('Enter')
     await active.filter({ hasText: statement }).waitFor()

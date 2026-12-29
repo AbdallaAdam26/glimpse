@@ -1,3 +1,4 @@
+import { timedCall } from './loopTiming'
 import type { Text } from '@codemirror/state'
 import type { BlockContext } from './blockContext'
 import type { Node } from './enclosing'
@@ -57,4 +58,25 @@ export function pythonAwaitInsights(doc: Text, fn: Node, body: Node, calls: Call
     { kind: 'tradeoff', line: lines[1], text: 'The second await follows the first, so time spent waiting can add up.' },
   ]
   return { summary, insights }
+}
+
+export function pythonLoopTiming(doc: Text, fn: Node, body: Node, literal?: Node) {
+  if (body.to - body.from > 4096 || !fn.getChild('async')) return
+  if (fn.parent?.name !== 'Script' && fn.parent?.parent?.name !== 'ClassDefinition') return
+  let loop = body.firstChild?.nextSibling
+  while (loop && (loop.name === 'Comment' || loop.from === literal?.from)) loop = loop.nextSibling
+  if (loop?.name !== 'ForStatement' || loop.to - loop.from > 512 || loop.firstChild?.name !== 'for') return
+  const binding = loop.firstChild.nextSibling
+  const separator = binding?.nextSibling
+  const iterable = separator?.nextSibling
+  const suite = iterable?.nextSibling
+  if (binding?.name !== 'VariableName' || separator?.name !== 'in' || iterable?.name !== 'VariableName' ||
+      suite?.name !== 'Body' || suite.nextSibling) return
+  const statement = suite.firstChild?.nextSibling
+  const value = statement?.firstChild
+  if (statement?.name !== 'ExpressionStatement' || statement.nextSibling ||
+      value?.name !== 'AwaitExpression' || value.nextSibling) return
+  const keyword = value.firstChild
+  const call = keyword?.nextSibling
+  if (keyword && call && !call.nextSibling) return timedCall(doc, binding, iterable, keyword, call, 'VariableName')
 }

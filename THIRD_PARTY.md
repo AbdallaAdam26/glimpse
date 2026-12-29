@@ -497,3 +497,5 @@ Case-insensitive symbol search reuses the existing Rust regex crate, ECMAScript 
 Sequential loop observations use existing Glimpse Lezer syntax and editor context helpers. The fixtures are synthetic. No external code or dependencies were added.
 
 Context panel identity fixes use existing React key semantics and the Glimpse workspace fixture. No new dependencies or external code.
+
+Loop timing explanations reuse the existing Lezer Python and Rust syntax trees and Glimpse source evidence controls. Fixtures are synthetic. No new dependencies or external code.
