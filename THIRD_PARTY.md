@@ -531,3 +531,5 @@ Python match diagrams use the existing Lezer Python grammar and Glimpse Flow com
 The Imports view uses the existing Glimpse context bindings, digest and picker. Tests use original synthetic source fixtures.
 
 Block selection uses existing Glimpse context ranges and CodeMirror selection and navigation APIs. Regression fixtures are original.
+
+Explanation typography uses existing Glimpse profile storage, Serde and CSS custom properties. Browser and native fixtures are original.

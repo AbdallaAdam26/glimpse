@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Reading settings and portable profiles support a separate explanation size. Verified with 52 browser checks and 87 native settings tests.
+
 - [x] Select current block supports JS, TS, Python and Rust in editable and read-only buffers. Verified folded source, history, unsaved changes and palette eligibility.
 
 - [x] Browse block summaries includes an Imports view for supported JavaScript, TypeScript, Python and Rust bindings. Verified with 669 editor and browser checks.

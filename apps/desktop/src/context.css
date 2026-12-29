@@ -65,6 +65,12 @@
 #context header .diagram-size { padding: 5px }
 #context header .diagram-size:hover { color: var(--ink) }
 #context section, #context > p { margin: 0; padding: 14px 10px; overflow: auto }
+#context .block-diagram .branch-details p,
+#context .block-diagram.branch-flow > p,
+#context .peek-insights [data-insight] {
+  font-size: var(--glimpse-explanation-size, 13px);
+  line-height: 1.5;
+}
 #context p { margin: 8px 6px 14px; color: var(--dim) }
 #context .documentation { white-space: pre-wrap; color: var(--ink); line-height: 1.6 }
 #context .partial { color: var(--warning); font-size: 12px }

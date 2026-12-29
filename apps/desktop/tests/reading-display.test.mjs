@@ -161,6 +161,8 @@ test('explicit display defaults compact on save and controls stay reachable in a
   await key('Tab')
   assert.ok(await dialog.getByLabel('Context side').evaluate(el => el === document.activeElement && el.value === 'right'))
   await key('Tab')
+  assert.ok(await dialog.getByLabel('Explanation size').evaluate(el => el === document.activeElement && el.value === '13'))
+  await key('Tab')
   assert.ok(await dialog.getByLabel('Local explanations only').evaluate(el => el === document.activeElement && !el.checked))
   await key('Tab')
   assert.ok(await dialog.getByLabel('Peek insights').evaluate(el => el === document.activeElement && el.checked))

@@ -110,6 +110,7 @@ export function Profiles({ settings, save, status, close }: Props) {
               <br />Trade-off hints · {selected.settings.tradeoffHints ? 'On' : 'Off'}
               <br />Evidence rows · {selected.settings.evidenceRows}
               <br />Context side · {contextSides[selected.settings.contextSide]}
+              <br />Explanation size · {selected.settings.explanationSize} px
               <br />Peek insights · {selected.settings.peekInsights ? 'On' : 'Off'}
               <br />Block treatment · {blockTreatments[selected.settings.blockTreatment]}
               <br />Auto-close pairs · {selected.settings.smartPairs ? 'On' : 'Off'}

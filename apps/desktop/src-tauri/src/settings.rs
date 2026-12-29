@@ -2,6 +2,7 @@ pub mod appearance;
 mod context_limit;
 mod display;
 mod evidence_rows;
+mod explanation_size;
 mod portable;
 mod preview_lines;
 pub mod profiles;
@@ -12,6 +13,7 @@ mod typography;
 use context_limit::ContextLimit;
 use display::ReaderDisplay;
 use evidence_rows::EvidenceRows;
+use explanation_size::ExplanationSize;
 use preview_lines::PreviewLines;
 use reading_keys::ReadingKeys;
 use serde::{Deserialize, Serialize};
@@ -21,7 +23,7 @@ use typography::{FontFamily, LineSpacing};
 const FILE: &str = "reader-settings.json";
 const INVALID: &str = concat!(
     "Expected integer reading level 1–4 and integer font size 12–24. ",
-    "Optional settings include fontFamily (system, menlo, monaco or courier), ",
+    "Optional settings include integer explanationSize (12–20), fontFamily (system, menlo, monaco or courier), ",
     "lineSpacing (compact, standard or relaxed), boolean ligatures, display preferences, ",
     "readingKeys (seven distinct lowercase ASCII letters or digits), ",
     "boolean smartPairs, localCompletions (true only), integer previewLines (1–5), ",
@@ -116,6 +118,8 @@ fn is_true(value: &bool) -> bool {
 pub struct ReaderSettings {
     default_level: u8,
     font_size: u8,
+    #[serde(default, skip_serializing_if = "is_default")]
+    explanation_size: ExplanationSize,
     #[serde(
         default,
         deserialize_with = "typography::from_string",
@@ -207,6 +211,7 @@ impl Default for ReaderSettings {
         Self {
             default_level: 3,
             font_size: 14,
+            explanation_size: ExplanationSize::default(),
             font_family: FontFamily::default(),
             line_spacing: LineSpacing::default(),
             ligatures: false,

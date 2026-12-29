@@ -43,7 +43,7 @@ fn twelve_full_profiles_round_trip_and_defaults_stay_compact() {
         "settings":{
             "defaultLevel":4,"fontSize":24,"fontFamily":"courier","lineSpacing":"relaxed",
             "ligatures":true,"smartPairs":true,"previewLines":5,"evidenceRows":10,"blockSummaries":false,"summaryPlacement":"inline",
-            "contextSide":"left","readingKeys":custom(),
+            "contextSide":"left","readingKeys":custom(),"explanationSize":20,
             "localCompletions":true,"symbolBreadcrumbs":true,"peekInsights":false,"tradeoffHints":false,
             "blockTreatment":"bordered","focusDimming":"medium","contextLimitKiB":128,
             "display":{"wrap":true,"lineNumbers":"relative","activeLine":false,"whitespace":"trailing",
@@ -62,6 +62,7 @@ fn twelve_full_profiles_round_trip_and_defaults_stay_compact() {
     legacy["settings"]["smartPairs"] = json!(false);
     legacy["settings"]["previewLines"] = json!(3);
     legacy["settings"]["evidenceRows"] = json!(5);
+    legacy["settings"]["explanationSize"] = json!(13);
     legacy["settings"]["readingKeys"] = defaults();
     legacy["settings"]["blockTreatment"] = json!("minimal");
     legacy["settings"]["blockSummaries"] = json!(true);
@@ -108,6 +109,8 @@ fn malformed_inputs_do_not_replace_the_last_valid_list() {
         json!([{"name":"A","settings":{"defaultLevel":3,"fontSize":14,"localCompletions":false}}]),
         json!([{"name":"A","settings":{"defaultLevel":3,"fontSize":14,"previewLines":0}}]),
         json!([{"name":"A","settings":{"defaultLevel":3,"fontSize":14,"evidenceRows":4}}]),
+        json!([{"name":"A","settings":{"defaultLevel":3,"fontSize":14,"explanationSize":11}}]),
+        json!([{"name":"A","settings":{"defaultLevel":3,"fontSize":14,"explanationSize":21}}]),
         json!([{"name":"A","settings":{"defaultLevel":3,"fontSize":14,"readingKeys":null}}]),
         json!([{"name":"A","settings":{"defaultLevel":3,"fontSize":14,"blockTreatment":"plain"}}]),
         json!([{"name":"A","settings":{"defaultLevel":3,"fontSize":14,"summaryPlacement":"bottom"}}]),
