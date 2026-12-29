@@ -140,3 +140,28 @@ test('a shortened same-line excerpt stays on the selected case despite spacing',
   await details.getByText('Line excerpt shortened').waitFor()
   assert.deepEqual(errors, [])
 })
+
+test('switch excerpts follow parsed keywords past string and comment decoys and identical exits', async t => {
+  const gap = ' '.repeat(180)
+  const source = [
+    'function pick(key) { switch (key) { case 1: return "😀 case 2: return value;";',
+    '/* case 3: throw error; default: return value; */',
+    'case 2: return value;',
+    'case 3: throw error;',
+    'default: return value;',
+    '} }',
+  ].join(gap)
+  const { key, click, flow, details, errors } = await setup(t, 'js', source)
+  await key('F8')
+  await click('Diagram')
+  const nodes = flow.locator('.flow-node')
+  const second = source.lastIndexOf('case 2:')
+  const third = source.lastIndexOf('case 3:')
+  const fallback = source.lastIndexOf('default:')
+  const columns = [second, second + 'case 2: '.length, third, third + 'case 3: '.length, fallback + 'default: '.length]
+  for (const [index, column] of columns.entries()) {
+    await nodes.nth(index + 2).press('Enter')
+    assert.equal(await details.locator('code').textContent(), source.slice(column - 24, column + 136))
+  }
+  assert.deepEqual(errors, [])
+})

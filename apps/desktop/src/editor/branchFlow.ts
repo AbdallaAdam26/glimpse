@@ -2,11 +2,11 @@ import type { Text } from '@codemirror/state'
 import { switchFlow } from './switchFlow'
 import { isFunction, type Enclosing, type Node } from './enclosing'
 
-type Exit = { kind: 'return' | 'throw'; label: string; line: number }
+type Exit = { kind: 'return' | 'throw'; label: string; line: number; column?: number }
 export type BranchFlow = {
   form?: 'conditional' | 'switch'
   subject?: string
-  guards: Array<{ condition: string; line: number; exit: Exit }>
+  guards: Array<{ condition: string; line: number; column?: number; exit: Exit }>
   fallback: Exit
 }
 

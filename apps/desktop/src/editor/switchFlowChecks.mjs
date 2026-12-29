@@ -9,12 +9,12 @@ export async function switchFlowChecks(t, page, { open, flow, click, jump }) {
     assert.deepEqual(await flow(), {
       form: 'switch', subject: 'état',
       guards: [
-        { condition: '"🌿"', line: 3, exit: { kind: 'return', label: 'return leaf();', line: 5 } },
-        { condition: "'x'", line: 6, exit: { kind: 'throw', label: "throw new Error('x');", line: 6 } },
-        { condition: '2.5', line: 7, exit: { kind: 'return', label: 'return;', line: 7 } },
-        { condition: 'false', line: 8, exit: { kind: 'return', label: 'return 0', line: 8 } },
+        { condition: '"🌿"', line: 3, column: 4, exit: { kind: 'return', label: 'return leaf();', line: 5, column: 6 } },
+        { condition: "'x'", line: 6, column: 4, exit: { kind: 'throw', label: "throw new Error('x');", line: 6, column: 14 } },
+        { condition: '2.5', line: 7, column: 4, exit: { kind: 'return', label: 'return;', line: 7, column: 14 } },
+        { condition: 'false', line: 8, column: 4, exit: { kind: 'return', label: 'return 0', line: 8, column: 16 } },
       ],
-      fallback: { kind: 'throw', label: 'throw unknown', line: 10 },
+      fallback: { kind: 'throw', label: 'throw unknown', line: 10, column: 6 },
     })
     assert.ok(await page.evaluate(() => foldCount() > 0))
     assert.deepEqual(await page.evaluate(() => sourceState()), [source, 0, 0])
@@ -25,8 +25,8 @@ export async function switchFlowChecks(t, page, { open, flow, click, jump }) {
       'class Reader {', '  read(key) { switch(key) { case "1": return a; case 1: return b; default: throw err } }', '}'].join('\n'), 'pick.js')
     assert.deepEqual(await flow(), {
       form: 'switch', subject: 'x',
-      guards: [{ condition: 'null', line: 1, exit: { kind: 'return', label: 'return 0;', line: 1 } }],
-      fallback: { kind: 'return', label: 'return x', line: 1 },
+      guards: [{ condition: 'null', line: 1, column: 53, exit: { kind: 'return', label: 'return 0;', line: 1, column: 64 } }],
+      fallback: { kind: 'return', label: 'return x', line: 1, column: 83 },
     })
     await jump(3)
     assert.deepEqual((await flow()).guards.map(g => g.condition), ['"1"', '1'])

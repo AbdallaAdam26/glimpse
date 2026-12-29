@@ -16,6 +16,8 @@ type Props = {
   jump: (line: number) => void
 }
 
+type Branch = Props['flow']['guards'][number] | Props['flow']['fallback']
+
 export function BranchFlow({ flow, conditions, text, name, jump, onEvidenceLine }: Props) {
   const preview = useEvidenceButtons(onEvidenceLine)
   const { guards, fallback } = flow
@@ -57,7 +59,9 @@ export function BranchFlow({ flow, conditions, text, name, jump, onEvidenceLine 
     setTarget(index === target ? -1 : index)
   }
 
-  function node(index: number, label: string, line: number, explanation: string, anchor = label) {
+  function node(index: number, label: string, branch: Branch, explanation: string) {
+    const { line } = branch
+    const anchor = flow.form === 'switch' ? branch.column : 'condition' in branch ? branch.condition : branch.label
     const decision = index < last && index % 2 === 0
     const open = expanded === index
     return <div className={decision ? 'flow-condition' : 'flow-exit'} data-current={index === target}>
@@ -79,19 +83,20 @@ export function BranchFlow({ flow, conditions, text, name, jump, onEvidenceLine 
     <h3>{name}</h3>
     <p>{flowGuide(flow)}</p>
     <div className="flow-tree">
-      {guards.map(({ condition, line, exit }, i) => {
+      {guards.map((guard, i) => {
+        const { exit } = guard
         const step = i * 2
         const { test, explanation, chosen } = branchText(flow, i)
         return <div className="flow-step" key={i} role="group" aria-label={'Condition ' + (i + 1)}>
-          {node(step, conditions[i], line, explanation, flow.form === 'switch' ? conditions[i] : condition)}
+          {node(step, conditions[i], guard, explanation)}
           <Route answer="No" condition={test} destination={(guards[i + 1] ?? fallback).line} targetId={id + (step + 2)}
             taken={target >= step + 2} trace={() => trace(step + 2)} />
           <Route answer="Yes" condition={test} destination={exit.line} targetId={id + (step + 1)}
             taken={target === step + 1} trace={() => trace(step + 1)} />
-          {node(step + 1, exit.label, exit.line, chosen)}
+          {node(step + 1, exit.label, exit, chosen)}
         </div>
       })}
-      {node(last, fallback.label, fallback.line, fallbackText(flow))}
+      {node(last, fallback.label, fallback, fallbackText(flow))}
     </div>
   </section>
 }

@@ -513,3 +513,5 @@ The read-only focus fix uses existing CodeMirror view APIs and the DOM Selection
 Citation previews reuse the Glimpse caller excerpt utility and React event handlers. The long-line and Unicode fixtures are original.
 
 Switch flow diagrams reuse existing Lezer grammar nodes, CodeMirror text coordinates and Glimpse Flow components. The parser and synthetic switch examples are original.
+
+Case excerpt anchoring uses existing Lezer keyword positions and an original synthetic regression with quoted and commented case labels.

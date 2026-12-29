@@ -33,6 +33,7 @@ export function switchFlow(doc: Text, statement: Node, exit: ReadExit): BranchFl
     if (!action || action.name !== 'ReturnStatement' && action.name !== 'ThrowStatement') return
     const result = exit(doc, action)
     if (!result) return
+    result.column = action.from - doc.line(result.line).from
     if (label.name === 'DefaultLabel') {
       if (!guards.length || next(action)?.name !== '}') return
       return { form: 'switch', subject, guards, fallback: result }
@@ -45,7 +46,8 @@ export function switchFlow(doc: Text, statement: Node, exit: ReadExit): BranchFl
     const key = literalKey(test, condition)
     if (key === undefined || seen.has(key)) return
     seen.add(key)
-    guards.push({ condition, line: doc.lineAt(keyword.from).number, exit: result })
+    const line = doc.lineAt(keyword.from)
+    guards.push({ condition, line: line.number, column: keyword.from - line.from, exit: result })
     label = next(action)
   }
 }
