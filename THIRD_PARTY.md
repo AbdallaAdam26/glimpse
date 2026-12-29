@@ -675,3 +675,5 @@ Call preview positioning uses existing Glimpse components, theme tokens and brow
 Recovery draft layout uses the existing Glimpse preview and browser CSS. No new dependencies or external code.
 
 Quick Open uses the existing Glimpse picker and browser layout APIs. No external source or dependency added.
+
+The Go transport uses [reqwest 0.13.5](https://github.com/seanmonstar/reqwest) under MIT or Apache-2.0 with native TLS. [Provider notes](docs/PROVIDERS.md) and [Codex connection review](docs/CHATGPT-CONNECTION.md) link to the official API and billing references. No external code was copied.

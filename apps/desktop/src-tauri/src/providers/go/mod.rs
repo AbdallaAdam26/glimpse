@@ -4,12 +4,15 @@ mod message;
 mod request;
 mod session;
 mod timestamp;
+mod transport;
 mod usage;
 
 use super::{Provider, json};
 pub use message::{MessageError, parse_message};
 pub use request::prepare_body;
 pub use session::{BoundAccess, BoundCatalog, BoundUsage, Session, SessionId};
+#[cfg_attr(not(test), allow(unused_imports))]
+pub(crate) use transport::{TransportError, message_sender};
 pub use usage::Usage;
 
 const MODEL: &str = "qwen3.8-flash";
