@@ -114,9 +114,9 @@ export function useFile(readOnly: boolean, workspaceLevel?: Pick<WorkspaceLevel,
     return openDocument({ workspaceId: id, relativePath, searchHit })
   }
 
-  function openPeek(relativePath: string) {
+  function openPeek(relativePath: string, imported: string) {
     if (!workspaceId || file?.workspaceId !== workspaceId || relativePath === file.relativePath) return
-    openWorkspaceFile(workspaceId, relativePath).catch(reason => setError(`Couldn’t open ${relativePath}. ${reason}`))
+    openDocument({ workspaceId, relativePath, imported }).catch(reason => setError(`Couldn’t open ${relativePath}. ${reason}`))
   }
 
   const openMatch: OpenMatch = (id, { relativePath, line, column }, query, wholeWord) => {

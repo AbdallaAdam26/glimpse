@@ -52,6 +52,7 @@ type Props = {
   workspaceFile?: WorkspaceFile
   workspaceLevel?: Level | null
   searchHit?: SearchHit
+  peekPosition?: Pick<SearchHit, 'line' | 'column'>
   path: string
   initialText: string
   startEditing?: boolean
@@ -64,11 +65,15 @@ type Props = {
   actions: (workspace: WorkspaceActions) => ReactNode
 }
 
-export default function Workspace({ pins, visit, readOnly, workspaceFile, workspaceLevel, searchHit, path, initialText, startEditing, text, original, onNoteStatus, onChange, busy, actions }: Props) {
+export default function Workspace({ pins, visit, readOnly, workspaceFile, workspaceLevel, searchHit, peekPosition, path, initialText, startEditing, text, original, onNoteStatus, onChange, busy, actions }: Props) {
   const { settings, fileSummaries, setFileSummaries } = useReaderPreferences()
   const { defaultLevel, display, blockSummaries, summaryPlacement, focusDimming } = settings
-  const [initialPosition] = useState(() => searchHit ? undefined : visit?.read() ?? pins.active?.read())
   const [initialLevel] = useState(startEditing ? 4 : workspaceLevel ?? defaultLevel)
+  const [initialPosition] = useState(() => {
+    if (searchHit) return
+    const saved = visit?.read() ?? pins.active?.read()
+    return peekPosition ? { ...peekPosition, level: saved?.level ?? initialLevel } : saved
+  })
   const relative = workspaceFile?.relativePath
   const relatedTo = relative && (sourceExtension.test(relative) || /\.py$/i.test(relative) || relative.endsWith('.rs')) ? relative : undefined
   const reference = useReference(workspaceFile, path)

@@ -82,7 +82,7 @@ function App() {
     {file ? <Suspense fallback={<span role="status">Loading editor…</span>}>
       <ReaderPreferences value={reader}>
         <Workspace readOnly={source.readOnly} key={file.id} path={file.path} initialText={file.initialText} startEditing={file.startEditing}
-          text={file.text} original={file.original} searchHit={file.searchHit} onNoteStatus={setNoteStatus}
+          text={file.text} original={file.original} searchHit={file.searchHit} peekPosition={file.peekPosition} onNoteStatus={setNoteStatus}
           workspaceFile={workspaceFile} workspaceLevel={workspaceFile ? workspaceLevel?.level : undefined} pins={pins} visit={visit}
           onChange={change} busy={busy} actions={actions}
         />

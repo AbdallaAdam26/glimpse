@@ -40,7 +40,7 @@ async function workspace(t, width = 1080) {
   return { ...app, peek, open, show, command }
 }
 
-test('Peek opens only on request, reads fresh source without jumping and preserves read-only workspace history', async t => {
+test('Peek opens only on request, falls back to a normal open when the export disappears and preserves read-only workspace history', async t => {
   const { page, command, key, editor, show, peek, open, opens, errors } = await workspace(t, 320)
   await command('Enable read-only mode')
   await page.getByRole('button', { name: 'Read-only · Enable editing' }).waitFor()
@@ -146,5 +146,56 @@ test('Dependencies opens the displayed re-export destination rather than the for
   await page.getByLabel('/project/src/implementation.ts', { exact: true }).waitFor()
   assert.equal(await editor.innerText(), 'export function helper() { return 42 }')
   assert.deepEqual((await opens()).at(-1)[1], { id: 'project', relativePath: 'src/implementation.ts' })
+  assert.deepEqual(errors, [])
+})
+
+test('fresh resolution skips decoys and preserves the pinned level and both workspace visits', async t => {
+  const { page, editor, quick, key, command, click, toggle, show, open, calls, errors } = await workspace(t)
+  await quick(target)
+  await click('Preview')
+  await toggle()
+  await quick(a)
+  await editor.getByText('run', { exact: true }).click()
+  await command('Enable read-only mode')
+  await show()
+  await open.waitFor()
+  const fresh = [
+    "import { load } from './store'",
+    "const example = 'function helper() {}'",
+    'export function other() {} export function helper() { return load() }',
+  ].join('\r\n')
+  await page.evaluate(({ target, fresh }) => { window.files[target] = fresh }, { target, fresh })
+  const before = (await calls()).length
+  await open.press('Enter')
+  const active = editor.locator('.cm-activeLine')
+  await active.getByText('helper', { exact: true }).waitFor()
+  assert.ok(await focused(editor))
+  assert.equal(await editor.getAttribute('contenteditable'), 'false')
+  assert.equal(await page.locator('.glimpse-editor').getAttribute('data-reading-level'), '3')
+  await key('F8')
+  await page.getByRole('button', { name: 'Show helper at line 3' }).waitFor()
+  await click('Close context')
+  await command('Previous workspace file')
+  await active.getByText('run', { exact: true }).waitFor()
+  await command('Next workspace file')
+  await active.getByText('helper', { exact: true }).waitFor()
+  await key('F8')
+  await page.getByRole('button', { name: 'Show helper at line 3' }).waitFor()
+  assert.deepEqual((await calls()).slice(before), [target, a, target].map(relativePath =>
+    ['open_workspace_file', { id: 'project', relativePath }]))
+  assert.deepEqual(errors, [])
+})
+
+test('an ambiguous export in fresh source opens normally without choosing either declaration', async t => {
+  const { page, editor, show, open, errors } = await workspace(t)
+  await show()
+  await open.waitFor()
+  await page.evaluate(path => {
+    window.files[path] = 'const start = 0\nexport function helper() {}\nexport function helper() {}'
+  }, target)
+  await open.press('Enter')
+  await editor.getByText('start', { exact: true }).waitFor()
+  assert.equal(await editor.locator('.cm-activeLine').innerText(), 'const start = 0')
+  assert.ok(await focused(editor))
   assert.deepEqual(errors, [])
 })

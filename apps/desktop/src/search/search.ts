@@ -16,7 +16,7 @@ export type WorkspaceFile = {
   id: string
   relativePath: string
   openCaller: OpenCaller
-  openPeek?: (relativePath: string) => void
+  openPeek?: (relativePath: string, imported: string) => void
 }
 
 export function queryError(query: string) {
