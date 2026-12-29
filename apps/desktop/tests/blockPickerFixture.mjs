@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { openReader } from './readerFixture.mjs'
 
-export async function openBlockPicker(t, text, locked = false) {
-  const app = await openReader(t, '/tmp/read.ts', text, locked)
+export async function openBlockPicker(t, text, locked = false, path = '/tmp/read.ts') {
+  const app = await openReader(t, path, text, locked)
   const { page, command } = app
   const dialog = page.getByRole('dialog', { name: 'Block summaries' })
   const mode = name => dialog.getByRole('radio', { name, exact: true })

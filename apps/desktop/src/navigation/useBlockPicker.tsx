@@ -13,19 +13,24 @@ function BlockPicker({ result, select, close }: Props) {
   const calls = result?.items.some(item => item.calls?.length)
   const available = modes.filter(({ kind }) => kind === 'summary' || (kind === 'calls' ? calls : insights))
   const choices = result ? blockChoices(result, mode, select) : []
-  const filter = available.length > 1 && <div className="block-modes" role="radiogroup" aria-label="Block view">
+  const filter = available.length > 1 && <div className="block-modes" role="radiogroup" aria-label="Block view"
+    aria-describedby={mode === 'calls' ? 'picker-hint' : undefined}>
     {available.map(({ kind, label }) => <label key={kind}>
       <input type="radio" name="block-view" checked={kind === mode} onChange={() => setMode(kind)} />
       <span>{label}</span>
     </label>)}
   </div>
+  const hint = [
+    mode === 'calls' && 'Shift+Enter to jump to the definition.',
+    result?.partial && 'Partial results · Some blocks or evidence may be missing.',
+  ].filter(Boolean).join(' ')
   const empty = available.find(item => item.kind === mode)?.empty
   const placeholder = mode === 'calls' ? 'Search callers and callees'
     : mode === 'summary' ? 'Search names and summaries' : 'Search names and observations'
 
   return <Picker title="Block summaries" filter={filter} placeholder={placeholder}
     stacked choices={choices} close={close} busy={result === undefined ? 'Reading blocks…' : undefined}
-    hint={result?.partial ? 'Partial results · Some blocks or evidence may be missing.' : undefined}
+    hint={hint}
     error={result === null ? 'Block summaries unavailable. The parser check was incomplete.' : undefined}
     empty={result?.partial ? 'No matches in the available results.' : empty} />
 }

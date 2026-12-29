@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 type Report<T> = (result: T | null) => void
 type Request<T> = { report: Report<T>; result?: T | null }
 
-export type Jump = (line: number, offset: number) => void
+export type Jump = (line: number, offset?: number) => void
 
 export function useBufferPicker<T>(jump: Jump) {
   const [request, setRequest] = useState<Request<T>>()
@@ -23,7 +23,7 @@ export function useBufferPicker<T>(jump: Jump) {
     setRequest(undefined)
   }
 
-  function select(line: number, offset: number) {
+  function select(line: number, offset?: number) {
     if (!request || current.current !== request.report) return
     close()
     jump(line, offset)

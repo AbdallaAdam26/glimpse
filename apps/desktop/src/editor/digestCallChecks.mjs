@@ -7,9 +7,9 @@ export async function digestCallChecks(t, page, { open, key }) {
     const text = rows.join('\n')
     const digest = await open(rows.join('\r\n'), 'calls.ts', 2)
     assert.deepEqual(digest.items[0].calls, [
-      { name: 'work', line: 2, offset: text.indexOf('work<number>'), targetLine: 5 },
-      { name: 'log', line: 2, offset: text.indexOf('log()'), targetLine: 6 },
-      { name: 'work', line: 3, offset: text.indexOf('work(3)'), targetLine: 5 },
+      { name: 'work', line: 2, offset: text.indexOf('work<number>'), targetLine: 5, targetOffset: text.indexOf('work<T>') },
+      { name: 'log', line: 2, offset: text.indexOf('log()'), targetLine: 6, targetOffset: text.lastIndexOf('log') },
+      { name: 'work', line: 3, offset: text.indexOf('work(3)'), targetLine: 5, targetOffset: text.indexOf('work<T>') },
     ])
     assert.equal(digest.partial, false)
     assert.ok(await page.evaluate(() => foldCount() > 0))
@@ -20,7 +20,7 @@ export async function digestCallChecks(t, page, { open, key }) {
     const text = 'function run() { send(() => work()); const child = () => work(); } function work() {}'
     const digest = await open(text, 'calls.js')
     assert.deepEqual(digest.items.map(i => i.calls), [undefined, [
-      { name: 'work', line: 1, offset: text.indexOf('work();'), targetLine: 1 },
+      { name: 'work', line: 1, offset: text.indexOf('work();'), targetLine: 1, targetOffset: text.lastIndexOf('work') },
     ], undefined])
     await page.evaluate(() => {
       view.focus()
@@ -41,8 +41,48 @@ export async function digestCallChecks(t, page, { open, key }) {
     ]) {
       const digest = await open(text, path)
       assert.deepEqual(digest.items[1].calls, [
-        { name: 'café', line: 3, offset: text.lastIndexOf('café'), targetLine: 1 },
+        { name: 'café', line: 3, offset: text.lastIndexOf('café'), targetLine: 1, targetOffset: text.indexOf('café') },
       ])
+    }
+  })
+
+  await t.test('Digest targets the bound identifier among adjacent declarations and skips indirect aliases', async () => {
+    const text = 'const tag = "🌱"; function first() {} const send = () => 1; const alias = send; function run() { alias(); send(); first() }'
+    const digest = await open(text)
+    assert.deepEqual(digest.items.at(-1).calls, [
+      { name: 'send', line: 1, offset: text.lastIndexOf('send'), targetLine: 1, targetOffset: text.indexOf('send') },
+      { name: 'first', line: 1, offset: text.lastIndexOf('first'), targetLine: 1, targetOffset: text.indexOf('first') },
+    ])
+    const head = await page.evaluate(call => {
+      jump({ line: call.targetLine, offset: call.targetOffset, requestId: 41502 })
+      return view.state.selection.main.head
+    }, digest.items.at(-1).calls[0])
+    assert.equal(head, text.indexOf('send'))
+  })
+
+  await t.test('Digest omits an identifier offset outside the verified declaration line', async () => {
+    const text = 'fn\nwork() {}\nfn run() { work(); }'
+    const digest = await open(text, 'split.rs')
+    assert.deepEqual(digest.items[1].calls, [
+      { name: 'work', line: 3, offset: text.lastIndexOf('work'), targetLine: 1 },
+    ])
+  })
+
+  await t.test('Digest preserves raw Rust bindings and keeps Python and Rust target offsets out of facts', async () => {
+    for (const [path, declaration, caller, identifier] of [
+      ['app.rs', 'fn r#work() {}', 'fn run() { work(); }', 'r#work'],
+      ['app.py', 'def work(): return 1', 'def run(): return work()', 'work'],
+    ]) {
+      const text = ['', '', declaration, caller].join('\n')
+      const digest = await open(text.replaceAll('\n', '\r\n'), path)
+      const [call] = digest.items[1].calls
+      assert.equal(call.targetOffset, text.indexOf(identifier))
+      assert.equal(call.targetLine, 3)
+      const fact = await page.evaluate(() => {
+        jump({ line: 4, requestId: 41503 })
+        return contexts.at(-1)?.facts.find(f => f.kind === 'call')
+      })
+      assert.deepEqual(fact, { kind: 'call', label: 'work', line: 4, targetLine: 3 })
     }
   })
 

@@ -1,4 +1,4 @@
-import { locatedFact } from './callSite'
+import { locatedFact, type CallTarget } from './callSite'
 import type { Text } from '@codemirror/state'
 import type { BlockContext } from './blockContext'
 import type { Node } from './enclosing'
@@ -15,8 +15,8 @@ function guard(node: Node) {
 }
 
 export function pythonFacts(doc: Text, body: Node, excerpt: (from: number, to: number, limit: number) => string,
-  targets?: ReadonlyMap<number, number>) {
-  const ranges: { kind: Fact['kind'], from: number, to: number, targetLine?: number }[] = []
+  targets?: ReadonlyMap<number, CallTarget>) {
+  const ranges: { kind: Fact['kind'], from: number, to: number, target?: CallTarget }[] = []
   const tries: Node[] = []
   let partial = false
   let awaited = false
@@ -41,8 +41,8 @@ export function pythonFacts(doc: Text, body: Node, excerpt: (from: number, to: n
       case 'CallExpression': {
         const callee = node.firstChild
         if (callee?.name === 'VariableName' || callee?.name === 'MemberExpression') {
-          const targetLine = callee.name === 'VariableName' && targets?.get(callee.from)
-          ranges.push({ kind: 'call', from, to: callee.to, ...(targetLine ? { targetLine } : {}) })
+          const target = callee.name === 'VariableName' ? targets?.get(callee.from) : undefined
+          ranges.push({ kind: 'call', from, to: callee.to, target })
         } else partial = true
         break
       }
@@ -58,8 +58,8 @@ export function pythonFacts(doc: Text, body: Node, excerpt: (from: number, to: n
       }
     }
   })
-  const facts = ranges.slice(0, 32).map(({ from, to, ...fact }) => locatedFact({
-    ...fact, label: excerpt(from, to, 100), line: doc.lineAt(from).number,
-  }, from, to))
+  const facts = ranges.slice(0, 32).map(({ from, to, target, ...fact }) => locatedFact({
+    ...fact, ...(target && { targetLine: target.line }), label: excerpt(from, to, 100), line: doc.lineAt(from).number,
+  }, from, to, target?.offset))
   return { facts, awaited, tries, partial: partial || ranges.length > 32 }
 }

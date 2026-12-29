@@ -1,4 +1,4 @@
-import { locatedFact } from './callSite'
+import { locatedFact, type CallTarget } from './callSite'
 import type { Text } from '@codemirror/state'
 import type { BlockContext } from './blockContext'
 import type { Node } from './enclosing'
@@ -21,7 +21,7 @@ export function guardEnd(node: Node) {
   if (after?.name === '}') return branch.from
 }
 
-export function rustFacts(doc: Text, body: Node, asyncFn: boolean, targets?: ReadonlyMap<number, number>) {
+export function rustFacts(doc: Text, body: Node, asyncFn: boolean, targets?: ReadonlyMap<number, CallTarget>) {
   const ranges: { kind: Kind, from: number, to: number }[] = []
   const walkthrough: Node[] = []
   let partial = false
@@ -72,8 +72,8 @@ export function rustFacts(doc: Text, body: Node, asyncFn: boolean, targets?: Rea
   const facts = ranges.filter(r => r.to > r.from).map(({ kind, from, to }) => {
     if (to - from > 100) partial = true
     const label = doc.sliceString(from, Math.min(to, from + 100)).replace(/[\uD800-\uDBFF]$/, '').trim()
-    const targetLine = kind === 'call' ? targets?.get(from) : undefined
-    return locatedFact({ kind, label, line: doc.lineAt(from).number, ...(targetLine && { targetLine }) }, from, to)
+    const target = kind === 'call' ? targets?.get(from) : undefined
+    return locatedFact({ kind, label, line: doc.lineAt(from).number, ...(target && { targetLine: target.line }) }, from, to, target?.offset)
   })
   return { facts, partial, walkthrough }
 }
