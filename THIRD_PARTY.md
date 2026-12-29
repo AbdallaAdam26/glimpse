@@ -559,3 +559,5 @@ Imported behavior uses existing Glimpse parser observations and original synthet
 Split assignment checks use existing Glimpse source guards and original synthetic placeholders in offline tests.
 
 Object guard explanations reuse Glimpse parser helpers and original synthetic cases including the Atlas fixture.
+
+Syntax expansion uses selectParentSyntax and defaultKeymap from [@codemirror/commands 6.11.2](https://www.npmjs.com/package/@codemirror/commands/v/6.11.2) (MIT) and existing Glimpse navigation helpers.

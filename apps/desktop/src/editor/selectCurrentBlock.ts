@@ -1,17 +1,15 @@
 import { ensureSyntaxTree } from '@codemirror/language'
 import { EditorSelection, type EditorState } from '@codemirror/state'
-import type { EditorView } from '@codemirror/view'
 import { blockContext } from './blockContext'
 import { completeBlock, maxBlockLength } from './completeBlock'
 import { contextBindings } from './contextBindings'
 import { enclosing } from './enclosing'
 import { supportsContext } from './languages'
-import { recordJump } from './locationHistory'
 import { pythonAt, pythonContext, pythonNavigation } from './pythonContext'
 import { pythonTree } from './pythonStructure'
 import { rustAt, rustContext } from './rustContext'
 import { rustTree } from './rustLanguage'
-import { selectTarget } from './textTarget'
+import { prepareSelection } from './textTarget'
 
 function currentBlock(state: EditorState, path: string) {
   const { doc, selection } = state
@@ -46,16 +44,9 @@ function blockRange(state: EditorState, path: string) {
   return { from, to, source }
 }
 
-function applySelection({ doc, selection }: EditorState, target: EditorSelection) {
-  return (view: EditorView) => {
-    if (view.composing || view.state.doc !== doc || !selection.eq(view.state.selection)) return
-    selectTarget(view, target, recordJump(view, target))
-  }
-}
-
 export function selectCurrentBlock(state: EditorState, path: string) {
   const range = blockRange(state, path)
-  if (range) return applySelection(state, EditorSelection.single(range.from, range.to))
+  if (range) return prepareSelection(state, EditorSelection.single(range.from, range.to))
 }
 
 export function selectBlockMatches(state: EditorState, path: string) {
@@ -74,5 +65,5 @@ export function selectBlockMatches(state: EditorState, path: string) {
     matches.push(from === main.from ? main : EditorSelection.range(from, from + query.length))
   }
   if (matches.length < 2 || primary < 0) return
-  return applySelection(state, EditorSelection.create(matches, primary))
+  return prepareSelection(state, EditorSelection.create(matches, primary))
 }

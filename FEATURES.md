@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Expand syntax selection is available through Commands and Cmd/Ctrl+I with Back support. Desktop build and 662 editor and browser checks passed.
+
 - [x] F8 explains matching JS and TS truthiness and object guards in local and imported functions. Desktop build and 665 checks passed.
 
 - [x] Review and offline request preparation recognize split credential assignments. Copy omissions include the value opening line. Desktop build, 42 frontend and 135 native tests passed.

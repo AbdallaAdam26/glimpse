@@ -22,6 +22,7 @@ export type WorkspaceActions = {
   listIssues: () => void
   browseBlocks: () => void
   canInspect: boolean
+  canExpandSyntax: boolean
   canSelectBlock: boolean
   canSelectBlockMatches: boolean
   checkBlockCommands: (open: boolean) => void
@@ -129,6 +130,8 @@ export function commands(actions: Commands) {
   if (symbols) {
     const readingKey = (action: keyof Settings['readingKeys']) => 'F6 ' + workspace.readingKeys[action].toUpperCase()
     add('Go to Symbol', 'Editor', symbols, modifier === '⌘' ? '⇧⌘P' : 'Ctrl+Shift+P', 'declarations in file')
+    if (workspace.canExpandSyntax) add('Expand syntax selection', 'Editor', () => editor('expandSyntaxSelection'),
+      modifier + 'I', 'select parent grow expression enclosing syntax')
     if (workspace.canInspect) {
       if (workspace.canSelectBlock) add('Select current block', 'Editor', () => editor('selectCurrentBlock'),
         undefined, 'whole function method folded source')
