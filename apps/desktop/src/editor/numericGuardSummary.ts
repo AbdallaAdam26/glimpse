@@ -31,10 +31,12 @@ export function numericGuardSummary(doc: Text, statements: Node[], checks: Guard
   if (!alias || simpleName(doc, alias) !== object.name + '.' + presence.property) return
   const left = result.firstChild
   const op = left?.nextSibling
+  if (op?.name !== 'CompareOp') return
+  const operator = doc.sliceString(op.from, op.to)
+  if (!['>', '>=', '<', '<='].includes(operator)) return
   const limit = simpleName(doc, result.lastChild)
-  if (!limit || limit === numeric.name || limit === object.name || simpleName(doc, left) !== numeric.name ||
-      !op || doc.sliceString(op.from, op.to) !== '>') return
+  if (!limit || limit === numeric.name || limit === object.name || simpleName(doc, left) !== numeric.name) return
   const text = 'Returns true only if ' + object.name + ' has a numeric ' + presence.property +
-    ' and ' + numeric.name + ' > ' + limit + '.'
+    ' and ' + numeric.name + ' ' + operator + ' ' + limit + '.'
   if (text.length <= 120) return text
 }

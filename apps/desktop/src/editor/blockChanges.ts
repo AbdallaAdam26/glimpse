@@ -12,6 +12,8 @@ import { rustContext } from './rustContext'
 import { rustReader } from './rustLanguage'
 
 type Facts = BlockContext['facts']
+type Summary = NonNullable<BlockContext['summary']>
+type Changes = { added: Facts, removed: Facts, summaries?: { saved: Summary, current: Summary } }
 type Parsed = NonNullable<ReturnType<typeof parseSource>>
 
 function unmatched(facts: Facts, other: Facts) {
@@ -52,8 +54,13 @@ function matches(block: BlockContext, fresh: BlockContext) {
     })
 }
 
-export function blockChanges(path: string, original: string, current: string, block: BlockContext):
-  { added: Facts, removed: Facts } | null {
+function citedSummary(block: BlockContext) {
+  const summary = block.summary
+  if (summary?.text.trim() && Number.isSafeInteger(summary.line) &&
+      summary.line >= block.line && summary.line <= block.endLine) return summary
+}
+
+export function blockChanges(path: string, original: string, current: string, block: BlockContext): Changes | null {
   const range = complete(block)
   if (!range || typeof path !== 'string' || !Number.isSafeInteger(block.revision) || block.revision < 0) return null
   const python = isPython(path)
@@ -77,7 +84,11 @@ export function blockChanges(path: string, original: string, current: string, bl
     if (!prior) return null
     const old = evidence(before, prior, stub)
     if (!old || !complete(old) || old.kind !== fresh.kind || old.name !== fresh.name) return null
-    return { added: unmatched(fresh.facts, old.facts), removed: unmatched(old.facts, fresh.facts) }
+    const changes: Changes = { added: unmatched(fresh.facts, old.facts), removed: unmatched(old.facts, fresh.facts) }
+    const saved = citedSummary(old)
+    const updated = citedSummary(fresh)
+    if (saved && updated && saved.text !== updated.text) changes.summaries = { saved, current: updated }
+    return changes
   }
   return null
 }

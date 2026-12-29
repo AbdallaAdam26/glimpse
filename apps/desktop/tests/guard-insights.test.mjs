@@ -24,10 +24,10 @@ test('validateSession guard links reveal folded checks and track the expiry boun
     'Behavior · Returns expiry ' + operator + ' now. · line 12',
   ]
 
+  const summaryFor = operator => 'Returns true only if session has a numeric expiresAt and expiry ' + operator + ' now.'
+
   async function checkInsights(operator) {
-    const summary = operator === '>'
-      ? 'Returns true only if session has a numeric expiresAt and expiry > now.'
-      : 'Returns false if any of three guards match and otherwise returns expiry >= now.'
+    const summary = summaryFor(operator)
     await insights.getByRole('button', {
       name: 'Block summary · ' + summary + ' · line 8',
       exact: true,
@@ -68,10 +68,21 @@ test('validateSession guard links reveal folded checks and track the expiry boun
   assert.equal(await active.textContent(), '  return expiry >= now')
   await checkInsights('>=')
   assert.doesNotMatch(await insights.innerText(), /expiry > now/)
+  const toggle = page.getByRole('button', { name: 'Since last save' })
+  const comparison = page.getByRole('region', { name: 'Since last save' })
+  await toggle.press('Space')
+  await comparison.getByRole('button', { name: 'Added return expiry >= now, current line 12' }).waitFor()
+  await comparison.getByRole('list', { name: 'Removed · Saved' }).getByText('return expiry > now').waitFor()
+  await comparison.getByText(summaryFor('>'), { exact: true }).waitFor()
+  const current = comparison.getByRole('button', { name: 'Current summary · ' + summaryFor('>=') + ' · line 8' })
+  await current.press('Enter')
+  assert.equal(await active.textContent(), lines[7])
+  assert.ok(await editor.evaluate(el => el === document.activeElement))
   await checkFlow('>=')
   await editor.focus()
   await key('ControlOrMeta+z')
   await status('Saved')
+  await toggle.waitFor({ state: 'detached' })
   await checkInsights('>')
   await checkFlow('>')
   await page.setViewportSize({ width: 1280, height: 900 })
