@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { assertCleanReadOnly } from './assertCleanReadOnly.mjs'
 import { openReader } from './readerFixture.mjs'
 import { launch } from './fixture.mjs'
 
@@ -12,7 +13,7 @@ const caret = editor => editor.evaluate(async node => {
 })
 
 test('file summaries replace the bottom line and jump precisely with Context and Back in read-only mode', async t => {
-  const { page, editor, command, key, click, status, calls, errors } = await openReader(t, '/demo/read.ts', source, true)
+  const { page, editor, command, key, click, calls, errors } = await openReader(t, '/demo/read.ts', source, true)
   const bottom = page.locator('.block-summary')
   await bottom.getByText('Returns 42.').waitFor()
   await key('ArrowRight')
@@ -42,7 +43,7 @@ test('file summaries replace the bottom line and jump precisely with Context and
   await command('Hide file summaries')
   await bottom.getByText('Returns 42.').waitFor()
   assert.equal(await rows.count(), 0)
-  await status('Saved')
+  await assertCleanReadOnly(editor, source)
   assert.deepEqual(await calls(), [['open_file', {}]])
   assert.deepEqual(errors, [])
 })

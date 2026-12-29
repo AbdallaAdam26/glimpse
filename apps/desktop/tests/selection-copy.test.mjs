@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { assertCleanReadOnly } from './assertCleanReadOnly.mjs'
 import { openReader } from './readerFixture.mjs'
 
 const visible = 'Copy visible selection'
@@ -55,7 +56,7 @@ test('visible copy separates folded fragments while exact copy preserves hidden 
 })
 
 test('read-only plain text copies just the selection and ordinary copy stays independent', async t => {
-  const { page, click, editor, key, command, writes, status, errors } = await setup(t, 'first\nsecond\nthird', '/tmp/notes.txt', true)
+  const { page, click, editor, key, command, writes, errors } = await setup(t, 'first\nsecond\nthird', '/tmp/notes.txt', true)
   await key('ArrowDown')
   await key('Home')
   await key('Shift+End')
@@ -70,7 +71,7 @@ test('read-only plain text copies just the selection and ordinary copy stays ind
   await page.getByRole('option', { name: /Copy exact selection including folds/ }).click()
   await command(visible)
   assert.deepEqual(await writes(), ['second', 'second'])
-  await status('Saved')
+  await assertCleanReadOnly(editor, 'first\nsecond\nthird')
   assert.deepEqual(errors, [])
 })
 

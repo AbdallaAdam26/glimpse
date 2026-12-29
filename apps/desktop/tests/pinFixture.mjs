@@ -1,4 +1,4 @@
-import { start } from './fixture.mjs'
+import { initialLoad, start } from './fixture.mjs'
 
 export const a = 'src/main.ts'
 export const b = 'tests/main.ts'
@@ -35,10 +35,11 @@ export async function setup(t, width = 960) {
   const pin = path => row.getByRole('button', { name: path, exact: true })
   const opens = async () => (await calls()).filter(([cmd]) => cmd === 'open_workspace_file')
   async function quick(path) {
+    const firstMount = await page.locator('main.start').isVisible()
     await key('Control+p')
     await page.getByRole('option', { name: path, exact: true }).click()
     await page.getByRole('dialog', { name: 'Quick Open' }).waitFor({ state: 'hidden' })
-    await page.getByLabel('/project/' + path, { exact: true }).waitFor()
+    await page.getByLabel('/project/' + path, { exact: true }).waitFor(firstMount ? initialLoad : undefined)
   }
   async function toggle(pinned = false) {
     await key('Control+k')

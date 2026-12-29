@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { start } from './fixture.mjs'
+import { initialLoad, start } from './fixture.mjs'
 
 export async function openReader(t, path, text, locked = false) {
   const app = await start(t, text, 360, { defaultLevel: 4, fontSize: 14 }, undefined, locked)
@@ -8,7 +8,7 @@ export async function openReader(t, path, text, locked = false) {
   assert.ok(!(await scripts()).some(url => /editor\/(Editor.tsx|languages.ts)|lang-python|lang-rust/.test(url)))
   await page.evaluate(path => { window.next.path = path }, path)
   await key('Control+o')
-  await editor.waitFor()
+  await editor.waitFor(initialLoad)
   assert.ok((await scripts()).some(url => url.includes('editor/Editor.tsx')))
   const picker = page.getByRole('dialog', { name: 'Go to Symbol' })
   const palette = page.getByRole('dialog', { name: 'Command palette' })

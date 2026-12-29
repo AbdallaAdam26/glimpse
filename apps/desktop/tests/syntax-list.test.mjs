@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { assertCleanReadOnly } from './assertCleanReadOnly.mjs'
 import { openReader } from './readerFixture.mjs'
 
 const title = 'List syntax issues'
@@ -56,7 +57,7 @@ test('search distinguishes UTF-16 positions on the same line and rechecks unsave
 
 test('read-only folded code stays folded through cancellation and reveals just the chosen site', async t => {
   const text = ['function a() {', '  const x = ;', '}', 'function b() {', '  const y = ;', '}'].join('\n')
-  const { command, page, editor, key, list, options, active, calls, status, errors } = await setup(t, text, true)
+  const { command, page, editor, key, list, options, active, calls, errors } = await setup(t, text, true)
   await command('Summary')
   const summary = page.getByRole('button', { name: 'Summary', exact: true })
   assert.ok(await focused(summary))
@@ -79,7 +80,7 @@ test('read-only folded code stays folded through cancellation and reveals just t
   assert.equal(await editor.getAttribute('contenteditable'), 'false')
   await command('Go Back')
   assert.match(await active.innerText(), /function a/)
-  await status('Saved')
+  await assertCleanReadOnly(editor, text)
   assert.deepEqual(await calls(), [['open_file', {}]])
   assert.deepEqual(errors, [])
 })

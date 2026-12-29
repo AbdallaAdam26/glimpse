@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { assertCleanReadOnly } from './assertCleanReadOnly.mjs'
 import { launch } from './fixture.mjs'
 import { openReader } from './readerFixture.mjs'
 
@@ -76,12 +77,12 @@ for (const [path, prefix, block] of [
   ['/demo/read.rs', '', 'fn read(value: i32) -> i32 {\n    value\n}'],
 ]) {
   test('read-only selection matches the complete block in ' + path, async t => {
-    const { editor, command, status, calls, errors } = await openReader(t, path, prefix + block + '\n', true)
+    const { editor, command, calls, errors } = await openReader(t, path, prefix + block + '\n', true)
     await editor.getByText('read', { exact: true }).click()
     await command(title)
     assert.deepEqual(await selection(editor), [[prefix.length, block]])
     assert.equal(await editor.getAttribute('contenteditable'), 'false')
-    await status('Saved')
+    await assertCleanReadOnly(editor, prefix + block + '\n')
     assert.deepEqual(await calls(), [['open_file', {}]])
     assert.deepEqual(errors, [])
   })

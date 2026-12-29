@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 
+export const initialLoad = { timeout: 12000 }
+
 export async function start(t, text, width, preferences, appearance, sourceMode = false) {
   const server = await createServer({ server: { port: 0, hmr: false } })
   t.after(() => server.close())
@@ -87,13 +89,13 @@ export async function start(t, text, width, preferences, appearance, sourceMode 
       },
     }
   }, { file: { path, text }, preferences, appearance, sourceMode })
-  await page.goto(server.resolvedUrls.local[0])
+  await page.goto(server.resolvedUrls.local[0], initialLoad)
   const key = value => page.keyboard.press(value)
   const click = name => page.getByRole('button', { name, exact: true }).click()
   const status = value => page.locator('.status').getByText(value, { exact: true }).waitFor()
   const calls = () => page.evaluate(() => window.calls)
   const editor = page.locator('.cm-content')
-  await page.locator('h1').waitFor()
+  await page.locator('h1').waitFor(initialLoad)
   return { page, path, editor, key, click, status, calls, errors }
 }
 
@@ -101,7 +103,7 @@ export async function launch(t, text, width = 440, preferences = { defaultLevel:
   const app = await start(t, text, width, preferences, appearance)
   const { key, editor } = app
   await key('Control+o')
-  await editor.waitFor()
+  await editor.waitFor(initialLoad)
   assert.ok(await editor.evaluate(node => node === document.activeElement))
   return app
 }
