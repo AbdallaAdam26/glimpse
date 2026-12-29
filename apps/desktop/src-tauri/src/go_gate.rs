@@ -102,6 +102,19 @@ impl Pending<'_> {
         self.lease.cancel();
     }
 
+    pub fn recheck(
+        &self,
+        current: Current<'_>,
+        selection: &Selection<'_>,
+        now_ms: u64,
+    ) -> Result<(), Error> {
+        current.check_selection(&self.expected, &self.lease, now_ms)?;
+        if !self.reviewed.matches(selection) {
+            return Err(Error::StaleSelection);
+        }
+        Ok(())
+    }
+
     pub fn accept(
         self,
         current: Current<'_>,
@@ -110,10 +123,7 @@ impl Pending<'_> {
         http_status: u16,
         body: &[u8],
     ) -> Result<String, Error> {
-        current.check_selection(&self.expected, &self.lease, now_ms)?;
-        if !self.reviewed.matches(&selection) {
-            return Err(Error::StaleSelection);
-        }
+        self.recheck(current, &selection, now_ms)?;
         let candidate = go::parse_message(http_status, body).map_err(Error::Message)?;
         if !self.reviewed.matches_candidate(&candidate) {
             return Err(Error::WrongCandidate);

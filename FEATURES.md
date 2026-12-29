@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] The native OpenCode Go request path verifies the saved selection and workspace before dispatch and rejects stale or cancelled answers. Formatting and 520 native desktop tests passed in an isolated checkout with offline fixtures. Live inference remains disabled because a saved budget cannot prove current enforcement.
+
 - [x] Inline summaries stay beside the gutter when panning. Escape returns focus to the editor, and active lines, fold controls and pressed summaries have distinct feedback. Verified with an isolated production build, 707 editor tests and narrow Chromium screenshots in dark and light themes. Native overlay scrollbars remain unverified.
 
 - [x] Verified that Quick Open restores the previous reading level for a recent file and uses the global default for a new file after clearing the folder override. Isolated production build and 10 focused Chromium tests passed.

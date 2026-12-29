@@ -663,3 +663,5 @@ The focus regression uses existing Playwright locators and the desktop test fixt
 Workspace reading level coverage uses the existing Glimpse test fixture and synthetic TypeScript files. No new third-party code or dependencies.
 
 Editor interaction changes use existing CodeMirror 6 APIs and Glimpse theme tokens. No new dependencies or third-party code.
+
+OpenCode Go budget analysis references [Console budgets](https://opencode.ai/docs/console/budgets/) and the [Budget policies API](https://opencode.ai/docs/console/api/budget-policies/). No external source code was copied.

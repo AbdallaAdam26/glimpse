@@ -3,6 +3,7 @@
 mod checkpoint;
 mod commands;
 mod files;
+pub mod go_request;
 mod history;
 mod new_file;
 mod notes;

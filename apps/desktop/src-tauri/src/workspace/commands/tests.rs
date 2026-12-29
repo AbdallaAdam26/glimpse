@@ -1,3 +1,5 @@
+mod go_request;
+
 use super::*;
 use std::{fs, thread};
 

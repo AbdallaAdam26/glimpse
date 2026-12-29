@@ -41,6 +41,22 @@ fn review(provider: Provider) -> io::Result<ProviderStatus> {
 }
 
 impl Workspace {
+    pub(crate) fn verify_explanation(
+        &self,
+        id: &str,
+        path: &str,
+        relative: &str,
+        session: &Session,
+    ) -> io::Result<()> {
+        let root = self.current(id)?;
+        if session.active_workspace() != Some((id, relative))
+            || root.verified_active(path, session)?.0 != relative
+        {
+            return Err(denied());
+        }
+        Ok(())
+    }
+
     pub(super) fn explanation_preflight(
         &self,
         id: &str,
@@ -48,12 +64,7 @@ impl Workspace {
         relative: &str,
         session: &Session,
     ) -> io::Result<Preflight> {
-        let root = self.current(id)?;
-        if session.active_workspace() != Some((id, relative))
-            || root.verified_active(path, session)?.0 != relative
-        {
-            return Err(denied());
-        }
+        self.verify_explanation(id, path, relative, session)?;
         Ok(Preflight {
             providers: [
                 review(Provider::ChatGpt)?,

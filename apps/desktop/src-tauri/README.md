@@ -749,6 +749,14 @@ The caller must establish that catalog evidence came from the correct authorized
 
 `go_gate::prepare` checks the lease, policy, usage and catalog before building a private non-streaming body for one complete reviewed selection. Keep the body local. `Pending::accept` consumes the pending request and repeats those checks with current facts and time. It requires unchanged source, first line, completeness, request ID, revision and UTF-16 range. The Go message parser checks the envelope and reported billing. The gate checks the answer target before releasing candidate text for editor validation. Cancel on any intervening invalidation, even if the user later returns to identical text. The offline fixture exercises both steps without transport, IPC or account access.
 
+### Workspace request orchestration
+
+The native `go_request::Review` verifies the opening grant, active file identity, relative path and current exclusions. The reviewed range must match the opened or saved snapshot at the editor’s UTF-16 offset and first line after normalizing CRLF and CR to LF. Unsaved-only selections are unavailable. This check does not detect in-place disk edits that preserve identity.
+
+`Request::execute` checks the current selection, session generation, consent and Go policy before dispatch and again on return. The injected one-shot transport receives the expected authorization session, prepared body and cancellation flag without holding workspace, document or policy locks. It must bind that session, enforce the fixed destination and response limit, and honor cancellation. Cancellation suppresses late results but cannot recall dispatched bytes. The owner must supply current selection and time without blocking, and cancel on intervening edits or dismissal.
+
+Only synthetic transport is exercised here. No renderer command, automatic consent or live account integration is enabled. Run `cargo test --locked --offline --bin glimpse go_request` for disposable workspace checks.
+
 ## Selection privacy checks
 
 Both offline explanation gates reject recognized private-key headers and check quoted assignments to `password`, `apiKey`, `accessToken`, `refreshToken` and `clientSecret`. Names match case-insensitively. Two-word names also accept a single underscore or hyphen between words. Generic `token` and `secret` fields and longer identifiers such as `clientSecretHint` do not trigger this check.
