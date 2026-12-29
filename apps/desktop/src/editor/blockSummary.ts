@@ -112,7 +112,7 @@ function returnedExpression(body: Node, statements: Node[] | null) {
 type Sentence = { text: string, line: number }
 
 export function blockSummary(doc: Text, block: Enclosing, rangesPartial = false):
-  { summary: Sentence, comparison?: Sentence, branchFlow?: BranchFlow } | undefined {
+  { summary: Sentence, behaviors?: Sentence[], branchFlow?: BranchFlow } | undefined {
   const kind = supported(block)
   if (!kind) return
   const { body } = block

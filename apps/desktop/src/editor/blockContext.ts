@@ -90,7 +90,7 @@ export function blockContext(doc: Text, block: Enclosing, bindings: Bindings, re
   const switchDetails = flow ? switchExplanation(doc, block, flow) : undefined
   const summary = description?.summary ?? switchDetails?.summary
   if (switchDetails) insights.push(...switchDetails.insights)
-  if (description?.comparison) insights.push({ kind: 'behavior', ...description.comparison })
+  for (const row of description?.behaviors ?? []) insights.push({ kind: 'behavior', ...row })
   const result: BlockContext = {
     ...(flow ? { branchFlow: flow } : {}),
     ...(summary && { summary }),

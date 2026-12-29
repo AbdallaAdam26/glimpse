@@ -547,3 +547,5 @@ Walkthrough positioning uses existing Glimpse parser facts and original syntheti
 Walkthrough observations use existing Glimpse parser insights, the session fixture and original synthetic cases.
 
 Single-guard diagrams reuse Glimpse parser helpers, the session fixture and original synthetic regression cases.
+
+Guard behavior uses existing Lezer syntax helpers and original synthetic cases including the Glimpse session fixture.
