@@ -1,70 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { a, b, setup } from './pinFixture.mjs'
-
-const source = 'function first() { return 42 }\nfunction second() { return 7 }'
-const identity = relativePath => ({ id: 'project', path: '/project/' + relativePath, relativePath })
-
-async function workspace(t, text = source) {
-  const app = await setup(t, 360)
-  const { page, quick, key, calls } = app
-  const network = []
-  const origin = new URL(page.url()).origin
-  await page.route('**/*', route => {
-    const request = route.request()
-    if (new URL(request.url()).origin === origin && !['fetch', 'xhr'].includes(request.resourceType())) return route.continue()
-    network.push(request.url())
-    return route.abort()
-  })
-  await page.evaluate(({ a, b, text }) => {
-    window.clipboardWrites = 0
-    const record = async () => { window.clipboardWrites++ }
-    Object.defineProperty(navigator, 'clipboard', { value: { write: record, writeText: record } })
-    window.files = { [a]: text, [b]: text }
-    window.next = { path: '/project/' + a, text }
-    const invoke = window.__TAURI_INTERNALS__.invoke
-    window.__TAURI_INTERNALS__.invoke = async (cmd, args) => {
-      window.reviewCommands?.push(cmd)
-      if (cmd !== 'explanation_preflight') return invoke(cmd, args)
-      window.calls.push([cmd, structuredClone(args)])
-      if (window.holdReview) await new Promise(resolve => { window.releaseReview = resolve })
-      if (window.excluded) throw 'Workspace file excluded'
-      return { providers: [
-        { id: 'chatgpt', status: 'disabled' },
-        { id: 'claude', status: 'unsupported' },
-        { id: 'opencode', status: 'unsupported' },
-        { id: 'opencode-go', status: 'disabled' },
-      ] }
-    }
-  }, { a, b, text })
-  const panel = page.getByRole('complementary', { name: 'Context' })
-  const review = panel.getByRole('button', { name: 'Review AI access' })
-  const access = panel.getByRole('region', { name: 'AI access', exact: true })
-  const local = panel.getByRole('group', { name: 'Local parser evidence' })
-  const checks = async () => (await calls()).filter(([cmd]) => cmd === 'explanation_preflight').map(([, args]) => args)
-  async function context() {
-    await key('F8')
-    await local.waitFor()
-  }
-  async function hold() {
-    await page.evaluate(() => { window.holdReview = true })
-    await review.press('Enter')
-    await page.waitForFunction(() => !!window.releaseReview)
-  }
-  async function release() {
-    await page.evaluate(() => {
-      window.holdReview = false
-      window.releaseReview()
-      delete window.releaseReview
-    })
-  }
-  t.after(() => {
-    assert.deepEqual(network, [])
-    assert.deepEqual(app.errors, [])
-  })
-  await quick(a)
-  return { ...app, panel, review, access, local, checks, context, hold, release }
-}
+import { a, b } from './pinFixture.mjs'
+import { diskCheck, identity, source, workspace } from './explanationFixture.mjs'
 
 test('F8 and Preview context stay passive, explicit review passes only current workspace identity', async t => {
   const { context, page, panel, review, access, checks, calls, click } = await workspace(t)
@@ -88,10 +25,10 @@ test('F8 and Preview context stay passive, explicit review passes only current w
   await page.keyboard.press('Escape')
   await access.waitFor({ state: 'hidden' })
   assert.ok(await review.evaluate(el => el === document.activeElement))
-  assert.deepEqual(await page.evaluate(() => window.reviewCommands), ['explanation_preflight'])
+  assert.deepEqual(await page.evaluate(() => window.reviewCommands), ['explanation_preflight', 'check_active_disk'])
   assert.deepEqual(await checks(), [identity(a)])
   assert.deepEqual((await calls()).map(([cmd]) => cmd), [
-    'open_workspace', 'workspace_files', 'open_workspace_file', 'explanation_preflight',
+    'open_workspace', 'workspace_files', 'open_workspace_file', 'explanation_preflight', 'check_active_disk',
   ])
   assert.equal(await page.locator('.cm-content').innerText(), source)
 })
@@ -118,7 +55,7 @@ test('keyboard review shows only the complete folded block with LF byte count an
   await key('Tab')
   assert.ok(await toggle.evaluate(el => el === document.activeElement))
   await key('Space')
-  await access.getByText('Local only · Saved').waitFor()
+  await access.getByText('Local only · Disk matches save').waitFor()
   await access.getByText(/Local checks may miss sensitive text/).waitFor()
   assert.equal(await content.textContent(), expected)
   assert.equal(await access.locator('.review-lines [aria-hidden="true"]').textContent(), '3\n4\n5\n6\n7\n8\n9')
@@ -137,7 +74,7 @@ test('keyboard review shows only the complete folded block with LF byte count an
   assert.ok(await review.evaluate(el => el === document.activeElement))
   assert.equal(await review.getAttribute('aria-expanded'), 'false')
   assert.equal(await page.evaluate(() => window.clipboardWrites), 0)
-  assert.deepEqual(await calls(), [...beforeReview, ['explanation_preflight', identity(a)]])
+  assert.deepEqual(await calls(), [...beforeReview, ['explanation_preflight', identity(a)], diskCheck])
 })
 
 test('late policy replies cannot follow a block switch or direct reopening of the same absolute path', async t => {
@@ -171,6 +108,7 @@ test('a partial workspace block retains local evidence without offering an acces
 test('dismissal discards a pending check and denied workspace access leaves evidence usable', async t => {
   const { page, local, key, hold, release, checks, context, access, review } = await workspace(t)
   await context()
+  await page.evaluate(() => { window.reviewCommands = [] })
   await hold()
   await key('Escape')
   await access.waitFor({ state: 'hidden' })
@@ -181,6 +119,8 @@ test('dismissal discards a pending check and denied workspace access leaves evid
   await review.press('Space')
   await access.getByText(/Unable to verify AI access/).waitFor()
   assert.equal(await access.locator('dt').count(), 0)
+  assert.deepEqual(await page.evaluate(() => window.reviewCommands), ['explanation_preflight', 'explanation_preflight'])
+  assert.doesNotMatch(await access.innerText(), /Saved|Disk matches save/)
   await local.getByRole('button', { name: /^Block summary/ }).press('Enter')
   assert.deepEqual(await checks(), [identity(a), identity(a)])
 })
@@ -332,7 +272,7 @@ test('source review keeps supporting text private and refreshes keyboard jumps a
   await key('Enter')
   await editor.locator('.cm-activeLine').filter({ hasText: helper }).waitFor()
   assert.ok(await editor.evaluate(node => node === document.activeElement))
-  assert.deepEqual(await calls(), [...before, ['explanation_preflight', identity(a)], ['explanation_preflight', identity(a)]])
-  assert.deepEqual(await page.evaluate(() => window.reviewCommands), ['explanation_preflight', 'explanation_preflight'])
+  assert.deepEqual(await calls(), [...before, ['explanation_preflight', identity(a)], diskCheck, ['explanation_preflight', identity(a)]])
+  assert.deepEqual(await page.evaluate(() => window.reviewCommands), ['explanation_preflight', 'check_active_disk', 'explanation_preflight'])
   assert.equal(await page.evaluate(() => window.clipboardWrites), 0)
 })

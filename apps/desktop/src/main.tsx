@@ -9,6 +9,7 @@ import type { Location } from './folders/pickFolder'
 import { FolderBrowser } from './folders/FolderBrowser'
 import { Appearance } from './appearance/Appearance'
 import { CompareDialog } from './recovery/CompareDialog'
+import { DiskReview } from './recovery/useDiskStatus'
 import { RecoveryNotice } from './recovery/RecoveryNotice'
 import { Reading } from './Reading'
 import { ReaderPreferences, useReaderSettings } from './useReaderSettings'
@@ -98,11 +99,13 @@ function App() {
     {file ? <Suspense fallback={<span role="status">Loading editor…</span>}>
       <ReaderPreferences value={reader}>
         <FileState value={{ dirty, busy, readOnly: source.readOnly }}>
-          <Workspace readOnly={source.readOnly} key={file.id} path={file.path} initialText={file.initialText} startEditing={file.startEditing}
-            text={file.text} original={file.original} searchHit={file.searchHit} peekPosition={file.peekPosition} onNoteStatus={setNoteStatus}
-            workspaceFile={workspaceFile} workspaceLevel={workspaceFile ? workspaceLevel?.level : undefined} pins={pins} visit={visit}
-            onChange={change} busy={busy} folder={folder} actions={actions}
-          />
+          <DiskReview value={disk.review}>
+            <Workspace readOnly={source.readOnly} key={file.id} path={file.path} initialText={file.initialText} startEditing={file.startEditing}
+              text={file.text} original={file.original} searchHit={file.searchHit} peekPosition={file.peekPosition} onNoteStatus={setNoteStatus}
+              workspaceFile={workspaceFile} workspaceLevel={workspaceFile ? workspaceLevel?.level : undefined} pins={pins} visit={visit}
+              onChange={change} busy={busy} folder={folder} actions={actions}
+            />
+          </DiskReview>
         </FileState>
       </ReaderPreferences>
     </Suspense> : start === 'sample' ? <Suspense fallback={<span role="status">Loading sample…</span>}>

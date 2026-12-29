@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import { createContext, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 
@@ -11,7 +11,7 @@ const messages = {
 }
 
 type Status = keyof typeof messages
-type Request = { manual: boolean }
+type Request = { manual: boolean; review?: AbortSignal }
 
 async function readStatus(path: string): Promise<Status> {
   try {
@@ -24,6 +24,7 @@ async function readStatus(path: string): Promise<Status> {
 
 export function useDiskStatus(path: string | undefined, busy: boolean, report: (message: string) => void) {
   const [status, setStatus] = useState<Status>()
+  const [baseline, setBaseline] = useState<Status | 'checking'>()
   const [checking, setChecking] = useState(false)
   const reading = useRef<Promise<Status> | null>(null)
   const pending = useRef<Request | null>(null)
@@ -31,6 +32,7 @@ export function useDiskStatus(path: string | undefined, busy: boolean, report: (
 
   function invalidate() {
     pending.current = null
+    setBaseline(undefined)
     setChecking(false)
   }
 
@@ -44,26 +46,31 @@ export function useDiskStatus(path: string | undefined, busy: boolean, report: (
     saved()
   }
 
-  async function check(manual: boolean) {
+  async function check(manual: boolean, review?: AbortSignal) {
     if (!path) return
     if (busy) {
       deferred.current = true
       return
     }
     if (manual) setChecking(true)
-    if (pending.current) {
+    if (pending.current && !pending.current.review?.aborted) {
+      if (!review) pending.current.review = undefined
       pending.current.manual ||= manual
       return
     }
-    const request = { manual }
+    const request: Request = { manual, review }
+    setBaseline('checking')
     pending.current = request
     if (reading.current) await reading.current
-    if (pending.current !== request) return
+    if (pending.current !== request || request.review?.aborted) return
     reading.current = readStatus(path)
     const result = await reading.current
     reading.current = null
     if (pending.current !== request) return
     pending.current = null
+    if (request.review?.aborted) return
+    setBaseline(result)
+    if (request.review && !status) return
     setChecking(false)
     setStatus(result === 'unchanged' && !request.manual ? undefined : result)
   }
@@ -90,6 +97,12 @@ export function useDiskStatus(path: string | undefined, busy: boolean, report: (
   }, [report])
 
   return {
+    review: {
+      path, busy, baseline,
+      ensure(signal: AbortSignal) {
+        if (!busy) void check(false, signal)
+      },
+    },
     message: checking ? 'Checking for external changes…' : status && messages[status],
     compare: status === 'modified' || status === 'replaced',
     retry: status === 'missing' || status === 'unavailable',
@@ -98,3 +111,5 @@ export function useDiskStatus(path: string | undefined, busy: boolean, report: (
 }
 
 export type DiskStatus = ReturnType<typeof useDiskStatus>
+
+export const DiskReview = createContext<DiskStatus['review'] | null>(null)
