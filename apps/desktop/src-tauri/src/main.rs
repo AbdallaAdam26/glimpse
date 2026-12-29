@@ -18,7 +18,14 @@ fn main() {
     tauri::Builder::default()
         .manage(Mutex::new(Session::default()))
         .manage(workspace::commands::WorkspaceState::default())
+        .manage(go_request::Connection::default())
         .invoke_handler(tauri::generate_handler![
+            go_request::ipc::go_begin,
+            go_request::ipc::go_status,
+            go_request::ipc::go_connect,
+            go_request::ipc::go_disconnect,
+            go_request::ipc::go_cancel,
+            go_request::ipc::go_explain,
             commands::open_file,
             files::create::create_file,
             commands::save_file,

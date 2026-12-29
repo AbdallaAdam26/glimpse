@@ -8,6 +8,16 @@ pub struct Client<'a> {
     conversation: &'a str,
 }
 
+impl<'a> Client<'a> {
+    pub fn new(session: &'a SessionId, key: &'a str, conversation: &'a str) -> Self {
+        Self {
+            session,
+            key,
+            conversation,
+        }
+    }
+}
+
 pub struct Dispatch<'a>(Pending<'a>);
 
 pub struct Reply<'a> {
@@ -19,6 +29,8 @@ pub struct Reply<'a> {
 #[derive(Debug, PartialEq, Eq)]
 pub enum TransportFailure {
     Cancelled,
+    Permission,
+    Limit,
     Unavailable,
 }
 
@@ -50,14 +62,19 @@ impl<'a> Dispatch<'a> {
         sender: impl FnOnce(&SessionId, &str, &AtomicBool) -> Result<(u16, Vec<u8>), E>,
     ) -> Result<Reply<'a>, TransportFailure> {
         self.exchange(cancelled, |session, body, flag, _| {
-            sender(session, body, flag)
+            sender(session, body, flag).map_err(|_| go::TransportError::Network)
         })
     }
 
-    pub(crate) fn exchange<E>(
+    pub(crate) fn exchange(
         self,
         cancelled: &AtomicBool,
-        sender: impl FnOnce(&SessionId, &str, &AtomicBool, &Lease) -> Result<(u16, Vec<u8>), E>,
+        sender: impl FnOnce(
+            &SessionId,
+            &str,
+            &AtomicBool,
+            &Lease,
+        ) -> Result<(u16, Vec<u8>), go::TransportError>,
     ) -> Result<Reply<'a>, TransportFailure> {
         let mut pending = self.0;
         if cancelled.load(Ordering::Acquire) || pending.lease.is_cancelled() {
@@ -67,7 +84,18 @@ impl<'a> Dispatch<'a> {
         if cancelled.load(Ordering::Acquire) || pending.lease.is_cancelled() {
             return Err(TransportFailure::Cancelled);
         }
-        let (status, bytes) = result.map_err(|_| TransportFailure::Unavailable)?;
+        let (status, bytes) = match result {
+            Err(go::TransportError::Status(401 | 403)) | Ok((401 | 403, _)) => {
+                return Err(TransportFailure::Permission);
+            }
+            Err(go::TransportError::Status(429) | go::TransportError::LimitReached)
+            | Ok((429, _)) => return Err(TransportFailure::Limit),
+            Err(go::TransportError::Cancelled | go::TransportError::SessionChanged) => {
+                return Err(TransportFailure::Cancelled);
+            }
+            Err(_) => return Err(TransportFailure::Unavailable),
+            Ok(reply) => reply,
+        };
         pending.body = String::new();
         Ok(Reply {
             pending,

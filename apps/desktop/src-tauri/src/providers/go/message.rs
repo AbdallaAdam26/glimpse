@@ -32,6 +32,10 @@ struct Message<'a> {
     _stop_sequence: (),
     #[serde(default, rename = "stop_details")]
     _stop_details: (),
+    #[serde(default, rename = "diagnostics")]
+    _diagnostics: (),
+    #[serde(default, rename = "container")]
+    _container: (),
     #[serde(borrow)]
     content: [&'a RawValue; 1],
     usage: &'a RawValue,

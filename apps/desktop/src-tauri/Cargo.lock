@@ -1329,7 +1329,9 @@ dependencies = [
  "tauri",
  "tauri-build",
  "tempfile",
+ "uuid",
  "winapi-util",
+ "zeroize",
 ]
 
 [[package]]

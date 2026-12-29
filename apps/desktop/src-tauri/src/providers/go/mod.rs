@@ -29,6 +29,7 @@ pub enum Coverage {
     #[default]
     Unknown,
     Covered,
+    ProviderManaged,
     Excluded,
 }
 
@@ -92,7 +93,9 @@ impl Policy {
         if !access.model_request_allowed {
             return Err(Block::PermissionRequired);
         }
-        if access.coverage != Coverage::Covered {
+        let managed = access.coverage == Coverage::ProviderManaged
+            && access.balance_fallback == BalanceFallback::ProviderManaged;
+        if access.coverage != Coverage::Covered && !managed {
             return Err(Block::CoverageUnverified);
         }
         if access.privacy != Privacy::Approved {
@@ -104,6 +107,6 @@ impl Policy {
         ) {
             return Err(Block::BalanceRisk);
         }
-        usage.ok_or(Block::UsageUnknown)?.check(now_ms)
+        usage.ok_or(Block::UsageUnknown)?.check(now_ms, managed)
     }
 }

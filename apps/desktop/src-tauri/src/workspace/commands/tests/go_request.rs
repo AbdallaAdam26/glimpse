@@ -1,3 +1,4 @@
+mod bridge;
 mod disk;
 mod invalidation;
 
@@ -13,6 +14,22 @@ use std::{path::PathBuf, sync::atomic::Ordering};
 
 const NOW: u64 = 1_893_456_000_000;
 const FILE: &str = "label.ts";
+
+fn bound_evidence(expected: &go::SessionId) -> (go::BoundCatalog, go::BoundUsage) {
+    let meter = json!({"status":"ok","percent":20,"resetsAt":"2030-01-02T00:00:00Z"});
+    let usage = json!({"usage":{"rolling":meter,"weekly":meter,"monthly":meter}});
+    let usage = expected
+        .parse_usage(200, usage.to_string().as_bytes(), NOW)
+        .unwrap();
+    let catalog = expected
+        .parse_catalog(
+            200,
+            include_bytes!("../../../../tests/fixtures/go_catalog.json"),
+            NOW,
+        )
+        .unwrap();
+    (catalog, usage)
+}
 
 struct Fixture {
     _temp: tempfile::TempDir,
@@ -63,18 +80,7 @@ impl Fixture {
             balance_fallback: go::BalanceFallback::Prevented,
             ..go::Access::default()
         });
-        let meter = json!({"status":"ok","percent":20,"resetsAt":"2030-01-02T00:00:00Z"});
-        let usage = json!({"usage":{"rolling":meter,"weekly":meter,"monthly":meter}});
-        let usage = expected
-            .parse_usage(200, usage.to_string().as_bytes(), NOW)
-            .unwrap();
-        let catalog = expected
-            .parse_catalog(
-                200,
-                include_bytes!("../../../../tests/fixtures/go_catalog.json"),
-                NOW,
-            )
-            .unwrap();
+        let (catalog, usage) = bound_evidence(&expected);
         let state = State {
             consent,
             session,

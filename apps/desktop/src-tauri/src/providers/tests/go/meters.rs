@@ -53,9 +53,7 @@ fn each_window_can_block_the_entire_selection() {
         missing["usage"].as_object_mut().unwrap().remove(window);
         assert!(parse(&missing).is_err());
         for (key, value, reason) in [
-            ("status", json!("rate-limited"), Block::LimitReached),
             ("status", json!("unknown"), Block::UsageUnknown),
-            ("percent", json!(100), Block::LimitReached),
             ("percent", json!(101), Block::UsageUnknown),
             ("percent", json!(-1), Block::UsageUnknown),
             ("percent", json!(0.5), Block::UsageUnknown),
@@ -105,11 +103,125 @@ fn reset_requires_valid_utc_calendar_time() {
         "2025-12-01T00:00:60Z",
         "2025-12-01T00:00:00",
         "2025-12-01T00:00:00.00XZ",
-        "2025-12-01T00:00:00+01:00",
+        "2025-12-01T00:00:00+24:00",
+        "2025-12-01T00:00:00+01:60",
+        "2025-12-01T00:00:00+01:0",
+        "2025-12-01T00:00:00.Z",
         "2025-12-01T00:00:🦀Z",
     ] {
         let mut body = snapshot();
         body["usage"]["rolling"]["resetsAt"] = json!(reset);
         assert_eq!(parse(&body).unwrap_err(), Block::UsageUnknown);
+    }
+}
+
+fn managed() -> Access {
+    Access {
+        coverage: Coverage::ProviderManaged,
+        balance_fallback: BalanceFallback::ProviderManaged,
+        ..approved()
+    }
+}
+
+#[test]
+fn only_acknowledged_provider_management_allows_exhausted_windows() {
+    for window in ["rolling", "weekly", "monthly"] {
+        for (status, percent) in [("rate-limited", 100), ("rate-limited", 99), ("ok", 100)] {
+            let mut body = snapshot();
+            body["usage"][window]["status"] = json!(status);
+            body["usage"][window]["percent"] = json!(percent);
+            let usage = parse(&body).unwrap();
+            assert_eq!(
+                check(approved(), Some(&usage), NOW),
+                Err(Block::LimitReached)
+            );
+            assert_eq!(
+                check(
+                    Access {
+                        coverage: Coverage::Covered,
+                        ..managed()
+                    },
+                    Some(&usage),
+                    NOW
+                ),
+                Err(Block::LimitReached)
+            );
+            assert_eq!(check(managed(), Some(&usage), NOW), Ok(()));
+            assert_eq!(
+                check(managed(), Some(&usage), NOW + 60_000),
+                Err(Block::UsageStale)
+            );
+            body["usage"][window]["percent"] = json!(101);
+            assert_eq!(parse(&body).unwrap_err(), Block::UsageUnknown);
+        }
+    }
+}
+
+#[test]
+fn managed_coverage_never_substitutes_for_approval_or_evidence() {
+    let usage = parse(&snapshot()).unwrap();
+    let policy = |access| check(access, Some(&usage), NOW);
+    for balance_fallback in [
+        BalanceFallback::Unknown,
+        BalanceFallback::Possible,
+        BalanceFallback::Prevented,
+    ] {
+        assert_eq!(
+            policy(Access {
+                balance_fallback,
+                ..managed()
+            }),
+            Err(Block::CoverageUnverified)
+        );
+    }
+    for coverage in [Coverage::Unknown, Coverage::Excluded] {
+        assert_eq!(
+            policy(Access {
+                coverage,
+                ..managed()
+            }),
+            Err(Block::CoverageUnverified)
+        );
+    }
+    assert_eq!(
+        policy(Access {
+            workspace_consent: false,
+            ..managed()
+        }),
+        Err(Block::ConsentRequired)
+    );
+    assert_eq!(
+        policy(Access {
+            privacy: Privacy::Unknown,
+            ..managed()
+        }),
+        Err(Block::PrivacyUnverified)
+    );
+    assert_eq!(
+        policy(Access {
+            model_request_allowed: false,
+            ..managed()
+        }),
+        Err(Block::PermissionRequired)
+    );
+    assert_eq!(check(managed(), None, NOW), Err(Block::UsageUnknown));
+}
+
+#[test]
+fn reset_offsets_cross_dates_and_sub_milliseconds_never_extend_validity() {
+    for (reset, ms) in [
+        ("2024-02-29T01:00:00.1+01:00", 100),
+        ("2024-02-28T18:30:00.012345-0530", 12),
+        ("2024-02-29T00:00:00.001999999Z", 1),
+        ("2024-02-29T02:00:00,01+02", 10),
+    ] {
+        let mut body = snapshot();
+        body["usage"]["weekly"]["resetsAt"] = json!(reset);
+        let usage = parse(&body).unwrap();
+        assert_eq!(check(managed(), Some(&usage), NOW + ms - 1), Ok(()));
+        assert_eq!(
+            check(managed(), Some(&usage), NOW + ms),
+            Err(Block::UsageStale)
+        );
     }
 }

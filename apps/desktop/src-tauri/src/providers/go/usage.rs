@@ -30,6 +30,7 @@ struct Meter {
 pub struct Usage {
     observed_at_ms: u64,
     first_reset_ms: u64,
+    exhausted: bool,
 }
 
 impl Usage {
@@ -44,11 +45,12 @@ impl Usage {
             return Err(Block::UsageUnknown);
         }
         let Envelope { usage } = serde_json::from_slice(body).map_err(|_| Block::UsageUnknown)?;
+        let mut exhausted = false;
         let mut first_reset_ms = u64::MAX;
         for meter in [usage.rolling, usage.weekly, usage.monthly] {
             match (meter.status.as_str(), meter.percent) {
                 ("ok", 0..=99) => {}
-                ("rate-limited", _) | ("ok", 100) => return Err(Block::LimitReached),
+                ("rate-limited", 0..=100) | ("ok", 100) => exhausted = true,
                 _ => return Err(Block::UsageUnknown),
             }
             let reset = utc_millis(&meter.resets_at).ok_or(Block::UsageUnknown)?;
@@ -60,15 +62,19 @@ impl Usage {
         Ok(Self {
             observed_at_ms,
             first_reset_ms,
+            exhausted,
         })
     }
 
-    pub(super) fn check(&self, now_ms: u64) -> Result<(), Block> {
+    pub(super) fn check(&self, now_ms: u64, managed: bool) -> Result<(), Block> {
         if now_ms < self.observed_at_ms
             || now_ms - self.observed_at_ms >= MAX_AGE_MS
             || now_ms >= self.first_reset_ms
         {
             return Err(Block::UsageStale);
+        }
+        if self.exhausted && !managed {
+            return Err(Block::LimitReached);
         }
         Ok(())
     }
