@@ -3,6 +3,7 @@ mod http;
 mod tests;
 
 use super::{SessionId, message::MAX_BYTES};
+use crate::consent::Lease;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 const ENDPOINT: &str = "https://opencode.ai/inference/go/anthropic/v1/messages";
@@ -30,11 +31,12 @@ struct Guard<'a> {
     expected: &'a SessionId,
     current: &'a SessionId,
     cancelled: &'a AtomicBool,
+    lease: &'a Lease,
 }
 
 impl Guard<'_> {
     fn check(&self) -> Result<(), TransportError> {
-        if self.cancelled.load(Ordering::Acquire) {
+        if self.cancelled.load(Ordering::Acquire) || self.lease.is_cancelled() {
             return Err(TransportError::Cancelled);
         }
         if !self.expected.same_active_session(self.current) {
@@ -51,7 +53,7 @@ pub(crate) fn message_sender<'a>(
     expected: &SessionId,
     key: &'a str,
     conversation: &'a str,
-) -> impl FnOnce(&SessionId, &str, &AtomicBool) -> Reply + Send + 'a {
+) -> impl FnOnce(&SessionId, &str, &AtomicBool, &Lease) -> Reply + Send + 'a {
     sender(expected, key, conversation, http::post)
 }
 
@@ -60,13 +62,14 @@ fn sender<'a>(
     key: &'a str,
     conversation: &'a str,
     post: impl FnOnce(Message<'_>, &Guard<'_>) -> Reply + Send + 'a,
-) -> impl FnOnce(&SessionId, &str, &AtomicBool) -> Reply + Send + 'a {
+) -> impl FnOnce(&SessionId, &str, &AtomicBool, &Lease) -> Reply + Send + 'a {
     let expected = expected.clone();
-    move |current, body, cancelled| {
+    move |current, body, cancelled, lease| {
         let guard = Guard {
             expected: &expected,
             current,
             cancelled,
+            lease,
         };
         guard.check()?;
         if !(1..=4096).contains(&key.len())

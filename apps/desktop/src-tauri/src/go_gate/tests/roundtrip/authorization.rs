@@ -97,3 +97,26 @@ fn late_usage_is_rejected_at_preparation_and_acceptance() {
     active.usage = meters(&active.id);
     assert!(finish(fresh, current(&consent, &active), &fixture).is_ok());
 }
+
+#[test]
+fn revoked_dispatch_never_invokes_sender_even_after_regrant() {
+    let fixture = fixture();
+    let account = account();
+    for regrant in [false, true] {
+        let mut consent = authorized();
+        let dispatch = start(&fixture, &consent, &account)
+            .authorize(current(&consent, &account), &selection(&fixture), NOW)
+            .unwrap();
+        consent.revoke();
+        if regrant {
+            grant(&mut consent, scope(WORKSPACE).unwrap());
+        }
+        let mut calls = 0;
+        let result = dispatch.send_with(&Default::default(), |_, _, _| {
+            calls += 1;
+            Ok::<_, ()>((200, message(&fixture["answer"])))
+        });
+        assert_eq!(calls, 0);
+        assert_eq!(result.err(), Some(TransportFailure::Cancelled));
+    }
+}

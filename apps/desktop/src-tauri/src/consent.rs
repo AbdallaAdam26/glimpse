@@ -49,6 +49,10 @@ pub struct Lease {
 }
 
 impl Lease {
+    pub(crate) fn is_cancelled(&self) -> bool {
+        self.cancelled.load(Ordering::Acquire) || self.generation.strong_count() == 0
+    }
+
     pub fn cancel(&self) {
         self.cancelled.store(true, Ordering::Release);
     }
@@ -88,9 +92,7 @@ impl Consent {
     }
 
     pub fn valid(&self, lease: &Lease, current: &Scope) -> bool {
-        self.granted
-            && !lease.cancelled.load(Ordering::Acquire)
-            && self.matches(&lease.generation, current)
+        self.granted && !lease.is_cancelled() && self.matches(&lease.generation, current)
     }
 
     fn matches(&self, generation: &Weak<Scope>, current: &Scope) -> bool {
