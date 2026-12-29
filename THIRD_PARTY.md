@@ -711,3 +711,5 @@ Reading settings use existing Glimpse components and CSS. No dependencies or ext
 Focus handling uses browser events and Glimpse’s synthetic file fixtures. No third-party code or dependency added.
 
 Context and source review use existing Glimpse components and styles. No additional dependencies or copied assets.
+
+Folder guidance and filter recovery use existing Glimpse controls and browser APIs. No new external assets or dependencies.

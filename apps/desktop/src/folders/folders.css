@@ -56,6 +56,22 @@
   padding: 0 10px 10px;
 }
 .folder-results { overflow-y: auto; max-height: 50dvh }
+.folder-no-match {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  padding: 0 16px 4px 20px;
+}
+.folders .folder-no-match p { margin: 0 }
+.directory .folder-no-match .action {
+  width: auto;
+  padding: 6px 8px;
+  font-weight: 500;
+  color: var(--accent);
+}
+.folder-no-match .action:enabled:active { background: var(--line) }
+.directory footer[aria-hidden=true] { visibility: hidden }
 .directory footer {
   display: flex;
   justify-content: space-between;
