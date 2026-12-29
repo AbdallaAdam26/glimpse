@@ -43,7 +43,7 @@ fn twelve_full_profiles_round_trip_and_defaults_stay_compact() {
         "settings":{
             "defaultLevel":4,"fontSize":24,"fontFamily":"courier","lineSpacing":"relaxed",
             "ligatures":true,"smartPairs":true,"previewLines":5,"evidenceRows":10,"blockSummaries":false,"summaryPlacement":"inline",
-            "readingKeys":custom(),
+            "contextSide":"left","readingKeys":custom(),
             "localCompletions":true,"symbolBreadcrumbs":true,"peekInsights":false,"tradeoffHints":false,
             "blockTreatment":"bordered","focusDimming":"medium","contextLimitKiB":128,
             "display":{"wrap":true,"lineNumbers":"relative","activeLine":false,"whitespace":"trailing",
@@ -111,6 +111,8 @@ fn malformed_inputs_do_not_replace_the_last_valid_list() {
         json!([{"name":"A","settings":{"defaultLevel":3,"fontSize":14,"readingKeys":null}}]),
         json!([{"name":"A","settings":{"defaultLevel":3,"fontSize":14,"blockTreatment":"plain"}}]),
         json!([{"name":"A","settings":{"defaultLevel":3,"fontSize":14,"summaryPlacement":"bottom"}}]),
+        json!([{"name":"A","settings":{"defaultLevel":3,"fontSize":14,"contextSide":"right"}}]),
+        json!([{"name":"A","settings":{"defaultLevel":3,"fontSize":14,"contextSide":null}}]),
         json!([{"name":"A","settings":{"defaultLevel":3,"fontSize":14,"symbolBreadcrumbs":false}}]),
         json!([{"name":"A","settings":{"defaultLevel":3,"fontSize":14,"peekInsights":true}}]),
         json!([{"name":"A","settings":{"defaultLevel":3,"fontSize":14,"tradeoffHints":true}}]),

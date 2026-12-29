@@ -1,9 +1,11 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useReaderPreferences } from '../useReaderSettings'
 import { useSplitHandle } from '../useSplitHandle'
 
 type Props = { language: string; close: () => void; restore?: () => void; children: ReactNode }
 
 export function ContextFrame({ language, close, restore, children }: Props) {
+  const { settings } = useReaderPreferences()
   const panel = useRef<HTMLElement>(null)
   const [layout, setLayout] = useState({ stacked: false, extent: 0 })
   const [sizes, setSizes] = useState<{ width?: number; height?: number }>({})
@@ -21,14 +23,16 @@ export function ContextFrame({ language, close, restore, children }: Props) {
   }, [])
 
   const { stacked, extent } = layout
+  const left = !stacked && settings.contextSide === 'left'
   const axis = stacked ? 'height' : 'width'
   const largest = Math.floor(extent * (stacked ? 0.46 : 0.5))
   const smallest = stacked ? Math.min(148, Math.floor(extent * 0.35)) : Math.min(largest, 256)
   const initial = stacked ? extent * 0.38 : Math.max(276, Math.min(400, extent * 0.29))
   const size = Math.max(smallest, Math.min(largest, sizes[axis] ?? Math.round(initial)))
   const handle = useSplitHandle({
-    stacked, pixels: true, size: extent - size, min: extent - largest, max: extent - smallest,
-    change: value => setSizes(previous => ({ ...previous, [axis]: extent - value })),
+    stacked, pixels: true, size: left ? size : extent - size,
+    min: left ? smallest : extent - largest, max: left ? largest : extent - smallest,
+    change: value => setSizes(previous => ({ ...previous, [axis]: left ? value : extent - value })),
     reset: () => setSizes({}),
   })
 
@@ -39,8 +43,8 @@ export function ContextFrame({ language, close, restore, children }: Props) {
   }, [enlarged])
 
   return <>
-    {restore && <div aria-hidden="true" style={{ flex: '0 0 ' + size + 'px' }} />}
-    <aside ref={panel} id="context" data-language={language} aria-labelledby="context-title"
+    {restore && <div aria-hidden="true" style={{ order: left ? -1 : undefined, flex: '0 0 ' + size + 'px' }} />}
+    <aside ref={panel} id="context" data-left={left || undefined} data-language={language} aria-labelledby="context-title"
       data-short={!enlarged && stacked && size < 180 || undefined} data-expanded={enlarged || undefined}
       style={{ flexBasis: extent ? size : undefined }} onKeyDownCapture={event => {
         if (!restore || event.key !== 'Escape' || event.nativeEvent.isComposing) return

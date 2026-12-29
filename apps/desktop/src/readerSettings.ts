@@ -13,6 +13,7 @@ export const blockTreatments = {
   guides: 'Indent guides',
 }
 
+export const contextSides = { right: 'Right', left: 'Left' }
 export const summaryPlacements = { bottom: 'Bottom line', inline: 'Inline' }
 export const cursorStyles = { wide: 'Wide', underline: 'Underline' }
 export const cursorLabel = (style?: ReaderDisplay['cursorStyle']) => style ? cursorStyles[style] : 'Standard'
@@ -31,6 +32,7 @@ export type Settings = Typography & {
   display: ReaderDisplay
   blockTreatment: keyof typeof blockTreatments
   blockSummaries: boolean
+  contextSide: keyof typeof contextSides
   summaryPlacement: keyof typeof summaryPlacements
   tradeoffHints: boolean
   peekInsights: boolean
@@ -50,6 +52,7 @@ export const defaults: Settings = {
   ...standardType,
   blockTreatment: 'minimal',
   blockSummaries: true,
+  contextSide: 'right',
   summaryPlacement: 'bottom',
   tradeoffHints: true,
   peekInsights: true,
@@ -100,6 +103,8 @@ export function readSettings(value: unknown): Settings | undefined {
   if (!validTreatment(blockTreatment)) return
   const blockSummaries = 'blockSummaries' in value ? value.blockSummaries : defaults.blockSummaries
   if (typeof blockSummaries !== 'boolean') return
+  if ('contextSide' in value && value.contextSide !== 'left') return
+  const contextSide = 'contextSide' in value ? 'left' : defaults.contextSide
   if ('summaryPlacement' in value && value.summaryPlacement !== 'inline') return
   const summaryPlacement = 'summaryPlacement' in value ? 'inline' : defaults.summaryPlacement
   if ('tradeoffHints' in value && value.tradeoffHints !== false) return
@@ -121,7 +126,7 @@ export function readSettings(value: unknown): Settings | undefined {
   if (!validDisplay(display)) return
   return {
     readingKeys, defaultLevel, previewLines, evidenceRows, fontSize, ...typography, display,
-    blockTreatment, blockSummaries, summaryPlacement, tradeoffHints, peekInsights,
+    blockTreatment, blockSummaries, contextSide, summaryPlacement, tradeoffHints, peekInsights,
     symbolBreadcrumbs, smartPairs, localCompletions, focusDimming, contextLimitKiB,
   }
 }
@@ -129,7 +134,7 @@ export function readSettings(value: unknown): Settings | undefined {
 export function storedSettings(settings: Settings) {
   const {
     readingKeys, defaultLevel, previewLines, evidenceRows, fontSize, display,
-    blockTreatment, blockSummaries, summaryPlacement, tradeoffHints, peekInsights,
+    blockTreatment, blockSummaries, contextSide, summaryPlacement, tradeoffHints, peekInsights,
     symbolBreadcrumbs, smartPairs, localCompletions, focusDimming, contextLimitKiB,
   } = settings
   const base = {
@@ -142,6 +147,7 @@ export function storedSettings(settings: Settings) {
     ...(contextLimitKiB !== 0 && { contextLimitKiB }),
     ...(blockTreatment !== defaults.blockTreatment && { blockTreatment }),
     ...(!blockSummaries && { blockSummaries }),
+    ...(contextSide === 'left' && { contextSide }),
     ...(summaryPlacement === 'inline' && { summaryPlacement }),
     ...(!tradeoffHints && { tradeoffHints }),
     ...(!peekInsights && { peekInsights }),

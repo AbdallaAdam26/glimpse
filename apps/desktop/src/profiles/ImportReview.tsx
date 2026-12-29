@@ -1,5 +1,5 @@
 import { keySummary } from '../readingKeyLabels'
-import { blockTreatments, cursorLabel, summaryPlacements, widthLabel } from '../readerSettings'
+import { blockTreatments, contextSides, cursorLabel, summaryPlacements, widthLabel } from '../readerSettings'
 import { tabSummary } from '../tabWidths'
 import { fonts, spacing } from '../typography'
 import { capacity, profileName, type Profile } from './profileStore'
@@ -44,6 +44,7 @@ export function ImportReview({ profile, profiles, input, rename, add, busy }: Pr
       <dt>Summary placement</dt><dd>{summaryPlacements[settings.summaryPlacement]}</dd>
       <dt>Trade-off hints</dt><dd>{enabled(settings.tradeoffHints)}</dd>
       <dt>Evidence rows</dt><dd>{settings.evidenceRows}</dd>
+      <dt>Context side</dt><dd>{contextSides[settings.contextSide]}</dd>
       <dt>Peek insights</dt><dd>{enabled(settings.peekInsights)}</dd>
       <dt>Block treatment</dt><dd>{blockTreatments[settings.blockTreatment]}</dd>
       <dt>Focus dimming</dt><dd>{settings.focusDimming}</dd>

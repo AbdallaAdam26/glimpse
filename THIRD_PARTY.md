@@ -515,3 +515,5 @@ Citation previews reuse the Glimpse caller excerpt utility and React event handl
 Switch flow diagrams reuse existing Lezer grammar nodes, CodeMirror text coordinates and Glimpse Flow components. The parser and synthetic switch examples are original.
 
 Case excerpt anchoring uses existing Lezer keyword positions and an original synthetic regression with quoted and commented case labels.
+
+Panel placement uses the existing Glimpse split handle and Serde settings patterns. Browser and native fixtures are original.
