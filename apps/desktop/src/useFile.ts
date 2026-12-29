@@ -79,7 +79,8 @@ export function useFile(readOnly: boolean, workspaceLevel?: Pick<WorkspaceLevel,
     const creating = source === 'new'
     try {
       if (!await confirmDiscard(creating ? 'Discard and create…' : 'Discard and open…')) return false
-      restore.current = creating && document.activeElement instanceof HTMLElement ? document.activeElement : null
+      const trigger = document.activeElement
+      restore.current = trigger instanceof HTMLElement && (creating || trigger.closest('.workspace')) ? trigger : null
       disk.invalidate()
       setOperation(creating ? 'Creating' : 'Opening')
       if (typeof source === 'object') {
@@ -112,6 +113,11 @@ export function useFile(readOnly: boolean, workspaceLevel?: Pick<WorkspaceLevel,
 
   function openWorkspaceFile(id: string, relativePath: string, searchHit?: SearchHit) {
     return openDocument({ workspaceId: id, relativePath, searchHit })
+  }
+
+  function openPeek(relativePath: string) {
+    if (!workspaceId || file?.workspaceId !== workspaceId || relativePath === file.relativePath) return
+    openWorkspaceFile(workspaceId, relativePath).catch(reason => setError(`Couldn’t open ${relativePath}. ${reason}`))
   }
 
   const openMatch: OpenMatch = (id, { relativePath, line, column }, query, wholeWord) => {
@@ -177,7 +183,7 @@ export function useFile(readOnly: boolean, workspaceLevel?: Pick<WorkspaceLevel,
   }, [unsaved])
 
   return {
-    visit: history.active, steps: history.steps,
+    visit: history.active, steps: history.steps, openPeek: busy || pendingNotes ? undefined : openPeek,
     file, recovery, reload, reloadBlocked, disk, busy, dirty, pendingNotes, setNoteStatus, openWorkspaceFile, openMatch, openCaller, save, change,
     open: () => pick('open'), create: () => pick('new'), error, dismiss: () => setError(''), prompt,
   }
