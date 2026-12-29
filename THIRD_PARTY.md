@@ -537,3 +537,5 @@ Explanation typography uses existing Glimpse profile storage, Serde and CSS cust
 Block matching reuses existing Glimpse range checks and CodeMirror multiple selections. Synthetic test fixtures are original.
 
 Current symbol note filtering uses existing Glimpse note anchors and original synthetic regression fixtures. No external code added.
+
+Guard binding flow reuses the Glimpse session fixture and existing CodeMirror syntax trees. Additional synthetic cases are original.

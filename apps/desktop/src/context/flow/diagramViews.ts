@@ -9,7 +9,12 @@ function supported({ branchFlow, line, endLine }: BlockContext) {
     && (!branchFlow.subject || branchFlow.guards.length > 4)) return
   const valid = (at: number) => Number.isInteger(at) && at >= line && at <= endLine
   let previous = line
+  let bindings = 0
   for (const guard of branchFlow.guards) {
+    for (const binding of guard.before ?? []) {
+      if (++bindings > 4 || !binding.label || !valid(binding.line) || binding.line < previous) return
+      previous = binding.line
+    }
     if (!guard.condition || !guard.exit.label || !valid(guard.line) || !valid(guard.exit.line)
       || guard.line < previous || guard.exit.line < guard.line) return
     previous = guard.exit.line

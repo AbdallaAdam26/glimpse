@@ -22,6 +22,21 @@
   grid-template-columns: clamp(60px, 24%, 90px) minmax(0, 1fr);
   grid-template-rows: auto var(--route-height) auto 24px;
 }
+.flow-binding .flow-node {
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  font-weight: 400;
+}
+.flow-binding::after {
+  content: "";
+  display: block;
+  height: 16px;
+  margin: 0 auto 4px;
+  background: var(--connector);
+  width: 9px;
+  clip-path: polygon(44% 0, 56% 0, 56% 85%, 90% 65%, 100% 72%, 50% 100%, 0 72%, 10% 65%, 44% 85%);
+}
 .flow-condition { grid-column: 1 / -1 }
 .flow-node {
   display: flex;
