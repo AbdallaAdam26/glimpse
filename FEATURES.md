@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Follow a trade-off from a file summary directly to its source evidence. Verified with 676 editor and browser checks.
+
 - [x] Read local guard explanations alongside branch paths in Flow. Verified with 51 browser checks offline.
 
 - [x] Expand a branch diagram to see exits beside decisions while keeping the selected path on resize. Verified with 48 offline browser tests.

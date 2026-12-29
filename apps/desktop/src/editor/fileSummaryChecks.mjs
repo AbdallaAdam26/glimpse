@@ -56,6 +56,58 @@ export async function fileSummaryChecks(t, page, { mount, click, key }) {
     assert.equal(await page.locator('.glimpse-inline-summary').textContent(), items[1].summary)
   })
 
+  await t.test('File summaries toggle verified Atlas hints in place and invalidate them on edits', async () => {
+    const text = await readFile(new URL('../../../../tests/fixtures/reader/session.ts', import.meta.url), 'utf8')
+    await mount(text, 'session.ts', ++id, false, 4)
+    await page.evaluate(() => { fileRows(1); browseBlocks(true) })
+    await wait(3)
+    const before = await snapshot()
+    const row = rows.last()
+    const summary = await row.textContent()
+    const offset = text.indexOf('function readCache')
+    const hint = { line: 18, text: 'Malformed input can make JSON.parse throw a SyntaxError.' }
+    const title = summary + ' Trade-off on line 18: ' + hint.text
+    const marked = page.locator('.glimpse-file-summary[data-tradeoff]')
+    assert.equal(await marked.count(), 0)
+    await rows.first().focus()
+    await key('ArrowDown')
+    await key('ArrowDown')
+    await page.evaluate(() => { window.focusedRow = document.activeElement; fileHints(true) })
+    assert.equal(await marked.count(), 1)
+    assert.equal(await row.getAttribute('title'), title)
+    assert.equal(await row.getAttribute('aria-label'), 'readCache, line 15. ' + title + ' Open Context')
+    assert.equal(await row.evaluate(el => getComputedStyle(el, '::before').content), '"△"')
+    assert.equal(await row.textContent(), summary)
+    assert.ok(await row.evaluate(el => el === focusedRow && el === document.activeElement && el.tabIndex === 0))
+    await key('Enter')
+    await rows.first().click()
+    await page.evaluate(() => fileHints(false))
+    assert.equal(await marked.count(), 0)
+    assert.equal(await row.getAttribute('title'), summary)
+    assert.equal(await row.getAttribute('aria-label'), 'readCache, line 15. ' + summary + ' Open Context')
+    await row.click()
+    assert.deepEqual(await page.evaluate(() => digests.length), 1)
+    assert.deepEqual(await snapshot(), before)
+    const calls = [[1, 15, offset, hint], [1, 1, text.indexOf('function requireAuth')], [1, 15, offset]]
+    assert.deepEqual(await page.evaluate(() => opened), calls)
+    assert.equal(await page.evaluate(() => {
+      fileHints(true)
+      const stale = document.querySelector('.glimpse-file-summary[data-tradeoff]')
+      const from = view.state.doc.line(18).from + 9
+      view.dispatch({ changes: { from, to: from + 10, insert: 'decode' } })
+      stale.click()
+      return document.querySelectorAll('.glimpse-file-summary').length
+    }), 0)
+    await wait(3)
+    assert.equal(await marked.count(), 0)
+    assert.deepEqual(await page.evaluate(() => opened), calls)
+    await row.click()
+    assert.deepEqual(await page.evaluate(() => opened.at(-1)), [1, 15, offset])
+    await click('Undo')
+    await wait(3)
+    assert.equal(await row.getAttribute('title'), title)
+  })
+
   await t.test('File summaries ignore hidden, ambiguous and unsummarized declarations without requiring Context', async () => {
     const text = [
       'function outer() {', '  function inner() { return 1 }', '  return inner()', '}',

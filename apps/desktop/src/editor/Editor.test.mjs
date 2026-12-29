@@ -216,9 +216,10 @@ test('desktop editor', async t => {
         window.withPeek = fn => { peekImport = fn; window.jump() }
         let evidenceLine
         window.setEvidence = line => { evidenceLine = line; window.jump() }
-        let fileSummaries
+        let fileSummaries, fileTradeoffHints
+        window.fileHints = value => { fileTradeoffHints = value; window.jump() }
         window.fileRows = token => {
-          fileSummaries = token ? (line, offset) => opened.push([token, line, offset]) : undefined
+          fileSummaries = token ? (...args) => opened.push([token, ...args]) : undefined
           window.jump()
         }
         let inlineSummary
@@ -282,7 +283,8 @@ test('desktop editor', async t => {
             onAnchorChange={enabled ? value => anchors.push(value) : undefined}
             onContextChange={withContext ? value => contexts.push(value) : undefined}
             readingKeys={readingKeys} onBrowseBlocks={onBrowseBlocks}
-            fileSummaries={fileSummaries} onBlockDigest={digestEnabled ? digest => digests.push(digest) : undefined}
+            fileSummaries={fileSummaries} fileTradeoffHints={fileTradeoffHints}
+            onBlockDigest={digestEnabled ? digest => digests.push(digest) : undefined}
             onSyntaxIssues={listIssues ? items => issueLists.push(items) : undefined}
             onOutlineChange={withOutline ? items => outlines.push(items) : undefined}
             onChange={text => changes.push(text)} />

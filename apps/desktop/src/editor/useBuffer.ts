@@ -64,13 +64,14 @@ export type BufferProps = {
   openImport?: OpenImport
   inlineSummary?: InlineSummary
   fileSummaries?: FileSummaries
+  fileTradeoffHints?: boolean
   evidenceLine?: number
   onContextChange?: (context: BlockContext | null) => void
 }
 
 export function useBuffer({
   initialText, path, display, blockTreatment, focusDimming, readOnly = false, smartPairs = false, onChange, onLocationChange, onOutlineChange,
-  onBlockDigest, onSyntaxIssues, localCompletions = false, onSymbolTrailChange, peekImport, openImport, inlineSummary, fileSummaries, evidenceLine,
+  onBlockDigest, onSyntaxIssues, localCompletions = false, onSymbolTrailChange, peekImport, openImport, inlineSummary, fileSummaries, fileTradeoffHints, evidenceLine,
   onContextChange, onAnchorChange, initialLevel = 3, previewLines, initialPosition, startEditing,
 }: BufferProps) {
   const host = useRef<HTMLDivElement>(null)
@@ -238,8 +239,8 @@ export function useBuffer({
   }, [trailEnabled, supported, breadcrumbs])
 
   useLayoutEffect(() => {
-    digest.configure(onBlockDigest, supported ? fileSummaries : undefined)
-  }, [digest, onBlockDigest, supported, fileSummaries])
+    digest.configure(onBlockDigest, supported ? fileSummaries : undefined, fileTradeoffHints)
+  }, [digest, onBlockDigest, supported, fileSummaries, fileTradeoffHints])
   useLayoutEffect(() => digest.cancel, [digest])
 
   const issuesEnabled = !!onSyntaxIssues

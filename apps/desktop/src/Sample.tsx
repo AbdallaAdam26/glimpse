@@ -80,14 +80,14 @@ export default function Sample({ reader, close }: Props) {
             {...navigation.props} {...trail.props} jumpTo={jumpTo} onContextChange={context.onContextChange}
             readingKeys={settings.readingKeys} display={settings.display} previewLines={settings.previewLines}
             focusDimming={settings.focusDimming} blockTreatment={settings.blockTreatment} evidenceLine={evidence.line}
-            fileSummaries={(line, offset) => {
-              context.reset()
-              jump(line, offset)
+            fileTradeoffHints={settings.tradeoffHints}
+            fileSummaries={(line, offset, hint) => {
+              context.openFileSummary(line, offset, hint)
               setPanel('context')
             }} />
         </div>
         {panel ? <ContextPanel path={path} original={text} text={text} block={context.block} evidence={evidence.handlers}
-          walkthrough={{ id: 0 }} expandTradeoffs={false} navigationId={navigation.travels + (jumpTo?.requestId ?? 0)}
+          walkthrough={{ id: 0 }} expandTradeoffs={context.expandTradeoffs} navigationId={navigation.travels + (jumpTo?.requestId ?? 0)}
           steps={{ items: navigation.items, position: trail.position, move: action => {
             context.reset()
             navigation.actions.editor(action)

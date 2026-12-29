@@ -1,9 +1,10 @@
 import { foldState, foldedRanges } from '@codemirror/language'
 import { StateEffect, StateField, Transaction } from '@codemirror/state'
 import { Decoration, EditorView, WidgetType } from '@codemirror/view'
+import { labelSummary, type SummaryHint } from './summaryButton'
 import type { BlockContext } from './blockContext'
 
-export type InlineSummary = { block: BlockContext, open: () => void, hint?: { text: string, line: number } }
+export type InlineSummary = { block: BlockContext, open: () => void, hint?: SummaryHint }
 
 class SummaryWidget extends WidgetType {
   constructor(readonly block: BlockContext, readonly hint: InlineSummary['hint'], readonly open: () => void) {
@@ -17,12 +18,8 @@ class SummaryWidget extends WidgetType {
     const text = this.block.summary!.text
     button.type = 'button'
     button.className = 'glimpse-inline-summary'
-    button.textContent = button.title = text
-    if (this.hint) {
-      button.dataset.tradeoff = 'true'
-      button.title += ' Trade-off on line ' + this.hint.line + ': ' + this.hint.text
-    }
-    button.setAttribute('aria-label', button.title + ' Open Context')
+    button.textContent = text
+    labelSummary(button, text, this.hint)
     button.setAttribute('aria-keyshortcuts', 'F8')
     button.setAttribute('aria-controls', 'context')
     button.onmousedown = event => event.preventDefault()

@@ -101,7 +101,7 @@ test('narrow sample keeps keyboard navigation local and restores startup shortcu
   await key('ArrowDown')
   await key('Enter')
   await panel.getByRole('button', { name: 'Show readCache at line 15' }).waitFor()
-  await panel.getByText('Trade-offs', { exact: true }).press('Space')
+  assert.ok(await panel.getByText('Trade-offs', { exact: true }).evaluate(node => node.closest('details').open))
   await panel.getByRole('button', { name: /Malformed input can make JSON.parse throw/ }).waitFor()
   assert.ok(await panel.evaluate(node => node.scrollWidth <= node.clientWidth && document.body.scrollWidth <= innerWidth))
   await key('Escape')
