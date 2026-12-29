@@ -56,3 +56,44 @@ test('unsafe, generated, hidden, unsupported and vendor paths are excluded in bo
   assert.deepEqual(relatedTests('x.rs', ['x.test.rs']), [])
   assert.deepEqual(relatedTests('x.pyi', ['test_x.py']), [])
 })
+
+test('Rust module tests rank before integration mirrors and link back to either source layout', () => {
+  for (const source of ['src/math.rs', 'src/math/mod.rs']) {
+    const tests = ['src/math/tests.rs', 'tests/math.rs']
+    const paths = Object.freeze([source, ...tests, ...tests, 'src/tests.rs', 'tests/tests.rs', 'tests/mod.rs',
+      'tests/math_tests.rs', 'tests/math.test.ts', 'tests/test_math.py', 'src/math.test.rs', 'math.rs'])
+    assert.deepEqual(relatedTests(source, paths), tests)
+    assert.deepEqual(relatedTests(source, [...paths].reverse()), tests)
+    for (const file of tests) assert.deepEqual(relatedTests(file, paths), [source])
+    assert.deepEqual(relatedTests(source, [source]), [])
+  }
+})
+
+test('Rust mirrors require matching crate prefixes and full nested module paths', () => {
+  const source = 'crates/one/src/core/café.rs'
+  const tests = ['crates/one/src/core/café/tests.rs', 'crates/one/tests/core/café.rs']
+  const paths = [source, ...tests, 'crates/two/tests/core/café.rs', 'tests/core/café.rs',
+    'crates/one/tests/café.rs', 'crates/one/tests/core/Café.rs', 'crates/one/tests/ui/café.rs',
+    'crates/two/src/core/café.rs', 'crates/one/src/café.rs', 'crates/one/src/ui/café/mod.rs']
+  assert.deepEqual(relatedTests(source, paths), tests)
+  for (const file of tests) assert.deepEqual(relatedTests(file, paths), [source])
+  const nested = 'crates/one/src/core/café/mod.rs'
+  const mirror = 'crates/one/tests/core/café/mod.rs'
+  assert.deepEqual(relatedTests(nested, [mirror]), [mirror])
+  assert.deepEqual(relatedTests(mirror, [nested]), [nested])
+})
+
+test('Rust excludes unsafe paths, generic crate files and mixed test conventions in both directions', () => {
+  for (const prefix of ['vendor/', 'target/', 'generated/', 'fixtures/', '.git/', '../', 'a//', 'x\\y/', 'bad\u202e/']) {
+    const source = prefix + 'src/math.rs'
+    const testFile = prefix + 'tests/math.rs'
+    assert.deepEqual(relatedTests(source, [testFile]), [])
+    assert.deepEqual(relatedTests(testFile, [source]), [])
+  }
+  for (const name of ['tests', 'test', 'mod', 'lib', 'main', 'integration_test', 'math.generated', 'math.spec']) {
+    assert.deepEqual(relatedTests('src/' + name + '.rs', ['tests/' + name + '.rs']), [])
+  }
+  assert.deepEqual(relatedTests('src/common.rs', ['tests/common/mod.rs', 'src/common/tests.rs']), ['src/common/tests.rs'])
+  assert.deepEqual(relatedTests('src/math.ts', ['tests/math.rs']), [])
+  assert.deepEqual(relatedTests('tests/math.rs', ['src/math.js', 'src/math.py']), [])
+})

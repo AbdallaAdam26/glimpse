@@ -104,13 +104,15 @@ test('unavailable scopes, empty suggestions and a delayed Python listing leave t
   const { page, key, editor, quick, find, files, opens, dialog, scans, errors } = await project(t)
   await find(false)
   await quick('lib.rs')
-  await find(false)
+  await find()
+  await dialog.getByText('No related filenames found').waitFor()
+  await key('Escape')
   await quick('calc.pyi')
   await find(false)
   await key('Control+o')
   await page.getByLabel('/tmp/example.ts', { exact: true }).waitFor()
   await find(false)
-  assert.equal((await scans()).length, 2)
+  assert.equal((await scans()).length, 3)
   await quick('lib/start.js')
   await find()
   await dialog.getByText('No related filenames found').waitFor()
@@ -128,5 +130,37 @@ test('unavailable scopes, empty suggestions and a delayed Python listing leave t
   await key('Enter')
   await page.getByLabel('/project/calc.py', { exact: true }).waitFor()
   assert.deepEqual((await opens()).map(([, args]) => args.relativePath), ['lib.rs', 'calc.pyi', 'lib/start.js', 'test_calc.py', 'calc.py'])
+  assert.deepEqual(errors, [])
+})
+
+test('Rust links nested module tests and integration mirrors only within the same crate prefix', async t => {
+  const { page, key, quick, find, files, calls, input, editor, errors } = await project(t, 360)
+  const module = 'crates/one/src/auth/session/mod.rs'
+  const local = 'crates/one/src/auth/session/tests.rs'
+  const mirror = 'crates/one/tests/auth/session.rs'
+  await page.evaluate(paths => {
+    window.files = Object.fromEntries(paths.map(path => [path, 'fn check() {}']))
+  }, [module, mirror, local, 'crates/two/tests/auth/session.rs', 'crates/two/src/auth/session/mod.rs',
+    'crates/one/tests/session.rs', 'crates/one/src/session.rs', 'tests/auth/session.rs', 'crates/one/Cargo.toml'])
+  await quick(module)
+  const listing = ['workspace_files', { id: 'project' }]
+  async function choose(expected, index = 0) {
+    const before = (await calls()).length
+    await find()
+    await files.first().waitFor()
+    assert.ok(await focused(input))
+    assert.deepEqual(await files.evaluateAll(rows => rows.map(row => row.ariaLabel)), expected)
+    assert.deepEqual((await calls()).slice(before), [listing])
+    if (index) await key('ArrowDown')
+    await key('Enter')
+    const relativePath = expected[index]
+    await page.getByLabel('/project/' + relativePath, { exact: true }).waitFor()
+    assert.ok(await focused(editor))
+    assert.deepEqual((await calls()).slice(before), [listing, ['open_workspace_file', { id: 'project', relativePath }]])
+  }
+  await choose([local, mirror])
+  await choose([module])
+  await choose([local, mirror], 1)
+  await choose([module])
   assert.deepEqual(errors, [])
 })
