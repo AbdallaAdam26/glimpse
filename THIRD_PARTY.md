@@ -629,3 +629,5 @@ Saved summary comparison uses the existing local syntax, qualified block matchin
 Call path previews reuse existing CodeMirror and Lezer analysis and React portals. No external code or dependencies added.
 
 Local calls reuse Glimpse’s existing block digest and picker. No external code or dependencies added.
+
+Pipeline summaries reuse Glimpse’s existing Lezer syntax helpers. No external code or dependencies added.

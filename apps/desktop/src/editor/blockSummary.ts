@@ -5,7 +5,7 @@ import type { BranchFlow } from './branchFlow'
 import { defaultExpression, defaultSummary } from './defaultSummary'
 import { conditionalSummary } from './conditionalSummary'
 import { tryCatchSummary } from './tryCatchSummary'
-import { methodChain } from './methodChain'
+import { filterMap, methodChain } from './methodChain'
 import { bindingFlow } from './bindingFlow'
 import { multiGuardSummary, singleGuardCall } from './multiGuardSummary'
 import { exitText, guardTest, resultText, simpleName } from './insightSyntax'
@@ -21,15 +21,20 @@ function supported({ fn, body }: Enclosing) {
   const cursor = body.cursor()
   let count = 0
   let conditional = false
+  let nestedArrow = false
   do {
-    if (++count > 160 || cursor.type.isError || unsupported.has(cursor.name) || isFunction(cursor.node)) return false
+    if (++count > 160 || cursor.type.isError || unsupported.has(cursor.name)) return false
+    if (isFunction(cursor.node)) {
+      if (nestedArrow || cursor.name !== 'ArrowFunction' || asyncFunction) return false
+      nestedArrow = true
+    }
     if (cursor.name === 'ConditionalExpression') {
       if (conditional) return false
       conditional = true
     }
     if (cursor.name === 'AwaitExpression' && !asyncFunction) return false
   } while (cursor.next() && cursor.from < body.to)
-  return conditional ? 'conditional' : 'simple'
+  return nestedArrow ? 'projection' : conditional ? 'conditional' : 'simple'
 }
 
 function expressionText(doc: Text, node: Node, returns: boolean): string | undefined {
@@ -121,6 +126,13 @@ export function blockSummary(doc: Text, block: Enclosing, bindings: Bindings, ra
   const { body } = block
   const statements = body.name === 'Block' ? body.getChildren('Statement') : null
   const returned = returnedExpression(body, statements)
+  if (!rangesPartial && returned && !block.fn.getChild('async')) {
+    const chain = filterMap(doc, returned)
+    if (chain && chain.length < 120) {
+      return { summary: { text: chain + '.', line: doc.lineAt(statements?.[0].from ?? body.from).number } }
+    }
+  }
+  if (kind === 'projection') return
   if (kind === 'conditional') {
     if (rangesPartial || !returned) return
     return conditionalSummary(doc, returned, statements?.[0])
