@@ -1,0 +1,21 @@
+import { useCallback, useState, type RefObject } from 'react'
+import { EditorView } from '@codemirror/view'
+import type { BlockContext } from '../editor/blockContext'
+import { isolatedSource } from '../editor/contextSnapshot'
+import { selectCurrentBlock } from '../editor/selectCurrentBlock'
+
+export function useBlockCommandCheck(workspace: RefObject<HTMLElement | null>, path: string, supported: boolean) {
+  const [eligible, setEligible] = useState<boolean>()
+  const checkBlockCommands = useCallback((open: boolean) => {
+    if (!open || !supported) return setEligible(undefined)
+    const source = workspace.current?.querySelector<HTMLElement>('#primary-source .cm-content')
+    const view = source && EditorView.findFromDOM(source)
+    setEligible(!!view && !!selectCurrentBlock(view.state, path))
+  }, [workspace, path, supported])
+
+  function canSelect(text: string, block: BlockContext | null) {
+    return !!(eligible && block && isolatedSource(path, text, block))
+  }
+
+  return { checkingBlock: eligible !== undefined, checkBlockCommands, canSelect }
+}

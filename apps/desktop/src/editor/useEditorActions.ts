@@ -4,6 +4,7 @@ import type { EditorView } from '@codemirror/view'
 import { commands, levels, type EditorAction } from './editorActions'
 import { completeSymbol } from './localCompletions'
 import { editLines, isLineEdit } from './lineEdits'
+import { selectCurrentBlock } from './selectCurrentBlock'
 import { copySelection } from './copySelection'
 import { jumpToIssue } from './syntaxIssues'
 import { blockNavigation } from './blockNavigation'
@@ -14,7 +15,7 @@ import { jumpToLine, restoreLocation } from './navigation'
 type Command = (view: EditorView) => void
 
 export function useEditorActions(editor: RefObject<EditorView | null>, supported: boolean,
-  initial: Level, previewLines: PreviewLines) {
+  initial: Level, previewLines: PreviewLines, path: string) {
   const [level, setLevel] = useState<Level>(supported ? initial : 4)
   const [selected, setSelected] = useState<number>()
   const [blocks] = useState(blockNavigation)
@@ -56,6 +57,12 @@ export function useEditorActions(editor: RefObject<EditorView | null>, supported
     }
     if (isLineEdit(action)) {
       if (!view.state.readOnly) run(view => editLines(view, action), 'jump')
+      return
+    }
+    if (action === 'selectCurrentBlock') {
+      if (view.composing) return
+      const select = selectCurrentBlock(view.state, path)
+      if (select) run(select, 'resume')
       return
     }
     if (action === 'selectNextOccurrence') return run(commands[action], 'jump')
