@@ -1,10 +1,15 @@
 import { foldedRanges, foldState } from '@codemirror/language'
 import { StateEffect, StateField, Transaction, type EditorState } from '@codemirror/state'
 import { Decoration, EditorView, WidgetType } from '@codemirror/view'
+import { unfoldIntersecting } from './folds'
+import { revealPosition } from './navigation'
 import { labelSummary, type SummaryHint } from './summaryButton'
 
 export type FileSummaries = (line: number, offset: number, hint?: SummaryHint) => void
-export type SummaryRow = { name: string, line: number, offset: number, summary: string, hint?: SummaryHint }
+export type SummaryRow = {
+  name: string, line: number, offset: number, summary: string, hint?: SummaryHint
+  range?: { from: number, to: number }
+}
 
 function buttons(view: EditorView) {
   return Array.from(view.contentDOM.querySelectorAll<HTMLButtonElement>('.glimpse-file-summary'))
@@ -24,7 +29,6 @@ class FileSummary extends WidgetType {
     button.tabIndex = -1
     button.dataset.line = String(this.item.line)
     button.textContent = this.item.summary
-    button.setAttribute('aria-keyshortcuts', 'ArrowUp ArrowDown')
     button.onmousedown = event => event.preventDefault()
     this.bind(button, view)
     return button
@@ -37,15 +41,30 @@ class FileSummary extends WidgetType {
   }
 
   private bind(button: HTMLButtonElement, view: EditorView) {
-    const { name, line, offset, summary } = this.item
+    const { name, line, offset, summary, range } = this.item
     const hint = this.hints ? this.item.hint : undefined
     labelSummary(button, summary, hint, name + ', line ' + line + '. ')
-    button.onclick = () => {
-      if (!button.isConnected || !view.state.field(rows).includes(this)) return
+    button.setAttribute('aria-keyshortcuts', range ? 'ArrowUp ArrowDown Shift+Enter' : 'ArrowUp ArrowDown')
+    if (range) button.title += ' Shift+Enter or Shift+click to reveal source.'
+    const current = () => button.isConnected && !view.compositionStarted && view.state.field(rows).includes(this)
+    const reveal = () => {
+      if (!range || !current() || !visible(view.state, this)) return
+      revealPosition(view, offset, unfoldIntersecting(view.state, [range]))
+      view.focus()
+    }
+    button.onclick = event => {
+      if (event.shiftKey) return reveal()
+      if (!current()) return
       if (hint) this.activate(line, offset, hint)
       else this.activate(line, offset)
     }
     button.onkeydown = event => {
+      if (event.shiftKey && event.key === 'Enter') {
+        event.preventDefault()
+        event.stopPropagation()
+        if (!event.isComposing && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey) reveal()
+        return
+      }
       if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
       if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
       event.preventDefault()

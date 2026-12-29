@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 
 export async function fileSummaryChecks(t, page, { mount, click, key }) {
   let id = 74500
+  const shortcut = ' Shift+Enter or Shift+click to reveal source.'
   const rows = page.locator('.glimpse-file-summary')
   const waitForDigest = () => page.waitForFunction(() => digests.length)
   const show = () => page.evaluate(() => fileRows(1))
@@ -56,6 +57,92 @@ export async function fileSummaryChecks(t, page, { mount, click, key }) {
     assert.equal(await page.locator('.glimpse-inline-summary').textContent(), items[1].summary)
   })
 
+  await t.test('Shift+Enter reveals the current unsaved implementation, records Back and keeps adjacent folds', async () => {
+    const source = await readFile(new URL('../../../../tests/fixtures/reader/session.ts', import.meta.url), 'utf8')
+    await mount(source, 'session.ts', ++id, false, 2)
+    await page.evaluate(() => {
+      view.dispatch({ changes: { from: 0, insert: '\n' } })
+      select([[15, 9]])
+      fileRows(1)
+    })
+    await wait(3)
+    const [origin, state, changes, folds] = await snapshot()
+    assert.equal(folds.length, 3)
+    assert.deepEqual(state, ['\n' + source, 1, 0])
+    await rows.first().focus()
+    await key('ArrowDown')
+    assert.match(await rows.nth(1).getAttribute('aria-keyshortcuts'), /Shift\+Enter/)
+    await key('Shift+Enter')
+    const offset = source.indexOf('function validateSession') + 1
+    const [selection, after, edits, remaining] = await snapshot()
+    assert.deepEqual(selection.ranges, [{ anchor: offset, head: offset }])
+    assert.deepEqual(remaining, [folds[0], folds[2]])
+    assert.deepEqual(after, state)
+    assert.deepEqual(edits, changes)
+    assert.deepEqual(await page.evaluate(() => [opened, view.hasFocus, locations.at(-1).canBack]), [[], true, true])
+    assert.equal(await page.locator('[data-level="2"]').getAttribute('aria-pressed'), 'true')
+    await page.evaluate(() => jump(undefined, false, { action: 'back', requestId: 1 }))
+    assert.deepEqual((await snapshot())[0], origin)
+    await click('Undo')
+    assert.deepEqual(await page.evaluate(() => sourceState()), [source, 0, 1])
+  })
+
+  await t.test('Shift+click reveals read-only source without opening Context or changing level', async () => {
+    const source = await readFile(new URL('../../../../tests/fixtures/reader/session.ts', import.meta.url), 'utf8')
+    await mount(source, 'session.ts', ++id, false, 3, false, false, undefined, undefined, true)
+    await page.evaluate(() => { fileRows(1); fileHints(true) })
+    await wait(3)
+    const before = await snapshot()
+    assert.ok(before[3].length > 0)
+    await rows.nth(1).click({ modifiers: ['Shift'] })
+    const at = source.indexOf('function validateSession')
+    assert.deepEqual((await snapshot())[0].ranges, [{ anchor: at, head: at }])
+    assert.deepEqual(await page.evaluate(() => [opened, view.hasFocus, view.state.readOnly, foldCount()]), [[], true, true, 0])
+    assert.equal(await page.locator('[data-level="3"]').getAttribute('aria-pressed'), 'true')
+    await key('x')
+    assert.deepEqual(await page.evaluate(() => sourceState()), [source, 0, 0])
+    await rows.last().click()
+    assert.equal(await page.evaluate(() => opened.length), 1)
+  })
+
+  await t.test('Shift+click puts immediate typing at the Python or Rust method declaration', async () => {
+    for (const [path, source, declaration] of [
+      ['reader.py', 'class Reader:\n    def read(self, x):\n        return x', 'def read'],
+      ['reader.rs', 'impl Reader {\n  fn read(&self) {\n    item.unwrap_or(0)\n  }\n}', 'fn read'],
+    ]) {
+      await mount(source, path, ++id, false, 4)
+      await show()
+      await wait(1)
+      await rows.first().click({ modifiers: ['Shift'] })
+      const at = source.indexOf(declaration)
+      assert.deepEqual((await snapshot())[0].ranges, [{ anchor: at, head: at }])
+      assert.deepEqual(await page.evaluate(() => opened), [])
+      await key('x')
+      assert.deepEqual(await page.evaluate(() => sourceState()), [source.slice(0, at) + 'x' + source.slice(at), 1, 0])
+      await key('ControlOrMeta+z')
+      assert.deepEqual(await page.evaluate(() => sourceState()), [source, 0, 1])
+    }
+  })
+
+  await t.test('Shift activation ignores composing events and detached summaries', async () => {
+    await mount('function first() { return 1 }\nfunction last() { return 2 }', 'f.js', ++id, false, 4)
+    await show()
+    await wait(2)
+    await rows.last().focus()
+    const before = await snapshot()
+    await rows.last().evaluate(button => {
+      window.oldRow = button
+      button.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Enter', shiftKey: true, isComposing: true }))
+    })
+    assert.deepEqual(await snapshot(), before)
+    assert.deepEqual(await page.evaluate(() => {
+      view.dispatch({ changes: { from: 0, insert: '\n' } })
+      const start = view.state.selection.main.head
+      oldRow.dispatchEvent(new MouseEvent('click', { shiftKey: true }))
+      return [view.state.selection.main.head === start, locations.at(-1).canBack, opened]
+    }), [true, false, []])
+  })
+
   await t.test('File summaries toggle verified Atlas hints in place and invalidate them on edits', async () => {
     const text = await readFile(new URL('../../../../tests/fixtures/reader/session.ts', import.meta.url), 'utf8')
     await mount(text, 'session.ts', ++id, false, 4)
@@ -74,7 +161,7 @@ export async function fileSummaryChecks(t, page, { mount, click, key }) {
     await key('ArrowDown')
     await page.evaluate(() => { window.focusedRow = document.activeElement; fileHints(true) })
     assert.equal(await marked.count(), 1)
-    assert.equal(await row.getAttribute('title'), title)
+    assert.equal(await row.getAttribute('title'), title + shortcut)
     assert.equal(await row.getAttribute('aria-label'), 'readCache, line 15. ' + title + ' Open Context')
     assert.equal(await row.evaluate(el => getComputedStyle(el, '::before').content), '"△"')
     assert.equal(await row.textContent(), summary)
@@ -83,7 +170,7 @@ export async function fileSummaryChecks(t, page, { mount, click, key }) {
     await rows.first().click()
     await page.evaluate(() => fileHints(false))
     assert.equal(await marked.count(), 0)
-    assert.equal(await row.getAttribute('title'), summary)
+    assert.equal(await row.getAttribute('title'), summary + shortcut)
     assert.equal(await row.getAttribute('aria-label'), 'readCache, line 15. ' + summary + ' Open Context')
     await row.click()
     assert.deepEqual(await page.evaluate(() => digests.length), 1)
@@ -105,7 +192,7 @@ export async function fileSummaryChecks(t, page, { mount, click, key }) {
     assert.deepEqual(await page.evaluate(() => opened.at(-1)), [1, 15, offset])
     await click('Undo')
     await wait(3)
-    assert.equal(await row.getAttribute('title'), title)
+    assert.equal(await row.getAttribute('title'), title + shortcut)
   })
 
   await t.test('File summaries ignore hidden, ambiguous and unsummarized declarations without requiring Context', async () => {
