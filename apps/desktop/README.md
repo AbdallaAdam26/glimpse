@@ -40,7 +40,7 @@ With a file open, choose **Enter distraction-free mode** in Commands to hide the
 
 Choose **Exit** in the file bar or **Exit distraction-free mode** in Commands to restore the controls. The mode starts off for each opened document and stays out of preferences and profiles.
 
-At an import or between functions in an open file, press **F8** and choose **Browse block summaries**. Pick a function to see its Context, then choose **Back** to return to the original caret. Escape dismisses the picker without leaving Context or moving the caret.
+In **F8 → Evidence**, use the search icon beside Previous and Next block to **Browse block summaries** by name or behavior. At an import or between functions, the same action appears below the caret guidance. Pick a function to see its Context, then choose **Back** to return to the original caret. Escape dismisses the picker without leaving Context or moving the caret.
 
 Press **F6** then **B** (default) in the editor or choose **Browse block summaries** in Commands to skim named functions and methods in the current JavaScript, TypeScript, Python or Rust file. Type part of a name or sentence to filter. ↑ and ↓ move through the list. Enter jumps to the declaration, and Escape leaves your selection and folds in place. This works in read-only mode and with the active-block summary turned off.
 

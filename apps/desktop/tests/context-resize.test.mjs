@@ -35,6 +35,8 @@ test('F8 divider is keyboard reachable, bounded, resettable and returns to the o
   assert.ok(await focused(panel.getByRole('button', { name: 'Close context' })))
   await key('Shift+Tab')
   await key('Shift+Tab')
+  assert.ok(await focused(panel.getByRole('button', { name: 'Browse block summaries' })))
+  await key('Shift+Tab')
   assert.ok(await focused(handle))
   await key('ArrowLeft')
   assert.equal(await width(), initial + 24)
