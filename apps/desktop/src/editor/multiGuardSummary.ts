@@ -1,6 +1,7 @@
 import type { Text } from '@codemirror/state'
 import type { Node } from './enclosing'
 import { simpleBranch } from './conditionalSummary'
+import { guardBehavior } from './guardBehavior'
 import { simpleName } from './insightSyntax'
 
 const literals = new Set(['BooleanLiteral', 'null', 'Number', 'String'])
@@ -93,11 +94,14 @@ export function multiGuardSummary(doc: Text, statements: Node[]) {
   if (/[\r\n\u2028\u2029]/.test(expression)) return
 
   let literal, line
+  const behaviors: { text: string, line: number }[] = []
   let guards = 0
   for (const statement of statements.slice(0, -1)) {
     if (statement.name === 'VariableDeclaration' && binding(doc, statement)) continue
     const value = guardLiteral(doc, statement)
     if (!value || guards === 4 || literal && literal !== value) return
+    const behavior = guardBehavior(doc, statement, value)
+    if (behavior && !behaviors.some(row => row.text === behavior.text)) behaviors.push(behavior)
     guards++
     literal = value
     line ??= doc.lineAt(statement.from).number
@@ -105,8 +109,6 @@ export function multiGuardSummary(doc: Text, statements: Node[]) {
   if (guards < 2 || !line) return
   const text = 'Returns ' + literal + ' if any of ' + counts[guards] + ' guards match and otherwise returns ' + expression + '.'
   if (text.length > 120) return
-  return {
-    summary: { text, line },
-    comparison: { text: 'Returns ' + expression + '.', line: doc.lineAt(result.from).number },
-  }
+  behaviors.push({ text: 'Returns ' + expression + '.', line: doc.lineAt(result.from).number })
+  return { summary: { text, line }, behaviors }
 }

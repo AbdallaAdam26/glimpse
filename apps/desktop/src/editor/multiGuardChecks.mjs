@@ -15,6 +15,12 @@ export async function multiGuardChecks(t, page, { open, current, jump, click }) 
     await jump(6)
     const before = await current()
     check(before, 8, 'false', 'three', 'expiry > now', 12)
+    assert.deepEqual(before.insights.filter(row => row.kind === 'behavior'), [
+      { kind: 'behavior', line: 7, text: 'Calls readCache.' },
+      { kind: 'behavior', line: 9, text: 'Returns false if session lacks the expiresAt property.' },
+      { kind: 'behavior', line: 11, text: 'Returns false if expiry is not a number.' },
+      { kind: 'behavior', line: 12, text: 'Returns expiry > now.' },
+    ])
     assert.deepEqual(before.branchFlow, {
       guards: [
         { before: [{ label: 'const session = readCache(cache, key)', line: 7 }],
@@ -67,7 +73,63 @@ export async function multiGuardChecks(t, page, { open, current, jump, click }) 
         '  const size: number = row.size', '  if (typeof size !== "number") return ' + literal,
         '  if (size < 0) return ' + literal, '  return size === max', '}',
       ].join('\n'), 'limit.tsx')
-      check(await current(), 3, literal, 'four', 'size === max', 8)
+      const block = await current()
+      check(block, 3, literal, 'four', 'size === max', 8)
+      assert.deepEqual(block.insights.slice(-3, -1), [
+        { kind: 'behavior', line: 4, text: 'Returns ' + literal + ' if row lacks the size property.' },
+        { kind: 'behavior', line: 6, text: 'Returns ' + literal + ' if size is not a number.' },
+      ])
+    }
+  })
+
+  await t.test('Guard behavior follows edited JS tests, preserving first citations and comparison order', async () => {
+    await open([
+      'function allowed(record, flag) {', "  if (!('active' in record)) { return null }",
+      '  if (!("active" in record)) return null', "  if (typeof flag !== 'boolean') return null",
+      '  return flag === true', '}',
+    ].join('\r\n'), 'filter.js')
+    const before = await current()
+    assert.deepEqual(before.insights, [
+      { kind: 'behavior', line: 2, text: 'Returns null if record lacks the active property.' },
+      { kind: 'behavior', line: 4, text: 'Returns null if flag is not a boolean.' },
+      { kind: 'behavior', line: 5, text: 'Returns flag === true.' },
+    ])
+    for (const type of ['string', 'object']) {
+      await page.evaluate(type => {
+        const row = view.state.doc.line(4)
+        const from = row.from + row.text.indexOf('boolean')
+        view.dispatch({ changes: { from, to: from + 7, insert: type } })
+      }, type)
+      const block = await current()
+      assert.deepEqual(block.insights.filter(row => row.line === 4), type === 'string'
+        ? [{ kind: 'behavior', line: 4, text: 'Returns null if flag is not a string.' }] : [])
+      assert.deepEqual(block.summary, before.summary)
+      await click('Undo')
+      assert.deepEqual((await current()).insights, before.insights)
+    }
+  })
+
+  await t.test('Guard behavior skips unsupported predicates, overlong names and incomplete groups', async () => {
+    const fn = guards => 'function f(a, b) { ' + guards + ' return a === b; }'
+    const guard = test => 'if (' + test + ') return false; '
+    const hasExplanation = async () => (await current())?.insights?.some(row => / lacks | is not a /.test(row.text))
+    for (const condition of [
+      '"id" in a', '!("user-id" in a)', '!("a.b" in a)', '!("\\x69d" in a)', '!(key in a)',
+      '!("id" in a || b)', '!("id" in a) && b', '!("id" in a.b)', '!("' + 'x'.repeat(49) + '" in a)',
+      'typeof b !== "undefined"', 'typeof b === "number"', 'typeof b != "string"', 'typeof b !== "str\\x69ng"',
+      'typeof b !== "boolean" || a', 'typeof a.b !== "string"', 'typeof ' + 'b'.repeat(49) + ' !== "string"',
+    ]) {
+      await open(fn(guard('!a') + guard(condition)))
+      assert.ok(!await hasExplanation(), condition)
+    }
+    const good = guard('!("id" in a)') + guard('typeof b !== "string"')
+    for (const code of [
+      fn(good + guard('!b').repeat(3)), fn(good + 'log();'), fn(good) + '\nfunction broken(',
+      '/** ' + 'x'.repeat(820) + ' */\n' + fn(good),
+    ]) {
+      await open(code)
+      if (code.startsWith('/**')) await jump(2)
+      assert.ok(!await hasExplanation(), code.slice(0, 120))
     }
   })
 
