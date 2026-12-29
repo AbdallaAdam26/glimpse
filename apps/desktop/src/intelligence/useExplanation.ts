@@ -18,8 +18,8 @@ function reviewSelection({ path, text, block }: Pick<BlockExplanationProps, 'pat
 
 export type ReviewedSelection = NonNullable<ReturnType<typeof reviewSelection>>
 
-export function useExplanation({ block, path, text, resolve, workspace }: BlockExplanationProps) {
-  const needed = workspace ? matchesWorkspace(path, workspace) : !!resolve
+export function useExplanation({ block, path, text, resolve, workspace, localOnly = false }: BlockExplanationProps) {
+  const needed = !localOnly && (workspace ? matchesWorkspace(path, workspace) : !!resolve)
   const snapshot = useMemo(() => needed ? reviewSelection({ block, path, text }) : undefined,
     [needed, block, block?.revision, path, text])
   const selection = useMemo(() => snapshot && resolve ? {

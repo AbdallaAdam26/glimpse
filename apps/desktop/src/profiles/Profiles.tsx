@@ -8,7 +8,7 @@ import { ImportReview } from './ImportReview'
 import { useProfileFiles } from './useProfileFiles'
 import './profiles.css'
 
-type Props = Omit<ReturnType<typeof useReaderSettings>, 'focus'> & { close: () => void }
+type Props = Pick<ReturnType<typeof useReaderSettings>, 'settings' | 'save' | 'status'> & { close: () => void }
 
 export function Profiles({ settings, save, status, close }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)

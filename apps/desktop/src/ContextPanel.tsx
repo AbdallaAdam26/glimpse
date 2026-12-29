@@ -16,6 +16,7 @@ import { ImportPeek } from './context/ImportPeek'
 import type { WorkspaceFile } from './search/search'
 import { WorkspaceCallers } from './context/workspace/WorkspaceCallers'
 import { Callers } from './context/Callers'
+import { useReaderPreferences } from './useReaderSettings'
 import { BlockExplanation } from './intelligence'
 import { BlockWalkthrough } from './intelligence/BlockWalkthrough'
 import './context.css'
@@ -55,6 +56,7 @@ type WalkthroughOrigin = {
 
 export function ContextPanel({ workspaceFile: workspace, original, path, text, evidence, steps, navigationId, block, expandTradeoffs,
   views, diagram, toggleDiagram, enlarged, toggleSize, close, jump, follow, back }: Props) {
+  const { localOnly } = useReaderPreferences()
   const section = useRef<HTMLElement>(null)
   const [origin, setOrigin] = useState<WalkthroughOrigin>()
   const resume = !!origin && !!block && origin.block !== block && origin.block.revision === block.revision &&
@@ -96,7 +98,7 @@ export function ContextPanel({ workspaceFile: workspace, original, path, text, e
           <span>{block.kind}</span><span>{range(block.line, block.endLine)}</span>
           <code>{block.signature || block.name}</code>
         </button>
-        <BlockExplanation onEvidenceLine={evidence.claim} block={block} path={path} text={text} dirty={dirty} jump={jump} expandTradeoffs={expandTradeoffs}
+        <BlockExplanation localOnly={localOnly} onEvidenceLine={evidence.claim} block={block} path={path} text={text} dirty={dirty} jump={jump} expandTradeoffs={expandTradeoffs}
           workspace={workspace && { id: workspace.id, relativePath: workspace.relativePath }} />
         {dirty && supportsContext(path) && <SinceLastSave path={path} original={original} current={text} block={block} jump={jump} />}
         <div className="block-tools">

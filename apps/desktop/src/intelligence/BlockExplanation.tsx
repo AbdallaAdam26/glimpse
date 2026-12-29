@@ -15,6 +15,7 @@ export type BlockExplanationProps = {
   expandTradeoffs?: boolean
   dirty?: boolean
   workspace?: AccessWorkspace
+  localOnly?: boolean
   resolve?: ResolveExplanation
 }
 
@@ -28,7 +29,7 @@ const messages = {
 export function BlockExplanation(props: BlockExplanationProps) {
   const { block, jump, expandTradeoffs, workspace } = props
   const { snapshot, explanation, status, action } = useExplanation(props)
-  const { evidence, handlers } = useEvidence(props)
+  const { evidence, handlers } = useEvidence(props, !!explanation)
   if (!block) return null
 
   const supported = (row: { text: string; line: number }) => {

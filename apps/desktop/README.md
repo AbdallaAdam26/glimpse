@@ -365,6 +365,8 @@ Open **Walkthrough** above the source evidence list to skim one cited line at a 
 
 Use **Previous step**, **Next step**, the arrow keys, Home or End to browse without moving the editor caret or opening folds. **Show source** jumps to the current line. Escape collapses the walkthrough. Editing the source or selecting another block clears the current step.
 
+Turn on **Reading → Local explanations only** to hide **Review AI access** across files until you turn it off or reload the app. Local summaries and evidence remain available. This session choice stays out of saved settings and profiles. Toggling it makes no access checks and changes no permissions or consent.
+
 For a complete block in a file opened from the current workspace, choose **Review AI access** to check this build’s offline policy. The desktop app receives only the workspace ID, active file path and workspace-relative path. It verifies workspace access, file identity and exclusions locally.
 
 The four rows show this build’s policy. **ChatGPT** and **OpenCode Go** are disabled. **Claude** and **OpenCode ACP** are unsupported. Glimpse has no sign-in or connection action here. [OpenCode Go](../../docs/OPENCODE-GO.md) stays offline because Glimpse cannot guarantee subscription-only use. There is no paid fallback.

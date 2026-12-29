@@ -463,3 +463,5 @@ The shortcut builds on Glimpse reading controls and browser keyboard events with
 Reference selection restoration uses the existing CodeMirror EditorView focus API. The regression fixtures are original.
 
 Local definition navigation uses existing Glimpse parser facts and the keyboard picker. Tests use original synthetic examples. No new dependencies or copied external code.
+
+The session-only explanation preference uses existing Glimpse React reading controls and the explanation lifecycle. All fixtures are synthetic. No new dependencies or copied external code.
