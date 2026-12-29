@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Walkthrough steps surface one local insight with trade-offs prioritized. Desktop build and 26 walkthrough tests passed.
+
 - [x] Walkthrough snippets use parsed positions across JS, TS, Python and Rust. Desktop build and 648 editor and walkthrough checks passed.
 
 - [x] Block explanations reject duplicate fields, including escaped keys, before checking for stale responses. Desktop build and 17 offline validation tests passed.

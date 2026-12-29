@@ -17,17 +17,29 @@ type Props = {
   resume?: boolean
   start?: boolean
 }
-type StepsProps = Pick<Props, 'jump' | 'onEvidenceLine'> & {
+type StepsProps = Pick<Props, 'jump' | 'onEvidenceLine'> & Pick<BlockContext, 'insights'> & {
   steps: ReturnType<typeof blockWalkthrough>
   opening: 'start' | 'resume' | undefined
 }
 
-function Steps({ steps, jump, opening, onEvidenceLine }: StepsProps) {
+function stepInsight(step: StepsProps['steps'][number], insights: BlockContext['insights']) {
+  if (!insights?.length || step.excerpt.startsWith('…') || step.excerpt.endsWith('…')) return
+  const key = (text: string) => text.trim().replace(/\s+/g, ' ').replace(/\.$/, '').replace(/^Calls /, 'Call to ')
+  const shown = [step.excerpt, step.description, ...step.description.split(' · ')].map(key)
+  for (const kind of ['tradeoff', 'strength', 'behavior']) {
+    const match = insights.find(item => item.line === step.line && item.kind === kind &&
+      item.text.length <= 160 && item.text.trim() && !shown.includes(key(item.text)))
+    if (match) return match.text.trim()
+  }
+}
+
+function Steps({ steps, insights, jump, opening, onEvidenceLine }: StepsProps) {
   const container = useRef<HTMLDivElement>(null)
   const [index, setIndex] = useState(0)
   const [focused, setFocused] = useState(false)
   const [hovered, setHovered] = useState(false)
   const step = steps[index]
+  const insight = stepInsight(step, insights)
   const last = steps.length - 1
   useReportedLine(focused || hovered ? step.line : undefined, onEvidenceLine)
 
@@ -73,6 +85,7 @@ function Steps({ steps, jump, opening, onEvidenceLine }: StepsProps) {
       <div className="walkthrough-position"><span>Step {index + 1} of {steps.length}</span><small>L{step.line}</small></div>
       <div>{step.description}</div>
       <code>{step.excerpt}</code>
+      {insight && <div className="walkthrough-insight">{insight}</div>}
     </div>
     <button type="button" className="action" onClick={() => {
       setHovered(false)
@@ -89,6 +102,6 @@ export function BlockWalkthrough({ block, path, text, workspace, jump, onEvidenc
   const scope = JSON.stringify([workspace?.id, workspace?.relativePath, path, block.revision])
   return <ContextDisclosure key={scope} block={block} text={text} initiallyOpen={!!opening}
     className="block-walkthrough" label="Walkthrough" region="Walkthrough">
-    <Steps steps={steps} jump={jump} opening={opening} onEvidenceLine={onEvidenceLine} />
+    <Steps steps={steps} insights={block.insights} jump={jump} opening={opening} onEvidenceLine={onEvidenceLine} />
   </ContextDisclosure>
 }

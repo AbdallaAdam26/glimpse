@@ -25,6 +25,7 @@
   background: transparent;
 }
 .walkthrough-steps [role=status] { color: var(--ink) }
+.walkthrough-insight { color: var(--dim); unicode-bidi: isolate }
 .walkthrough-position { color: var(--dim); font-variant-numeric: tabular-nums }
 #context .walkthrough-steps code {
   display: block;
