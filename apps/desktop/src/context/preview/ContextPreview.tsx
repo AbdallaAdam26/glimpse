@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react'
+import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { contextSource } from '../../editor/contextExcerpts'
 import { contextOmissions } from '../../editor/contextOmissions'
 import { ContextOmissions } from '../../intelligence/ContextOmissions'
@@ -8,6 +8,7 @@ import { manifest, reasons, selection, type Entry } from './manifest'
 import type { Attachment, Workspace } from './attachment'
 import { WorkspaceExcerpt, type Choice } from './WorkspaceExcerpt'
 import { useOmissionReview } from './useOmissionReview'
+import { CopyContext } from './CopyContext'
 import { CopyControls } from './CopyControls'
 import { SourceText } from './SourceText'
 import './preview.css'
@@ -32,6 +33,15 @@ function Preview({ block, text, filename, workspace }: Props) {
   const { omitted, review, resetOmissions, setOmitted, acknowledge } = useOmissionReview()
   const warning = useId()
   const preview = useMemo(() => combined == null ? null : contextOmissions(combined, omitted), [combined, omitted])
+  const blocked = combined != null && !preview
+  const alert = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (blocked) alert.current?.scrollIntoView({ block: 'nearest' })
+  }, [blocked])
+  const lines = useMemo(() => {
+    if (combined == null) return []
+    return preview?.lines ?? contextOmissions(combined, new Set())?.lines ?? []
+  }, [combined, preview])
   if (!ranges || !selected) return <p role="alert">No verified block range for this revision. Check the source and select the block again.</p>
   const { entries, primary } = ranges
   const key = JSON.stringify([[...included], attachments.map(item => item.request.relativePath)])
@@ -53,8 +63,7 @@ function Preview({ block, text, filename, workspace }: Props) {
     <div className="preview-file"><bdi>{filename}</bdi> · Revision {block.revision}</div>
     <div className="preview-range"><RangeInfo entry={primary} /></div>
     {combined == null ? <p role="alert">Invalid excerpt selection. Remove the affected excerpts and try again.</p>
-      : !preview ? <p role="alert">Invalid line selection. Close and reopen the preview to review omissions again.</p>
-      : <SourceText label="Selected source" key={key} source={preview.source} />}
+      : preview && <SourceText label="Selected source" key={key} source={preview.source} />}
     {entries.length > 1 && <div role="group" aria-label="Optional same-file ranges">
       {entries.map(entry => entry.kind !== 'block' &&
         <label key={entry.from} className="preview-range">
@@ -68,12 +77,16 @@ function Preview({ block, text, filename, workspace }: Props) {
     {review === 'required' && <div className="partial" role="alert" id={warning}>
       Omissions were cleared. Check the new selection and reapply any omissions before copying.
     </div>}
-    {preview && <ContextOmissions lines={preview.lines} omitted={omitted} change={setOmitted} />}
+    <ContextOmissions lines={lines} omitted={omitted} change={setOmitted} />
     {review && preview && <label className="preview-range">
       <input type="checkbox" checked={review === 'reviewed'} aria-describedby={review === 'required' ? warning : undefined}
         onChange={event => acknowledge(event.target.checked)} />
       I reviewed the new selection
     </label>}
+    {blocked && <div ref={alert}>
+      <div className="partial" role="alert">Copy blocked. Check the omitted value for a missing or ambiguous closing quote or key footer.</div>
+      <CopyContext source="" attachments={attachments} disabled />
+    </div>}
     {preview &&
       <CopyControls source={preview.source} omitted={selected.omitted} attachments={attachments}
         choosing={!!choice} reviewRequired={review === 'required'} selectionKey={key + ':' + [...omitted].join(',')} />}

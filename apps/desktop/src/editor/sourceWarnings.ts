@@ -5,29 +5,51 @@ const privateKey = /-----BEGIN (?:(?:RSA|DSA|EC|OPENSSH|ENCRYPTED) )?PRIVATE KEY
 
 const reference = /^\$(?:[\w.]+|\{[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*\})$/
 
-function credentialLine(line: string, source: string, offset: number, keyLine: number) {
-  let found: number | undefined
+const spacing = /[ \t\r\n]/
+
+function literalValue(source: string, start: number, end: number) {
+  while (start < end && spacing.test(source[start])) start++
+  while (end > start && spacing.test(source[end - 1])) end--
+  return start < end && !reference.test(source.slice(start, end))
+}
+
+function literalRange(source: string, opening: number, first: number, extent: boolean) {
+  const quote = source[opening]
+  const triple = source.startsWith(quote.repeat(3), opening)
+  const delimiter = triple ? quote.repeat(3) : quote
+  const start = opening + delimiter.length
+  let last = first
+  let escaped = false
+  for (let i = start; i < source.length; i++) {
+    if (!escaped && source.startsWith(delimiter, i)) {
+      const flagged = triple || first !== last || literalValue(source, start, i)
+      return { first, last, next: i + delimiter.length, flagged }
+    }
+    if (source[i] === '\r' || source[i] === '\n') {
+      if (!extent || (!triple && quote !== '`')) break
+      if (source[i] === '\r' && source[i + 1] === '\n') i++
+      if (i + 1 < source.length) last++
+    }
+    escaped = !escaped && source[i] === '\\'
+  }
+  return { first, last, next: source.length, flagged: true }
+}
+
+function credentialLine(line: string, source: string, offset: number, keyLine: number, extent: boolean) {
+  let found: { first: number; last: number } | undefined
   const assignment = /(?<![\p{ID_Continue}$-])(["']?)(?:password|api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|authorization|proxy-authorization|x-api-key)\1[ \t]*(?::[ \t]*(?:string|&?str)[ \t]*)?[:=][ \t]*(?=["'\x60]|$)/giu
   while (assignment.exec(line)) {
     let opening = offset + assignment.lastIndex
     let valueLine = keyLine
-    while (opening < source.length && /[ \t\r\n]/.test(source[opening])) {
+    while (opening < source.length && spacing.test(source[opening])) {
       if (source[opening] === '\r' || (source[opening] === '\n' && source[opening - 1] !== '\r')) valueLine++
       opening++
     }
     const quote = source[opening]
     if (quote !== '"' && quote !== "'" && quote !== '\x60') return found
-    const start = opening + 1
-    let end = start
-    while (end < source.length && source[end] !== quote) {
-      if (source[end] === '\\') end++
-      if (source[end] === '\r' || source[end] === '\n') return valueLine
-      end++
-    }
-    if (end >= source.length) return valueLine
-    assignment.lastIndex = end + 1 - offset
-    const value = source.slice(start, end).trim()
-    if (value && !reference.test(value)) found = valueLine
+    const range = literalRange(source, opening, valueLine, extent)
+    assignment.lastIndex = range.next - offset
+    if (range.flagged) found = range
   }
   return found
 }
@@ -45,11 +67,11 @@ function scanWarnings(source: string, hidden?: Set<number>): SourceWarning[] {
     if (warnings.length < warningLimit && privateKey.test(part)) warnings.push({ line, kind: 'private-key' })
     const selected = hidden && hidden.has(line)
     if (warnings.length < warningLimit || selected) {
-      const opening = credentialLine(part, source, match.index, line)
-      if (opening && warnings.length < warningLimit) warnings.push({ line, kind: 'credential' })
-      if (opening && selected) {
-        hidden.add(opening)
-        follow = opening
+      const range = credentialLine(part, source, match.index, line, !!selected)
+      if (range && warnings.length < warningLimit) warnings.push({ line, kind: 'credential' })
+      if (range && selected) {
+        for (let i = range.first; i <= range.last; i++) hidden.add(i)
+        follow = Math.max(follow, range.last)
       }
     }
     if (warnings.length === warningLimit && line >= follow) break

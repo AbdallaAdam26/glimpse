@@ -28,10 +28,13 @@ fn has_literal(mut remaining: &str) -> bool {
     while let Some(found) = ASSIGNMENT.find(remaining) {
         let quote = remaining.as_bytes()[found.end() - 1];
         remaining = &remaining[found.end()..];
+        if remaining.as_bytes().starts_with(&[quote, quote]) {
+            return true;
+        }
         let Some(end) = closing_quote(remaining, quote) else {
             return true;
         };
-        let value = remaining[..end].trim();
+        let value = remaining[..end].trim_matches([' ', '\t', '\r', '\n']);
         if !value.is_empty() && !REFERENCE.is_match(value) {
             return true;
         }
