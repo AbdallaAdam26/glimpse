@@ -1,10 +1,12 @@
 import type { Text } from '@codemirror/state'
+import { switchFlow } from './switchFlow'
 import { isFunction, type Enclosing, type Node } from './enclosing'
 
-type Exit = { kind: 'return' | 'throw'; label: string; line: number }
+type Exit = { kind: 'return' | 'throw'; label: string; line: number; column?: number }
 export type BranchFlow = {
-  form?: 'conditional'
-  guards: Array<{ condition: string; line: number; exit: Exit }>
+  form?: 'conditional' | 'switch'
+  subject?: string
+  guards: Array<{ condition: string; line: number; column?: number; exit: Exit }>
   fallback: Exit
 }
 
@@ -60,10 +62,11 @@ function exit(doc: Text, node: Node): Exit | undefined {
   return { kind, label, line: doc.lineAt(node.from).number }
 }
 
-export function branchFlow(doc: Text, { fn, body }: Enclosing): BranchFlow | undefined {
+export function branchFlow(doc: Text, { fn, body }: Enclosing, rangesPartial = false): BranchFlow | undefined {
   if (body.name !== 'Block' || body.to - body.from > 4096 || fn.getChild('Star')) return
   const items = statements(body)
   if (!items?.length) return
+  if (!rangesPartial && items.length === 1 && items[0].name === 'SwitchStatement') return switchFlow(doc, items[0], exit)
   const guards: BranchFlow['guards'] = []
   let current = items.shift()
   while (current?.name === 'IfStatement') {

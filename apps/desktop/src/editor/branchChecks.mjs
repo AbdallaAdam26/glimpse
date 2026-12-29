@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { switchFlowChecks } from './switchFlowChecks.mjs'
 
 export async function branchChecks(t, page, { mount, click }) {
   let key = 990
@@ -6,6 +7,8 @@ export async function branchChecks(t, page, { mount, click }) {
   const flow = async () => (await current())?.branchFlow
   const open = (text, path = 'flow.ts', level = 4) => mount(text, path, ++key, false, level, true)
   const jump = line => page.evaluate(line => window.jump({ line, requestId: line }), line)
+
+  await switchFlowChecks(t, page, { open, flow, click, jump })
 
   await t.test('folded guards preserve predicates, exact exits and mixed-newline evidence', async () => {
     await open('export function read(x: string | null) {\r\n' +

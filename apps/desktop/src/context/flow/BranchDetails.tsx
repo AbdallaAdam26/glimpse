@@ -2,14 +2,14 @@ type Props = {
   id: string
   text: string
   line: number
-  anchor: string
+  anchor: number | string | undefined
   explanation: string
   jump: (line: number) => void
 }
 
 const limit = 160
 
-function excerpt(text: string, line: number, anchor: string) {
+function excerpt(text: string, line: number, anchor: Props['anchor']) {
   const breaks = /\r\n?|\n/g
   for (let n = 1; n < line; n++) {
     if (!breaks.test(text)) return
@@ -17,9 +17,12 @@ function excerpt(text: string, line: number, anchor: string) {
   const start = breaks.lastIndex
   const row = text.slice(start, breaks.exec(text)?.index)
   if (!row.trim()) return
-  const from = Math.max(0, Math.min(row.indexOf(anchor) - 24, row.length - limit))
+  if (row.length <= limit) return { source: row, shortened: false }
+  const column = typeof anchor === 'string' ? row.indexOf(anchor) : anchor
+  if (column === undefined || column >= row.length) return
+  const from = Math.max(0, Math.min(column - 24, row.length - limit))
   const source = row.slice(from, from + limit).replace(/^[\uDC00-\uDFFF]|[\uD800-\uDBFF]$/g, '')
-  return { source, shortened: row.length > limit }
+  return { source, shortened: true }
 }
 
 export function BranchDetails({ id, text, line, anchor, explanation, jump }: Props) {
