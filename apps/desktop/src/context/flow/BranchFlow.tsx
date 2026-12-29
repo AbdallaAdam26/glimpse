@@ -91,13 +91,13 @@ export function BranchFlow({ flow, conditions, text, path, block, jump, onEviden
       {guards.map((guard, i) => {
         const { exit, before = [] } = guard
         const step = sequence.indexOf(guard)
-        const { test, explanation, chosen } = branchText(flow, i, local?.reasons[i])
+        const { test, noTest, explanation, chosen } = branchText(flow, i, local?.reasons[i])
         return <Fragment key={i}>
           {before.map((binding, index) => node(step - before.length + index, 'binding', binding.label,
             bindingText(guard, index)))}
           <div className="flow-step" role="group" aria-label={'Condition ' + (i + 1)}>
             {node(step, 'condition', conditions[i], explanation)}
-            <Route answer="No" condition={test} destination={sequence[step + 2].line} targetId={id + (step + 2)}
+            <Route answer="No" condition={noTest ?? test} destination={sequence[step + 2].line} targetId={id + (step + 2)}
               taken={target >= step + 2} trace={() => trace(step + 2)} />
             <Route answer="Yes" condition={test} destination={exit.line} targetId={id + (step + 1)}
               taken={target === step + 1} trace={() => trace(step + 1)} />

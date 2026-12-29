@@ -3,8 +3,13 @@ import { relativeSource } from '../peek'
 import type { BlockContext } from '../../editor/blockContext'
 import { isPython, isRust, supportsAnalysis } from '../../editor/languages'
 
-function supported({ branchFlow, line, endLine }: BlockContext) {
+function supported({ branchFlow, line, endLine, partial, rangesPartial }: BlockContext) {
   if (!branchFlow?.guards.length) return
+  if (branchFlow.form === 'jsonParse') {
+    const [guard] = branchFlow.guards
+    if (partial || rangesPartial || !branchFlow.subject || branchFlow.guards.length !== 1 || guard.before?.length ||
+        guard.exit.kind !== 'return' || guard.line !== guard.exit.line || branchFlow.fallback.kind !== 'return') return
+  }
   if ((branchFlow.form === 'switch' || branchFlow.form === 'match' || branchFlow.form === 'pythonMatch')
     && (!branchFlow.subject || branchFlow.guards.length > 4)) return
   const valid = (at: number) => Number.isInteger(at) && at >= line && at <= endLine
