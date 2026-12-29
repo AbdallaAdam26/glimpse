@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Step through a block from directly below its explanation and move to isolation and preview with Tab.
+
 - [x] Read local Rust summaries for simple return values and calls with a link to the expression.
 
 - [x] Show optional local summaries above eligible functions across a file for this session. Activate a summary to open Context at its declaration and use Back to return.

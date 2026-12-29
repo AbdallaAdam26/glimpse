@@ -397,7 +397,9 @@ Hover over a linked claim or source evidence button, or focus it with the keyboa
 
 The evidence list follows source order and shows five rows by default. Choose **Reading → Evidence rows** to change the count. Choose **Show N more** to reveal the remaining rows and focus the first one. Tab through line and definition links to **Show fewer**. Changing blocks, editing the source or switching files collapses the list.
 
-Choose **Start block walkthrough** in Commands to open Context at the first step with **Next step** focused. This works even with block summaries off. Repeat the command to restart, or open **Walkthrough** above the source evidence list to skim one cited line at a time. It groups local observations by line in source order. This order does not predict which lines run. Complete blocks with at least two supported lines show up to 12 steps. Imports are excluded.
+Choose **Start block walkthrough** in Commands to open Context at the first step with **Next step** focused. This works even with block summaries off. Repeat the command to restart, or open **Walkthrough** just below the declaration and explanation in **F8**. Walkthrough groups local observations by line in source order. This order does not predict which lines run. Complete blocks with at least two supported lines show up to 12 steps. Imports are excluded.
+
+**Isolate block** and **Preview context** follow Walkthrough, ahead of documentation, changes since the last save, callers, imports and source evidence.
 
 In JavaScript, TypeScript, Python and Rust, **For loop** and **While loop** steps show the loop header’s source line. Rust also shows **Loop** for a `loop` header. **Show source** jumps to that line. A loop appears once in source order, regardless of how many times it might run.
 

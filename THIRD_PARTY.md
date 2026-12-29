@@ -571,3 +571,5 @@ Rust test navigation uses original path matching and synthetic fixtures. No new 
 File summaries reuse the existing CodeMirror 6 decorations, state and folding APIs with the local block digest. Original integration and synthetic tests, no new dependencies.
 
 Rust return summaries use the existing Lezer Rust syntax tree and CodeMirror document. Original extraction rules and synthetic tests.
+
+Context reading order and focus tests use the original Atlas API fixture and existing browser harness. No external code or new dependencies.
