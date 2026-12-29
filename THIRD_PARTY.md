@@ -617,3 +617,5 @@ Provider excerpt highlights use React text rendering, HTML mark and existing loc
 Citation clipping now shares the existing local caller excerpt helper. No new dependencies or external code.
 
 The Context entry point uses existing local digest and picker components. No new dependencies or external code.
+
+File summary source navigation reuses existing CodeMirror folded ranges and local digest and jump helpers. No external code added.

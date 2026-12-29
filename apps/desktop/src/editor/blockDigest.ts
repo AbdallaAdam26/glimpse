@@ -47,7 +47,9 @@ function reader(doc: Text, tree: Tree, path: string) {
   }
 }
 
-function* collect(state: EditorState, path: string, shared: Set<number>): Generator<void, BlockDigest | null> {
+type SummaryRanges = Map<number, { from: number, to: number }>
+
+function* collect(state: EditorState, path: string, shared: Set<number>, ranges: SummaryRanges): Generator<void, BlockDigest | null> {
   const { doc } = state
   if (!supportsContext(path) || doc.length > maxBlockLength) return null
   const tree = ensureSyntaxTree(state, doc.length, 12)
@@ -81,6 +83,15 @@ function* collect(state: EditorState, path: string, shared: Set<number>): Genera
       digest.partial = true
       continue
     }
+    if (item.summary && !shared.has(item.line)) {
+      const blocks = block.sourceRanges?.filter(range => range.kind === 'block')
+      if (blocks?.length === 1) {
+        const { from, to } = blocks[0]
+        if (from >= 0 && from <= item.offset && item.offset < to && to <= doc.length) {
+          ranges.set(item.offset, { from, to })
+        }
+      }
+    }
     if (block.imports?.length) {
       const { imports, partial } = digestImports(doc, block, item.offset)
       if (imports.length) item.imports = imports
@@ -100,7 +111,7 @@ function* collect(state: EditorState, path: string, shared: Set<number>): Genera
   return digest
 }
 
-export function digestUpdates(path: string, publish: (digest: BlockDigest | null, shared: ReadonlySet<number>) => void) {
+export function digestUpdates(path: string, publish: (digest: BlockDigest | null, shared: ReadonlySet<number>, ranges: SummaryRanges) => void) {
   let timer: ReturnType<typeof setTimeout> | undefined
   function cancel() {
     clearTimeout(timer)
@@ -109,12 +120,13 @@ export function digestUpdates(path: string, publish: (digest: BlockDigest | null
   function refresh(state: EditorState) {
     cancel()
     const shared = new Set<number>()
-    const work = collect(state, path, shared)
+    const ranges: SummaryRanges = new Map()
+    const work = collect(state, path, shared, ranges)
     function batch() {
       const until = performance.now() + 6
       do {
         const result = work.next()
-        if (result.done) return publish(result.value, shared)
+        if (result.done) return publish(result.value, shared, ranges)
       } while (performance.now() < until)
       timer = setTimeout(batch, 0)
     }

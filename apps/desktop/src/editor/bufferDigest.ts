@@ -22,13 +22,13 @@ export function bufferDigest(editor: { current: EditorView | null }, path: strin
     listener?.(view.state, rows, hints)
   }
 
-  const updates = digestUpdates(path, (digest, shared) => {
+  const updates = digestUpdates(path, (digest, shared, ranges) => {
     const rows: SummaryRow[] = []
     for (const { name, line, offset, summary, insights } of digest?.items ?? []) {
       if (!summary || shared.has(line)) continue
       const tradeoff = insights?.find(item => item.kind === 'tradeoff')
       const hint = tradeoff && { text: tradeoff.text, line: tradeoff.line }
-      rows.push({ name, line, offset, summary, hint })
+      rows.push({ name, line, offset, summary, hint, range: ranges.get(offset) })
     }
     latest = { digest, rows }
     if (open) display()
