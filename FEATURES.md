@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] At narrow widths, Fold all and Find wrap together, as do Undo and Redo. Reading levels retain their focus outlines and active label. Verified the isolated production build and 734 editor and sample tests, including large text in editable and read-only views.
+
 - [x] Recheck the opened file against bounded disk snapshots before preparation, dispatch and acceptance. Three regressions cover same-length edits on the same file identity, including a change outside the selection during a simulated exchange. Formatting and 538 offline native tests passed. A write between the last preflight and dispatch remains possible. Live requests remain disabled.
 
 - [x] Save failures show the reason and recovery actions first. Expand the filename for the full path. Dismiss returns focus to the active reading surface without stealing it from a dialog. Verified an isolated production build and 23 browser tests including immediate typing after dismissal and narrow light and dark layouts.

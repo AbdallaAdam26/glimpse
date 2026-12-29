@@ -37,6 +37,12 @@
   background: var(--panel, #181b1f);
 }
 .glimpse-tools button:disabled { opacity: .55; cursor: default; }
+.glimpse-tool-actions, .glimpse-tool-actions > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: inherit;
+}
+.sample-reader .glimpse-tool-actions > div:has(:disabled) { display: none; }
 .glimpse-tools button:enabled:hover {
   color: var(--ink, #d9dce2);
   background: color-mix(in srgb, currentColor 7%, transparent);
@@ -133,7 +139,7 @@
 @container (max-width: 360px) {
   .glimpse-tools, .glimpse-levels { gap: 1px; }
   .glimpse-tools button { padding-inline: .2em; }
-  .glimpse-levels button { min-width: 24px; }
+  .glimpse-levels button { min-width: clamp(24px, 1.5em, 10cqi); }
 }
 
 .glimpse-editor .glimpse-inline-summary {
