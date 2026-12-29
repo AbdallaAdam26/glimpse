@@ -2,7 +2,7 @@ use super::{MODEL, json::unique_object};
 use serde_json::Value;
 use std::collections::BTreeSet;
 
-const MAX_BYTES: usize = 256 * 1024;
+pub(super) const MAX_BYTES: usize = 256 * 1024;
 const MAX_ENTRIES: usize = 128;
 const BASE: &str = "https://opencode.ai/inference/go/anthropic/v1";
 

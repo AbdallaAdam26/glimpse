@@ -38,8 +38,12 @@ impl Session {
 }
 
 impl SessionId {
+    pub(super) fn is_active(&self) -> bool {
+        self.0.strong_count() != 0
+    }
+
     pub(super) fn same_active_session(&self, other: &Self) -> bool {
-        self.0.ptr_eq(&other.0) && self.0.strong_count() != 0
+        self.0.ptr_eq(&other.0) && self.is_active()
     }
 
     pub fn bind_access(&self, facts: Access) -> BoundAccess {
@@ -55,7 +59,7 @@ impl SessionId {
         body: &[u8],
         observed_at_ms: u64,
     ) -> Result<BoundUsage, Block> {
-        if self.0.strong_count() == 0 {
+        if !self.is_active() {
             return Err(Block::UsageUnknown);
         }
         Ok(BoundUsage {
@@ -106,7 +110,7 @@ impl SessionId {
         body: &[u8],
         observed_at_ms: u64,
     ) -> Option<BoundCatalog> {
-        if observed_at_ms == 0 || self.0.strong_count() == 0 {
+        if observed_at_ms == 0 || !self.is_active() {
             return None;
         }
         super::catalog::available(http_status, body)?;

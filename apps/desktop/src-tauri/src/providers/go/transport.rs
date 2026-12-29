@@ -1,4 +1,6 @@
 mod http;
+mod metadata;
+pub use metadata::{fetch_catalog, fetch_usage};
 #[cfg(test)]
 mod tests;
 
@@ -10,12 +12,13 @@ const ENDPOINT: &str = "https://opencode.ai/inference/go/anthropic/v1/messages";
 const AGENT: &str = concat!("Glimpse/", env!("CARGO_PKG_VERSION"));
 
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) enum TransportError {
+pub enum TransportError {
     Cancelled,
     SessionChanged,
     InvalidHeader,
     InvalidRequest,
     Network,
+    LimitReached,
     Status(u16),
     InvalidResponse,
     TooLarge,
@@ -48,7 +51,13 @@ impl Guard<'_> {
 
 type Reply = Result<(u16, Vec<u8>), TransportError>;
 
-#[cfg_attr(not(test), allow(dead_code))]
+pub fn valid_key(key: &str) -> bool {
+    (1..=4096).contains(&key.len())
+        && key
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"-._~+/=".contains(&b))
+}
+
 pub(crate) fn message_sender<'a>(
     expected: &SessionId,
     key: &'a str,
@@ -72,10 +81,7 @@ fn sender<'a>(
             lease,
         };
         guard.check()?;
-        if !(1..=4096).contains(&key.len())
-            || !key
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || b"-._~+/=".contains(&b))
+        if !valid_key(key)
             || !(1..=128).contains(&conversation.len())
             || !conversation
                 .bytes()

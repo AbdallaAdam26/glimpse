@@ -27,7 +27,7 @@ fn with_gate(test: impl FnOnce(Current<'_>, &SessionId, Lease)) {
         model_request_allowed: true,
         coverage: Coverage::Covered,
         privacy: Privacy::Approved,
-        balance_fallback: BalanceFallback::Prevented,
+        balance_fallback: BalanceFallback::ProviderManaged,
     });
     let meter = json!({"status":"ok","percent":10,"resetsAt":"2030-01-02T00:00:00Z"});
     let meters = json!({"usage":{"rolling":meter,"weekly":meter,"monthly":meter}});
@@ -122,6 +122,17 @@ fn factory_matches_worker_and_rejects_cancelled_or_foreign_calls_before_http() {
 
 #[test]
 fn injection_round_trips_through_the_original_gate() {
+    round_trip(json!({"input_tokens":10,"output_tokens":20,"cost":0,
+        "opencode":{"billing_source":"go","allowance":1}}));
+}
+
+#[test]
+fn balance_response_uses_same_go_destination_and_original_gate() {
+    round_trip(json!({"input_tokens":10,"output_tokens":20,"cost":0.00412,
+        "opencode":{"billing_source":"balance","list_cost":0.00412}}));
+}
+
+fn round_trip(usage: serde_json::Value) {
     let f = fixture();
     with_gate(|current, id, lease| {
         let fresh = Current { ..current };
@@ -150,8 +161,7 @@ fn injection_round_trips_through_the_original_gate() {
                 "id":"fixture","type":"message","role":"assistant","model":"qwen3.8-flash",
                 "stop_reason":"end_turn","stop_sequence":null,
                 "content":[{"type":"text","text":f["answer"].to_string()}],
-                "usage":{"input_tokens":10,"output_tokens":20,"cost":0,
-                    "opencode":{"billing_source":"go","allowance":1}}
+                "usage":usage
             });
             http::read_response(200, None, reply.to_string().as_bytes(), guard)
         });
@@ -302,10 +312,13 @@ fn revoke_during_preparation_stops_before_execute() {
     let send = sender(&id, "fixture", "fixture", |_, guard| {
         guard.check()?;
         consent.revoke();
-        http::execute_checked(guard, || {
-            calls += 1;
-            Ok::<_, ()>((200, vec![]))
-        })
+        http::execute_checked(
+            || guard.check(),
+            || {
+                calls += 1;
+                Ok::<_, ()>((200, vec![]))
+            },
+        )
     });
     let result = send(&id, &body(), &AtomicBool::new(false), &lease);
     assert_eq!(calls, 0);

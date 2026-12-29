@@ -1,19 +1,21 @@
 # OpenCode Go for selection explanations
 
-**Decision · 2026-12-28** — Prioritize a direct Go adapter for Qwen3.8 Flash. Keep it offline and disabled until Glimpse can enforce subscription-only use. Glimpse has no in-app Go connection.
+**Current direction.** [Decision 05a](../DECISIONS.md#05a--provider-managed-subscription-billing) supersedes the zero-overage prerequisite below. OpenCode manages subscription billing. Glimpse must disclose the provider’s settings, respect request consent and stop on quota errors. The adapter remains offline.
+
+**Original decision · 2026-12-28** — Prioritize a direct Go adapter for Qwen3.8 Flash. Keep it offline and disabled until Glimpse can enforce subscription-only use. Glimpse has no in-app Go connection.
 
 The coordinator used the official [OpenCode CLI](https://opencode.ai/docs/cli/commands/) with Go Qwen3.8 Flash on synthetic JavaScript and Python. Glimpse accepted the real answers through replay. This verifies those examples only. The CLI supports `opencode run`, explicit `--model opencode-go/qwen3.8-flash` and `--format json`. CLI output is a separate format. Glimpse should neither launch the agent nor inherit its sessions, tools or [permissions](https://opencode.ai/docs/permissions/).
 
-## Supported route and billing boundary
+## Original route and billing investigation
 
 - **Direct API.** Use the [Go base URL](https://opencode.ai/docs/console/harnesses/) with the [model’s native Messages API](https://opencode.ai/docs/console/models/), `POST https://opencode.ai/inference/go/anthropic/v1/messages`, model `qwen3.8-flash`. Confirm availability against `GET /inference/go/v1/models`. Go expects coding-agent traffic, a distinct Glimpse user agent and a stable opaque `x-opencode-session` per conversation.
 - **Permission.** [Console keys](https://opencode.ai/docs/console/api/) are workspace-scoped. Models → Request permits inference. The [Go usage endpoint](https://opencode.ai/docs/console/go/#usage) uses the same bearer key. Go and Go Plus cover the subscriber’s personal key or a service account key. Go Teams covers member keys and excludes service accounts. Key permission alone cannot establish coverage.
 - **Usage.** `GET https://opencode.ai/inference/go/v1/usage` returns `usage.rolling` (five hours), `weekly` and `monthly`. Require fresh, complete meters with `status: ok`, integer `percent` from 0 through 99 and a future ISO 8601 `resetsAt`. Block on `rate-limited`, 401, 403, missing or uncertain data.
-- **Hard blocker.** [Use balance](https://opencode.ai/docs/console/go/#usage-beyond-limits) permits paid overflow and starts enabled on Go Teams. Require it off. The meters neither reserve allowance nor attest to this setting. No per-request prohibition was found. [Final usage](https://opencode.ai/docs/console/api/inference/) reports `usage.opencode.billing_source` and `usage.cost` too late to prevent spending.
+- **Former blocker.** [Use balance](https://opencode.ai/docs/console/go/#usage-beyond-limits) permits paid overflow and starts enabled on Go Teams. Require it off. The meters neither reserve allowance nor attest to this setting. No per-request prohibition was found. [Final usage](https://opencode.ai/docs/console/api/inference/) reports `usage.opencode.billing_source` and `usage.cost` too late to prevent spending.
 
 ## Can a read-only check prove zero overage?
 
-**Keep dispatch blocked.** An existing zero cap can protect Go usage once enforced. The public API can show the saved rule, but it cannot establish that the inference service will enforce it for the next request. Keep balance fallback unverified on this evidence alone.
+**Original policy.** An existing zero cap can protect Go usage once enforced. The public API can show the saved rule, but it cannot establish that the inference service will enforce it for the next request. Keep balance fallback unverified on this evidence alone.
 
 [Console budgets](https://opencode.ai/docs/console/budgets/) exclude included Go usage and count extra Go usage billed to credits. Every applicable cap must allow the request, so one enforced all-spend zero cap suffices for covered charges. A positive cap with no apparent headroom is unsafe because spend resets and concurrent requests can overlap. A budget also says nothing about subscription eligibility, privacy, consent or the [Use balance setting](https://opencode.ai/docs/console/go/#usage-beyond-limits).
 

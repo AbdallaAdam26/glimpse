@@ -104,3 +104,23 @@ fn nested_duplicate_billing_keys_cannot_override_an_earlier_value() {
         Err(MessageError::InvalidEnvelope)
     );
 }
+
+#[test]
+fn provider_managed_balance_reports_do_not_need_go_allowance() {
+    let mut input = envelope();
+    input["usage"]["opencode"] = json!({
+        "billing_source":"balance","list_cost":0.00412,
+        "tokens":{"input":100,"output":60,"reasoning":5,"cache_read":0,"cache_write_5m":0,"cache_write_1h":0}
+    });
+    for cost in [json!(0.00412), json!(0)] {
+        input["usage"]["cost"] = cost;
+        assert_eq!(decode(&input).unwrap(), TEXT);
+    }
+    for cost in [json!(-0.1), json!("0.1"), json!(null), json!(false)] {
+        input["usage"]["cost"] = cost;
+        assert_eq!(decode(&input), Err(MessageError::BillingUnverified));
+    }
+    input["usage"]["cost"] = json!(0.00412);
+    input["usage"]["opencode"]["estimated"] = json!(true);
+    assert_eq!(decode(&input), Err(MessageError::BillingUnverified));
+}

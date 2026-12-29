@@ -2,7 +2,7 @@ use super::{Block, timestamp::utc_millis};
 use serde::Deserialize;
 
 const MAX_AGE_MS: u64 = 60_000;
-const MAX_BODY_BYTES: usize = 4096;
+pub(super) const MAX_BODY_BYTES: usize = 4096;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
