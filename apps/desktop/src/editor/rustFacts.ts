@@ -42,6 +42,9 @@ export function rustFacts(doc: Text, body: Node, asyncFn: boolean, targets?: Rea
       return false
     }
     switch (node.name) {
+      case 'ForExpression':
+      case 'WhileExpression':
+      case 'LoopExpression':
       case 'TryExpression':
       case 'MatchArm':
         if (walkthrough.length < 32) walkthrough.push(node)

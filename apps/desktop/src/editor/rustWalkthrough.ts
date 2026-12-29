@@ -3,7 +3,12 @@ import type { BlockContext } from './blockContext'
 import type { Node } from './enclosing'
 import { nestedRustScope } from './rustFacts'
 
-export type RustStep = { kind: 'rust'; label: '?' | '=>'; line: number; from: number; description: string }
+export type RustStep = { kind: 'rust'; label: '?' | '=>' | 'for' | 'while' | 'loop'; line: number; from: number; description: string }
+const loops = new Map<string, [RustStep['label'], string]>([
+  ['ForExpression', ['for', 'For loop']],
+  ['WhileExpression', ['while', 'While loop']],
+  ['LoopExpression', ['loop', 'Loop']],
+])
 const observations = new WeakMap<BlockContext, RustStep[]>()
 
 function directOperand(node: Node) {
@@ -31,13 +36,21 @@ export function rememberRustSteps(block: BlockContext, doc: Text, nodes: Node[])
       if (directOperand(node)) add('?', node.to - 1, 'Possible early exit via ?')
       continue
     }
+    if (node.name !== 'MatchArm') {
+      const loop = loops.get(node.name)
+      if (!loop) continue
+      const [label, description] = loop
+      const keyword = node.getChild(label)
+      if (keyword) add(label, keyword.from, description)
+      continue
+    }
     const arrow = node.getChild('=>')
     if (!arrow || node.parent?.name !== 'MatchBlock' || node.getChild('Attribute')) continue
     const description = node.getChild('Guard') ? 'Guarded match arm'
       : node.firstChild?.name === '_' ? 'Wildcard match arm' : 'Match arm'
     add('=>', arrow.from, description)
   }
-  if (steps.length) observations.set(block, steps)
+  if (steps.length) observations.set(block, steps.sort((a, b) => a.from - b.from))
 }
 
 export function rustWalkthrough(block: BlockContext) {

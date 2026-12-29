@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Trace Rust for, while and loop headers in Walkthrough. Desktop build and 577 editor and browser checks passed.
+
 - [x] Follow up to two explicit same-name JavaScript or TypeScript re-exports in Peek and Go to Definition. Verified the desktop build, 57 browser checks, 184 native workspace tests, Rust formatting and strict Clippy.
 
 - [x] Walk through for and while headers in JavaScript, TypeScript and Python. Desktop build and 575 focused checks passed.

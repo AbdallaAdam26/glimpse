@@ -363,7 +363,7 @@ The evidence list follows source order and shows five rows by default. Choose **
 
 Open **Walkthrough** above the source evidence list to skim one cited line at a time. It groups local observations by line in source order. This order does not predict which lines run. Complete blocks with at least two supported lines show up to 12 steps. Imports are excluded.
 
-In JavaScript, TypeScript and Python, **For loop** and **While loop** steps show the loop header’s source line. **Show source** jumps to that line. A loop appears once in source order, regardless of how many times it might run.
+In JavaScript, TypeScript, Python and Rust, **For loop** and **While loop** steps show the loop header’s source line. Rust also shows **Loop** for a `loop` header. **Show source** jumps to that line. A loop appears once in source order, regardless of how many times it might run.
 
 Use **Previous step**, **Next step**, the arrow keys, Home or End to browse without moving the editor caret or opening folds. **Show source** jumps to the current line. Escape collapses the walkthrough. Editing the source or selecting another block clears the current step.
 

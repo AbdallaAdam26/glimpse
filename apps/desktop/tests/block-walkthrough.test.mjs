@@ -17,12 +17,17 @@ async function open(t, extension, text) {
   const next = steps.getByRole('button', { name: 'Next step' })
   const previous = steps.getByRole('button', { name: 'Previous step' })
   const show = steps.getByRole('button', { name: /Show source/ })
+  async function step(kind, row, excerpt) {
+    await steps.getByText(kind, { exact: true }).waitFor()
+    await steps.getByText('L' + row, { exact: true }).waitFor()
+    assert.equal(await steps.locator('code').innerText(), excerpt.trim())
+  }
   async function check() {
     assert.deepEqual(await app.calls(), [['open_file', {}]])
     assert.deepEqual(requests, [])
     assert.deepEqual(app.errors, [])
   }
-  return { ...app, panel, toggle, steps, next, previous, show, check }
+  return { ...app, panel, toggle, steps, next, previous, show, step, check }
 }
 
 test('F8 walks folded TypeScript in source order and only Show source reveals the chosen line', async t => {
@@ -195,14 +200,8 @@ for (const extension of ['js', 'ts', 'py']) {
       '}',
     ]
     const index = extension === 'py' ? 3 : 4
-    const { page, key, editor, active, toggle, steps, next, show, status, check } =
+    const { page, key, editor, active, toggle, steps, next, show, step, status, check } =
       await open(t, extension, lines.join('\r\n'))
-    async function step(kind, row, excerpt) {
-      await steps.getByText(kind, { exact: true }).waitFor()
-      assert.equal(await steps.locator('code').innerText(), excerpt.trim())
-      await steps.getByText('L' + row, { exact: true }).waitFor()
-    }
-
     await key('F8')
     await toggle.press('Enter')
     assert.ok(await focused(next))
@@ -247,5 +246,65 @@ test('loop keywords in strings and comments cannot create a walkthrough', async 
   const evidence = panel.getByRole('list', { name: 'Source evidence' })
   await evidence.getByRole('button', { name: /return label/ }).waitFor()
   assert.equal(await toggle.count(), 0)
+  await check()
+})
+
+test('Rust Walkthrough reveals folded loop headers and invalidates steps on edit and undo', async t => {
+  const lines = [
+    'fn drain(items: &[i32], mut limit: i32) {',
+    '    for item in items {',
+    '        limit += *item;',
+    '    }',
+    '    while limit > 0 {',
+    '        limit -= 1;',
+    '    }',
+    '    loop {',
+    '        break;',
+    '    }',
+    '}',
+  ]
+  const { page, command, key, editor, active, toggle, steps, next, show, step, status, check } =
+    await open(t, 'rs', lines.join('\r\n'))
+
+  await command('Summary')
+  const fold = editor.locator('.glimpse-fold').first()
+  await fold.waitFor()
+  await key('F8')
+  await toggle.press('Enter')
+  assert.ok(await focused(next))
+  await step('For loop', 2, lines[1])
+  await key('ArrowRight')
+  await step('While loop', 5, lines[4])
+  await key('ArrowDown')
+  await step('Loop', 8, lines[7])
+  assert.ok(await fold.isVisible())
+  assert.doesNotMatch(await editor.innerText(), /for item|while limit|loop \{/)
+  await key('Tab')
+  assert.ok(await focused(show))
+  await key('Enter')
+  assert.ok(await focused(editor))
+  assert.equal((await active.innerText()).trim(), 'loop {')
+
+  await active.getByText('loop', { exact: true }).dblclick()
+  await page.keyboard.insertText('while limit < 0')
+  await status('Unsaved')
+  await steps.waitFor({ state: 'hidden' })
+  await toggle.press('Space')
+  await step('For loop', 2, lines[1])
+  await key('End')
+  await step('While loop', 8, 'while limit < 0 {')
+  await show.press('Enter')
+  assert.equal((await active.innerText()).trim(), 'while limit < 0 {')
+  await key('ControlOrMeta+z')
+  await status('Saved')
+  await steps.waitFor({ state: 'hidden' })
+  assert.equal(await editor.innerText(), lines.join('\n'))
+  await toggle.press('Enter')
+  await key('End')
+  await step('Loop', 8, lines[7])
+  await key('ArrowLeft')
+  await step('While loop', 5, lines[4])
+  await show.press('Enter')
+  assert.equal((await active.innerText()).trim(), lines[4].trim())
   await check()
 })
