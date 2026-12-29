@@ -28,6 +28,9 @@
   .glimpse-buffer .cm-editor.cm-focused { outline-color: Highlight; }
 }
 .glimpse-buffer .cm-content { padding-block: 14px; caret-color: var(--ink, #d9dce2); }
+.glimpse-buffer :is(.cm-scroller, .glimpse-definition-peek pre) {
+  scrollbar-color: color-mix(in srgb, var(--dim, #a3acb7) 70%, transparent) transparent;
+}
 .glimpse-buffer .cm-editor .cm-gutters {
   color: var(--dim, #a3acb7);
   background: var(--bg, #111316);
@@ -41,9 +44,20 @@
   text-align: center;
   border-radius: 4px;
 }
+.glimpse-buffer .cm-editor .cm-foldGutter span[data-folded] {
+  color: var(--accent, #9cc5fe);
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  background-clip: content-box;
+  box-sizing: border-box;
+  padding: 2px;
+  line-height: calc(1lh - 4px);
+}
 .glimpse-buffer .cm-editor .cm-foldGutter span:hover {
   color: var(--ink, #d9dce2);
-  background: color-mix(in srgb, var(--ink, #d9dce2) 9%, transparent);
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.glimpse-buffer .cm-editor .cm-foldGutter span:active {
+  background: color-mix(in srgb, currentColor 19%, transparent);
 }
 .glimpse-buffer .cm-editor .cm-activeLineGutter { color: var(--ink, #d9dce2); }
 .glimpse-buffer .cm-editor :is(.cm-activeLine, .cm-activeLineGutter) {
@@ -169,8 +183,8 @@
 .glimpse-editor .cm-tooltip.glimpse-definition-peek {
   box-sizing: border-box;
   width: max-content;
-  max-width: min(56ch, 94vw);
-  max-height: min(16rem, 42vh);
+  max-width: min(56ch, 100vw - 16px);
+  max-height: min(18rem, 48vh);
   display: flex;
   flex-direction: column;
   border: 1px solid var(--line, #292e35);
@@ -186,7 +200,10 @@
 .glimpse-definition-peek pre {
   margin: 0;
   color: var(--ink, #d9dce2);
-  font: 13px/1.45 var(--glimpse-code-font, ui-monospace, Menlo, monospace);
+  font: max(13px, var(--glimpse-font-size, 14px) - 1px)/1.45 var(--glimpse-code-font, ui-monospace, Menlo, monospace);
+  font-variant-ligatures: var(--glimpse-code-ligatures, none);
+  max-height: round(down, min(18rem, 48vh) - 40px, 1lh);
+  overscroll-behavior: contain;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   overflow: auto;

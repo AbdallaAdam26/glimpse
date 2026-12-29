@@ -7,13 +7,13 @@ const measurementTheme = EditorView.theme({})
 
 export function tokenMetrics(keys: readonly string[]) {
   const properties = [
-    '--glimpse-code-font', '--glimpse-code-leading', '--glimpse-code-ligatures',
+    '--glimpse-font-size', '--glimpse-code-font', '--glimpse-code-leading', '--glimpse-code-ligatures',
     ...keys.flatMap(key => ['--' + key + '-weight', '--' + key + '-style']),
   ]
   return [theme.of([]), ViewPlugin.define(view => {
     const root = view.dom.ownerDocument.documentElement
     function current() {
-      const style = getComputedStyle(root)
+      const style = getComputedStyle(view.dom)
       return properties.map(name => style.getPropertyValue(name)).join('|')
     }
     let previous = current()
@@ -27,6 +27,9 @@ export function tokenMetrics(keys: readonly string[]) {
       })
     })
     observer.observe(root, { attributeFilter: ['style', 'data-theme'] })
+    for (let host = view.dom.parentElement; host && host !== root; host = host.parentElement) {
+      observer.observe(host, { attributeFilter: ['style'] })
+    }
     return { destroy: () => observer.disconnect() }
   })]
 }

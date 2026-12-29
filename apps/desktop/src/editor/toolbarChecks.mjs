@@ -4,6 +4,7 @@ export async function toolbarChecks(t, page, { mount, sample, key }) {
   const tools = page.getByRole('group', { name: 'Editor actions' })
   const buttons = tools.getByRole('button')
   const levels = tools.locator('[data-level]')
+  const tab = page.context().browser().browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab'
   const positions = () => levels.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().left))
   const label = () => tools.locator('.glimpse-levels span:visible').allTextContents()
   const resize = width => page.locator('.glimpse-editor').evaluate((el, px) => { el.style.width = px + 'px' }, width)
@@ -67,7 +68,7 @@ export async function toolbarChecks(t, page, { mount, sample, key }) {
             label.getBoundingClientRect().right <= group.getBoundingClientRect().right
         }))
       }
-      for (let i = 0; i < 3; i++) await key('Tab')
+      for (let i = 0; i < 3; i++) await key(tab)
       assert.ok(await buttons.nth(4).evaluate(el => el.matches(':focus-visible')))
       await key('Escape')
       assert.ok(await page.evaluate(() => view.hasFocus))
@@ -92,7 +93,7 @@ export async function toolbarChecks(t, page, { mount, sample, key }) {
     assert.deepEqual(await positions(), keys)
     await page.evaluate(() => view.focus())
     await key('F6')
-    await key('Tab')
+    await key(tab)
     assert.deepEqual(await label(), ['Preview'])
     assert.equal(await summary.getAttribute('aria-pressed'), 'true')
     await page.mouse.move(0, 0)

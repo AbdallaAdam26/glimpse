@@ -751,3 +751,5 @@ Context uses native details elements and existing Glimpse source links. Tests us
 The preview fix uses the existing CodeMirror editor and browser scroll events. The regression test uses synthetic source and adds no dependencies.
 
 OpenCode Go integration follows the [usage and billing controls](https://opencode.ai/docs/console/go/) and [inference metadata](https://opencode.ai/docs/console/api/inference/#cost) documentation. Uses the existing reqwest dependency.
+
+Uses the existing [CodeMirror view and fold APIs](https://codemirror.net/docs/ref/) and local synthetic fixtures. No new dependencies or assets.

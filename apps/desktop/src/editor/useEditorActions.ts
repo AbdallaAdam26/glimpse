@@ -28,8 +28,8 @@ export function useEditorActions(editor: RefObject<EditorView | null>, supported
   const pending = useRef<{ command: Command, expand: boolean } | null>(null)
   const controls = useRef<HTMLDivElement>(null)
 
-  function navigate(next = level) {
-    controls.current?.querySelector<HTMLButtonElement>(`[data-level="${next}"]`)?.focus()
+  function navigate(next = level, keyboard = true) {
+    controls.current?.querySelector<HTMLButtonElement>(`[data-level="${next}"]`)?.focus(keyboard ? { focusVisible: true } : undefined)
   }
 
   function run(command: Command, fromOutline: 'source' | 'jump' | 'resume' = 'source') {
@@ -96,7 +96,7 @@ export function useEditorActions(editor: RefObject<EditorView | null>, supported
       }
       setSelected(undefined)
       setLevel(next)
-      navigate(next)
+      navigate(next, navigating)
     }
   }
 

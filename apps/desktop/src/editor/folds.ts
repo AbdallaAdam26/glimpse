@@ -19,7 +19,15 @@ export function unfoldIntersecting(state: EditorState, ranges: readonly { from: 
 
 export const folding = [
   placeholders, refreshLabels, readingProgress,
-  foldGutter({ openText: '▾', closedText: '▸' }),
+  foldGutter({
+    markerDOM(open) {
+      const marker = document.createElement('span')
+      marker.textContent = open ? '▾' : '▸'
+      marker.title = open ? 'Fold line' : 'Unfold line'
+      marker.toggleAttribute('data-folded', !open)
+      return marker
+    },
+  }),
   EditorState.transactionExtender.of(tr => {
     if (!tr.isUserEvent('select.search') || tr.docChanged) return null
     const effects = unfoldIntersecting(tr.startState, tr.newSelection.ranges)
