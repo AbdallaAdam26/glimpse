@@ -1,5 +1,6 @@
 import type { Text } from '@codemirror/state'
 import type { Node } from './enclosing'
+import { simpleBranch } from './conditionalSummary'
 import { simpleName } from './insightSyntax'
 
 const literals = new Set(['BooleanLiteral', 'null', 'Number', 'String'])
@@ -66,6 +67,15 @@ function guardLiteral(doc: Text, statement: Node) {
   if (exit?.name !== 'ReturnStatement') return
   const value = exit.getChild('Expression')
   return value && shortLiteral(doc, value)
+}
+
+export function singleGuardCall(doc: Text, statements: Node[]) {
+  if (statements.length !== 3) return false
+  const [setup, guard, last] = statements
+  if (setup.name !== 'VariableDeclaration' || !binding(doc, setup) || !guardLiteral(doc, guard) ||
+      last.name !== 'ReturnStatement') return false
+  const call = last.getChild('Expression')
+  return call?.name === 'CallExpression' && !!simpleBranch(doc, call)
 }
 
 export function multiGuardSummary(doc: Text, statements: Node[]) {

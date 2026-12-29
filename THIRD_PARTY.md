@@ -545,3 +545,5 @@ Duplicate-field validation is original TypeScript with synthetic cases informed 
 Walkthrough positioning uses existing Glimpse parser facts and original synthetic long-line regressions.
 
 Walkthrough observations use existing Glimpse parser insights, the session fixture and original synthetic cases.
+
+Single-guard diagrams reuse Glimpse parser helpers, the session fixture and original synthetic regression cases.
