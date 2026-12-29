@@ -621,3 +621,5 @@ The Context entry point uses existing local digest and picker components. No new
 File summary source navigation reuses existing CodeMirror folded ranges and local digest and jump helpers. No external code added.
 
 Reading-level selection preservation uses CodeMirror view position APIs and browser Selection methods. No new dependencies or external code.
+
+The wrap command uses the existing CodeMirror display preference and React command palette. No external code added.

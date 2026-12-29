@@ -4,7 +4,7 @@ import type { PinCommand } from '../pins/useWorkspacePins'
 import type { SourceMode } from '../useSourceMode'
 import { isTauri } from '@tauri-apps/api/core'
 import type { EditorAction } from '../editor/editorActions'
-import { modifier } from '../shortcuts'
+import { modifier, wrapShortcut } from '../shortcuts'
 import type { Choice } from './rank'
 
 export type Panel = 'outline' | 'notes' | 'context'
@@ -21,6 +21,8 @@ export type WorkspaceActions = {
   bookmarks: () => void
   listIssues: () => void
   browseBlocks: () => void
+  wrap: boolean
+  toggleWrap: () => void
   fileSummaries: boolean
   toggleFileSummaries: () => void
   canInspect: boolean
@@ -99,6 +101,8 @@ export function commands(actions: Commands) {
   add('Toggle focus dimming', 'Reading · ' + actions.focus.mode, actions.focus.toggle, undefined, 'settings function method')
   add('Appearance', 'Settings', actions.appearance, undefined, 'theme colors dark light system')
   if (!workspace) return list
+  add('Toggle word wrap · ' + (workspace.wrap ? 'On' : 'Off'), 'Reading', workspace.toggleWrap,
+    wrapShortcut, 'wrap long lines soft wrapping')
   add(workspace.distractionFree ? 'Exit distraction-free mode' : 'Enter distraction-free mode',
     'Reading', workspace.toggleDistractionFree, undefined, 'distraction free hide toolbar pins')
   if (actions.inReference) return list
