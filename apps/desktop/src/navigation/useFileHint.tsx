@@ -28,6 +28,10 @@ export function useFileHint() {
   function show(event: FocusEvent | PointerEvent) {
     if ('pointerType' in event && event.pointerType === 'touch') return
     const target = event.target instanceof Element && event.target.closest<HTMLButtonElement>('button[data-hint]')
+    if (!('pointerType' in event) && target && target.getAttribute('aria-controls') === 'reading') {
+      const from = event.relatedTarget
+      if (!from || (from instanceof Element && from.closest('dialog'))) return clear()
+    }
     setButton(target && !target.disabled ? target : undefined)
   }
 

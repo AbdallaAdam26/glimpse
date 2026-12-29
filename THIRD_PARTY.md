@@ -743,3 +743,5 @@ Context navigation uses the existing CodeMirror EditorView coordinate API and Gl
 These tests use existing Playwright fixtures and CodeMirror document access. No added dependencies or external code.
 
 The workflow documentation and recovery test use existing Glimpse components and fixtures. No new external material was added.
+
+Appearance spacing and Reading focus behavior use existing Glimpse styles and React event handlers. No new assets or dependencies.

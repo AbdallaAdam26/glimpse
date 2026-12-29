@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] At 320 × 540, Appearance fits three full color rows and keeps the code preview height. Returning from the dialog leaves the Reading focus ring visible without covering the toolbar. Keyboard navigation and hover still show hints. Verified with an isolated production build, six focused tests and Chromium and WebKit screenshot comparisons.
+
 - [x] Updated the desktop guides for compact file actions, disk checks and manual AI handoff. The narrow recovery test now opens History through More. The isolated production build and all three toolbar and recovery tests passed.
 
 - [x] Read-only tests now check the lock, unchanged full document, empty status and absent dirty marker. Writable tests keep their Saved assertions. The browser harness allows 12 seconds for startup and initial editor loading while retaining four-second interaction limits. An isolated build and 14 focused tests passed.

@@ -78,3 +78,53 @@ test('short previews keep validation, disclosure and the focused field in view a
   await key('Escape')
   assert.deepEqual(errors, [])
 })
+
+test('compact Appearance fits three complete surface rows without reducing the code preview', async t => {
+  const { page, editor, open, dialog, field, errors } = await setup(t, saved, 320)
+  await page.getByRole('button', { name: /Open file/ }).click()
+  await editor.waitFor()
+  await open()
+  const list = dialog.locator('.palette-fields')
+  assert.ok(await list.evaluate(node => {
+    const rows = [...node.querySelectorAll('.color-field')].slice(0, 3)
+    const bounds = node.getBoundingClientRect()
+    return rows.length === 3 && !node.scrollTop && rows.every(row => {
+      const rect = row.getBoundingClientRect()
+      return rect.top >= bounds.top && rect.bottom <= bounds.bottom
+    })
+  }))
+  assert.ok(await page.locator('.cm-scroller').evaluate(node => node.getBoundingClientRect().bottom >= innerHeight * .38 - 1))
+  await field('Text').focus()
+  assert.equal(await list.evaluate(node => node.scrollTop), 0)
+  await page.setViewportSize({ width: 320, height: 420 })
+  await field('Active path').focus()
+  assert.ok(await list.evaluate(node => node.scrollTop > 0 && node.scrollWidth <= node.clientWidth))
+  assert.deepEqual(errors, [])
+})
+
+test('returning from Appearance keeps Reading focus quiet until keyboard navigation or hover', async t => {
+  const { page, editor, open, dialog, key, errors } = await setup(t, { ...saved, mode: 'light' }, 320)
+  await page.getByRole('button', { name: /Open file/ }).click()
+  await editor.waitFor()
+  const reading = page.getByRole('button', { name: 'Reading', exact: true })
+  const hint = page.locator('.filebar').getByRole('tooltip')
+  const tab = page.context().browser().browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab'
+  for (const action of ['Cancel', 'Escape', 'Apply']) {
+    await open()
+    if (action === 'Escape') await key('Escape')
+    else await dialog.getByRole('button', { name: action, exact: true }).click()
+    await dialog.waitFor({ state: 'hidden' })
+    assert.ok(await focused(reading))
+    assert.equal(await hint.count(), 0, action)
+    await key(tab)
+    await key('Shift+' + tab)
+    assert.ok(await focused(reading))
+    assert.equal(await hint.innerText(), 'Reading settings')
+    await key('Escape')
+    assert.equal(await hint.count(), 0)
+    await reading.hover()
+    assert.equal(await hint.innerText(), 'Reading settings')
+    await page.setViewportSize({ width: 1120, height: 720 })
+  }
+  assert.deepEqual(errors, [])
+})
