@@ -11,6 +11,27 @@ The coordinator used the official [OpenCode CLI](https://opencode.ai/docs/cli/co
 - **Usage.** `GET https://opencode.ai/inference/go/v1/usage` returns `usage.rolling` (five hours), `weekly` and `monthly`. Require fresh, complete meters with `status: ok`, integer `percent` from 0 through 99 and a future ISO 8601 `resetsAt`. Block on `rate-limited`, 401, 403, missing or uncertain data.
 - **Hard blocker.** [Use balance](https://opencode.ai/docs/console/go/#usage-beyond-limits) permits paid overflow and starts enabled on Go Teams. Require it off. The meters neither reserve allowance nor attest to this setting. No per-request prohibition was found. [Final usage](https://opencode.ai/docs/console/api/inference/) reports `usage.opencode.billing_source` and `usage.cost` too late to prevent spending.
 
+## Can a read-only check prove zero overage?
+
+**Keep dispatch blocked.** An existing zero cap can protect Go usage once enforced. The public API can show the saved rule, but it cannot establish that the inference service will enforce it for the next request. Keep balance fallback unverified on this evidence alone.
+
+[Console budgets](https://opencode.ai/docs/console/budgets/) exclude included Go usage and count extra Go usage billed to credits. Every applicable cap must allow the request, so one enforced all-spend zero cap suffices for covered charges. A positive cap with no apparent headroom is unsafe because spend resets and concurrent requests can overlap. A budget also says nothing about subscription eligibility, privacy, consent or the [Use balance setting](https://opencode.ai/docs/console/go/#usage-beyond-limits).
+
+### Read-only evidence route
+
+1. The [Budget policies API](https://opencode.ai/docs/console/api/budget-policies/) lists saved rules via `GET https://opencode.ai/console/api/v2/budget-policies`. It requires `budgets:read` in the **same Console workspace** as inference. The local folder grant cannot establish that binding. Eligible readers are service accounts or owners/admins using a personal key or Console session. Models-only keys and ordinary member keys cannot list policies. Never request write access, change rules or probe with inference.
+2. For a conservative check, require a successful, unambiguous list containing an `audience.mode` of `workspace` with at least one rule matching **all** of the following fields together. This deliberately avoids relying on membership or model matching. In particular, `everyone` excludes service accounts.
+   - `kind: "budget"`, numeric `limitDollars: 0`, `scope: "combined"`, `period: "day"` or `"month"`, and `per` omitted or `"set"`.
+   - An unrestricted selector containing only the required boolean `includeUnknownPrice`. That flag affects price thresholds only. Reject vendor, price and model filters.
+   - No `endsAt`. Expired rules remain visible. Treat missing, malformed, inaccessible or uncertain evidence as unknown.
+3. Allow for the [documented propagation delay](https://opencode.ai/docs/console/api/budget-policies/#limits) of up to one minute. For diagnostics, compare the same policy and rule IDs, contents and timestamps across fresh reads more than a minute apart. Discard observations on authorization or workspace changes. Even stable observations only establish a configured cap. Neither `createdAt` nor `updatedAt` acknowledges enforcement.
+
+### Remaining race
+
+The list exposes no effective-status acknowledgment or revision that inference can require. Policy writes are unversioned. An administrator could raise or delete the cap between the final read and admission. [Enforcement happens at request start](https://opencode.ai/docs/console/budgets/#when-a-budget-is-reached), and tightening a rule leaves admitted requests running. A budget denial (HTTP 429) cannot identify the rule, and checking the final bill cannot prevent a charge.
+
+The missing guarantee is a provider-enforced subscription-only request option or an atomic admission check pinned to an effective zero cap that rejects paid fallback. The reviewed public docs describe neither. This is a documentation review only. No account inspection, policy writes or live requests are required.
+
 ## Next offline contract
 
 Use synthetic fixtures only. Require workspace consent and one explicitly reviewed, bounded selection. [Go lists zero-day retention for Qwen3.8 Flash](https://opencode.ai/docs/console/go/#privacy). Check workspace region and training policy separately. Exclude paths, surrounding files, secrets, account details and raw logs.
