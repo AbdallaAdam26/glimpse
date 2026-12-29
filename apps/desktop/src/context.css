@@ -80,6 +80,7 @@
   white-space: pre-wrap;
 }
 #context .action { text-align: left; white-space: normal; padding: 4px 6px }
+#context .browse-blocks { display: flex; margin: 4px 0 0 -6px; color: var(--accent) }
 #context .action:hover { background: var(--line) }
 #context .declaration, #context .evidence {
   display: grid;

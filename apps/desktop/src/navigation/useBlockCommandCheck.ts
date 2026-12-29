@@ -6,7 +6,7 @@ import { expandSyntaxSelection } from '../editor/expandSyntaxSelection'
 import { isolatedSource, matchesSnapshot } from '../editor/contextSnapshot'
 import { canRevealCurrentBlock, selectBlockMatches, selectCurrentBlock } from '../editor/selectCurrentBlock'
 
-function primaryView(root: HTMLElement | null) {
+export function primaryView(root: HTMLElement | null) {
   const source = root?.querySelector<HTMLElement>('#primary-source .cm-content')
   return source && EditorView.findFromDOM(source)
 }

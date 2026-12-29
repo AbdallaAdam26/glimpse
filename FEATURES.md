@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Browse block summaries from empty Context and use Back to return to the original position. Isolated production build and 13 browser checks passed.
+
 - [x] Provider previews distinguish literal ellipses from clipping markers using exact excerpt boundaries. Isolated production build and 113 offline intelligence and caller checks passed.
 
 - [x] Provider evidence previews highlight the cited span within visible code when unambiguous. Production build and 107 offline intelligence checks passed. No live route enabled.
