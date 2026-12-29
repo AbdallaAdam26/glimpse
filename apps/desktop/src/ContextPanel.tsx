@@ -80,7 +80,7 @@ export function ContextPanel({ autoFocus = true, browseBlocks, workspaceFile: wo
     <header>
       <h2 id="context-title">Context</h2>
       {back && <button className="action context-back" onClick={back}>Back</button>}
-      {!enlarged && <BlockSteps {...steps} move={move} />}
+      {!enlarged && <BlockSteps {...steps} move={move} browse={block && !(views && diagram) ? browseBlocks : undefined} />}
       {views && <button className="action" onClick={toggleDiagram}>
         {diagram ? 'Evidence' : 'Diagram'}
       </button>}
