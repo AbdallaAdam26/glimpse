@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] F8 Flow traces simple JS/TS switches and links cases and exits back to source. Verified with 609 editor and diagram checks.
+
 - [x] Validated provider previews show the cited expression even past column 160 and distinguish separate claims sharing a line. Verified with 90 offline intelligence tests.
 
 - [x] F6 read-only block navigation retains the selected destination across layout measurement. Verified with 578 editor tests.

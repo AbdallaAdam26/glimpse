@@ -11,7 +11,7 @@
 }
 #context .diagram-choice button { padding: 4px 10px; font-size: 12px; color: inherit }
 #context .diagram-choice [aria-pressed=true] { background: var(--line); color: var(--ink) }
-#context .branch-flow { padding-top: 4px }
+#context .branch-flow { padding-top: 4px; overflow-wrap: anywhere }
 .flow-tree {
   --route-height: 56px;
   margin: 20px auto 12px;

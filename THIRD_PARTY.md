@@ -511,3 +511,5 @@ The shared evidence instructions and multi-statement fixtures were written for G
 The read-only focus fix uses existing CodeMirror view APIs and the DOM Selection API. The keyboard regression is original.
 
 Citation previews reuse the Glimpse caller excerpt utility and React event handlers. The long-line and Unicode fixtures are original.
+
+Switch flow diagrams reuse existing Lezer grammar nodes, CodeMirror text coordinates and Glimpse Flow components. The parser and synthetic switch examples are original.

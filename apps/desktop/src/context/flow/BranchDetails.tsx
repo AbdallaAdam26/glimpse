@@ -9,6 +9,12 @@ type Props = {
 
 const limit = 160
 
+function anchorOffset(row: string, anchor: string) {
+  if (!anchor.startsWith('case ') || !anchor.endsWith(':')) return row.indexOf(anchor)
+  const literal = anchor.slice(5, -1).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return row.search(new RegExp('\\bcase\\b\\s*(?:' + literal + '\\s*(?=:|$)|$)', 'u'))
+}
+
 function excerpt(text: string, line: number, anchor: string) {
   const breaks = /\r\n?|\n/g
   for (let n = 1; n < line; n++) {
@@ -17,7 +23,7 @@ function excerpt(text: string, line: number, anchor: string) {
   const start = breaks.lastIndex
   const row = text.slice(start, breaks.exec(text)?.index)
   if (!row.trim()) return
-  const from = Math.max(0, Math.min(row.indexOf(anchor) - 24, row.length - limit))
+  const from = Math.max(0, Math.min(anchorOffset(row, anchor) - 24, row.length - limit))
   const source = row.slice(from, from + limit).replace(/^[\uDC00-\uDFFF]|[\uD800-\uDBFF]$/g, '')
   return { source, shortened: row.length > limit }
 }

@@ -3,6 +3,7 @@ import type { BlockContext } from '../../editor/blockContext'
 import type { ReportLine } from '../useEvidenceLine'
 import { useEvidenceButtons } from '../useEvidenceButtons'
 import { diagramKeys } from './diagramKeys'
+import { branchText, fallbackText, flowGuide } from './branchText'
 import { BranchDetails } from './BranchDetails'
 import { Route } from './Route'
 
@@ -15,9 +16,9 @@ type Props = {
   jump: (line: number) => void
 }
 
-export function BranchFlow({ flow: { form, guards, fallback }, conditions, text, name, jump, onEvidenceLine }: Props) {
+export function BranchFlow({ flow, conditions, text, name, jump, onEvidenceLine }: Props) {
   const preview = useEvidenceButtons(onEvidenceLine)
-  const conditional = form === 'conditional'
+  const { guards, fallback } = flow
   const id = useId()
   const details = id + '-details'
   const [target, setTarget] = useState(-1)
@@ -76,30 +77,21 @@ export function BranchFlow({ flow: { form, guards, fallback }, conditions, text,
   return <section className="block-diagram branch-flow" aria-label={'Branch flow for ' + name}
     ref={graph} onKeyDown={navigate}>
     <h3>{name}</h3>
-    <p>{conditional ? 'Trace the returned value. Yes means truthy, No means falsy.' : 'Trace Yes or No. Select a node for details.'}</p>
+    <p>{flowGuide(flow)}</p>
     <div className="flow-tree">
       {guards.map(({ condition, line, exit }, i) => {
         const step = i * 2
-        const next = guards[i + 1] ?? fallback
-        const destination = guards[i + 1] ? 'the next condition' : 'the fallback'
-        const explanation = conditional
-          ? 'Yes selects the first value when the condition is truthy. No selects the second when it is falsy.'
-          : `Yes takes the exit on line ${exit.line}. No leads to ${destination} on line ${next.line}.`
-        const chosen = conditional
-          ? 'The value of this expression is returned when the condition is truthy.'
-          : `The Yes branch from line ${line} leads to this exit.`
+        const { test, explanation, chosen } = branchText(flow, i)
         return <div className="flow-step" key={i} role="group" aria-label={'Condition ' + (i + 1)}>
-          {node(step, conditions[i], line, explanation, condition)}
-          <Route answer="No" condition={condition} destination={next.line} targetId={id + (step + 2)}
+          {node(step, conditions[i], line, explanation, flow.form === 'switch' ? conditions[i] : condition)}
+          <Route answer="No" condition={test} destination={(guards[i + 1] ?? fallback).line} targetId={id + (step + 2)}
             taken={target >= step + 2} trace={() => trace(step + 2)} />
-          <Route answer="Yes" condition={condition} destination={exit.line} targetId={id + (step + 1)}
+          <Route answer="Yes" condition={test} destination={exit.line} targetId={id + (step + 1)}
             taken={target === step + 1} trace={() => trace(step + 1)} />
           {node(step + 1, exit.label, exit.line, chosen)}
         </div>
       })}
-      {node(last, fallback.label, fallback.line, conditional
-        ? 'The value of this expression is returned when the condition is falsy.'
-        : 'This is the fallback when all conditions are false.')}
+      {node(last, fallback.label, fallback.line, fallbackText(flow))}
     </div>
   </section>
 }
