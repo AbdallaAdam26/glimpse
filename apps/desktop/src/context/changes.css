@@ -4,7 +4,7 @@
 .changed-evidence { margin-block: 8px }
 .changed-evidence h3 { margin: 0 0 4px; font-size: inherit; font-weight: 550 }
 #context .changed-evidence ol, #context .changed-evidence li { margin: 0 }
-#context .changed-evidence .source-link { padding: 4px; gap: 8px }
+#context .changed-evidence .source-link { box-sizing: border-box; padding: 4px; gap: 8px }
 #context .changed-evidence div.source-link code, #context .changed-evidence div.source-link small,
 .changed-evidence code span, .changed-evidence .omitted { color: var(--dim) }
 #context .changed-summaries > * {
@@ -19,3 +19,4 @@
 }
 .changed-summaries > div { color: var(--dim) }
 .changed-summaries button small { color: var(--accent) }
+.changed-insights summary { padding: 5px 4px; cursor: pointer; color: var(--dim); line-height: 1.5 }

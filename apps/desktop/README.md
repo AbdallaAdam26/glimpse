@@ -463,6 +463,8 @@ Use **⌘F** or **Ctrl+F** to search within the block. **Escape** closes Find fi
 
 With unsaved JavaScript, TypeScript, Python or Rust edits, choose **F8 → Since last save** to compare the active block’s source evidence with the version opened or last saved successfully. This local comparison runs only when expanded. It uses the editor’s saved text, so external changes on disk are outside this view.
 
+**Strengths and trade-offs** appears only when local observations change. The count includes observations unique to either version. **Saved** rows show the earlier evidence for reference. Activate a **Current** row to jump to its line and use **Go Back** to return. A trade-off disappearing from the analysis does not establish that the issue was fixed.
+
 **Added · Current** links to lines in the live editor. **Removed · Saved** shows line numbers from the saved version for reference only. Each group shows up to six rows and reports any omissions. Evidence is matched by kind and label, including repeated occurrences. Moving a line alone does not count as a change. Edits outside the tracked evidence may leave both groups empty.
 
 When both versions have verified local summaries and the sentences differ, **Saved** shows the earlier sentence and its original line. Activate **Current** to jump to the cited line in the editor. This comparison can appear even when the raw evidence lists are empty, such as when a Rust function’s final expression changes. Moving an unchanged sentence to another line does not produce a comparison.

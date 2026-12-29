@@ -643,3 +643,5 @@ File bar icons are original SVG paths. No external assets, code or dependencies 
 Toolbar layout reuses existing CSS container queries. No external code or dependencies added.
 
 Promise.allSettled observations use existing local syntax and binding checks. No external code or dependencies added.
+
+Observation comparison reuses local syntax analysis, citation checks and the existing disclosure. No external code or dependencies added.

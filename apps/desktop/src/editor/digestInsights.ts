@@ -9,6 +9,10 @@ export type DigestInsight = {
   offset: number
 }
 
+export function validInsightText(text: string) {
+  return !(text.length > 240 || !text.trim() || /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(text))
+}
+
 export function digestInsights(doc: Text, block: BlockContext, declaration: number) {
   const insights: DigestInsight[] = []
   const locate = digestEvidence(doc, block, declaration)
@@ -17,7 +21,7 @@ export function digestInsights(doc: Text, block: BlockContext, declaration: numb
   let partial = claims.length > 32
   for (const { kind, text, line } of claims.slice(0, 32)) {
     if (kind !== 'strength' && kind !== 'tradeoff') continue
-    if (text.length > 240 || !text.trim() || /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(text)) {
+    if (!validInsightText(text)) {
       partial = true
       continue
     }

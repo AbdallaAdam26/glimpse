@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Since last save compares cited strengths and trade-offs across edits. Isolated production build and 717 offline checks passed.
+
 - [x] Context and Browse block summaries explain verified Promise.allSettled calls. Isolated production build and 712 offline checks passed.
 
 - [x] Narrow editor toolbar keeps Redo alongside Undo at 320px. Isolated build and 700 offline checks passed.

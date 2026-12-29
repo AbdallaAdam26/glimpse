@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { changedInsightChecks } from './changedInsightChecks.mjs'
 import { readFile } from 'node:fs/promises'
 
 export async function blockChangeChecks(t, page, mount) {
@@ -18,6 +19,8 @@ export async function blockChangeChecks(t, page, mount) {
   }
   const compare = original => page.evaluate(source => compareBlock(source), original)
   const call = (label, line) => ({ kind: 'call', label, line })
+
+  await changedInsightChecks(t, page, { open, compare })
 
   await t.test('Since last save compares folded session summaries and exact return facts after a live edit', async () => {
     const saved = await readFile(new URL('../../../../tests/fixtures/reader/session.ts', import.meta.url), 'utf8')
