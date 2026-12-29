@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Call path previews stay outside the graph when following a function. On narrow screens they temporarily cover the bottom of the source pane without moving the code. Verified an isolated production build, Chromium layout regression and before/after screenshots at 320px.
+
 - [x] Workspace readers can inspect a prompt, explicitly copy it, and validate a pasted response against the selected source. This manual workflow makes no provider calls. The isolated production build and 17 Chromium tests passed with synthetic workspace and clipboard fixtures. Reviewed narrow and wide layouts in light and dark themes.
 
 - [x] Reading now follows the file bar as the window resizes and keeps the focused control visible. File tools, Context actions and scrollbars have clearer feedback. Verified an isolated production build and five Chromium tests, plus dark and light walkthroughs at 320px and 1120px. Native scrollbar rendering remains unverified.

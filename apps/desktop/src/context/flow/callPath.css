@@ -20,6 +20,10 @@
 .call-tree ul > li:not(:last-child)::after { top: 24px; bottom: 0 }
 .call-tree ul > li:is(:hover, :focus-within)::before { border-color: var(--active-path) }
 .call-tree .flow-node { padding: 8px 12px; min-height: 42px }
+.call-tree .flow-node:active {
+  background: color-mix(in srgb, var(--ink) 14%, var(--diagram-bg));
+  color: var(--ink);
+}
 .call-tree .flow-node:focus-visible { outline: 2px solid var(--active-path); outline-offset: 2px }
 .call-sites { display: flex; flex-wrap: wrap; gap: 4px; margin-left: 12px; padding: 2px 0 0 10px; border-left: 1px solid transparent }
 #context .call-sites button { font-size: 12px; color: var(--active-path) }
@@ -39,13 +43,22 @@
   pointer-events: none;
   box-sizing: border-box;
   width: max-content;
-  max-width: min(38ch, 100vw - 16px);
+  max-width: min(var(--tree-width, 40ch), 40ch, 100vw - 16px);
   padding: 6px 10px;
   border-radius: 6px;
   background: var(--panel);
-  box-shadow: 0 0 0 1px var(--line), 0 3px 12px #0002;
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 6px #0001;
   color: var(--ink);
   font-size: var(--glimpse-explanation-size, 13px);
   line-height: 1.5;
   overflow-wrap: anywhere;
+}
+.call-purpose[data-docked] {
+  width: 100%;
+  max-width: none;
+  padding-inline: 16px;
+  border-width: 1px 0 0;
+  border-radius: 0;
+  box-shadow: none;
 }
