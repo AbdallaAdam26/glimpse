@@ -507,3 +507,5 @@ Package entry hints use existing Serde and serde_json dependencies and original 
 Exact declaration filtering uses existing Glimpse parsers and JavaScript literal matching. Synthetic fixtures are original.
 
 The shared evidence instructions and multi-statement fixtures were written for Glimpse. Existing Serde request serialization is unchanged.
+
+The read-only focus fix uses existing CodeMirror view APIs and the DOM Selection API. The keyboard regression is original.
