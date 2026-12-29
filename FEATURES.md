@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] OpenCode Go and ChatGPT request builders ask for narrow citations on multi-statement lines. Verified with synthetic offline requests and 130 native checks.
+
 - [x] Workspace symbols can match an exact declaration name before the result cap. Desktop build and 25 browser search checks passed.
 
 - [x] Reading guides label verified root package.json exports, main and module targets. Conditional resolution is excluded. Verified with 19 guide and 191 native workspace checks.

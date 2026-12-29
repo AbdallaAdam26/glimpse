@@ -505,3 +505,5 @@ Jump history uses the existing CodeMirror selection and scroll snapshot APIs, Re
 Package entry hints use existing Serde and serde_json dependencies and original Glimpse scan logic. Tests use original synthetic manifests.
 
 Exact declaration filtering uses existing Glimpse parsers and JavaScript literal matching. Synthetic fixtures are original.
+
+The shared evidence instructions and multi-statement fixtures were written for Glimpse. Existing Serde request serialization is unchanged.
