@@ -1,5 +1,5 @@
 import type { DiskStatus } from './useDiskStatus'
-import type { Recovery } from './useDiskRecovery'
+import type { Recovery, SaveFailure } from './useDiskRecovery'
 import './recovery.css'
 
 export function CopyStatus({ recovery }: { recovery: Recovery }) {
@@ -9,13 +9,44 @@ export function CopyStatus({ recovery }: { recovery: Recovery }) {
   </span>
 }
 
+function SaveFailureNotice({ path, reason }: SaveFailure) {
+  const name = path.split(/[\\/]/).pop() || path
+  return <>
+    <span role="alert"><strong>Couldn’t save</strong>{reason && ' · ' + reason}</span>
+    <details onKeyDown={event => {
+      if (event.key !== 'Escape' || !event.currentTarget.open) return
+      event.preventDefault()
+      event.stopPropagation()
+      event.currentTarget.open = false
+      event.currentTarget.querySelector('summary')?.focus()
+    }}>
+      <summary aria-label={'Full path for ' + name}>
+        <bdi>{name}</bdi>
+      </summary>
+      <div className="recovery-path" role="region" aria-label="Full path" tabIndex={0}>
+        {path}
+      </div>
+    </details>
+  </>
+}
+
 export function RecoveryNotice({ recovery, disk, busy }: { disk: DiskStatus; recovery: Recovery; busy: boolean }) {
   const { failure, feedback, copying, compare, copy, dismiss } = recovery
   if (!failure && !disk.message && (recovery.comparing || (!feedback && !copying))) return null
+
+  function dismissNotice() {
+    disk.dismiss()
+    dismiss()
+    if (!document.hasFocus() || document.querySelector('dialog[open]')) return
+    const target = document.querySelector<HTMLElement>('#context[data-expanded] .diagram-size') ??
+      document.querySelector<HTMLElement>('#primary-source [data-level="1"][aria-pressed=true], #primary-source .cm-content')
+    target?.focus({ preventScroll: true })
+  }
+
   return <div className="notice recovery">
-    <div>
-      {failure && <span role="alert">{failure}</span>}
-      {disk.message && <span role="status">{disk.message}</span>}
+    <div className="recovery-message">
+      {failure && <SaveFailureNotice key={failure.path} {...failure} />}
+      {disk.message && <span role="status" data-issue={disk.retry || disk.compare || undefined}>{disk.message}</span>}
       {!recovery.comparing && <CopyStatus recovery={recovery} />}
     </div>
     <div className="recovery-actions">
@@ -23,7 +54,7 @@ export function RecoveryNotice({ recovery, disk, busy }: { disk: DiskStatus; rec
       {!disk.retry && (failure || disk.compare) && <button className="action" aria-disabled={busy} onClick={() => { if (!busy) compare() }} aria-haspopup="dialog">Compare with Disk</button>}
       {!recovery.readOnly && (failure || feedback?.failed || disk.retry || disk.compare) && <button className="action" aria-disabled={busy}
         onClick={() => { if (!busy) void copy() }}>Save a Copy</button>}
-      <button className="action" onClick={() => { disk.dismiss(); dismiss() }}>Dismiss</button>
+      <button className="action" onClick={dismissNotice}>Dismiss</button>
     </div>
   </div>
 }
