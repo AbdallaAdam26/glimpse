@@ -543,3 +543,5 @@ Guard binding flow reuses the Glimpse session fixture and existing CodeMirror sy
 Duplicate-field validation is original TypeScript with synthetic cases informed by existing Glimpse Rust provider rejection tests.
 
 Walkthrough positioning uses existing Glimpse parser facts and original synthetic long-line regressions.
+
+Walkthrough observations use existing Glimpse parser insights, the session fixture and original synthetic cases.

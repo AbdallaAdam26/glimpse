@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { mount } from './intelligence-fixture.mjs'
 
@@ -23,6 +24,65 @@ async function setup(t) {
   const code = region.locator('code')
   return { page, select, toggle, region, next, previous, show, code }
 }
+
+test('readCache distinguishes the missing entry guard from malformed JSON on the current step', async t => {
+  const { page, select, toggle, region, next, show, code } = await setup(t)
+  const fixture = await readFile(new URL('../../../tests/fixtures/reader/session.ts', import.meta.url), 'utf8')
+  const visit = (text, revision) => select({ text, revision, path: 'session.ts', line: 15 })
+  await page.setViewportSize({ width: 220, height: 540 })
+  await visit(fixture, 0)
+  const insight = region.getByRole('status').locator('.walkthrough-insight')
+  await toggle.press('Enter')
+  assert.equal(await insight.count(), 0)
+  await page.keyboard.press('ArrowRight')
+  assert.equal(await code.innerText(), 'if (entry === undefined) return null')
+  assert.deepEqual(await insight.allTextContents(), ['The early return skips the call to JSON.parse.'])
+  assert.ok(await next.evaluate(el => el === document.activeElement))
+  await show.press('Enter')
+  await page.keyboard.press('End')
+  assert.equal(await code.innerText(), 'return JSON.parse(entry)')
+  assert.deepEqual(await insight.allTextContents(), ['Malformed input can make JSON.parse throw a SyntaxError.'])
+  assert.ok(await region.evaluate(el => el.scrollWidth <= el.clientWidth))
+  assert.deepEqual(await page.evaluate(() => jumps), [17])
+  await page.keyboard.press('Enter')
+  assert.deepEqual(await page.evaluate(() => jumps), [17, 18])
+  await visit(fixture.replace('JSON.parse(entry)', 'entry'), 1)
+  assert.equal(await region.count(), 0)
+  await toggle.press('Enter')
+  await next.press('ArrowRight')
+  assert.deepEqual(await insight.allTextContents(), ['Returns null when entry === undefined.'])
+  await next.press('End')
+  assert.equal(await insight.count(), 0)
+  assert.doesNotMatch(await region.innerText(), /JSON|SyntaxError/)
+  await page.evaluate(() => render({ text: 'stale' }))
+  assert.equal(await toggle.count(), 0)
+  assert.deepEqual(await page.evaluate(() => requests), [])
+})
+
+test('a loop step prefers the trade-off over both strength and behavior', async t => {
+  const { select, toggle, region, next } = await setup(t)
+  await select({ text: '\nasync function read(ids) {\n  for (const id of ids) {\n    await load(id)\n  }\n}' })
+  await toggle.press('Enter')
+  await next.press('End')
+  assert.deepEqual(await region.locator('.walkthrough-insight').allTextContents(),
+    ['Wait times can add up across iterations.'])
+  await next.press('Home')
+  assert.equal(await region.locator('.walkthrough-insight').count(), 0)
+})
+
+test('clipped lines and repeated call descriptions add no walkthrough insight', async t => {
+  const { select, toggle, region, code, next } = await setup(t)
+  await select({ text: '\nfunction read(x) {\n  const value = JSON.parse(x) // ' + 'x'.repeat(200) + '\n  return value\n}' })
+  await toggle.press('Enter')
+  assert.match(await code.innerText(), /…$/)
+  assert.equal(await region.locator('.walkthrough-insight').count(), 0)
+  await select({ text: '\nfunction read(x) {\n  audit(x)\n  log(x)\n}' })
+  await toggle.press('Enter')
+  assert.match(await region.innerText(), /Call to audit/)
+  assert.equal(await region.locator('.walkthrough-insight').count(), 0)
+  await next.press('End')
+  assert.equal(await region.locator('.walkthrough-insight').count(), 0)
+})
 
 test('walkthrough shows one parser step in source order and only jumps on explicit activation', async t => {
   const { page, select, toggle, region, next, previous, show, code } = await setup(t)
