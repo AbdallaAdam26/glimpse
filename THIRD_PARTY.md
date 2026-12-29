@@ -659,3 +659,5 @@ docs/desktop-preview.png is an original Chromium capture of Glimpse using tests/
 Sample search reuses existing local navigation and block picker code. No new dependencies or external code added.
 
 The focus regression uses existing Playwright locators and the desktop test fixture. No external code or dependencies added.
+
+Workspace reading level coverage uses the existing Glimpse test fixture and synthetic TypeScript files. No new third-party code or dependencies.
