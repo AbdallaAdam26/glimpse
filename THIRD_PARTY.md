@@ -701,3 +701,5 @@ Prompt cancellation uses browser focus APIs and the existing synthetic workspace
 Consent revalidation uses the existing Glimpse lease and transport. No external source or dependency added.
 
 [Glimpse design decisions](docs/DESIGN-SYSTEM.md) cite public [Cursor](https://cursor.com/changelog/2-0) and [Dia](https://www.diabrowser.com/) visuals as composition references. No reference assets or source code were incorporated.
+
+Reading controls use Glimpse’s existing toolbar, theme tokens and CSS container queries. No third-party code or dependency added.

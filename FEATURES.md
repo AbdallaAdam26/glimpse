@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] The compact toolbar keeps all four reading levels in place and previews their names on hover or keyboard focus. The isolated production build and 718 editor and sample tests passed. Reviewed narrow toolbar captures in Chromium.
+
 - [x] A modified file shows a dot beside its name. The clean state stays quiet, with save progress and accessible status preserved. Verified the isolated build, 14 Chromium tests and before/after desktop and narrow screenshots in both themes. Native VoiceOver remains unverified.
 
 - [x] The native sender checks the original consent lease before invoking transport and immediately before executing HTTP. Revocation cannot recall bytes already sent. Formatting and 528 native tests passed offline, including synthetic revocation cases. Live inference remains disabled.
