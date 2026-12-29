@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Reading now follows the file bar as the window resizes and keeps the focused control visible. File tools, Context actions and scrollbars have clearer feedback. Verified an isolated production build and five Chromium tests, plus dark and light walkthroughs at 320px and 1120px. Native scrollbar rendering remains unverified.
+
 - [x] The native OpenCode Go request path verifies the saved selection and workspace before dispatch and rejects stale or cancelled answers. Formatting and 520 native desktop tests passed in an isolated checkout with offline fixtures. Live inference remains disabled because a saved budget cannot prove current enforcement.
 
 - [x] Inline summaries stay beside the gutter when panning. Escape returns focus to the editor, and active lines, fold controls and pressed summaries have distinct feedback. Verified with an isolated production build, 707 editor tests and narrow Chromium screenshots in dark and light themes. Native overlay scrollbars remain unverified.

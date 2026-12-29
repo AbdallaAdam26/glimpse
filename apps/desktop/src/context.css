@@ -51,19 +51,32 @@
   color: var(--dim);
 }
 #context h2 { margin: 0 auto 0 0; font-size: 12px; font-weight: 550 }
-#context header button { font-size: 12px; padding: 4px 7px; color: inherit }
-#context header:has(.block-steps) { gap: 2px; padding-inline: 12px 6px }
-@container context-tools (max-width: 280px) {
-  #context header > button { padding-inline: 4px }
+#context header button.action {
+  min-height: 28px;
+  min-width: 28px;
+  justify-content: center;
+  font-size: 12px;
+  padding: 3px 7px;
+  color: inherit;
+}
+#context header button.action:focus-visible { outline-offset: -2px }
+#context header:has(.block-steps) { gap: 3px; padding-inline: 16px 8px }
+@container context-tools (max-width: 300px) {
+  #context header > button.action { padding-inline: 4px }
   #context h2:has(+ .context-back) { position: absolute; clip-path: inset(50%) }
   #context .context-back { margin-right: auto }
+}
+@container context-tools (max-width: 255px) {
+  #context header button.action { min-width: 24px; padding-inline: 4px }
 }
 #context .block-steps { display: flex }
 #context .block-steps button { padding: 5px }
 #context .block-steps [aria-disabled=true] { opacity: .45; cursor: default; background: none }
-#context .block-steps [aria-disabled=false]:hover { color: var(--ink) }
+#context header .action:enabled:not([aria-disabled=true]):hover { color: var(--ink); background: var(--hover) }
+#context :is(header, .diagram-choice) button.action:enabled:not([aria-disabled=true]):active {
+  background: color-mix(in srgb, var(--ink) 16%, transparent);
+}
 #context header .diagram-size { padding: 5px }
-#context header .diagram-size:hover { color: var(--ink) }
 #context section, #context > p { margin: 0; padding: 14px 10px; overflow: auto }
 #context .block-diagram .branch-details p,
 #context .block-diagram.branch-flow > p,

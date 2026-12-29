@@ -1,7 +1,7 @@
 import { FileIcon } from './navigation/FileIcon'
 import { ReadingKeyControls } from './ReadingKeyControls'
 import { sameKeys } from './readingKeyLabels'
-import { useRef, useState, type Ref } from 'react'
+import { useLayoutEffect, useRef, useState, type Ref } from 'react'
 import type { Level } from './editor/reading'
 import { LevelOptions, WorkspaceLevelControl } from './WorkspaceLevelControl'
 import type { WorkspaceLevel } from './useWorkspaceLevel'
@@ -24,6 +24,7 @@ type Props = Omit<ReturnType<typeof useReaderSettings>, 'focus'> & {
 export function Reading({ inFile, settings, status, save, fileSummaries, setFileSummaries, localOnly, setLocalOnly, appearance, trigger, workspace, workspaceName }: Props) {
   const { input, query, setQuery, matches, tabs, count, keydown } = useReadingSearch(!!workspace)
   const [keysOpen, setKeysOpen] = useState(false)
+  const [anchor, setAnchor] = useState<HTMLElement>()
   const [profiles, setProfiles] = useState(false)
   const keysButton = useRef<HTMLButtonElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
@@ -33,23 +34,29 @@ export function Reading({ inFile, settings, status, save, fileSummaries, setFile
     save(next)
   }
 
-  function show(button: HTMLButtonElement) {
-    const panel = dialog.current!
-    const anchor = button.closest('.filebar[data-quiet]') ?? button
-    const { right, bottom } = anchor.getBoundingClientRect()
-    panel.style.setProperty('--reading-top', bottom + 5 + 'px')
-    panel.style.setProperty('--trigger-right', window.innerWidth - right + 'px')
+  useLayoutEffect(() => {
+    const panel = dialog.current
+    if (!anchor || !panel) return
+    const place = () => {
+      const { right, bottom } = anchor.getBoundingClientRect()
+      panel.style.setProperty('--reading-top', bottom + 5 + 'px')
+      panel.style.setProperty('--trigger-right', window.innerWidth - right + 'px')
+      panel.querySelector(':focus')?.scrollIntoView({ block: 'nearest' })
+    }
+    place()
     panel.showModal()
     panel.querySelector('select')?.focus()
-  }
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  }, [anchor])
 
   return <>
     <button ref={trigger} className={inFile ? 'action reading-toggle file-tool' : 'action reading-toggle'}
       aria-label="Reading" data-hint={inFile ? 'Reading settings' : undefined} aria-haspopup="dialog" aria-controls="reading"
       aria-describedby={status === 'failed' ? 'settings-error' : undefined}
-      onClick={event => show(event.currentTarget)}>{inFile ? <FileIcon name="reading" /> : 'Reading'}</button>
+      onClick={event => setAnchor(event.currentTarget.closest<HTMLElement>('.filebar[data-quiet]') ?? event.currentTarget)}>{inFile ? <FileIcon name="reading" /> : 'Reading'}</button>
     <dialog id="reading" ref={dialog} aria-labelledby="reading-title"
-      onKeyDown={keydown} onClose={() => { setQuery(''); setKeysOpen(false) }}
+      onKeyDown={keydown} onClose={() => { setAnchor(undefined); setQuery(''); setKeysOpen(false) }}
       onClick={event => { if (event.target === event.currentTarget) dialog.current?.close() }}>
       <div>
         <h2 id="reading-title">Reading settings</h2>
