@@ -68,7 +68,7 @@ type Props = {
 }
 
 export default function Workspace({ pins, visit, readOnly, workspaceFile, workspaceLevel, searchHit, peekPosition, path, initialText, startEditing, text, original, onNoteStatus, onChange, busy, actions }: Props) {
-  const { settings, fileSummaries, setFileSummaries } = useReaderPreferences()
+  const { settings, save, fileSummaries, setFileSummaries } = useReaderPreferences()
   const { defaultLevel, display, blockSummaries, summaryPlacement, focusDimming } = settings
   const [initialLevel] = useState(startEditing ? 4 : workspaceLevel ?? defaultLevel)
   const [initialPosition] = useState(() => {
@@ -240,6 +240,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
 
   return <>
     <FileBar browseJumps={jumps.open} bookmarks={bookmarks.open} readingKeys={settings.readingKeys}
+      wrap={display.wrap} toggleWrap={() => save({ ...settings, display: { ...display, wrap: !display.wrap } })}
       fileSummaries={fileSummaries} toggleFileSummaries={() => setFileSummaries(!fileSummaries)}
       listIssues={syntax.listIssues} browseBlocks={blocks.browseBlocks}
       distractionFree={distractionFree} toggleDistractionFree={toggleDistractionFree}

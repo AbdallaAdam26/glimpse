@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Toggle word wrap from Commands or Alt+Z in Windows and Linux source panes. Production build and 17 offline browser checks passed.
+
 - [x] Read-only level changes preserve the active declaration and toolbar focus. Isolated production build and 700 editor and browser checks passed.
 
 - [x] Shift+Enter and Shift+click reveal a file summary’s implementation directly. Production build and 691 focused offline checks passed.

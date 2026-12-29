@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent } from 'react'
 import type { WorkspaceActions } from './navigation/commands'
 
 export const modifier = /Mac/.test(navigator.platform) ? '⌘' : 'Ctrl+'
+export const wrapShortcut = /^(Win|Linux)/.test(navigator.platform) ? 'Alt+Z' : undefined
 
 type Actions = Record<'create' | 'open' | 'save' | 'browse' | 'palette' | 'quick' | 'search' | 'workspaceSymbols', () => void> & {
   workspace?: WorkspaceActions
@@ -16,17 +17,22 @@ export function useFileShortcuts({ create, open, save, browse, palette, quick, s
   const shortcut = useEffectEvent((event: KeyboardEvent) => {
     if (event.isComposing) return
     const reference = event.target instanceof Element && event.target.closest('[data-reference]')
-    if (reference && event.altKey) return
     if (event.altKey) {
       if (!workspace || event.metaKey || event.ctrlKey || event.shiftKey) return
       if (event.target instanceof Element && event.target.closest('input, textarea, select')) return
-      const back = event.key === 'ArrowLeft' && workspace.canBack
-      const forward = event.key === 'ArrowRight' && workspace.canForward
-      if (!back && !forward) return
+      const wrap = wrapShortcut && event.key.toLowerCase() === 'z' && !event.defaultPrevented &&
+        event.keyCode !== 229 && !event.getModifierState('AltGraph') &&
+        event.target instanceof Element && event.target === document.activeElement &&
+        event.target.matches('#primary-source .cm-content, [data-reference] .cm-content')
+      const back = !reference && event.key === 'ArrowLeft' && workspace.canBack
+      const forward = !reference && event.key === 'ArrowRight' && workspace.canForward
+      if (!wrap && !back && !forward) return
       if (document.querySelector('dialog[open]')) return
       event.preventDefault()
       event.stopPropagation()
-      if (!event.repeat) workspace.editor(back ? 'back' : 'forward')
+      if (event.repeat) return
+      if (wrap) workspace.toggleWrap()
+      else workspace.editor(back ? 'back' : 'forward')
       return
     }
     if (!event.metaKey && !event.ctrlKey) return
