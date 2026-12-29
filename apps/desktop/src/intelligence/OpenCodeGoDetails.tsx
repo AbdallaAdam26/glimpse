@@ -63,10 +63,10 @@ function Connection(props: Props) {
     }
   }, [operation])
 
+  const checking = disk?.baseline === 'checking'
   const blocked = props.selection.warnings().length ? 'Sensitive text flagged. Sending is blocked.'
     : props.dirty !== false ? 'Save this file before sending a selection.'
-    : disk?.baseline === 'checking' ? 'Checking the saved file…'
-    : disk?.path !== props.workspace.path || disk.busy || disk.baseline !== 'unchanged'
+    : disk?.path !== props.workspace.path || disk.busy || (!checking && disk.baseline !== 'unchanged')
       ? 'Check the file on disk before sending. Reopen review after resolving changes.' : undefined
 
   return <div className="go-session" role="region" aria-label="OpenCode Go session">
@@ -88,7 +88,7 @@ function Connection(props: Props) {
       focus.current = true
       void run('Connecting', key)
     }} />}
-    {sessionId && (blocked ? <p>{blocked}</p> : <GoSend {...props} sessionId={sessionId} busy={setSending}
+    {sessionId && (blocked ? <p>{blocked}</p> : <GoSend {...props} checking={checking} sessionId={sessionId} busy={setSending}
       expired={reason => {
         setSessionId(null)
         setError(goError(reason))

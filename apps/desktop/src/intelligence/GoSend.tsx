@@ -14,9 +14,14 @@ export type GoReview = {
   jump: (line: number) => void
 }
 
-type Props = GoReview & { sessionId: string; busy: (pending: boolean) => void; expired: (reason: 'disconnected' | 'invalid_key') => void }
+type Props = GoReview & {
+  sessionId: string
+  checking: boolean
+  busy: (pending: boolean) => void
+  expired: (reason: 'disconnected' | 'invalid_key') => void
+}
 
-export function GoSend({ sessionId, selection, workspace, jump, busy, expired }: Props) {
+export function GoSend({ sessionId, checking, selection, workspace, jump, busy, expired }: Props) {
   const [approved, setApproved] = useState(false)
   const [state, setState] = useState<'pending' | Explanation | { error: string; retry: boolean }>()
   const active = useRef<AbortController | null>(null)
@@ -51,7 +56,7 @@ export function GoSend({ sessionId, selection, workspace, jump, busy, expired }:
   }
 
   async function send() {
-    if (active.current || !approved) return
+    if (checking || active.current || !approved) return
     submitted.current = false
     const controller = new AbortController()
     active.current = controller
@@ -108,10 +113,10 @@ export function GoSend({ sessionId, selection, workspace, jump, busy, expired }:
       {error && <div role="alert" data-next="" tabIndex={-1}>{error.error}</div>}
       {(!error || error.retry) && <>
         <label className="go-consent">
-          <input type="checkbox" checked={approved} onChange={event => setApproved(event.currentTarget.checked)} />
+          <input type="checkbox" disabled={checking} checked={approved} onChange={event => setApproved(event.currentTarget.checked)} />
           I have workspace permission and confirm that sending this selection to OpenCode Go meets privacy and regional requirements.
         </label>
-        <button className="action" type="button" disabled={!approved} onClick={send}>
+        <button className="action" type="button" disabled={checking || !approved} onClick={send}>
           {error ? 'Retry' : 'Send selection'}
         </button>
       </>}
