@@ -53,7 +53,7 @@ export function BlockExplanation(props: BlockExplanationProps) {
   return <div className="block-explanation" key={key}>
     {!!local && <div role="group" aria-label="Local parser evidence">
       <small>Local parser evidence{block.partial || block.rangesPartial ? ' · Partial' : ''}</small>
-      <SourceInsights summary={summary} insights={insights} jump={jump} expandTradeoffs={expandTradeoffs}
+      <SourceInsights local={true} summary={summary} insights={insights} jump={jump} expandTradeoffs={expandTradeoffs}
         onEvidence={range && !block.partial && !block.rangesPartial ? handlers.local : undefined} />
       <div aria-live="polite" aria-atomic="true">{evidence?.owner === 'local' && preview}</div>
     </div>}

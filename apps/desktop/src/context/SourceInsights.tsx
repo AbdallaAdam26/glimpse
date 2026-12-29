@@ -4,6 +4,7 @@ import type { BlockContext } from '../editor/blockContext'
 type EvidenceRow = { text: string; line: number }
 
 type Props = {
+  local?: boolean
   imported?: boolean
   expandTradeoffs?: boolean
   summary?: BlockContext['summary']
@@ -61,7 +62,7 @@ function useEvidenceHandlers(evidence: Props['onEvidence']) {
   }
 }
 
-export function SourceInsights({ insights = [], summary, jump, imported, expandTradeoffs, onEvidence }: Props) {
+export function SourceInsights({ insights = [], summary, jump, local, imported, expandTradeoffs, onEvidence }: Props) {
   const handlers = useEvidenceHandlers(imported ? undefined : onEvidence)
   function link(label: string, row: EvidenceRow, kind: keyof typeof labels = 'behavior') {
     const { text, line } = row
@@ -85,13 +86,14 @@ export function SourceInsights({ insights = [], summary, jump, imported, expandT
   }
 
   const behavior = rows('behavior')
+  const groupBehavior = !imported && local && summary && behavior.length >= 4
   const strengths = rows('strength')
   const tradeoffs = rows('tradeoff')
 
   return <div className="insights" role="group" aria-label={imported ? 'Imported source insights' : 'Source insights'}>
     {sentence}
-    {imported ? behavior.length > 0 && <details>
-      <summary>Behavior</summary>
+    {imported || groupBehavior ? behavior.length > 0 && <details>
+      <summary>Behavior{groupBehavior && ' (' + behavior.length + ')'}</summary>
       {behavior}
     </details> : behavior}
     {strengths.length > 0 && <details>
