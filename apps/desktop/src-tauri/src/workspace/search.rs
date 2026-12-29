@@ -55,6 +55,13 @@ pub(super) fn run(
     search(root, &matcher, candidates, current, deadline, MAX_BYTES)
 }
 
+pub(super) fn literal_regex(query: &str, ignore_case: bool) -> io::Result<regex::Regex> {
+    regex::RegexBuilder::new(&regex::escape(query))
+        .case_insensitive(ignore_case)
+        .build()
+        .map_err(io::Error::other)
+}
+
 pub(super) fn path_filter(value: &str) -> io::Result<impl Fn(&str) -> bool + '_> {
     if value.len() > QUERY_BYTES || value.contains(['\r', '\n', '\0']) {
         return Err(io::Error::other(

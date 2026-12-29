@@ -5,12 +5,12 @@ fn validates_filter_before_scan_and_preserves_whitespace_and_unicode() {
     let (_temp, path, root) = fixture();
     let full = "🦀".repeat(32);
     for invalid in ["x\n", "a\rb", "\0", &format!("{full}x")] {
-        assert!(run(&root, "run", invalid, || panic!()).is_err());
+        assert!(run(&root, "run", invalid, false, || panic!()).is_err());
     }
     fs::write(path.join(format!("a {full}.rs")), "fn run() {}").unwrap();
     fs::write(path.join("other.ts"), "function run() {}").unwrap();
     for (filter, count) in [("", 2), (" ", 1), ("  ", 0), (full.as_str(), 1)] {
-        let result = run(&root, "run", filter, || Ok(())).unwrap();
+        let result = run(&root, "run", filter, false, || Ok(())).unwrap();
         assert_eq!(result.files.len(), count);
         assert!(!result.truncated);
     }
@@ -37,7 +37,7 @@ fn matches_literal_relative_paths_without_relaxing_source_eligibility() {
     #[cfg(unix)]
     std::os::unix::fs::symlink(path.join("other.rs"), path.join("src/link.rs")).unwrap();
     for filter in ["src/", "ep/a.", ".RS"] {
-        let result = run(&root, "run", filter, || Ok(())).unwrap();
+        let result = run(&root, "run", filter, false, || Ok(())).unwrap();
         assert_eq!(
             json!(result),
             json!({
@@ -48,13 +48,16 @@ fn matches_literal_relative_paths_without_relaxing_source_eligibility() {
     }
     for filter in ["SRC/", "*.rs", "src/../", "project/", "src\\deep", "[a]"] {
         assert!(
-            run(&root, "run", filter, || Ok(()))
+            run(&root, "run", filter, false, || Ok(()))
                 .unwrap()
                 .files
                 .is_empty()
         );
     }
-    assert_eq!(run(&root, "run", ".py", || Ok(())).unwrap().skipped, 1);
+    assert_eq!(
+        run(&root, "run", ".py", false, || Ok(())).unwrap().skipped,
+        1
+    );
 }
 
 #[test]
@@ -73,19 +76,19 @@ fn applies_path_before_candidate_and_read_caps_and_preserves_partial_results() {
     for i in 0..25 {
         fs::write(path.join(format!("z/{i:02}.ts")), "run").unwrap();
     }
-    let exact = run(&root, "run", "z/24", || Ok(())).unwrap();
+    let exact = run(&root, "run", "z/24", false, || Ok(())).unwrap();
     assert_eq!(exact.files.len(), 1);
     assert_eq!(exact.files[0].relative_path, "z/24.ts");
     assert!(!exact.truncated);
     assert_eq!(exact.skipped, 0);
-    let partial = run(&root, "run", "z/", || Ok(())).unwrap();
+    let partial = run(&root, "run", "z/", false, || Ok(())).unwrap();
     assert_eq!(partial.files.len(), 24);
     assert!(partial.truncated);
     assert_eq!(partial.skipped, 0);
-    let capped = run(&root, "run", ".py", || Ok(())).unwrap();
+    let capped = run(&root, "run", ".py", false, || Ok(())).unwrap();
     assert!(capped.truncated && capped.files.is_empty());
     assert_eq!(capped.skipped, 0);
-    let bytes = run(&root, "run", ".js", || Ok(())).unwrap();
+    let bytes = run(&root, "run", ".js", false, || Ok(())).unwrap();
     assert!(bytes.truncated && bytes.files.is_empty());
     assert_eq!(bytes.skipped, 67);
 }

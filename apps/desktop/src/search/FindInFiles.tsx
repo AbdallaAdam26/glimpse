@@ -120,7 +120,7 @@ export function FindInFiles({ symbols, location, navigate, openMatch, close }: P
         path={path} editPath={value => edit(query, value)} rejectPath={message => { edit(query); setError(message) }} />
     </>}
     {error && <p id="search-error" role="alert">{error}</p>}
-    <SearchResults symbols={symbols} wholeWord={options.wholeWord} results={results}
+    <SearchResults symbols={symbols} ignoreCase={options.ignoreCase} wholeWord={options.wholeWord} results={results}
       query={query} index={index} choose={choose} />
     <div className="picker-footer">
       <span role="status">{status}</span>

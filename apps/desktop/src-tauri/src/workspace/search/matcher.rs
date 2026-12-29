@@ -1,5 +1,5 @@
 use super::Options;
-use regex::{Regex, RegexBuilder};
+use regex::Regex;
 use std::{io, ops::Range, sync::LazyLock, time::Instant};
 
 static WORD: LazyLock<Regex> = LazyLock::new(|| {
@@ -20,10 +20,7 @@ impl<'a> Matcher<'a> {
         if !options.ignore_case && !options.whole_word {
             return Ok(Self::Literal(query));
         }
-        let literal = RegexBuilder::new(&regex::escape(query))
-            .case_insensitive(options.ignore_case)
-            .build()
-            .map_err(io::Error::other)?;
+        let literal = super::literal_regex(query, options.ignore_case)?;
         Ok(Self::Configured {
             literal,
             whole_word: options.whole_word,

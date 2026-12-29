@@ -23,16 +23,15 @@ export function MatchOptions({ kind, changeKind, options, toggle, path, editPath
     event.preventDefault()
     if (!disabled && !invalid && !event.repeat) search()
   }}>
-    {kind ? <label>Kind
+    {kind && <label>Kind
       <select value={kind} disabled={disabled} onChange={event => changeKind(event.target.value as SymbolFilter)}>
         {Object.entries(kinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </select>
-    </label> : <>
-      <label><input type="checkbox" checked={!!options.ignoreCase} disabled={disabled}
-        onChange={() => toggle('ignoreCase')} />Ignore case</label>
-      <label id="whole-word-label"><input type="checkbox" checked={!!options.wholeWord} disabled={disabled}
-        onChange={() => toggle('wholeWord')} />Whole word</label>
-    </>}
+    </label>}
+    <label><input type="checkbox" checked={!!options.ignoreCase} disabled={disabled}
+      onChange={() => toggle('ignoreCase')} />Ignore case</label>
+    {!kind && <label id="whole-word-label"><input type="checkbox" checked={!!options.wholeWord} disabled={disabled}
+      onChange={() => toggle('wholeWord')} />Whole word</label>}
     <div className="search-path">
       <label htmlFor="path-filter">Path contains</label>
       <input id="path-filter" value={path} readOnly={disabled} placeholder="src/ or .rs" autoComplete="off"
