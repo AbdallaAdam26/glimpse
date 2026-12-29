@@ -489,3 +489,5 @@ Custom reading shortcuts extend Glimpse’s existing editor controls, React sett
 Graphite, Ink Blue, Warm Paper and Silver Mist are original Glimpse palettes. They use the existing Appearance Studio controls and color format. No third-party theme files or dependencies added.
 
 The visible evidence rule uses ECMAScript Unicode property escapes and Glimpse’s existing provider instructions. Regressions use synthetic text. No provider output, credentials or external code were added.
+
+Bookmark navigation reuses the existing Glimpse picker, local note validation and anchor resolution. Browser tests use synthetic files and mocked storage. No third-party code or dependencies were added.

@@ -7,6 +7,7 @@ import { useReaderPreferences } from './useReaderSettings'
 import Editor from './editor/Editor'
 import type { Level } from './editor/reading'
 import { sourceExtension } from './editor/modulePaths'
+import { useBookmarkPicker } from './navigation/useBookmarkPicker'
 import { useBlockPicker } from './navigation/useBlockPicker'
 import { useSyntaxPicker } from './navigation/useSyntaxPicker'
 import { SymbolPicker } from './navigation/SymbolPicker'
@@ -106,6 +107,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
     if ((expanded || annotating) && narrow()) setPanel(null)
   }
 
+  const bookmarks = useBookmarkPicker(path, text, jump)
   const syntax = useSyntaxPicker(jump)
   const blocks = useBlockPicker(jump)
   function browseFromControls() {
@@ -137,6 +139,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
     ? { block: context.block, hint, open: openContext } : undefined
 
   function change(value: string) {
+    bookmarks.close()
     syntax.close()
     blocks.close()
     reader.invalidate()
@@ -189,7 +192,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
   }
 
   return <>
-    <FileBar readingKeys={settings.readingKeys} listIssues={syntax.listIssues} browseBlocks={blocks.browseBlocks}
+    <FileBar bookmarks={bookmarks.open} readingKeys={settings.readingKeys} listIssues={syntax.listIssues} browseBlocks={blocks.browseBlocks}
       distractionFree={distractionFree} toggleDistractionFree={toggleDistractionFree}
       checkBlockCommands={checkBlockCommands} startWalkthrough={walkthrough.start} openDiagram={views?.direct ? openDiagram : undefined}
       path={path} trail={distractionFree ? undefined : trail.items} jump={jump} panel={panel} panelKey={panelKey} toggle={toggle} actions={actions}
@@ -242,6 +245,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
       <span>{miss.error}</span>
       <button className="action" onClick={() => setMiss(undefined)}>Dismiss</button>
     </div>}
+    {bookmarks.picker}
     {syntax.picker}
     {blocks.picker}
     {reader.picking && <SymbolPicker items={reader.items} jump={jump} close={reader.close} />}

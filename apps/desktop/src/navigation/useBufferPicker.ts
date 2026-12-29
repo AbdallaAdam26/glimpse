@@ -15,6 +15,7 @@ export function useBufferPicker<T>(jump: Jump) {
     }
     current.current = report
     setRequest({ report })
+    return report
   }
 
   function close() {

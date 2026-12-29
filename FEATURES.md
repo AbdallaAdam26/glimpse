@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Use Go to Bookmark to search the current file and verify a saved anchor against unsaved code. Desktop build and 35 browser checks passed.
+
 - [x] Reject invisible or delimiter-only citations and prose, preserving source offsets and meaningful Unicode content. Verified with 88 offline intelligence checks and 129 native tests, the desktop build, formatting and strict Clippy.
 
 - [x] Choose Graphite, Ink Blue, Warm Paper or Silver Mist in Appearance Studio. Desktop build and 32 focused appearance and theme checks passed.
