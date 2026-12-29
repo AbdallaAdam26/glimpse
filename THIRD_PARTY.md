@@ -635,3 +635,5 @@ Pipeline summaries reuse Glimpse’s existing Lezer syntax helpers. No external 
 Declaration disclosure reuses existing React, CodeMirror and local syntax helpers. No external code or dependencies added.
 
 Object return summaries use existing Lezer syntax nodes. No external code or dependencies added.
+
+Focus styling uses existing CodeMirror focus state and CSS media queries. No external code or dependencies added.
