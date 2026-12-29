@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { assertCleanReadOnly } from './assertCleanReadOnly.mjs'
 import { openReader } from './readerFixture.mjs'
 
 const focused = button => button.evaluate(node => node === document.activeElement)
@@ -57,7 +58,8 @@ for (const [language, declaration] of Object.entries(functions)) {
     await key('Escape')
     assert.ok(await focused(editor))
     assert.match(await active.innerText(), /first/)
-    await status('Saved')
+    if (language === 'rs') await assertCleanReadOnly(editor, text)
+    else await status('Saved')
     assert.deepEqual(await calls(), [['open_file', {}]])
     assert.deepEqual(errors, [])
   })

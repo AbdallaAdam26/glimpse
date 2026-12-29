@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Read-only tests now check the lock, unchanged full document, empty status and absent dirty marker. Writable tests keep their Saved assertions. The browser harness allows 12 seconds for startup and initial editor loading while retaining four-second interaction limits. An isolated build and 14 focused tests passed.
+
 - [x] Source links draw the focus outline inside their bounds. Returning from Context measures the jump before focusing the editor so the first line stays visible. Verified an isolated build, 727 tests and a synthetic Chromium walkthrough at 320 and 1120 px in both themes. All 68 focus and visibility checkpoints passed, including the full outline and caret row.
 
 - [x] Review compares clean buffers with the last saved baseline after workspace preflight. It shares pending disk checks with recovery, refreshes on refocus and drops obsolete replies on selection or file changes. Unsaved text stays local. An isolated production build and 39 offline browser tests passed, including same-path reopens and delayed checks. No provider calls were enabled.

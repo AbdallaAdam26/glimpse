@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { assertCleanReadOnly } from './assertCleanReadOnly.mjs'
 import { openReader as open } from './readerFixture.mjs'
 
 const python = [
@@ -83,7 +84,7 @@ test('Python syntax, reading levels, folds and edited declarations use the same 
 })
 
 test('Python stubs keep structural navigation available in read-only mode', async t => {
-  const { page, key, command, picker, editor, active, status, calls, errors } = await open(t, '/tmp/service.pyi', stub, true)
+  const { page, key, command, picker, editor, active, calls, errors } = await open(t, '/tmp/service.pyi', stub, true)
   assert.equal(await editor.getAttribute('contenteditable'), 'false')
   await key('Meta+Shift+p')
   await picker.getByRole('combobox').fill('Service.stop')
@@ -96,7 +97,7 @@ test('Python stubs keep structural navigation available in read-only mode', asyn
   assert.match(await active.innerText(), /def stop/)
   await page.keyboard.type('oops')
   await key('Meta+s')
-  await status('Saved')
+  await assertCleanReadOnly(editor, stub)
   assert.equal(await editor.innerText(), stub)
   await command('Fold all')
   await page.locator('.glimpse-fold').first().waitFor()

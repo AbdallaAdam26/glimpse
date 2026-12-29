@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { assertCleanReadOnly } from './assertCleanReadOnly.mjs'
 import { openReader } from './readerFixture.mjs'
 import { link, setup } from './referenceFixture.mjs'
 
@@ -27,7 +28,7 @@ test('repeated palette expansion in read-only Summary opens only the selected fu
   const block = 'function read() {\n  const item = 1\n  return item\n}'
   const text = block + '\nfunction next() {\n  return hidden\n}'
   const app = await openReader(t, '/demo/main.ts', text, true)
-  const { editor, key, command, calls, status, errors } = app
+  const { editor, key, command, calls, errors } = app
   await command('Summary')
   await key('Escape')
   const folds = editor.locator('.glimpse-fold')
@@ -58,7 +59,7 @@ test('repeated palette expansion in read-only Summary opens only the selected fu
   assert.deepEqual(await selection(editor), name)
   await key('Alt+ArrowLeft')
   assert.deepEqual(await selection(editor), caret)
-  await status('Saved')
+  await assertCleanReadOnly(editor, text)
   assert.deepEqual(await calls(), [['open_file', {}]])
   assert.deepEqual(errors, [])
 })

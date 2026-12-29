@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { assertCleanReadOnly } from './assertCleanReadOnly.mjs'
 import { launch } from './fixture.mjs'
 import { openReader } from './readerFixture.mjs'
 
@@ -86,7 +87,7 @@ test('unsaved literal punctuation matches stay inside the block and typing is se
 test('empty, unique, multiline, overlapping and over-limit selections stay unavailable in read-only source', async t => {
   const text = 'fn read() {\n    use_text("aaa ' + 'x '.repeat(101) + 'y '.repeat(100) + '");\n}'
   const app = await openReader(t, '/demo/lib.rs', text, true)
-  const { editor, command, status, errors } = app
+  const { editor, command, errors } = app
   await unavailable(app)
   for (const term of ['read', '{\n', 'aa', 'x']) {
     const anchor = text.indexOf(term)
@@ -98,7 +99,7 @@ test('empty, unique, multiline, overlapping and over-limit selections stay unava
   await command(title)
   assert.equal((await snapshot(editor)).ranges.length, 100)
   assert.equal(await editor.getAttribute('contenteditable'), 'false')
-  await status('Saved')
+  await assertCleanReadOnly(editor, text)
   assert.deepEqual(errors, [])
 })
 
