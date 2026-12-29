@@ -5,12 +5,14 @@ import type { BlockContext } from '../editor/blockContext'
 import type { ReviewedSelection } from './useExplanation'
 import type { AccessWorkspace } from './accessWorkspace'
 import { accessPolicy } from './accessPolicy'
+import { ExcludedRanges } from './ExcludedRanges'
 import { OpenCodeGoDetails } from './OpenCodeGoDetails'
 import { SourceReview } from './SourceReview'
 
 export type { AccessWorkspace } from './accessWorkspace'
 type Request = AccessWorkspace & { path: string }
 type ReviewProps = {
+  path: string
   selection: ReviewedSelection
   block: BlockContext
   text: string
@@ -48,7 +50,7 @@ function ProviderStatus({ id, path, relativePath }: Request) {
   </div>
 }
 
-function SelectionReview({ selection, block, text, dirty, jump }: ReviewProps) {
+function SelectionReview({ selection, block, path, text, dirty, jump }: ReviewProps) {
   const warnings = selection.warnings()
   const bytes = useMemo(() => new TextEncoder().encode(selection.source).length, [selection.source])
   return <>
@@ -58,11 +60,13 @@ function SelectionReview({ selection, block, text, dirty, jump }: ReviewProps) {
     <ContextDisclosure block={block} text={text} className="source-review" label="Review source" region="Source review">
       <SourceReview warnings={warnings} source={selection.source} line={selection.line}
         bytes={bytes} dirty={dirty} jump={jump} />
+      <ExcludedRanges selection={selection} block={block} path={path} text={text} jump={jump} />
     </ContextDisclosure>
   </>
 }
 
-export function AccessReview({ id, path, relativePath, ...review }: Request & ReviewProps) {
+export function AccessReview({ id, relativePath, ...review }: AccessWorkspace & ReviewProps) {
+  const { path } = review
   return <ContextDisclosure key={JSON.stringify([id, path, relativePath])} block={review.block} text={review.text}
     className="access-review" label="Review AI access" region="AI access">
     <SelectionReview {...review} />
