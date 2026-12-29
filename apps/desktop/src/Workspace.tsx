@@ -5,6 +5,7 @@ import type { NoteStatus } from './notes/model'
 import { useNotes } from './notes/useNotes'
 import { useReaderPreferences } from './useReaderSettings'
 import Editor from './editor/Editor'
+import type { BufferState } from './document'
 import type { Level } from './editor/reading'
 import type { FileSummaries } from './editor/fileSummaries'
 import { sourceExtension } from './editor/modulePaths'
@@ -53,7 +54,7 @@ type Props = {
   workspaceFile?: WorkspaceFile
   workspaceLevel?: Level | null
   searchHit?: SearchHit
-  peekPosition?: Pick<SearchHit, 'line' | 'column'>
+  peekPosition?: BufferState['peekPosition']
   path: string
   initialText: string
   startEditing?: boolean
@@ -73,17 +74,21 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
   const [initialPosition] = useState(() => {
     if (searchHit) return
     const saved = visit?.read() ?? pins.active?.read()
-    return peekPosition ? { ...peekPosition, level: saved?.level ?? initialLevel } : saved
+    if (!peekPosition) return saved
+    const { line, column, level } = peekPosition
+    return { line, column, level: saved?.level ?? (level && level !== 1 ? level : initialLevel) }
   })
   const relative = workspaceFile?.relativePath
   const relatedTo = relative && (sourceExtension.test(relative) || /\.py$/i.test(relative) || relative.endsWith('.rs')) ? relative : undefined
   const reference = useReference(workspaceFile, path)
   const peekImport = useImportPeek(workspaceFile, path)
   const [distractionFree, setDistractionFree] = useState(false)
-  const [view, setPanel] = useState<Panel | 'diagram' | 'directDiagram' | null>(null)
+  const [view, setPanel] = useState<Panel | 'diagram' | 'directDiagram' | 'peek' | 'peekContext' | null>(
+    peekPosition && workspaceFile && !searchHit ? 'peek' : null)
   const diagram = view === 'diagram' || view === 'directDiagram'
   const [expandedAt, setExpandedAt] = useState<string>()
-  const panel = diagram ? 'context' : view
+  const checkingPeek = view === 'peek'
+  const panel = diagram || view === 'peekContext' ? 'context' : checkingPeek ? null : view
   const expanded = panel === 'outline'
   const inspecting = panel === 'context'
   const annotating = panel === 'notes'
@@ -99,7 +104,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
   const recovery = useRecoveryDraft(path, text, text !== original, readOnly || !!busy || history.open)
   const reader = useReaderNavigation(path, expanded || inspecting)
   const completionsEnabled = settings.localCompletions && !!reader.actions.symbols && !readOnly
-  const trail = useSymbolTrail(settings.symbolBreadcrumbs && !!reader.actions.symbols, completionsEnabled, visit, pins.active, inspecting)
+  const trail = useSymbolTrail(settings.symbolBreadcrumbs && !!reader.actions.symbols, completionsEnabled, visit, pins.active, inspecting || checkingPeek)
   const localCompletions = completionsEnabled && !trail.outline
   const [miss, setMiss] = useState<{ requestId: number; error: string }>()
 
@@ -134,7 +139,19 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
   const { canInspect } = reader.actions
   const { checkingBlock, checkBlockCommands, canSelect } = useBlockCommandCheck(workspace, path, canInspect)
   const showSummary = canInspect && blockSummaries && summaryPlacement !== 'file' && !fileSummaries && !inspecting
-  const context = useBlockContext(inspecting || showSummary || checkingBlock, jump)
+  const context = useBlockContext(inspecting || showSummary || checkingBlock || checkingPeek, jump)
+  useLayoutEffect(() => {
+    if (!checkingPeek) return
+    const { position } = trail
+    if (!peekPosition || !relative || searchHit || text !== initialText ||
+        (position && (position.line !== peekPosition.line || position.column !== peekPosition.column))) {
+      setPanel(null)
+      return
+    }
+    const { block } = context
+    if (!block || !position) return
+    setPanel(block.kind === 'function' && block.name === peekPosition.query ? 'peekContext' : null)
+  }, [checkingPeek, peekPosition, relative, searchHit, text, initialText, trail.position, context.block])
   const walkthrough = useWalkthroughCommand(checkingBlock, path, text, context.block, () => {
     if (!inspecting) context.reset()
     setPanel('context')
@@ -255,7 +272,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
         reference.open(destination)
         if (narrow()) setPanel(null)
       }}>
-        {inspecting ? <ContextPanel walkthrough={walkthrough.request} evidence={evidence.handlers} expandTradeoffs={context.expandTradeoffs}
+        {inspecting ? <ContextPanel autoFocus={view !== 'peekContext'} walkthrough={walkthrough.request} evidence={evidence.handlers} expandTradeoffs={context.expandTradeoffs}
           steps={{ items: reader.items, position: trail.position, move: action => {
             context.reset()
             reader.actions.editor(action)

@@ -603,3 +603,5 @@ Numeric guard explanations reuse the existing Lezer syntax tree and local bindin
 Explanation request stability uses existing React hooks and local selection validation. No additional dependencies or third-party code.
 
 On-demand evidence reuses existing React controls and Serde settings serialization. No new dependencies or external code.
+
+Peek continuation reuses the existing local export resolver and React reader state. No new dependencies or external code.

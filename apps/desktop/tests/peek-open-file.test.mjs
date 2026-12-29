@@ -37,11 +37,12 @@ async function workspace(t, width = 1080) {
     await page.getByRole('option').getByText(name, { exact: true }).waitFor()
     await key('Enter')
   }
-  return { ...app, peek, open, show, command }
+  const panel = page.getByRole('complementary', { name: 'Context' })
+  return { ...app, peek, open, show, command, panel }
 }
 
 test('Peek opens only on request, falls back to a normal open when the export disappears and preserves read-only workspace history', async t => {
-  const { page, command, key, editor, show, peek, open, opens, errors } = await workspace(t, 320)
+  const { page, command, key, editor, show, peek, open, opens, panel, errors } = await workspace(t, 320)
   await command('Enable read-only mode')
   await page.getByRole('button', { name: 'Read-only · Enable editing' }).waitFor()
   await show()
@@ -56,6 +57,7 @@ test('Peek opens only on request, falls back to a normal open when the export di
   await key('Enter')
   await editor.getByText('fresh', { exact: true }).waitFor()
   assert.equal(await editor.locator('.cm-activeLine').innerText(), 'const fresh = 2')
+  assert.equal(await panel.count(), 0)
   assert.equal(await editor.getAttribute('contenteditable'), 'false')
   assert.ok(await focused(editor))
   await command('Previous workspace file')
@@ -150,7 +152,7 @@ test('Dependencies opens the displayed re-export destination rather than the for
 })
 
 test('fresh resolution skips decoys and preserves the pinned level and both workspace visits', async t => {
-  const { page, editor, quick, key, command, click, toggle, show, open, calls, errors } = await workspace(t)
+  const { page, editor, quick, key, command, click, toggle, show, open, calls, panel, errors } = await workspace(t)
   await quick(target)
   await click('Preview')
   await toggle()
@@ -186,13 +188,15 @@ test('fresh resolution skips decoys and preserves the pinned level and both work
   assert.ok(await focused(editor))
   assert.equal(await editor.getAttribute('contenteditable'), 'false')
   assert.equal(await page.locator('.glimpse-editor').getAttribute('data-reading-level'), '3')
-  await key('F8')
-  await page.getByRole('button', { name: 'Show helper at line 3' }).waitFor()
+  await panel.getByRole('button', { name: 'Show helper at line 3' }).waitFor()
+  await panel.getByRole('button', { name: 'call load, line 3' }).waitFor()
+  assert.ok(await focused(editor))
   await click('Close context')
   await command('Previous workspace file')
   await finishOpen(target, a)
   await active.getByText('run', { exact: true }).waitFor()
   assert.ok(await focused(editor))
+  assert.equal(await panel.count(), 0)
   await key('F8')
   await page.getByRole('button', { name: 'Show run at line 2' }).waitFor()
   await click('Close context')
@@ -200,6 +204,7 @@ test('fresh resolution skips decoys and preserves the pinned level and both work
   await finishOpen(a, target)
   await active.getByText('helper', { exact: true }).waitFor()
   assert.ok(await focused(editor))
+  assert.equal(await panel.count(), 0)
   await key('F8')
   await page.getByRole('button', { name: 'Show helper at line 3' }).waitFor()
   assert.deepEqual((await calls()).slice(before), [target, a, target].map(relativePath =>
@@ -208,7 +213,7 @@ test('fresh resolution skips decoys and preserves the pinned level and both work
 })
 
 test('an ambiguous export in fresh source opens normally without choosing either declaration', async t => {
-  const { page, editor, show, open, errors } = await workspace(t)
+  const { page, editor, show, open, panel, errors } = await workspace(t)
   await show()
   await open.waitFor()
   await page.evaluate(path => {
@@ -217,6 +222,45 @@ test('an ambiguous export in fresh source opens normally without choosing either
   await open.press('Enter')
   await editor.getByText('start', { exact: true }).waitFor()
   assert.equal(await editor.locator('.cm-activeLine').innerText(), 'const start = 0')
+  assert.equal(await panel.count(), 0)
   assert.ok(await focused(editor))
+  assert.deepEqual(errors, [])
+})
+
+test('a narrow Peek follows the current function at the active reading level without extra reads', async t => {
+  const { page, key, editor, show, open, panel, click, calls, errors } = await workspace(t, 320)
+  await click('Summary')
+  await show()
+  await open.waitFor()
+  const before = (await calls()).length
+  await open.press('Enter')
+  await page.getByLabel('/project/' + target, { exact: true }).waitFor()
+  await panel.getByRole('button', { name: 'Show helper at line 2' }).waitFor()
+  assert.ok(await focused(editor))
+  assert.equal(await page.locator('.glimpse-editor').getAttribute('data-reading-level'), '2')
+  assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth && document.body.scrollWidth <= innerWidth))
+  assert.ok(await editor.evaluate(el => el.getBoundingClientRect().bottom <= document.querySelector('#context').getBoundingClientRect().top))
+  await key('F8')
+  assert.ok(await panel.evaluate(el => el.contains(document.activeElement)))
+  await key('Escape')
+  assert.ok(await focused(editor))
+  assert.equal(await panel.count(), 0)
+  assert.deepEqual((await calls()).slice(before), [['open_workspace_file', { id: 'project', relativePath: target }]])
+  assert.deepEqual(errors, [])
+})
+
+test('a fresh non-function export does not open Context now or when moving to a different function', async t => {
+  const { page, key, editor, show, open, panel, errors } = await workspace(t)
+  await show()
+  await open.waitFor()
+  await page.evaluate(path => {
+    window.files[path] = 'export const helper = 4\nexport function unrelated() { return helper }'
+  }, target)
+  await open.press('Enter')
+  await editor.getByText('unrelated', { exact: true }).waitFor()
+  assert.equal(await panel.count(), 0)
+  await key('ArrowDown')
+  assert.match(await editor.locator('.cm-activeLine').innerText(), /function unrelated/)
+  assert.equal(await panel.count(), 0)
   assert.deepEqual(errors, [])
 })

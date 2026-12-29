@@ -88,6 +88,7 @@ export function useFile(readOnly: boolean, workspaceLevel?: Pick<WorkspaceLevel,
       }
       const next = await loadDocument(source, (fileId ?? 0) + 1)
       if (!next) return false
+      if (next.peekPosition) next.peekPosition.level = history.active?.read()?.level
       if (next.workspaceId && next.relativePath) history.record(next.workspaceId, next.relativePath, destination)
       activate(next)
       return true

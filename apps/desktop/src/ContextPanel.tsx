@@ -22,6 +22,7 @@ import { BlockWalkthrough } from './intelligence/BlockWalkthrough'
 import './context.css'
 
 type Props = {
+  autoFocus?: boolean
   workspaceFile?: WorkspaceFile
   original: string
   path: string
@@ -56,7 +57,7 @@ type WalkthroughOrigin = {
   relativePath?: string
 }
 
-export function ContextPanel({ workspaceFile: workspace, original, path, text, evidence, steps, walkthrough, navigationId, block, expandTradeoffs,
+export function ContextPanel({ autoFocus = true, workspaceFile: workspace, original, path, text, evidence, steps, walkthrough, navigationId, block, expandTradeoffs,
   views, diagram, toggleDiagram, enlarged, toggleSize, close, showDeclaration, jump, follow, back }: Props) {
   const { localOnly } = useReaderPreferences()
   const section = useRef<HTMLElement>(null)
@@ -86,7 +87,7 @@ export function ContextPanel({ workspaceFile: workspace, original, path, text, e
         {diagram ? 'Evidence' : 'Diagram'}
       </button>}
       {views && diagram && <DiagramSize enlarged={enlarged} toggle={toggleSize} />}
-      <button className="action" aria-label="Close context" onClick={close} autoFocus>Close</button>
+      <button className="action" aria-label="Close context" onClick={close} autoFocus={autoFocus}>Close</button>
     </header>
     {!block ? <p role="status">Place the caret in a {language} function or method.</p>
       : views && diagram ? <div className="context-views"
