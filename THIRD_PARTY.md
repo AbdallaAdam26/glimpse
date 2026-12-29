@@ -479,3 +479,5 @@ Python chain summaries reuse Glimpse parser helpers and the existing Lezer tree.
 Loop steps reuse the existing Lezer syntax tree and Glimpse walkthrough. Synthetic fixtures include comment-like text to check parser exclusions. No external code or new dependencies.
 
 Two-hop definition navigation extends Glimpse’s existing Rust import resolver, Lezer export checks and reference view. All new fixtures are synthetic. No new dependencies or copied external code.
+
+Rust loop steps reuse the existing Lezer parser and Glimpse Rust walkthrough. Tests use synthetic source, including comments and strings that resemble loops. No new dependencies or external code.

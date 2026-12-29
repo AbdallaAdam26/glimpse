@@ -19,6 +19,46 @@ export async function rustWalkthroughChecks(t, page, open) {
     assert.ok(await page.evaluate(() => foldCount() > 0))
   })
 
+  await t.test('Rust loop headers cite folded keyword lines alongside match and propagation', async () => {
+    const source = ['impl Reader {', '  fn read(&self) {', "    'outer:", '    for row in rows {',
+      '      while let Some(item) = next()? {', '        match item {', "          _ => loop { break 'outer; },",
+      '        }', '      }', '    }', '  }', '}'].join('\r\n')
+    await open(source, 'sample.rs', 2)
+    assert.deepEqual(await steps(), [
+      { line: 4, excerpt: 'for row in rows {', description: 'For loop' },
+      { line: 5, excerpt: 'while let Some(item) = next()? {', description: 'While loop · Possible early exit via ? · Call to next' },
+      { line: 7, excerpt: "_ => loop { break 'outer; },", description: 'Wildcard match arm · Loop' },
+    ])
+    assert.deepEqual(await page.evaluate(() => contexts.at(-1).facts), [{ kind: 'call', label: 'next', line: 5 }])
+    assert.ok(await page.evaluate(() => foldCount() > 0))
+    assert.deepEqual(await page.evaluate(() => sourceState()), [source, 0, 0])
+  })
+
+  await t.test('Rust loop steps skip text, macros and nested scopes and refresh after edits', async () => {
+    await open(['fn read() {', '  // for x in rows {}', '  let text = r#"while ready { loop {} }"#;',
+      '  mark!(loop {});', '  let inner = || while ready {};', '  fn helper() { for x in rows {} }',
+      '  let future = async { loop {} };', '  loop { break; }', '  while ready {}', '}'].join('\n'), 'sample.rs')
+    const headers = async () => (await steps()).map(step => [step.line, step.description])
+    assert.deepEqual(await headers(), [[8, 'Loop'], [9, 'While loop']])
+    assert.deepEqual(await page.evaluate(() => {
+      const old = contexts.at(-1)
+      const { from, to } = view.state.doc.line(9)
+      view.dispatch({ changes: { from, to, insert: '  for x in xs {}' } })
+      return blockWalkthrough('sample.rs', sourceState()[0], old)
+    }), [])
+    await page.waitForFunction(() => contexts.at(-1)?.revision === 1)
+    assert.deepEqual(await headers(), [[8, 'Loop'], [9, 'For loop']])
+  })
+
+  await t.test('Rust loop-only walkthroughs respect the step cap and reject partial contexts', async () => {
+    const source = 'fn read() {\n' + '  loop { break; }\n'.repeat(36)
+    await open(source + '}', 'sample.rs')
+    assert.deepEqual((await steps()).map(s => s.line), Array.from({ length: 12 }, (_, i) => i + 2))
+    await open(source + '  work();\n'.repeat(33) + '}', 'sample.rs')
+    assert.equal(await page.evaluate(() => contexts.at(-1).partial), true)
+    assert.deepEqual(await steps(), [])
+  })
+
   await t.test('Rust excludes nested scopes, comments, string tokens and macros from walkthrough observations', async () => {
     await open(['fn read() {', '  let v = x?;', '  let text = r#"match x { _ => hidden()? }"#;',
       '  // match x { _ => hidden()? }', '  let f = || match y { _ => hidden()? };',
