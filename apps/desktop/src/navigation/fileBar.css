@@ -17,19 +17,6 @@
   box-shadow: 0 0 0 2px var(--bg);
 }
 .filebar .status { white-space: nowrap; font-variant-numeric: tabular-nums }
-.file-hint {
-  position: fixed;
-  z-index: 5;
-  width: max-content;
-  pointer-events: none;
-  background: var(--panel);
-  color: var(--ink);
-  box-shadow: 0 0 0 1px var(--edge), 0 3px 10px #0002;
-  border-radius: 5px;
-  font-size: 12px;
-  white-space: nowrap;
-  padding: 5px 9px;
-}
 .filebar:has(dialog[open]) .file-hint { display: none }
 
 @media (max-width: 960px) {

@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Explore sample supports behavior search and local observations in read-only and temporary copies. Isolated build, 27 browser checks and 663 offline Rust tests passed.
+
 - [x] The desktop quickstart walks through Flow, Call path, temporary edits and reset. Verified the sequence in Chromium and checked relative links.
 
 - [x] Context search opens the selected local strength or trade-off on arrival. Isolated production build and 37 offline checks passed.

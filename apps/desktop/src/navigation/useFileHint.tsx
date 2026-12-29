@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent } from 'react'
+import './fileHint.css'
 
 export function useFileHint() {
   const [button, setButton] = useState<HTMLButtonElement>()
