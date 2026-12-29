@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Choose Graphite, Ink Blue, Warm Paper or Silver Mist in Appearance Studio. Desktop build and 32 focused appearance and theme checks passed.
+
 - [x] Remap seven F6 reading actions with conflict detection, live hints and portable profiles. Verified the desktop build, 594 editor and browser checks, 83 native settings tests, formatting and strict Clippy.
 
 - [x] Start or restart a verified block walkthrough from Commands. The desktop build and 46 focused browser checks passed.

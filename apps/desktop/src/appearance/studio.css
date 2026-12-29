@@ -62,7 +62,15 @@
   font-size: 12px;
 }
 .studio-base button { color: var(--accent); padding: 5px 4px }
-.studio input[type=search], .studio input[type=text] {
+.studio-tools { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px }
+.studio-tools select {
+  color: var(--ink);
+  font: inherit;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.studio-tools select:disabled { opacity: .6; cursor: default }
+.studio-tools select, .studio input[type=search], .studio input[type=text] {
   background: var(--bg);
   border: 1px solid var(--line);
   padding: 7px 10px;

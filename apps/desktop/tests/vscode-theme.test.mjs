@@ -29,7 +29,7 @@ async function studio(t) {
     }
   }, mapped)
   await app.open()
-  await app.dialog.getByText(/Porcelain/).waitFor()
+  await app.dialog.getByText('Custom · light palette').waitFor()
   const button = name => app.dialog.getByRole('button', { name, exact: true })
   return { ...app, button }
 }

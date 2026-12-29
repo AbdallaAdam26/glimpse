@@ -114,7 +114,7 @@ test('comparison keeps an incomplete draft intact and returns to the current sys
   await page.emulateMedia({ colorScheme: 'dark' })
   await dialog.getByText('Applied · light palette').waitFor()
   await click('Show draft')
-  await dialog.getByText('Midnight · dark palette').waitFor()
+  await dialog.getByText('Custom · dark palette').waitFor()
   assert.equal(await field('Keyword').inputValue(), saved.dark.keyword)
   await dialog.getByRole('alert').filter({ hasText: 'light Keyword' }).waitFor()
   assert.ok(await button(dialog, 'Apply').isDisabled())
