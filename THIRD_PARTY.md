@@ -685,3 +685,5 @@ The resize correction uses the existing CodeMirror 6 view plugin interface and R
 The guarded exchange connects existing Glimpse provider and workspace code. No additional dependencies or third-party source.
 
 Response recovery uses Glimpse’s existing explanation validator and synthetic clipboard fixtures. No external code or dependency added.
+
+Appearance layout changes use existing Glimpse theme controls and browser CSS. No third-party source or dependency added.
