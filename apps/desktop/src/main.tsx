@@ -55,6 +55,17 @@ function App() {
     {!file && <kbd>{folderShortcut}</kbd>}
   </button>
 
+  function saveFromButton(button: HTMLButtonElement) {
+    if (document.activeElement === button) {
+      button.addEventListener('blur', event => {
+        if (!button.disabled || event.relatedTarget || document.activeElement !== document.body) return
+        if (!document.hasFocus() || document.querySelector('dialog[open]')) return
+        document.querySelector<HTMLElement>('#primary-source .cm-content')?.focus({ preventScroll: true })
+      }, { once: true })
+    }
+    void save()
+  }
+
   function actions(workspace?: WorkspaceActions) {
     const appearance = () => setAppearance(true)
     const navigation = <Navigation steps={steps} pinnedPaths={pins.paths} managePins={pins.manage} pin={pins.command} source={source} workspace={workspace} check={disk.check} compare={recovery.compare} copy={recovery.copy} disabled={!!busy || pendingNotes}
@@ -76,7 +87,9 @@ function App() {
       {navigation}
       {!workspace.distractionFree && opener}
       {lock || (!workspace.distractionFree &&
-        <button className="action" disabled={!dirty || !!busy} onClick={save}
+        <button className="action" disabled={!dirty || !!busy}
+          onMouseDown={event => { if (document.activeElement?.matches('#primary-source .cm-content')) event.preventDefault() }}
+          onClick={event => saveFromButton(event.currentTarget)}
           aria-keyshortcuts="Meta+S Control+S" data-hint={'Save changes · ' + modifier + 'S'}>Save <kbd>{modifier}S</kbd></button>)}
     </>
   }

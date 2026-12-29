@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Saving from the keyboard restores editor focus when the disabled Save button loses focus. A subsequent user choice or open dialog takes precedence. Updated the read-only reload check to verify lock state and both blocked save shortcuts. An isolated build and 12 Chromium tests passed. WebKit reproduction also passed in both themes and widths.
+
 - [x] Reading groups typography, display, summaries, context and editing preferences. Search now understands privacy and local-only terms. Verified the isolated production build, eight Chromium tests and dark and light layout walkthroughs.
 
 - [x] Omitting a flagged value now covers recognized multiline templates, triple quotes and private key blocks. Ambiguous boundaries block copying. A matching quote on the line after a key footer is included in the omission. The follow-up build and 44 focused checks passed. Rust and editor guards also reject ambiguous whitespace around references. The first isolated run exposed an obsolete assertion expecting partial disclosure. With the paired omission changes, the production build, 59 frontend checks and 531 native tests passed using synthetic fixtures. Reviewed narrow masked and blocked previews.
