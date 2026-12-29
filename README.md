@@ -4,9 +4,27 @@ Explore a codebase at different levels of detail, from a one-sentence descriptio
 
 **Preview** · [Desktop](apps/desktop/README.md) · [Terminal](apps/terminal/README.md) · [Feature tracker](FEATURES.md) · [Third-party credits](THIRD_PARTY.md)
 
-Open a source file, fold a function to skim it, search across hidden lines and edit the original text. Glimpse asks you to reveal a folded range before changing it. The desktop preview uses React, CodeMirror 6 and Tauri 2.
+![Glimpse showing the bundled TypeScript session example, per-function summaries and the two branches of requireAuth](docs/desktop-preview.png)
 
-Open [the same sample](tests/fixtures/reader/session.ts) in the desktop reader and press **F8** inside `requireAuth` to follow its call to `validateSession`. The desktop analyzes source locally. The HTML studies below use sample data. Live model integrations and Git tools remain on the roadmap.
+## Try the desktop reader
+
+Glimpse runs local syntax analysis for JavaScript, TypeScript, Python and Rust. The desktop preview uses Tauri 2 and Rust with React and CodeMirror 6. The screenshot shows the desktop interface running in Chromium with the [bundled sample](tests/fixtures/reader/session.ts). Live model connections and Git tools remain on the roadmap.
+
+With Node 24.24.0, npm 11.21.3, Rust 1.96.0 and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) installed, run these commands from the repository root.
+
+```sh
+cd apps/desktop
+npm ci
+npm run tauri:dev
+```
+
+Choose **Explore sample**. You can follow the full example without opening a personal project or connecting an account.
+
+1. **Trace a request.** Press **F8**, choose **Previous block** to reach `requireAuth`, then **Diagram → Flow**. A missing cookie leads to `false`. Otherwise the function calls `validateSession`.
+2. **Follow a dependency.** Switch to **Call path** and hover over `readCache` or focus it with the keyboard. Press **Enter** to inspect its source, then **Back** to return.
+3. **Change the expiry rule.** Choose **Edit copy**. In `validateSession`, change `expiry > now` to `expiry >= now`. In Context, switch to **Evidence** if needed and open **Changes from original**. A session expiring exactly now passes the new comparison. **Reset** discards the temporary copy after confirmation.
+
+For your own code, open a file or folder and press **F8** inside a function. Use the search icon in Context to find a block by name or behavior. **Strengths** and **Trade-offs** link observations to source lines when the parser recognizes a supported pattern. See the [desktop guide](apps/desktop/README.md) for editing, local history and settings.
 
 ## Read a file or folder in the terminal
 
@@ -20,11 +38,13 @@ Pass a directory such as `tests/fixtures/reader` to browse. Press **Enter** to o
 
 For JavaScript, TypeScript and Python, press **1–4** to change reading levels, **[** or **]** to move between symbols, **f** to fold or expand a function, **c** to list local callers, **d** to follow a direct call and **u** to return. Type `:42` and press Enter to jump to line 42. Press **/** to search, **n** to find the next matching line and **q** to quit. The read-only viewer supports interactive Unix terminals. Redirected streams and other platforms get numbered plain text. Both clients use the same [Rust source reader](crates/core/README.md).
 
-## Try the editor
+## Earlier browser prototypes
+
+### Editor study
 
 Open [the CodeMirror study](prototypes/editor/index.html) locally. Click a summary to reveal the code, use the dots for an explanation and open **Flow** to follow a dependency. Edits stay in memory. Use **Export** to download the current file. [Test instructions](prototypes/editor/README.md).
 
-## Try the original reading flow
+### Original reading flow
 
 Open [index.html](index.html) from a local copy in a browser. No build, provider account or API key is required.
 
@@ -54,4 +74,4 @@ For a useful design report, include the file or sample block, the keys you press
 
 ## Development process
 
-The maintainer sets product direction and reviews the trade-offs. AI assistance has been used for prototyping, documentation and research. Proposed designs and performance targets remain unverified until an implementation and reproducible check are available.
+The maintainer sets product direction and reviews the trade-offs. AI assistance has been used for prototyping, implementation, testing, documentation and research. Proposed designs and performance targets remain unverified until an implementation and reproducible check are available.
