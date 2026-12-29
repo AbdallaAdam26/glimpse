@@ -4,6 +4,7 @@ import { useThemeFiles } from './useThemeFiles'
 import { Fields } from './Fields'
 import { Sample } from './Sample'
 import { fields, hex, labels, palettes, variables, type Settings } from './palette'
+import { startingPoint, startingPoints } from './startingPoints'
 import { useDraft } from './useDraft'
 import { useTheme } from './useTheme'
 import './studio.css'
@@ -36,7 +37,8 @@ export function Studio({ saved, status, sample, close, apply }: Props) {
   const invalid = (['dark', 'light'] as const).flatMap(mode => fields
     .filter(key => current[mode][key] !== undefined && !hex(current[mode][key]))
     .map(key => mode + ' ' + labels[key]))
-  const base = theme === 'dark' ? 'Midnight' : 'Porcelain'
+  const options = startingPoints[theme]
+  const point = startingPoint(theme, preview[theme])
 
   useLayoutEffect(() => { dialog.current!.showModal() }, [])
 
@@ -90,14 +92,24 @@ export function Studio({ saved, status, sample, close, apply }: Props) {
           </button>)}
       </div>
       <div className="studio-base">
-        <span aria-live="polite">{comparing ? 'Applied' : base} · {theme} palette</span>
+        <span aria-live="polite">{comparing ? 'Applied' : point?.name ?? 'Custom'} · {theme} palette</span>
         {isTauri() && <button disabled={busy} onClick={event => files.run('vscode', event.currentTarget)}
           title={`Preview supported colors and token styles in the ${theme} palette. Strict JSON up to 256 KiB. Includes are ignored.`}>
           Import VS Code theme
         </button>}
       </div>
-      <input type="search" disabled={locked} placeholder="Search colors and styles" aria-label="Search colors and styles"
-        value={query} onChange={event => setQuery(event.target.value)} />
+      <div className="studio-tools">
+        <select aria-label="Palette starting point" title={`Replace only the ${theme} draft colors`}
+          disabled={busy} value={point?.name ?? ''} onChange={event => {
+            const next = options.find(option => option.name === event.target.value)
+            if (next) draft.change({ ...current, [theme]: next.colors })
+          }}>
+          {!point && <option disabled value="">Custom</option>}
+          {options.map(({ name }) => <option key={name} value={name} label={name} />)}
+        </select>
+        <input type="search" disabled={locked} placeholder="Search colors and styles" aria-label="Search colors and styles"
+          value={query} onChange={event => setQuery(event.target.value)} />
+      </div>
       {status === 'loading' ? <p role="status">Loading…</p> :
         <Fields inert={locked || comparing} colors={colors} values={preview[theme]} theme={theme} query={query}
           styles={styles ?? {}} changeStyle={(key, value) => draft.style(theme, key, value)}

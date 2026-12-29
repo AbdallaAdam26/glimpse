@@ -485,3 +485,5 @@ Rust loop steps reuse the existing Lezer parser and Glimpse Rust walkthrough. Te
 Walkthrough command navigation reuses Glimpse’s parser steps, disclosure and command palette. The browser fixtures are synthetic. No external code or new dependencies.
 
 Custom reading shortcuts extend Glimpse’s existing editor controls, React settings and Serde profile format. Fixtures are synthetic. No external code or dependencies were added.
+
+Graphite, Ink Blue, Warm Paper and Silver Mist are original Glimpse palettes. They use the existing Appearance Studio controls and color format. No third-party theme files or dependencies added.
