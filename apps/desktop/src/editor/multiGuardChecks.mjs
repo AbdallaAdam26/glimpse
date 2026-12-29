@@ -14,7 +14,9 @@ export async function multiGuardChecks(t, page, { open, current, jump, click }) 
     await open(text, 'session.ts', 3)
     await jump(6)
     const before = await current()
-    check(before, 8, 'false', 'three', 'expiry > now', 12)
+    assert.deepEqual(before.summary, {
+      line: 8, text: 'Returns true only if session has a numeric expiresAt and expiry > now.',
+    })
     assert.deepEqual(before.insights.filter(row => row.kind === 'behavior'), [
       { kind: 'behavior', line: 7, text: 'Calls readCache.' },
       { kind: 'behavior', line: 8, text: 'Returns false if session is falsy or its type is not object.' },
@@ -46,7 +48,8 @@ export async function multiGuardChecks(t, page, { open, current, jump, click }) 
     assert.equal(await page.evaluate(() => sourceState()[0]), text.replace('expiry > now', 'expiry >= now'))
     await click('Undo')
     assert.deepEqual((await current()).branchFlow, before.branchFlow)
-    check(await current(), 8, 'false', 'three', 'expiry > now', 12)
+    assert.deepEqual((await current()).summary, before.summary)
+    assert.deepEqual((await current()).insights, before.insights)
     assert.equal(await page.evaluate(() => sourceState()[0]), text)
     await page.evaluate(() => {
       const row = view.state.doc.line(10)

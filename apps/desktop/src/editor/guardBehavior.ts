@@ -20,7 +20,7 @@ function typeMismatch(doc: Text, test: Node) {
   if (name && type) return { name, type }
 }
 
-function explanation(doc: Text, test: Node) {
+function guardCheck(doc: Text, test: Node) {
   const first = test.firstChild
   const next = first?.nextSibling
   if (!first || !next) return
@@ -33,7 +33,7 @@ function explanation(doc: Text, test: Node) {
     if (binary?.name !== 'BinaryExpression' || !key || op?.name !== 'in' || target?.name !== 'VariableName') return
     const property = quotedName(doc, key)
     const name = simpleName(doc, target)
-    if (property && name) return name + ' lacks the ' + property + ' property'
+    if (property && name) return { kind: 'property' as const, name, property }
   }
   if (test.name !== 'BinaryExpression') return
   if (next.name === 'LogicOp' && doc.sliceString(next.from, next.to) === '||') {
@@ -44,20 +44,25 @@ function explanation(doc: Text, test: Node) {
         target?.name !== 'VariableName' || target.nextSibling || !right || right.nextSibling) return
     const mismatch = typeMismatch(doc, right)
     if (mismatch?.type === 'object' && mismatch.name === simpleName(doc, target)) {
-      return mismatch.name + ' is falsy or its type is not object'
+      return { kind: 'object' as const, name: mismatch.name }
     }
     return
   }
   const mismatch = typeMismatch(doc, test)
   if (mismatch && ['number', 'boolean', 'string'].includes(mismatch.type)) {
-    return mismatch.name + ' is not a ' + mismatch.type
+    return { kind: 'type' as const, ...mismatch }
   }
 }
 
+export type GuardCheck = NonNullable<ReturnType<typeof guardCheck>>
+
 export function guardBehavior(doc: Text, statement: Node, literal: string) {
   const test = statement.getChild('ParenthesizedExpression')?.getChild('Expression')
-  const condition = test && explanation(doc, test)
-  if (!condition) return
+  const check = test && guardCheck(doc, test)
+  if (!check) return
+  const condition = check.kind === 'property' ? check.name + ' lacks the ' + check.property + ' property'
+    : check.kind === 'object' ? check.name + ' is falsy or its type is not object'
+    : check.name + ' is not a ' + check.type
   const text = 'Returns ' + literal + ' if ' + condition + '.'
-  if (text.length <= 120) return { text, line: doc.lineAt(statement.from).number }
+  if (text.length <= 120) return { check, behavior: { text, line: doc.lineAt(statement.from).number } }
 }

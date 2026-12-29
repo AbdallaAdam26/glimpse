@@ -4,6 +4,7 @@ import { singleGuardChecks } from './singleGuardChecks.mjs'
 import { conditionalSummaryChecks } from './conditionalSummaryChecks.mjs'
 import { tryCatchChecks } from './tryCatchChecks.mjs'
 import { methodChainChecks } from './methodChainChecks.mjs'
+import { numericGuardChecks } from './numericGuardChecks.mjs'
 import { multiGuardChecks } from './multiGuardChecks.mjs'
 
 export async function summaryChecks(t, page, { mount, click, selection }) {
@@ -19,6 +20,7 @@ export async function summaryChecks(t, page, { mount, click, selection }) {
   await tryCatchChecks(t, page, { open, summary, current, click })
   await methodChainChecks(t, page, { open, summary, jump, click })
   await multiGuardChecks(t, page, { open, current, jump, click })
+  await numericGuardChecks(t, { open, summary })
   await singleGuardChecks(t, page, { open, current, jump, click })
 
   await t.test('summaries use the folded source and follow the cursor without changing selection or text', async () => {

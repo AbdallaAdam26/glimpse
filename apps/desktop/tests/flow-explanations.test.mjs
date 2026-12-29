@@ -24,7 +24,7 @@ test('Atlas Flow reuses the local guide and each guard reason while keeping the 
   const text = await readFile(new URL('./fixtures/atlas-api/src/session.ts', import.meta.url), 'utf8')
   const { flow, guide, details, guards, key, active, editor, calls, errors } =
     await openFlow(t, '/atlas/src/session.ts', text)
-  const summary = 'Returns false if any of three guards match and otherwise returns expiry > now.'
+  const summary = 'Returns true only if session has a numeric expiresAt and expiry > now.'
   assert.equal(await guide.innerText(), summary)
   const reasons = [
     'Returns false if session is falsy or its type is not object. No leads to the next condition on line 6.',

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
+import { start } from './fixture.mjs'
 import { openReader } from './readerFixture.mjs'
 
 const fixture = new URL('../../../tests/fixtures/reader/session.ts', import.meta.url)
@@ -24,9 +25,11 @@ test('validateSession guard links reveal folded checks and track the expiry boun
   ]
 
   async function checkInsights(operator) {
-    const comparison = 'expiry ' + operator + ' now'
+    const summary = operator === '>'
+      ? 'Returns true only if session has a numeric expiresAt and expiry > now.'
+      : 'Returns false if any of three guards match and otherwise returns expiry >= now.'
     await insights.getByRole('button', {
-      name: 'Block summary · Returns false if any of three guards match and otherwise returns ' + comparison + '. · line 8',
+      name: 'Block summary · ' + summary + ' · line 8',
       exact: true,
     }).waitFor()
     const disclosure = insights.getByText('Behavior (5)', { exact: true })
@@ -115,6 +118,40 @@ test('a JavaScript guard uses the actual identifier and return literal and drops
   await disclosure.press('Enter')
   await guard.waitFor()
   assert.equal(await editor.innerText(), text)
+  assert.deepEqual(await calls(), [['open_file', {}]])
+  assert.deepEqual(errors, [])
+})
+
+test('Inline and F8 use the JavaScript property and alias only while they agree', async t => {
+  const text = [
+    'function qualifies(store, key, minimum) {',
+    '  const record = lookup(store, key)',
+    '  if (!record || typeof record !== "object") return false',
+    '  if (!("score" in record)) return false',
+    '  const points = record.score',
+    '  if (typeof points !== "number") return false',
+    '  return points > minimum',
+    '}',
+  ].join('\n')
+  const { page, editor, key, click, status, calls, errors } = await start(t, text, 980,
+    { defaultLevel: 2, fontSize: 14, summaryPlacement: 'inline' })
+  await page.evaluate(() => { window.next.path = '/demo/qualifies.js' })
+  await key('Control+o')
+  const widget = editor.locator('.glimpse-inline-summary')
+  const summary = 'Returns true only if record has a numeric score and points > minimum.'
+  assert.equal(await widget.innerText(), summary)
+  assert.doesNotMatch(await editor.innerText(), /typeof record/)
+  await widget.press('Enter')
+  await page.getByRole('button', { name: 'Block summary · ' + summary + ' · line 3', exact: true }).press('Enter')
+  assert.equal(await editor.locator('.cm-activeLine').textContent(), text.split('\n')[2])
+  await click('Close context')
+  await key('ControlOrMeta+a')
+  await page.keyboard.insertText(text.replace('record.score', 'record.other'))
+  await status('Unsaved')
+  await widget.filter({ hasText: 'Returns false if any of three guards match and otherwise returns points > minimum.' }).waitFor()
+  await key('ControlOrMeta+z')
+  await status('Saved')
+  await widget.filter({ hasText: summary }).waitFor()
   assert.deepEqual(await calls(), [['open_file', {}]])
   assert.deepEqual(errors, [])
 })
