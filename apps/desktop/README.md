@@ -48,6 +48,8 @@ A recovery point can follow the original mistake, and one mistake can produce se
 
 In the primary editor, choose **Move line up**, **Move line down**, **Copy line up**, **Copy line down**, **Indent more** or **Indent less** to edit the current line or selected lines. **Toggle comment** is available for JavaScript, TypeScript, Python and Rust. If an edit would touch folded code, review the revealed lines and run the command again to edit. These commands require editing mode. Changes stay in the buffer until you save.
 
+Choose **Select current block** in Commands to select the enclosing JavaScript, TypeScript, Python or Rust function or method in the primary editor, including folded source. Only overlapping folds open. **Go Back** returns to the previous position. This works in read-only mode and leaves the clipboard and source unchanged. It requires a single selection, a verified block and a complete parse of the entire file within 128,000 UTF-16 units. F8 can still show a valid block when unrelated syntax errors or file size prevent selection.
+
 **Select next occurrence** selects the word at the caret. Run it again to add the next match of the selection. This also works in read-only mode. When editing, typing replaces all selected matches together.
 
 Select one nonempty range in the primary editor, then open Commands with **⌘K** or **Ctrl+K**. Both copy actions work in read-only mode and plain text.

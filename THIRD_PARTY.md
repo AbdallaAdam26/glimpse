@@ -529,3 +529,5 @@ Header checks extend the existing Glimpse warning patterns and Rust regex depend
 Python match diagrams use the existing Lezer Python grammar and Glimpse Flow components. Parsing logic and synthetic fixtures are original.
 
 The Imports view uses the existing Glimpse context bindings, digest and picker. Tests use original synthetic source fixtures.
+
+Block selection uses existing Glimpse context ranges and CodeMirror selection and navigation APIs. Regression fixtures are original.

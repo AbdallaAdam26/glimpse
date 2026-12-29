@@ -6,7 +6,7 @@ import type { LineEdit } from './lineEdits'
 import { toggleBlock } from './toggleBlock'
 
 export type EditorAction = 'completeSymbol' | 'copyVisibleSelection' | 'copyExactSelection' | LineEdit |
-  'selectNextOccurrence' | 'find' | 'undo' | 'redo' |
+  'selectCurrentBlock' | 'selectNextOccurrence' | 'find' | 'undo' | 'redo' |
   'nextSyntaxIssue' | 'previousSyntaxIssue' | 'outline' | 'summary' | 'preview' | 'source' |
   'foldAll' | 'nextBlock' | 'previousBlock' | 'toggleFold' | 'back' | 'forward'
 

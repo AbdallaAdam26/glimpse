@@ -38,7 +38,7 @@ function BufferView(props: Props) {
   const initialLevel = props.startEditing ? 4 : initialPosition?.level ?? props.initialLevel ?? 3
   const { host, editor, review, supported, positions, refreshHistory } = useBuffer({ ...props, initialPosition, initialLevel, previewLines })
   const { level, controls, act, open, jump, navigate, exit, selected, showSource, resume } =
-    useEditorActions(editor, supported, initialLevel, previewLines)
+    useEditorActions(editor, supported, initialLevel, previewLines, props.path)
   useJumpHistory(editor, refreshHistory, resume, props.onJumpHistory)
   const readingKeys = isReadingKeys(props.readingKeys) ? props.readingKeys : defaultReadingKeys
   const navigation = { act, exit, onBrowseBlocks, readingKeys }

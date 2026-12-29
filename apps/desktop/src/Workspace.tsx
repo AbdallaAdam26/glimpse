@@ -16,6 +16,7 @@ import { useSymbolTrail } from './navigation/useSymbolTrail'
 import { useReaderNavigation } from './navigation/useReaderNavigation'
 import { useImportPeek } from './context/useImportPeek'
 import { BlockSummary } from './context/BlockSummary'
+import { useBlockCommandCheck } from './navigation/useBlockCommandCheck'
 import { tradeoffHint } from './editor/tradeoffHint'
 import { ContextPanel } from './ContextPanel'
 import { diagramViews } from './context/flow/diagramViews'
@@ -77,7 +78,6 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
   const diagram = view === 'diagram' || view === 'directDiagram'
   const [expandedAt, setExpandedAt] = useState<string>()
   const panel = diagram ? 'context' : view
-  const [checkingBlock, checkBlockCommands] = useState(false)
   const expanded = panel === 'outline'
   const inspecting = panel === 'context'
   const annotating = panel === 'notes'
@@ -126,8 +126,9 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
   }
 
   const { canInspect } = reader.actions
+  const { checkingBlock, checkBlockCommands, canSelect } = useBlockCommandCheck(workspace, path, canInspect)
   const showSummary = canInspect && blockSummaries && !inspecting
-  const context = useBlockContext(inspecting || showSummary || (canInspect && checkingBlock), jump)
+  const context = useBlockContext(inspecting || showSummary || checkingBlock, jump)
   const walkthrough = useWalkthroughCommand(checkingBlock, path, text, context.block, () => {
     if (!inspecting) context.reset()
     setPanel('context')
@@ -206,7 +207,8 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
     <FileBar browseJumps={jumps.open} bookmarks={bookmarks.open} readingKeys={settings.readingKeys}
       listIssues={syntax.listIssues} browseBlocks={blocks.browseBlocks}
       distractionFree={distractionFree} toggleDistractionFree={toggleDistractionFree}
-      checkBlockCommands={checkBlockCommands} startWalkthrough={walkthrough.start} openDiagram={views?.direct ? openDiagram : undefined}
+      checkBlockCommands={checkBlockCommands} canSelectBlock={canSelect(text, context.block)}
+      startWalkthrough={walkthrough.start} openDiagram={views?.direct ? openDiagram : undefined}
       path={path} trail={distractionFree ? undefined : trail.items} jump={jump} panel={panel} panelKey={panelKey} toggle={toggle} actions={actions}
       localCompletions={localCompletions} busy={!!busy} noteStatus={notes.status} history={history.show}
       relatedTo={relatedTo}
