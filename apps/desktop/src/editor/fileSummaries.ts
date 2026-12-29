@@ -1,34 +1,49 @@
 import { foldedRanges, foldState } from '@codemirror/language'
 import { StateEffect, StateField, Transaction, type EditorState } from '@codemirror/state'
 import { Decoration, EditorView, WidgetType } from '@codemirror/view'
+import { labelSummary, type SummaryHint } from './summaryButton'
 
-export type FileSummaries = (line: number, offset: number) => void
-export type SummaryRow = { name: string, line: number, offset: number, summary: string }
+export type FileSummaries = (line: number, offset: number, hint?: SummaryHint) => void
+export type SummaryRow = { name: string, line: number, offset: number, summary: string, hint?: SummaryHint }
 
 function buttons(view: EditorView) {
   return Array.from(view.contentDOM.querySelectorAll<HTMLButtonElement>('.glimpse-file-summary'))
 }
 
 class FileSummary extends WidgetType {
-  constructor(readonly item: SummaryRow, readonly activate: FileSummaries) {
+  constructor(readonly item: SummaryRow, readonly activate: FileSummaries, readonly hints: boolean) {
     super()
   }
 
   get estimatedHeight() { return 24 }
 
   toDOM(view: EditorView) {
-    const { name, line, offset, summary } = this.item
     const button = document.createElement('button')
     button.type = 'button'
     button.className = 'glimpse-inline-summary glimpse-file-summary'
     button.tabIndex = -1
-    button.dataset.line = String(line)
-    button.textContent = button.title = summary
-    button.setAttribute('aria-label', name + ', line ' + line + '. ' + summary + ' Open Context')
+    button.dataset.line = String(this.item.line)
+    button.textContent = this.item.summary
     button.setAttribute('aria-keyshortcuts', 'ArrowUp ArrowDown')
     button.onmousedown = event => event.preventDefault()
+    this.bind(button, view)
+    return button
+  }
+
+  updateDOM(button: HTMLButtonElement, view: EditorView, previous: this) {
+    if (this.item !== previous.item) return false
+    this.bind(button, view)
+    return true
+  }
+
+  private bind(button: HTMLButtonElement, view: EditorView) {
+    const { name, line, offset, summary } = this.item
+    const hint = this.hints ? this.item.hint : undefined
+    labelSummary(button, summary, hint, name + ', line ' + line + '. ')
     button.onclick = () => {
-      if (button.isConnected && view.state.field(rows).includes(this)) this.activate(line, offset)
+      if (!button.isConnected || !view.state.field(rows).includes(this)) return
+      if (hint) this.activate(line, offset, hint)
+      else this.activate(line, offset)
     }
     button.onkeydown = event => {
       if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
@@ -36,7 +51,6 @@ class FileSummary extends WidgetType {
       event.preventDefault()
       moveFocus(view, this, event.key === 'ArrowDown' ? 1 : -1)
     }
-    return button
   }
 }
 
@@ -97,10 +111,10 @@ export const fileSummaryExtension = [
   }),
 ]
 
-export function displaySummaries(view: EditorView, items: SummaryRow[], activate: FileSummaries) {
+export function displaySummaries(view: EditorView, items: SummaryRow[], activate: FileSummaries, hints: boolean) {
   if (!items.length && !view.state.field(rows).length) return
   view.dispatch({
-    effects: show.of(items.map(item => new FileSummary(item, activate))),
+    effects: show.of(items.map(item => new FileSummary(item, activate, hints))),
     annotations: Transaction.addToHistory.of(false),
   })
 }

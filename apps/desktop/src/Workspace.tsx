@@ -6,6 +6,7 @@ import { useNotes } from './notes/useNotes'
 import { useReaderPreferences } from './useReaderSettings'
 import Editor from './editor/Editor'
 import type { Level } from './editor/reading'
+import type { FileSummaries } from './editor/fileSummaries'
 import { sourceExtension } from './editor/modulePaths'
 import { useJumpPicker } from './navigation/useJumpPicker'
 import { useBookmarkPicker } from './navigation/useBookmarkPicker'
@@ -178,9 +179,8 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
     workspace.current?.querySelector<HTMLButtonElement>('#' + target + ' button:enabled:not(.block-steps button)')?.focus()
   }
 
-  function openFileSummary(line: number, offset: number) {
-    context.reset()
-    jump(line, offset)
+  const openFileSummary: FileSummaries = (line, offset, hint) => {
+    context.openFileSummary(line, offset, hint)
     setPanel('context')
   }
 
@@ -236,6 +236,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
             localCompletions={localCompletions} initialPosition={initialPosition} {...trail.props}
             searchHit={searchHit} onSearchHitResult={onSearchHitResult}
             onJumpHistory={jumps.onJumpHistory} onSyntaxIssues={syntax.onSyntaxIssues} onBlockDigest={blocks.onBlockDigest}
+            fileTradeoffHints={settings.tradeoffHints}
             fileSummaries={canInspect && fileSummaries ? openFileSummary : undefined}
             onBrowseBlocks={canInspect ? browseFromControls : undefined}
             onAnchorChange={anchor.onAnchorChange}

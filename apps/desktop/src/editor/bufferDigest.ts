@@ -8,18 +8,22 @@ type Report = (digest: BlockDigest | null) => void
 export function bufferDigest(editor: { current: EditorView | null }, path: string) {
   let report: Report | undefined
   let open: FileSummaries | undefined
+  let hints = false
   let latest: { digest: BlockDigest | null, rows: SummaryRow[] } | undefined
-  const activate: FileSummaries = (line, offset) => open?.(line, offset)
+  const activate: FileSummaries = (...args) => open?.(...args)
 
   function display() {
     const view = editor.current
-    if (view) displaySummaries(view, open && latest ? latest.rows : [], activate)
+    if (view) displaySummaries(view, open && latest ? latest.rows : [], activate, hints)
   }
 
   const updates = digestUpdates(path, (digest, shared) => {
     const rows: SummaryRow[] = []
-    for (const { name, line, offset, summary } of digest?.items ?? []) {
-      if (summary && !shared.has(line)) rows.push({ name, line, offset, summary })
+    for (const { name, line, offset, summary, insights } of digest?.items ?? []) {
+      if (!summary || shared.has(line)) continue
+      const tradeoff = insights?.find(item => item.kind === 'tradeoff')
+      const hint = tradeoff && { text: tradeoff.text, line: tradeoff.line }
+      rows.push({ name, line, offset, summary, hint })
     }
     latest = { digest, rows }
     if (open) display()
@@ -34,10 +38,11 @@ export function bufferDigest(editor: { current: EditorView | null }, path: strin
   }
 
   return {
-    configure(next?: Report, callback?: FileSummaries) {
+    configure(next?: Report, callback?: FileSummaries, showHints = false) {
       const start = !report && !open
       const publish = !report && next
-      const toggle = !!callback !== !!open
+      const toggle = !!callback !== !!open || (!!callback && hints !== showHints)
+      hints = showHints
       report = next
       open = callback
       if (toggle) display()
