@@ -22,17 +22,21 @@ pub(super) fn client() -> Result<Client, TransportError> {
         .map_err(|_| TransportError::Network)
 }
 
-pub(super) fn request(client: &Client, message: Message<'_>) -> Result<Request, TransportError> {
-    let mut authorization = HeaderValue::from_str(&format!("Bearer {}", message.key))
+pub(super) fn authorization(key: &str) -> Result<HeaderValue, TransportError> {
+    let mut authorization = HeaderValue::from_str(&format!("Bearer {key}"))
         .map_err(|_| TransportError::InvalidHeader)?;
     authorization.set_sensitive(true);
+    Ok(authorization)
+}
+
+pub(super) fn request(client: &Client, message: Message<'_>) -> Result<Request, TransportError> {
     let mut session =
         HeaderValue::from_str(message.conversation).map_err(|_| TransportError::InvalidHeader)?;
     session.set_sensitive(true);
     client
         .post(ENDPOINT)
         .timeout(Duration::from_secs(60))
-        .header(AUTHORIZATION, authorization)
+        .header(AUTHORIZATION, authorization(message.key)?)
         .header("x-opencode-session", session)
         .header(USER_AGENT, AGENT)
         .header(CONTENT_TYPE, "application/json")
@@ -45,51 +49,67 @@ pub(super) fn request(client: &Client, message: Message<'_>) -> Result<Request, 
 pub(super) fn post(message: Message<'_>, guard: &Guard<'_>) -> Reply {
     let client = client()?;
     let request = request(&client, message)?;
-    let response = execute_checked(guard, || client.execute(request))?;
-    guard.check()?;
-    if response.headers().contains_key(CONTENT_ENCODING) {
+    execute(&client, request, MAX_BYTES, || guard.check())
+}
+
+pub(super) fn execute(
+    client: &Client,
+    request: Request,
+    limit: usize,
+    check: impl Fn() -> Result<(), TransportError>,
+) -> Reply {
+    let response = execute_checked(&check, || client.execute(request))?;
+    check()?;
+    let status = response.status().as_u16();
+    if status == 200 && response.headers().contains_key(CONTENT_ENCODING) {
         return Err(TransportError::InvalidResponse);
     }
-    read_response(
-        response.status().as_u16(),
-        response.content_length(),
-        response,
-        guard,
-    )
+    read_bounded(status, response.content_length(), response, limit, check)
 }
 
 pub(super) fn execute_checked<T, E>(
-    guard: &Guard<'_>,
+    check: impl FnOnce() -> Result<(), TransportError>,
     execute: impl FnOnce() -> Result<T, E>,
 ) -> Result<T, TransportError> {
-    guard.check()?;
+    check()?;
     execute().map_err(|_| TransportError::Network)
 }
 
+#[cfg(test)]
 pub(super) fn read_response(
     status: u16,
     length: Option<u64>,
-    mut body: impl Read,
+    body: impl Read,
     guard: &Guard<'_>,
+) -> Reply {
+    read_bounded(status, length, body, MAX_BYTES, || guard.check())
+}
+
+pub(super) fn read_bounded(
+    status: u16,
+    length: Option<u64>,
+    mut body: impl Read,
+    max: usize,
+    check: impl Fn() -> Result<(), TransportError>,
 ) -> Reply {
     if status != 200 {
         return Err(TransportError::Status(status));
     }
-    if length.is_some_and(|n| n > MAX_BYTES as u64) {
+    if length.is_some_and(|n| n > max as u64) {
         return Err(TransportError::TooLarge);
     }
     let mut bytes = Vec::new();
     let mut chunk = [0; 8192];
     loop {
-        guard.check()?;
-        let limit = chunk.len().min(MAX_BYTES + 1 - bytes.len());
+        check()?;
+        let limit = chunk.len().min(max + 1 - bytes.len());
         let n = body
             .read(&mut chunk[..limit])
             .map_err(|_| TransportError::Network)?;
         if n == 0 {
             break;
         }
-        if bytes.len() + n > MAX_BYTES {
+        if bytes.len() + n > max {
             return Err(TransportError::TooLarge);
         }
         bytes.extend_from_slice(&chunk[..n]);
@@ -97,5 +117,6 @@ pub(super) fn read_response(
     if bytes.is_empty() || length.is_some_and(|n| n != bytes.len() as u64) {
         return Err(TransportError::InvalidResponse);
     }
-    Ok((status, bytes))
+    check()?;
+    Ok((200, bytes))
 }

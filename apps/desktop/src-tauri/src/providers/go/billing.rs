@@ -21,7 +21,7 @@ struct Usage<'a> {
 #[serde(deny_unknown_fields)]
 struct Report {
     billing_source: String,
-    allowance: f64,
+    allowance: Option<f64>,
     #[serde(default)]
     estimated: bool,
     list_cost: Option<f64>,
@@ -48,7 +48,7 @@ pub(super) fn reported_go_usage(json: &str) -> bool {
     let Some(usage) = object::<Usage>(json) else {
         return false;
     };
-    if usage.input_tokens == 0 || usage.output_tokens == 0 || !exact_zero(usage.cost.get()) {
+    if usage.input_tokens == 0 || usage.output_tokens == 0 {
         return false;
     }
     if let Some(tools) = usage.server_tool_use {
@@ -62,7 +62,20 @@ pub(super) fn reported_go_usage(json: &str) -> bool {
     let Some(report) = object::<Report>(usage.opencode.get()) else {
         return false;
     };
-    matches!(report.billing_source.as_str(), "go" | "go-plus")
+    let valid_charge = match report.billing_source.as_str() {
+        "go" | "go-plus" => {
+            exact_zero(usage.cost.get())
+                && report.allowance.is_some_and(|a| a.is_finite() && a > 0.0)
+        }
+        "balance" => {
+            report.allowance.is_none()
+                && serde_json::from_str::<f64>(usage.cost.get()).is_ok_and(|cost| {
+                    cost.is_finite() && (cost > 0.0 || exact_zero(usage.cost.get()))
+                })
+        }
+        _ => false,
+    };
+    valid_charge
         && !report.estimated
         && report.list_cost.is_none_or(|cost| cost >= 0.0)
         && report.tokens.is_none_or(|counts| {
@@ -73,6 +86,4 @@ pub(super) fn reported_go_usage(json: &str) -> bool {
                         .is_none_or(|&reasoning| reasoning <= output)
             })
         })
-        && report.allowance.is_finite()
-        && report.allowance > 0.0
 }

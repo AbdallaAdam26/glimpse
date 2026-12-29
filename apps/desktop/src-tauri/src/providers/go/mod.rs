@@ -11,8 +11,8 @@ use super::{Provider, json};
 pub use message::{MessageError, parse_message};
 pub use request::prepare_body;
 pub use session::{BoundAccess, BoundCatalog, BoundUsage, Session, SessionId};
-#[cfg_attr(not(test), allow(unused_imports))]
-pub(crate) use transport::{TransportError, message_sender};
+pub(crate) use transport::message_sender;
+pub use transport::{TransportError, fetch_catalog, fetch_usage, valid_key};
 pub use usage::Usage;
 
 const MODEL: &str = "qwen3.8-flash";
@@ -46,6 +46,7 @@ pub enum BalanceFallback {
     Unknown,
     Possible,
     Prevented,
+    ProviderManaged,
 }
 
 #[derive(Default)]
@@ -97,7 +98,10 @@ impl Policy {
         if access.privacy != Privacy::Approved {
             return Err(Block::PrivacyUnverified);
         }
-        if access.balance_fallback != BalanceFallback::Prevented {
+        if !matches!(
+            access.balance_fallback,
+            BalanceFallback::Prevented | BalanceFallback::ProviderManaged
+        ) {
             return Err(Block::BalanceRisk);
         }
         usage.ok_or(Block::UsageUnknown)?.check(now_ms)

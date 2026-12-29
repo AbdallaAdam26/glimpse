@@ -749,3 +749,5 @@ Appearance spacing and Reading focus behavior use existing Glimpse styles and Re
 Context uses native details elements and existing Glimpse source links. Tests use synthetic local fixtures. No new dependencies or outside assets.
 
 The preview fix uses the existing CodeMirror editor and browser scroll events. The regression test uses synthetic source and adds no dependencies.
+
+OpenCode Go integration follows the [usage and billing controls](https://opencode.ai/docs/console/go/) and [inference metadata](https://opencode.ai/docs/console/api/inference/#cost) documentation. Uses the existing reqwest dependency.

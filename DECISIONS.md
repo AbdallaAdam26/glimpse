@@ -13,6 +13,7 @@ A decision records a constraint, the choice it led to and its cost. **Accepted**
 | 03b | Interactive diagram experience | Accepted design, renderer open |
 | 04 | Source ownership, fold safety and undo | Proposed |
 | 05 | Subscriptions and budgeted API access first | Accepted |
+| 05a | Provider-managed subscription billing | Accepted |
 | 06 | Public personal project with visible evidence | Accepted direction, publication pending |
 
 ## 01 · Desktop and terminal with Git inside Glimpse
@@ -91,7 +92,15 @@ No desktop candidate has passed these checks yet. If a candidate loses user data
 
 ## 05 · Subscriptions and budgeted API access first
 
-Use eligible, explicitly connected accounts and user-approved API spending. Local inference and automated routing are deferred. This keeps the initial provider surface smaller and makes costs easier to follow. The trade-off is that offline use initially has structural navigation and existing notes without fresh model explanations. Test quota exhaustion and ensure it never triggers a paid fallback.
+Use eligible, explicitly connected accounts and user-approved API spending. Local inference and automated routing are deferred. This keeps the initial provider surface smaller and makes costs easier to follow. The trade-off is that offline use initially has structural navigation and existing notes without fresh model explanations. Test quota exhaustion against [decision 05a](#05a--provider-managed-subscription-billing).
+
+## 05a · Provider-managed subscription billing
+
+**Accepted.** The provider enforces the plan, limits and any account-level overage settings. At connection, explain that provider settings can permit extra charges and link to those controls. Glimpse does not need proof of a zero-dollar cap or permission to read billing policies.
+
+Glimpse sends only the approved selection to the chosen provider and model. If the provider rejects the request for quota, stop and show the limit. Never switch to a separate paid API or change account settings automatically. Separately configured API budgets still apply.
+
+**Trade-off.** Users manage spending in one place. Glimpse cannot promise that an accepted request will fall inside the allowance. This supersedes the zero-overage prerequisite in the [original Go investigation](docs/OPENCODE-GO.md). The current adapter remains offline pending implementation.
 
 ## 06 · Public personal project with visible evidence
 
