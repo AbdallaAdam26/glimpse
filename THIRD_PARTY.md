@@ -517,3 +517,5 @@ Switch flow diagrams reuse existing Lezer grammar nodes, CodeMirror text coordin
 Case excerpt anchoring uses existing Lezer keyword positions and an original synthetic regression with quoted and commented case labels.
 
 Panel placement uses the existing Glimpse split handle and Serde settings patterns. Browser and native fixtures are original.
+
+Switch summaries reuse Glimpse Flow and Lezer syntax. Explanations and synthetic fixtures are original.

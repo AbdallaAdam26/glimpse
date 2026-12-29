@@ -16,8 +16,25 @@ export async function switchFlowChecks(t, page, { open, flow, click, jump }) {
       ],
       fallback: { kind: 'throw', label: 'throw unknown', line: 10, column: 6 },
     })
+    const block = await page.evaluate(() => contexts.at(-1))
+    assert.deepEqual(block.summary, { line: 2, text: 'Compares état with 4 literals and throws if none match.' })
+    assert.deepEqual(block.insights, [
+      { kind: 'strength', line: 10, text: 'The default stops unmatched values from producing a normal return.' },
+      { kind: 'tradeoff', line: 10, text: 'The exception propagates to the caller.' },
+    ])
     assert.ok(await page.evaluate(() => foldCount() > 0))
     assert.deepEqual(await page.evaluate(() => sourceState()), [source, 0, 0])
+  })
+
+  await t.test('Async switch throws reject the promise and preserve independent case evidence', async () => {
+    await open(['async function read(mode, raw) {', '  switch (mode) {',
+      '    case 1: return JSON.parse(raw);', '    default: throw new Error("fixture")', '  }', '}'].join('\n'), 'read.js')
+    const block = await page.evaluate(() => contexts.at(-1))
+    assert.deepEqual(block.summary, { line: 2, text: 'Compares mode with 1 literal and throws if none match.' })
+    assert.deepEqual(block.insights.filter(i => i.kind === 'tradeoff'), [
+      { kind: 'tradeoff', line: 3, text: 'Malformed input can make JSON.parse throw a SyntaxError.' },
+      { kind: 'tradeoff', line: 4, text: 'The throw rejects the returned promise.' },
+    ])
   })
 
   await t.test('JS switch arrows and methods distinguish literal types and ignore commented cases', async () => {
@@ -30,6 +47,18 @@ export async function switchFlowChecks(t, page, { open, flow, click, jump }) {
     })
     await jump(3)
     assert.deepEqual((await flow()).guards.map(g => g.condition), ['"1"', '1'])
+  })
+
+  await t.test('Switch summaries keep literal payloads private and distinguish bare returns', async () => {
+    for (const [fallback, outcome] of [
+      ['return "fixture"', 'uses the default return'],
+      ['return /* fixture */', 'returns without a value'],
+      ['return lookup(key)', 'uses the default return'],
+    ]) {
+      await open('function pick(key) { switch (key) { case "fixture": return 1; default: ' + fallback + ' } }')
+      assert.deepEqual(await page.evaluate(() => contexts.at(-1).summary),
+        { text: 'Compares key with 1 literal and ' + outcome + ' if none match.', line: 1 })
+    }
   })
 
   await t.test('Switch flow rejects fallthrough, duplicate values, complex tests, incomplete and excessive evidence', async () => {
@@ -51,7 +80,10 @@ export async function switchFlowChecks(t, page, { open, flow, click, jump }) {
       'log(); ' + wrap(valid), wrap(valid) + ' return 3;', ' '.repeat(4096) + wrap(valid),
     ]) {
       await open('function pick(x) { ' + body + ' }')
-      assert.equal(await flow(), undefined, body.slice(0, 120))
+      const block = await page.evaluate(() => contexts.at(-1))
+      assert.equal(block?.branchFlow, undefined, body.slice(0, 120))
+      assert.equal(block?.summary, undefined, body.slice(0, 120))
+      assert.deepEqual(block?.insights?.filter(i => i.kind !== 'behavior') ?? [], [], body.slice(0, 120))
     }
     await open('function pick(x) { ' + wrap(valid) + ' }\nfunction broken(')
     assert.equal(await flow(), undefined)
@@ -59,6 +91,9 @@ export async function switchFlowChecks(t, page, { open, flow, click, jump }) {
 
   await t.test('Switch flow invalidates duplicate edits and restores original evidence through undo', async () => {
     await open('function f(x) { switch (x) {\n case 1: return a;\n case 2: return b;\n default: throw err;\n} }')
+    const current = () => page.evaluate(() => contexts.at(-1))
+    const original = await current()
+    assert.ok(original.summary && original.insights)
     const before = await flow()
     assert.equal(before.form, 'switch')
     await page.evaluate(() => {
@@ -66,7 +101,11 @@ export async function switchFlowChecks(t, page, { open, flow, click, jump }) {
       view.dispatch({ changes: { from, to: from + 1, insert: '1' } })
     })
     assert.equal(await flow(), undefined)
+    assert.equal((await current()).summary, undefined)
+    assert.equal((await current()).insights, undefined)
     await click('Undo')
+    assert.deepEqual((await current()).summary, original.summary)
+    assert.deepEqual((await current()).insights, original.insights)
     assert.deepEqual(await flow(), before)
     await click('Redo')
     assert.equal(await flow(), undefined)

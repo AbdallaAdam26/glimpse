@@ -3,6 +3,23 @@ import assert from 'node:assert/strict'
 export async function digestInsightChecks(t, page, { open, key }) {
   const parse = 'Malformed input can make JSON.parse throw a SyntaxError.'
 
+  await t.test('Digest and Context share the folded switch default return and its exact citation', async () => {
+    const rows = ['function lookup(key) {', '  switch (key) {', '    case "a": return first;',
+      '    case "b": return second;', '    default:', '      return null;', '  }', '}']
+    const digest = await open(rows.join('\r\n'), 'lookup.js', 2)
+    const summary = 'Compares key with 2 literals and returns null if none match.'
+    const insights = [
+      { kind: 'strength', line: 6, text: 'A single return handles all unmatched values.' },
+      { kind: 'tradeoff', line: 6, text: 'New values take the same fallback until given their own case.' },
+    ]
+    const block = await page.evaluate(() => contexts.at(-1))
+    assert.deepEqual(block.summary, { text: summary, line: 2 })
+    assert.deepEqual(block.insights, insights)
+    const offset = rows.join('\n').indexOf('return null')
+    assert.deepEqual(digest.items[0], { name: 'lookup', line: 1, offset: 0, summary,
+      insights: insights.map(item => ({ ...item, offset })) })
+  })
+
   await t.test('Digest copies folded TS claims verbatim with separate guard and call offsets', async () => {
     const rows = ['function read(raw: string) {', '  if (!raw) return null', '\treturn JSON.parse(raw)', '}']
     const text = rows.join('\n')
