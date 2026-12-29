@@ -14,6 +14,39 @@ export async function navigationChecks(t, page, { mount, click, latest, sample }
     folds: foldCount(),
   }))
 
+  await t.test('Context return jump reveals the entire first line before paint and allows subsequent scrolling', async () => {
+    const source = 'export function start(value: string) { return check(value) }\n' + '\n'.repeat(4) + sample.repeat(6)
+    await mount(source, 'return.ts', 'context-return', false, 3)
+    await page.evaluate(() => {
+      const root = view.dom.closest('.glimpse-editor')
+      root.style.width = '320px'
+      root.style.height = '260px'
+    })
+    await jump(6, 1)
+    await page.waitForFunction(() => view.scrollDOM.scrollTop > 20)
+    const visible = await page.evaluate(async () => {
+      view.scrollDOM.scrollLeft = 6
+      window.jump({ line: 1, offset: 2, requestId: 2 })
+      const inView = () => {
+        const row = view.contentDOM.querySelector('.cm-activeLine').getBoundingClientRect()
+        const viewport = view.scrollDOM.getBoundingClientRect()
+        return row.top >= viewport.top && row.bottom <= viewport.bottom
+      }
+      const immediate = inView()
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      return [immediate, inView(), view.scrollDOM.scrollLeft]
+    })
+    assert.deepEqual(visible, [true, true, 6])
+    await page.keyboard.press('Shift+ArrowRight')
+    assert.deepEqual(await page.evaluate(async () => {
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      view.scrollDOM.scrollTop = 40
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      const { anchor, head } = view.state.selection.main
+      return [view.scrollDOM.scrollTop, anchor, head, view.hasFocus]
+    }), [40, 2, 3, true])
+  })
+
   await t.test('initial Preview finishes folding every eligible function beyond the initial parse budget', async () => {
     const source = Array.from({ length: 500 }, (_, i) =>
       'function read' + i + '() {\n  const a = 1\n  const b = 2\n  const c = 3\n  const hidden = 4\n  return hidden\n}\n').join('')
