@@ -5,14 +5,22 @@ import { useReaderPreferences } from '../../useReaderSettings'
 import type { Attachment } from './attachment'
 import { CopyContext } from './CopyContext'
 
-type Props = { source: string; omitted: number; attachments: Attachment[]; choosing: boolean; selectionKey: string }
+type Props = {
+  source: string
+  omitted: number
+  attachments: Attachment[]
+  choosing: boolean
+  reviewRequired: boolean
+  selectionKey: string
+}
 
-export function CopyControls({ source, omitted, attachments, choosing, selectionKey }: Props) {
+export function CopyControls({ source, omitted, attachments, choosing, reviewRequired, selectionKey }: Props) {
   const { settings, save, status } = useReaderPreferences()
   const limit = settings.contextLimitKiB
   const { bytes, limitBytes, overBytes, allowed } = useMemo(() => contextBudget(source, limit), [source, limit])
   const total = useId()
   const loading = status === 'loading'
+  const disabled = choosing || reviewRequired || loading || !allowed
 
   return <>
     <label className="preview-limit">Copy limit
@@ -30,6 +38,6 @@ export function CopyControls({ source, omitted, attachments, choosing, selection
       {status === 'failed' && <div className="partial">Limit applies this session only. Retry saving in Reading.</div>}
       {status === 'fallback' && <div className="partial">Couldn’t load settings. Using defaults.</div>}
     </div>
-    <CopyContext key={selectionKey + ':' + limit + ':' + choosing} source={source} attachments={attachments} disabled={choosing || loading || !allowed} />
+    <CopyContext key={selectionKey + ':' + limit + ':' + disabled} source={source} attachments={attachments} disabled={disabled} />
   </>
 }

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { contextSource } from '../../editor/contextExcerpts'
 import { contextOmissions } from '../../editor/contextOmissions'
 import { ContextOmissions } from '../../intelligence/ContextOmissions'
@@ -29,22 +29,29 @@ function Preview({ block, text, filename, workspace }: Props) {
   const selected = useMemo(() => ranges && selection(ranges.entries, included), [ranges, included])
   const combined = useMemo(() => selected && contextSource(selected.source, attachments), [selected, attachments])
   const [omitted, setOmitted] = useState(new Set<number>())
+  const [review, setReview] = useState<'required' | 'reviewed'>()
+  const warning = useId()
   const preview = useMemo(() => combined == null ? null : contextOmissions(combined, omitted), [combined, omitted])
   if (!ranges || !selected) return <p role="alert">No verified block range for this revision. Check the source and select the block again.</p>
   const { entries, primary } = ranges
   const key = JSON.stringify([[...included], attachments.map(item => item.request.relativePath)])
+
+  function resetOmissions() {
+    if (omitted.size || review) setReview('required')
+    setOmitted(new Set())
+  }
 
   function toggle(from: number) {
     const next = new Set(included)
     if (next.has(from)) next.delete(from)
     else next.add(from)
     setIncluded(next)
-    setOmitted(new Set())
+    resetOmissions()
   }
 
   function changeAttachments(next: Attachment[]) {
     setAttachments(next)
-    setOmitted(new Set())
+    resetOmissions()
   }
 
   return <>
@@ -63,11 +70,18 @@ function Preview({ block, text, filename, workspace }: Props) {
     {block.rangesPartial && <div className="partial">Partial range list · Some supporting source may be missing.</div>}
     {workspace && <WorkspaceExcerpt workspace={workspace} imports={block.imports} items={attachments}
       change={changeAttachments} choice={choice} choose={setChoice} />}
-    {preview && <>
-      <ContextOmissions lines={preview.lines} omitted={omitted} change={setOmitted} />
+    {review === 'required' && <div className="partial" role="alert" id={warning}>
+      Omissions were cleared. Check the new selection and reapply any omissions before copying.
+    </div>}
+    {preview && <ContextOmissions lines={preview.lines} omitted={omitted} change={setOmitted} />}
+    {review && preview && <label className="preview-range">
+      <input type="checkbox" checked={review === 'reviewed'} aria-describedby={review === 'required' ? warning : undefined}
+        onChange={event => setReview(event.target.checked ? 'reviewed' : 'required')} />
+      I reviewed the new selection
+    </label>}
+    {preview &&
       <CopyControls source={preview.source} omitted={selected.omitted} attachments={attachments}
-        choosing={!!choice} selectionKey={key + ':' + [...omitted].join(',')} />
-    </>}
+        choosing={!!choice} reviewRequired={review === 'required'} selectionKey={key + ':' + [...omitted].join(',')} />}
   </>
 }
 
