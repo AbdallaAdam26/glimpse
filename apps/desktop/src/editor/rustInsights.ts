@@ -3,6 +3,7 @@ import type { Text } from '@codemirror/state'
 import type { BlockContext } from './blockContext'
 import type { Node } from './enclosing'
 import { earlyReturn, operation } from './rustOperations'
+import { rustReturnSummary } from './rustReturnSummary'
 
 type Insights = NonNullable<BlockContext['insights']>
 
@@ -70,4 +71,6 @@ export function rustInsights(doc: Text, body: Node, allowLoop: boolean) {
   if (timing) insights.push(...timing)
   if (first) return { summary: { text: first.text, line: first.line }, insights }
   if (timing) return { insights }
+  const summary = statements.length === 1 && rustReturnSummary(doc, statements[0])
+  if (summary) return { summary }
 }
