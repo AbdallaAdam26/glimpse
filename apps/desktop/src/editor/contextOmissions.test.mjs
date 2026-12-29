@@ -140,3 +140,20 @@ test('unfinished, nested and ambiguous spans cannot release a partial omission',
   assert.equal(contextOmissions(key + '\nfixture', new Set([1])), null)
   assert.equal(contextOmissions(key + '\n' + key + '\n-----END PRIVATE KEY-----', new Set([1])), null)
 })
+
+test('a private key may close its literal immediately after the footer without hiding later code', () => {
+  for (const delimiter of ['`', '"""', "'''"]) {
+    for (const eol of ['\n', '\r\n']) {
+      const block = ['before', 'key = ' + delimiter + '-----BEGIN PRIVATE KEY-----', 'fixture', '-----END PRIVATE KEY-----']
+      const after = 'keep("🌿")'
+      const source = [...block, '  ' + delimiter + (delimiter === '`' ? ';' : ''), after].join(eol)
+      assert.deepEqual(contextOmissions(source, new Set([2])), {
+        lines: [2], source: ['before', ...Array(4).fill('[omitted]'), after].join(eol),
+      })
+      for (const tail of ['', '"', delimiter === '`' ? '"""' : '`', delimiter + delimiter,
+        'keep()' + eol + delimiter, delimiter + '; keep()', '\\' + delimiter]) {
+        assert.equal(contextOmissions([...block, tail, after].join(eol), new Set([2])), null)
+      }
+    }
+  }
+})

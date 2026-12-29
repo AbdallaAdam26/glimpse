@@ -16,19 +16,15 @@ Open **Review AI access → Review source → Preview AI prompt**. The [manual h
 
 ## Local safeguard before request preparation
 
-After the existing selection and size checks, both offline request builders run a [local source check](../apps/desktop/src-tauri/src/providers/source_guard.rs) before serializing JSON. It blocks embedded private-key headers and quoted literals assigned to `password`, `apiKey`, `accessToken`, `refreshToken` and `clientSecret`. Names are case insensitive and compound names can use underscores or hyphens. A match blocks the entire selection. The check neither logs nor redacts the source.
+[Editor warnings](../apps/desktop/src/editor/sourceWarnings.ts) hide manual prompt preview and copying for the entire flagged block. The [native guard](../apps/desktop/src-tauri/src/providers/source_guard.rs) independently rejects flagged selections before ChatGPT or Go request serialization. Neither path automatically redacts source. [Context preview omissions](../apps/desktop/src/editor/contextOmissions.ts) affect that separate copy only.
 
-The same assignment rules cover `Authorization`, `Proxy-Authorization` and `X-API-Key` in any letter case. These header names require the exact hyphens shown. A quoted `Bearer` or `Basic` prefix makes the value a literal even when the rest is a variable reference. A standalone reference remains exempt.
+Both checks recognize embedded private-key headers and quoted assignments to `password`, `apiKey`, `accessToken`, `refreshToken` and `clientSecret`. Names are case insensitive. Compound names also allow an underscore or hyphen between words. The header names `Authorization`, `Proxy-Authorization` and `X-API-Key` require the exact hyphens shown.
 
-After the final `:` or `=`, the guard skips only spaces, tabs and line breaks before the opening quote. It can cross blank lines but stops at comments or code. The guard recognizes LF, CRLF and lone CR. Both request builders still require LF-normalized selections.
+- After `:` or `=`, the opening quote can follow spaces, tabs and blank lines. Comments or code interrupt the match. Native selections require LF line endings.
+- Single quotes, double quotes and backticks must close on the opening line. **Three matching opening quotes or backticks always block the assignment**, even for an empty, closed or reference-only value.
+- For ordinary closed values, only ASCII space, tab, CR and LF count as padding. Empty values and standalone references such as `$NAME`, `$settings.token` and `${settings.token}` are exempt. Braced paths require simple ASCII identifiers separated by dots. Invisible padding such as U+FEFF or U+0085, a `Bearer` or `Basic` prefix, or mixed text such as `fixture-${suffix}` blocks the exemption.
 
-As in the [editor warnings](../apps/desktop/src/editor/sourceWarnings.ts), single quotes, double quotes and backticks must close on the opening line. An unfinished edit or a backtick template that continues onto another line blocks preparation, even if the value so far looks empty or indirect. Only closed values qualify for the empty, whitespace-only or simple reference exemptions.
-
-For a flagged selection, `ResponsesRequirements::prepare` returns `Err(PreparationError::InvalidSelection)` after model validation. `go::prepare_body` returns `None`, which `Pending::prepare` maps to `Error::InvalidSelection` after eligibility checks. These errors contain no source or matched value.
-
-After trimming whitespace, the check allows a single braced reference such as `${name}` or `${settings.token}`. Each dot-separated segment must start with an ASCII letter or underscore and continue with ASCII letters, digits or underscores. Unbraced references such as `$NAME` and `$settings.token` remain allowed. Mixed values such as `fixture-${suffix}`, adjacent placeholders, malformed paths and expressions inside braces block preparation.
-
-Review the selection before sharing it. Examples in comments and legitimate template expressions can trigger this check. A comment between the assignment operator and the quote can prevent detection. Generic `token` and `secret` fields, other unrecognized names and indirect assignments can also pass. Accepted source stays unchanged.
+Review the exact source before sharing. These checks can flag examples in comments and miss indirect assignments, unfamiliar syntax or generic `token` and `secret` fields. A private-key header warning identifies the header line only. Omitting that line can leave the key body in a context copy.
 
 ## Visible evidence for both providers
 
