@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Manual review accepts one plain or JSON-fenced response, rejects commentary and preserves the previous text on oversized input. Source and citation checks still apply. Verified an isolated production build and nine Chromium handoff tests.
+
 - [x] The native gate retains the exact prepared body and rechecks selection and consent around dispatch. Live client construction and renderer access remain disabled. Verified formatting and 526 offline native tests against the same Rust tree using synthetic responses.
 
 - [x] Wrapped editors remeasure on width changes to keep folded lines and gutters aligned during resizing. Verified with an isolated production build, 708 editor tests and before/after frame captures. Visible WKWebView checks covered zoom, folds and resizing.

@@ -683,3 +683,5 @@ Call path navigation reuses Glimpse’s Context history and browser focus APIs. 
 The resize correction uses the existing CodeMirror 6 view plugin interface and ResizeObserver. No new dependency or external source.
 
 The guarded exchange connects existing Glimpse provider and workspace code. No additional dependencies or third-party source.
+
+Response recovery uses Glimpse’s existing explanation validator and synthetic clipboard fixtures. No external code or dependency added.

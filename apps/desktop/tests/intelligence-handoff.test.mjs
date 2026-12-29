@@ -220,3 +220,75 @@ test('a checked result disappears with the reviewed selection and cannot be repl
   assert.match(await page.locator('.handoff-error').innerText(), /different prompt/)
   assert.equal(await result.count(), 0)
 })
+
+function fence(json) {
+  return '```json\n' + json + '\n```'
+}
+
+test('one JSON fence keeps checked links and accepts the exact raw size limit', async t => {
+  const { page, open, prompt, input, check } = await setup(t)
+  await open()
+  const answer = fence(response(await prompt.textContent())).padEnd(8192)
+  await input.fill(answer)
+  await check.press('Enter')
+  const result = page.getByRole('group', { name: 'Pasted explanation' })
+  assert.ok(await result.isVisible())
+  await result.getByRole('button', { name: /Parses <img.*line 4/ }).press('Enter')
+  assert.deepEqual(await page.evaluate(() => jumps), [4])
+  assert.deepEqual(await page.evaluate(() => writes), [])
+})
+
+test('handoff rejects extra payloads and unsupported wrappers, preserving the draft for keyboard repair', async t => {
+  const { page, open, prompt, input, check } = await setup(t)
+  await open()
+  const valid = response(await prompt.textContent())
+  const wrapped = fence(valid)
+  const alert = page.locator('.handoff-error')
+  for (const raw of [
+    valid + valid, wrapped + '\n' + wrapped, fence(valid + '\n' + valid),
+    'Here you go\n' + wrapped, wrapped + '\nMore', valid + '\nMore',
+    wrapped.replace('json', 'javascript'), wrapped.replace('json', ''), wrapped.slice(0, -1),
+    fence(valid.replace('{"requestId"', '{"revision":0,"requestId"')),
+    fence(valid.replace('Skips empty input.', '??')),
+  ]) {
+    await input.fill(raw)
+    await input.evaluate(el => el.setSelectionRange(4, 4))
+    await check.press('Enter')
+    assert.match(await alert.innerText(), /Check the JSON/)
+    assert.equal(await input.inputValue(), raw)
+    assert.deepEqual(await input.evaluate(el => [document.activeElement === el, el.selectionStart, el.selectionEnd]), [true, 4, 4])
+    assert.equal(await input.getAttribute('aria-invalid'), 'true')
+  }
+  await input.fill(wrapped.padEnd(8193))
+  assert.match(await alert.innerText(), /8,192/)
+  assert.ok(await check.isDisabled())
+  assert.equal(await input.inputValue(), fence(valid.replace('Skips empty input.', '??')))
+  await input.fill('  ' + wrapped.replace('json', 'JSON').replaceAll('\n', '\r\n') + '\n')
+  assert.equal(await alert.innerText(), '')
+  await check.click()
+  assert.ok(await page.getByRole('group', { name: 'Pasted explanation' }).isVisible())
+  assert.deepEqual(await page.evaluate(() => [writes.length, checks.length]), [0, 1])
+})
+
+test('fenced responses still require the current target and meaningful citations', async t => {
+  const { page, open, prompt, input, check, select } = await setup(t)
+  await open()
+  const old = response(await prompt.textContent())
+  await select(source, 1)
+  await open()
+  const current = JSON.parse(response(await prompt.textContent()))
+  const brace = { ...current.behavior, from: current.to - 1, to: current.to }
+  for (const [answer, message] of [
+    [old, /different prompt/],
+    [JSON.stringify({ ...current, behavior: brace }), /citations/],
+    [JSON.stringify(current) + '\nMore', /without commentary/],
+  ]) {
+    await input.fill(fence(answer))
+    await check.click()
+    assert.match(await page.locator('.handoff-error').innerText(), message)
+    assert.equal(await input.inputValue(), fence(answer))
+    assert.equal(await page.getByRole('group', { name: 'Pasted explanation' }).count(), 0)
+  }
+  await input.press('Escape')
+  assert.deepEqual(await page.evaluate(() => [writes.length, jumps.length]), [0, 0])
+})
