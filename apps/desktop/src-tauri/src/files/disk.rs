@@ -61,7 +61,7 @@ fn snapshot(path: &Path) -> io::Result<Option<(Handle, String)>> {
     read_snapshot(disk, SOURCE_LIMIT, || current(path)).map(Some)
 }
 
-fn read_snapshot(
+pub(crate) fn read_snapshot(
     disk: Handle,
     limit: u64,
     verify: impl FnOnce() -> io::Result<Handle>,

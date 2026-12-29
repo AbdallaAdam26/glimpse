@@ -1,9 +1,13 @@
-use crate::{files::Session, workspace::commands::WorkspaceState};
+use crate::{
+    files::{Session, disk::read_snapshot},
+    workspace::commands::WorkspaceState,
+};
 use glimpse::{
     consent::Consent,
     go_gate::{self, Client, Current, Dispatch, Pending, Reply, TransportFailure},
     providers::{Selection, go},
 };
+use glimpse_core::SOURCE_LIMIT;
 use std::sync::{
     Arc, Mutex,
     atomic::{AtomicBool, Ordering},
@@ -63,9 +67,13 @@ impl<'a> Review<'a> {
     ) -> Result<T, Error> {
         let files = self.files.try_lock().map_err(|_| Error::Unavailable)?;
         let workspace = self.workspace.read().map_err(|_| Error::Unavailable)?;
-        workspace
-            .verify_explanation(self.id, self.path, self.relative, &files)
+        let resolve = || workspace.verify_explanation(self.id, self.path, self.relative, &files);
+        let (_, disk) = resolve()
+            .and_then(|file| read_snapshot(file, SOURCE_LIMIT, resolve))
             .map_err(|_| Error::Workspace)?;
+        if files.opened_text() != Some(disk.as_str()) {
+            return Err(Error::Workspace);
+        }
         let state = self.state.try_lock().map_err(|_| Error::Unavailable)?;
         action(&files, &state)
     }

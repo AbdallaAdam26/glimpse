@@ -1,5 +1,6 @@
 use super::{Session, Workspace, denied};
 use glimpse::providers::{Access, Block, Capability, Policy, Provider};
+use same_file::Handle;
 use serde::Serialize;
 use std::io;
 
@@ -47,14 +48,16 @@ impl Workspace {
         path: &str,
         relative: &str,
         session: &Session,
-    ) -> io::Result<()> {
+    ) -> io::Result<Handle> {
         let root = self.current(id)?;
-        if session.active_workspace() != Some((id, relative))
-            || root.verified_active(path, session)?.0 != relative
-        {
+        if session.active_workspace() != Some((id, relative)) {
             return Err(denied());
         }
-        Ok(())
+        let (resolved, identity) = root.verified_active(path, session)?;
+        if resolved != relative {
+            return Err(denied());
+        }
+        Ok(identity)
     }
 
     pub(super) fn explanation_preflight(

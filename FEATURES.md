@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Recheck the opened file against bounded disk snapshots before preparation, dispatch and acceptance. Three regressions cover same-length edits on the same file identity, including a change outside the selection during a simulated exchange. Formatting and 538 offline native tests passed. A write between the last preflight and dispatch remains possible. Live requests remain disabled.
+
 - [x] Save failures show the reason and recovery actions first. Expand the filename for the full path. Dismiss returns focus to the active reading surface without stealing it from a dialog. Verified an isolated production build and 23 browser tests including immediate typing after dismissal and narrow light and dark layouts.
 
 - [x] The offline Go transport now sets a 60-second timeout on each request. Regression tests cover late bytes, revocation at end of stream, cancellation inside a Unicode character and stale reviewed ranges. Formatting and 535 native tests passed in isolation. No live inference was attempted or enabled.
