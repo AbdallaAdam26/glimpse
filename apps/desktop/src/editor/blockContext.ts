@@ -9,6 +9,7 @@ import type { Bindings } from './contextBindings'
 import type { Enclosing, Node } from './enclosing'
 import { sourceInsights } from './insights'
 import { branchFlow, type BranchFlow } from './branchFlow'
+import { switchExplanation } from './switchExplanation'
 import { blockSummary } from './blockSummary'
 import { rememberJsExceptions } from './jsExceptionSteps'
 import { rememberDefaults } from './walkthroughDefaults'
@@ -86,10 +87,13 @@ export function blockContext(doc: Text, block: Enclosing, bindings: Bindings, re
   const insights = evidence.partial ? [] : sourceInsights(doc, block, bindings, evidence.calls, complete && !ranges.rangesPartial)
   const description = complete ? blockSummary(doc, block, ranges.rangesPartial) : undefined
   const flow = description?.branchFlow ?? (complete && branchFlow(doc, block, ranges.rangesPartial))
+  const switchDetails = flow ? switchExplanation(doc, block, flow) : undefined
+  const summary = description?.summary ?? switchDetails?.summary
+  if (switchDetails) insights.push(...switchDetails.insights)
   if (description?.comparison) insights.push({ kind: 'behavior', ...description.comparison })
   const result: BlockContext = {
     ...(flow ? { branchFlow: flow } : {}),
-    ...(description && { summary: description.summary }),
+    ...(summary && { summary }),
     ...ranges,
     ...(references.imports.length ? { imports: references.imports } : {}),
     ...(insights.length ? { insights } : {}),
