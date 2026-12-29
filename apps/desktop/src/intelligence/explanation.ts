@@ -22,6 +22,13 @@ type Claim = { text: string; from: number; to: number }
 
 const meaningful = /[^\s{}()\[\],;\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}]/u
 
+type Offsets = Map<Explanation['summary'], number>
+const citations = new WeakMap<Explanation, Offsets>()
+
+export function citationOffset(explanation: Explanation, row: Explanation['summary']) {
+  return citations.get(explanation)?.get(row)
+}
+
 function fields(value: unknown, keys: string[]): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value) &&
     Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key))
@@ -55,6 +62,7 @@ export function readExplanation(
   if (value.requestId !== target.requestId || value.revision !== target.revision ||
       value.from !== target.from || value.to !== target.to) return 'stale'
 
+  const offsets: Offsets = new Map()
   const seen = new Set<string>()
   function claim(item: unknown) {
     if (!fields(item, ['text', 'from', 'to'])) return
@@ -72,9 +80,12 @@ export function readExplanation(
     const key = prose.replace(/\s+/gu, ' ').replace(/ ?\.$/u, '')
     if (seen.has(key)) return
     seen.add(key)
+    const offset = start + firstMeaningful
     let line = firstLine
-    for (let i = 0; i < start + firstMeaningful; i++) if (source[i] === '\n') line++
-    return { text: prose, line }
+    for (let i = 0; i < offset; i++) if (source[i] === '\n') line++
+    const row = { text: prose, line }
+    offsets.set(row, offset)
+    return row
   }
 
   const summary = claim(value.behavior)
@@ -86,8 +97,10 @@ export function readExplanation(
     for (const item of items) {
       const row = claim(item)
       if (!row) return
-      insights.push({ kind, ...row })
+      insights.push(Object.assign(row, { kind }))
     }
   }
-  return { summary, insights }
+  const explanation = { summary, insights }
+  citations.set(explanation, offsets)
+  return explanation
 }

@@ -509,3 +509,5 @@ Exact declaration filtering uses existing Glimpse parsers and JavaScript literal
 The shared evidence instructions and multi-statement fixtures were written for Glimpse. Existing Serde request serialization is unchanged.
 
 The read-only focus fix uses existing CodeMirror view APIs and the DOM Selection API. The keyboard regression is original.
+
+Citation previews reuse the Glimpse caller excerpt utility and React event handlers. The long-line and Unicode fixtures are original.

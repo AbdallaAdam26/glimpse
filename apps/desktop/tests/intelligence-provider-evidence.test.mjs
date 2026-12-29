@@ -190,3 +190,64 @@ test('provider line reporting clears on dismissal and resolver replacement witho
   await page.clock.runFor(500)
   assert.deepEqual(await page.evaluate(() => [lines, jumps, requests.length]), [[6, undefined, 6, undefined], [], 1])
 })
+
+async function longCitation(t, shared) {
+  const page = await mountWithClock(t)
+  const prefix = 'const marker = "🍃";\n'
+  const padding = '🌿'.repeat(121)
+  const block = 'function read(x) {\n  before("' + padding + '");  取得(x); after("' + padding + '");\n}'
+  const text = (prefix + block).replaceAll('\n', '\r\n')
+  await page.evaluate(text => select({ text, line: 2, enabled: true }), text)
+  await page.clock.runFor(400)
+  const target = await page.evaluate(() => requests[0].target)
+  const at = part => prefix.length + block.indexOf(part)
+  await page.evaluate(reply => requests[0].finish(JSON.stringify(reply)), {
+    ...target,
+    behavior: { text: 'Reads the value.', from: at(');  '), to: at('取得') + 2 },
+    strengths: shared ? [{ text: 'Runs setup.', from: at('before'), to: at('before') + 6 }] : [],
+    tradeoffs: [],
+  })
+  const heading = page.getByText('Provider explanation', { exact: true })
+  await heading.press('Enter')
+  const provider = page.locator('details').filter({ has: heading })
+  const summary = provider.getByRole('button', { name: /Reads the value/ })
+  return { page, text, provider, summary, code: provider.locator('.explanation-evidence code') }
+}
+
+test('a late UTF-16 citation previews its token and disappears on stale text', async t => {
+  const { page, text, summary, code } = await longCitation(t, false)
+  await summary.focus()
+  const excerpt = await code.textContent()
+  assert.match(excerpt, /^….*取得\(x\).*…$/u)
+  assert.doesNotMatch(excerpt, /before|[\uD800-\uDFFF]/u)
+  assert.ok(excerpt.length <= 160)
+  await summary.press('Enter')
+  await page.evaluate(text => render({ text }), text.replace('取得', '変更'))
+  assert.equal(await page.locator('.explanation-evidence').count(), 0)
+  assert.equal(await summary.count(), 0)
+  await page.clock.runFor(500)
+  assert.deepEqual(await page.evaluate(() => [jumps, requests.length]), [[3], 1])
+})
+
+test('two provider claims on one long line preview their own citations by focus and hover', async t => {
+  const { page, provider, summary, code } = await longCitation(t, true)
+  await provider.getByText('Strengths', { exact: true }).press('Enter')
+  const strength = provider.getByRole('button', { name: /Runs setup.*line 3/ })
+  await page.keyboard.press('Shift+Tab')
+  assert.ok(await summary.evaluate(el => el === document.activeElement))
+  assert.match(await code.textContent(), /取得\(x\)/)
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Tab')
+  assert.ok(await strength.evaluate(el => el === document.activeElement))
+  assert.match(await code.textContent(), /^before\(/)
+  assert.doesNotMatch(await code.textContent(), /取得/)
+  await summary.hover()
+  assert.match(await code.textContent(), /取得\(x\)/)
+  await strength.hover()
+  assert.match(await code.textContent(), /^before\(/)
+  assert.deepEqual(await page.evaluate(() => [jumps, requests.length]), [[], 1])
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Escape')
+  assert.equal(await code.count(), 0)
+  assert.deepEqual(await page.evaluate(() => [jumps, requests.length]), [[3], 1])
+})

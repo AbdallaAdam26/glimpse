@@ -1,13 +1,15 @@
 import { useEffect, useRef, type PointerEvent, type SyntheticEvent } from 'react'
 import type { BlockContext } from '../editor/blockContext'
 
+type EvidenceRow = { text: string; line: number }
+
 type Props = {
   imported?: boolean
   expandTradeoffs?: boolean
   summary?: BlockContext['summary']
   insights?: BlockContext['insights']
   jump: (line: number) => void
-  onEvidence?: (line: number | undefined) => void
+  onEvidence?: (line: number | undefined, row?: EvidenceRow) => void
 }
 
 const labels = { behavior: 'Behavior', strength: 'Strength', tradeoff: 'Trade-off' }
@@ -34,12 +36,12 @@ function useEvidenceHandlers(evidence: Props['onEvidence']) {
     }
   }, [evidence])
 
-  return (line: number) => {
+  return (row: EvidenceRow) => {
     if (!evidence) return
     const show = (event: SyntheticEvent<HTMLButtonElement>) => {
       if (active.current === event.currentTarget) return
       active.current = event.currentTarget
-      evidence(line)
+      evidence(row.line, row)
     }
     const hide = (event: SyntheticEvent<HTMLButtonElement>) => {
       if (event.currentTarget !== active.current) return
@@ -61,8 +63,9 @@ function useEvidenceHandlers(evidence: Props['onEvidence']) {
 
 export function SourceInsights({ insights = [], summary, jump, imported, expandTradeoffs, onEvidence }: Props) {
   const handlers = useEvidenceHandlers(imported ? undefined : onEvidence)
-  function link(label: string, { text, line }: { text: string; line: number }, kind: keyof typeof labels = 'behavior') {
-    return <button key={label + line + text} className="action source-link" {...handlers(line)} onClick={() => jump(line)}
+  function link(label: string, row: EvidenceRow, kind: keyof typeof labels = 'behavior') {
+    const { text, line } = row
+    return <button key={label + line + text} className="action source-link" {...handlers(row)} onClick={() => jump(line)}
       aria-label={(imported ? 'Imported ' : '') + label + ' · ' + text + ' · line ' + line}>
       <span data-insight={kind}>{text}</span><small>L{line}</small>
     </button>
