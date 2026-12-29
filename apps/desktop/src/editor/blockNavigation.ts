@@ -25,6 +25,15 @@ export function blockAvailability(items: OutlineItem[], line: number, column: nu
   return { previous: previous >= 0, next: next < items.length }
 }
 
+function releaseInactiveSelection(view: EditorView) {
+  if (!view.state.readOnly || view.hasFocus) return
+  const content = view.contentDOM
+  const selection = content.ownerDocument.getSelection()
+  if (selection && content.contains(selection.anchorNode) && content.contains(selection.focusNode)) {
+    selection.removeAllRanges()
+  }
+}
+
 export function blockNavigation() {
   let indexed: Text | undefined
   let blocks: Block[] = []
@@ -65,6 +74,7 @@ export function blockNavigation() {
         const index = step === 1 ? next : previous
         if (!blocks[index]) continue
         target = index
+        releaseInactiveSelection(view)
         revealPosition(view, blocks[index].from)
       }
       if (target !== undefined) select(target)

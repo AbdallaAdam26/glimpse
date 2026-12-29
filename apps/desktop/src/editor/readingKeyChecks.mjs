@@ -56,6 +56,35 @@ export async function readingKeyChecks(t, page, { mount, key, latest }) {
     assert.equal(await latest(), undefined)
   })
 
+  await t.test('A pending read-only DOM selection cannot undo F6 navigation at the next measurement', async () => {
+    await mount(source, 'pending.ts', 'pending-layout', false, 4)
+    await configure(layout)
+    await page.evaluate(() => {
+      lock(true)
+      setDistractionFree(true)
+      view.focus()
+    })
+    await key('F6')
+    await key('j')
+    assert.equal(await active(), '4')
+    assert.equal(await line(), 1)
+    const lines = await page.evaluate(async () => {
+      const current = () => view.state.doc.lineAt(view.state.selection.main.head).number
+      const button = document.activeElement
+      document.getSelection().collapse(view.contentDOM.querySelector('.cm-line'), 0)
+      button.dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true, cancelable: true }))
+      const immediate = current()
+      await new Promise(resolve => view.requestMeasure({ read: () => current(), write: resolve }))
+      return [immediate, current()]
+    })
+    assert.deepEqual(lines, [4, 4])
+    assert.equal(await active(), '4')
+    await key('Escape')
+    assert.ok(await page.evaluate(() => view.hasFocus))
+    assert.equal(await line(), 4)
+    assert.equal(await latest(), undefined)
+  })
+
   await t.test('Live remapping keeps focus, manual folds, selection, typing and undo intact', async () => {
     await mount(source, 'live.js', 'live-layout', false, 4)
     await configure(layout)
