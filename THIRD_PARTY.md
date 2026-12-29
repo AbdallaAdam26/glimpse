@@ -747,3 +747,5 @@ The workflow documentation and recovery test use existing Glimpse components and
 Appearance spacing and Reading focus behavior use existing Glimpse styles and React event handlers. No new assets or dependencies.
 
 Context uses native details elements and existing Glimpse source links. Tests use synthetic local fixtures. No new dependencies or outside assets.
+
+The preview fix uses the existing CodeMirror editor and browser scroll events. The regression test uses synthetic source and adds no dependencies.
