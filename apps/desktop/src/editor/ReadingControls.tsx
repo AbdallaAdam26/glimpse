@@ -58,7 +58,7 @@ export function Toolbar(props: Tools) {
       onKeyDown={event => {
         if (!event.defaultPrevented && (event.key === 'Escape' || event.key === 'F6')) readingKey(event, props)
       }}>
-      {level && <>
+      {level &&
         <div className="glimpse-levels" role="group" aria-label="Reading level" aria-description={hint} ref={controls}
           onKeyDown={event => readingKey(event, props)}>
           {levelActions.map(action => {
@@ -73,12 +73,17 @@ export function Toolbar(props: Tools) {
               </button>
             )
           })}
+        </div>}
+      <div className="glimpse-tool-actions">
+        <div>
+          {level && <button type="button" onClick={() => act('foldAll')}>Fold all</button>}
+          <button type="button" onClick={() => act('find')}>Find</button>
         </div>
-        <button type="button" onClick={() => act('foldAll')}>Fold all</button>
-      </>}
-      <button type="button" onClick={() => act('find')}>Find</button>
-      <button type="button" disabled={readOnly} onClick={() => act('undo')}>Undo</button>
-      <button type="button" disabled={readOnly} onClick={() => act('redo')}>Redo</button>
+        <div>
+          <button type="button" disabled={readOnly} onClick={() => act('undo')}>Undo</button>
+          <button type="button" disabled={readOnly} onClick={() => act('redo')}>Redo</button>
+        </div>
+      </div>
     </div>
   )
 }

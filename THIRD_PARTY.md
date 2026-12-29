@@ -719,3 +719,5 @@ Request timeouts use the existing [reqwest 0.13.5 blocking API](https://docs.rs/
 Recovery uses native disclosure controls, existing Glimpse UI styles and synthetic Playwright fixtures. No new dependencies or external assets.
 
 Disk verification reuses Glimpse’s existing snapshot reader and same-file handles. No new dependencies or copied code.
+
+Toolbar layout uses CSS flex wrapping and the existing Glimpse reading controls. No external code or assets added.

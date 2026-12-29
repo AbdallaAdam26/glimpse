@@ -45,6 +45,33 @@ export async function toolbarChecks(t, page, { mount, sample, key }) {
         assert.deepEqual(await layout(), { width: 320, rows: 1, fits: true })
       }
     })
+
+    await t.test('Enlarged tools keep related actions together, read-only=' + locked, async () => {
+      await mount(sample, 'large.ts', 'large-' + locked, false, 4, false, false, undefined, undefined, locked)
+      await resize(320)
+      await page.evaluate(() => view.focus())
+      await key('F6')
+      await key('2')
+      for (const size of [14, 24, 28]) {
+        await buttons.evaluateAll((nodes, px) => nodes.forEach(el => { el.style.fontSize = px + 'px' }), size)
+        const rows = await buttons.evaluateAll(nodes => nodes.map(el => el.getBoundingClientRect().top))
+        assert.deepEqual(await layout(), { width: 320, rows: size === 28 ? 3 : 2, fits: true })
+        assert.equal(rows[4], rows[5])
+        assert.equal(rows[6], rows[7])
+        assert.ok(rows[4] > rows[3])
+        assert.ok(await levels.nth(1).evaluate(button => {
+          const label = button.querySelector('span')
+          const group = button.parentElement
+          return button.matches(':focus-visible') && label.scrollWidth <= label.clientWidth &&
+            label.getBoundingClientRect().left > group.lastElementChild.getBoundingClientRect().right &&
+            label.getBoundingClientRect().right <= group.getBoundingClientRect().right
+        }))
+      }
+      for (let i = 0; i < 3; i++) await key('Tab')
+      assert.ok(await buttons.nth(4).evaluate(el => el.matches(':focus-visible')))
+      await key('Escape')
+      assert.ok(await page.evaluate(() => view.hasFocus))
+    })
   }
 
   await t.test('Compact level names follow hover and keyboard focus without switching levels', async () => {
