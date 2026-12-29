@@ -34,13 +34,18 @@ export function sourceInsights(doc: Text, { body, fn }: Enclosing, bindings: Bin
   const parse = calls.find(call => call.from < (exit?.to ?? fn.to) &&
     simpleName(doc, call.firstChild) === 'JSON.parse' && bindings.isGlobal('JSON', call) && !call.getChild('?.'))
   let combined
+  let settled: Node | undefined
   for (const call of calls) {
     if (call.from >= (exit?.to ?? fn.to)) break
     const candidate = promiseAll(doc, fn, bindings, call)
     if (!candidate) continue
+    if (candidate.name === 'Promise.allSettled') {
+      if (complete) settled ??= call
+      continue
+    }
+    if (combined && !combined.caught) continue
     const caught = candidate.awaited && locallyCaught(call, fn)
     if (!combined || !caught) combined = { call, caught }
-    if (!caught) break
   }
   const index = statements.findIndex(node => !['ExpressionStatement', 'VariableDeclaration'].includes(node.name))
   const branch = statements[index]
@@ -73,6 +78,12 @@ export function sourceInsights(doc: Text, { body, fn }: Enclosing, bindings: Bin
     }
   }
 
+  if (settled) {
+    add('behavior', 'Promise.allSettled reports each outcome in input order. A synchronous throw while building the array prevents the call.', settled)
+    add('strength', 'Fulfilled values and rejection reasons are available together.', settled)
+    add('tradeoff', 'Even after a rejection, Promise.allSettled waits for the slowest input to settle.', settled)
+  }
+
   let previous
   for (const statement of statements) {
     const current = directOperation(doc, statement)
@@ -87,7 +98,7 @@ export function sourceInsights(doc: Text, { body, fn }: Enclosing, bindings: Bin
     previous = current
   }
 
-  if (!loop && !guard && !parse && !combined) {
+  if (!loop && !guard && !parse && !combined && !settled) {
     const behavior = body.name !== 'Block' ? resultText(doc, body)
       : exit && exit.from === branch?.from ? exitText(doc, exit) : undefined
     if (behavior) add('behavior', behavior + '.', exit ?? body)

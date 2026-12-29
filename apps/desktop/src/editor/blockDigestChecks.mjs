@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { digestImportChecks } from './digestImportChecks.mjs'
+import { promiseSettledChecks } from './promiseSettledChecks.mjs'
 import { loopTimingChecks } from './loopTimingChecks.mjs'
 import { loopAwaitChecks } from './loopAwaitChecks.mjs'
 import { digestCallChecks } from './digestCallChecks.mjs'
@@ -17,6 +18,7 @@ export async function blockDigestChecks(t, page, { mount, key }) {
     return read()
   }
 
+  await promiseSettledChecks(t, page, { open, key })
   await loopTimingChecks(t, page, { open, key })
   await loopAwaitChecks(t, page, { open, key })
   await digestCallChecks(t, page, { open, key })
