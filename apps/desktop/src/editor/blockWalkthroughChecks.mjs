@@ -81,6 +81,47 @@ export async function blockWalkthroughChecks(t, page, open) {
     ])
   })
 
+  for (const [path, header, first, second, end] of [
+    ['a.js', 'function read() {', 'work();', 'return 7;', '}'],
+    ['a.ts', 'async function read() {', 'await fetchData();', 'throw error;', '}'],
+    ['a.py', 'def read():', 'work()', 'raise Missing()', ''],
+    ['a.rs', 'fn read() {', 'work();', 'return 7;', '}'],
+  ]) {
+    await t.test(path + ' Walkthrough anchors long excerpts at syntax after string and comment decoys', async () => {
+      const row = code => {
+        const decoy = 'decoy ' + code + ' ' + '🌿'.repeat(100)
+        const prefix = path === 'a.py' ? 'label = "' + decoy + '"; ' : '/* ' + decoy + ' */ '
+        return '    ' + prefix + code
+      }
+      await open(['', header, row(first), row(second), end].join('\r\n'), path, 2)
+      const result = await steps(path)
+      assert.deepEqual(result.map(s => s.line), [3, 4])
+      for (const [i, code] of [first, second].entries()) {
+        const { excerpt } = result[i]
+        assert.ok(excerpt.endsWith(code), excerpt)
+        assert.doesNotMatch(excerpt, /decoy|[\uD800-\uDFFF]/u)
+        assert.ok(excerpt.length <= 160)
+      }
+      assert.ok(await page.evaluate(() => contexts.at(-1).facts.every(f => !('from' in f) && !('to' in f))))
+    })
+  }
+
+  await t.test('Walkthrough uses block-relative guard positions and refuses detached facts on a decoy line', async () => {
+    const text = 'const prior = 1; function read(x) { /* if (!x) ' + 'a'.repeat(210) +
+      ' */ if (!x) return 0;\r\n  finish(); // if (!x)\r\n}'
+    await open(text, 'guard.ts')
+    const result = await steps('guard.ts')
+    assert.match(result[0].excerpt, /if \(!x\) return 0;$/)
+    assert.equal(result[0].description, 'Guard condition · Return')
+    const changed = await page.evaluate(() => {
+      const block = contexts.at(-1)
+      const guard = block.facts.find(fact => fact.kind === 'guard')
+      guard.line = 2
+      return blockWalkthrough('guard.ts', sourceState()[0], block)
+    })
+    assert.deepEqual(changed.map(step => step.description), ['Return', 'Call to finish'])
+  })
+
   await t.test('Walkthrough caps folded TypeScript steps and clips long excerpts around the call', async () => {
     const calls = Array.from({ length: 14 }, (_, i) => '  work(' + i + ')')
     await open(['function read(): void {', '  /*' + '🍃'.repeat(100) + '*/ café()', ...calls, '}'].join('\n'),

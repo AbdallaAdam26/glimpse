@@ -2,7 +2,7 @@ import type { Text } from '@codemirror/state'
 import type { BlockContext } from './blockContext'
 import type { Node } from './enclosing'
 
-export type PythonClause = { kind: 'clause'; label: string; line: number; description: string }
+export type PythonClause = { kind: 'clause'; label: string; line: number; from: number; description: string }
 const clauses = new WeakMap<BlockContext, PythonClause[] | null>()
 
 function collect(doc: Text, statement: Node, result: PythonClause[]) {
@@ -12,7 +12,7 @@ function collect(doc: Text, statement: Node, result: PythonClause[]) {
     if (node.name !== 'Comment') children.push(node)
   }
   function add(node: Node, description: string) {
-    result.push({ kind: 'clause', label: node.name, line: doc.lineAt(node.from).number, description })
+    result.push({ kind: 'clause', label: node.name, from: node.from, line: doc.lineAt(node.from).number, description })
   }
 
   const [start, body] = children
