@@ -9,6 +9,7 @@ export type Choice = {
   keywords?: string
   path?: string
   run: () => void
+  onShiftEnter?: () => void
 }
 
 function score(choice: Choice, term: string) {

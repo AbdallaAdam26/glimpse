@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Follow a local call to its definition with Shift+Enter in Browse block summaries. Enter and click still select the call. Desktop build and 574 editor and navigation checks passed.
+
 - [x] F6 then B opens Browse block summaries from supported primary editors. Verified the build and 558 combined checks. A further 20 browser checks passed after restoring forward and reversed reference selections across distraction-free mode changes.
 
 - [x] Local calls in Browse block summaries links verified callers and definitions, up to 12 call rows per block. The desktop build and 566 combined checks passed.

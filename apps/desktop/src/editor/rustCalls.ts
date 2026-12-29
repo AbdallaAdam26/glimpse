@@ -1,4 +1,5 @@
 import type { Text } from '@codemirror/state'
+import type { CallTarget } from './callSite'
 import { addCaller, type CallerSites } from './callerSites'
 import type { Node, Tree } from './enclosing'
 import { rustFreeFunctions } from './rustBindings'
@@ -10,7 +11,7 @@ type Group = { identifiers: Node[], from: number, to: number }
 function build(doc: Text, tree: Tree) {
   const sites = rustFreeFunctions(doc, tree)
   if (!sites) return
-  const targets = new Map<number, number>()
+  const targets = new Map<number, CallTarget>()
   const incoming = new Map<number, CallerSites>()
   const references = new Map<number, Group>()
   const definitions = new Map<number, Set<Definition>>()
@@ -21,7 +22,7 @@ function build(doc: Text, tree: Tree) {
       if (!target) continue
       const { fn, id } = target
       if (fn.from !== owner.fn.from) direct.add(target)
-      targets.set(call.from, doc.lineAt(fn.from).number)
+      targets.set(call.from, { line: doc.lineAt(fn.from).number, offset: id.from })
       const group = references.get(id.from) ?? { identifiers: [id], from: fn.from, to: fn.to }
       group.identifiers.push(call)
       references.set(id.from, group)

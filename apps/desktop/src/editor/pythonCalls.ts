@@ -1,4 +1,5 @@
 import type { Text } from '@codemirror/state'
+import type { CallTarget } from './callSite'
 import { addCaller, type CallerSites } from './callerSites'
 import type { Node, Tree } from './enclosing'
 import { pythonNames } from './pythonBindings'
@@ -43,13 +44,13 @@ export function pythonCallSites(doc: Text, tree: Tree) {
 export function pythonCallIndex(doc: Text, tree: Tree) {
   const sites = pythonCallSites(doc, tree)
   if (!sites) return
-  const targets = new Map<number, number>()
+  const targets = new Map<number, CallTarget>()
   const definitions = new Map<number, Map<string, Node>>()
   const incoming = new Map<number, CallerSites>()
   for (const { name, node, owner } of sites.references) {
     if (!owner) continue
     const target = sites.definitions.get(name)!
-    targets.set(node.from, target.line)
+    targets.set(node.from, { line: target.line, offset: target.id.from })
     if (owner.from !== target.fn.from) {
       const direct = definitions.get(owner.from) ?? new Map<string, Node>()
       direct.set(name, target.fn)

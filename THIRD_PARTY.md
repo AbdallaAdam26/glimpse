@@ -461,3 +461,5 @@ Local calls reuse parser-backed Context facts, exact CodeMirror offsets and the 
 The shortcut builds on Glimpse reading controls and browser keyboard events with original synthetic tests. No new dependencies or external code.
 
 Reference selection restoration uses the existing CodeMirror EditorView focus API. The regression fixtures are original.
+
+Local definition navigation uses existing Glimpse parser facts and the keyboard picker. Tests use original synthetic examples. No new dependencies or copied external code.

@@ -50,10 +50,11 @@ export function Picker({ title, placeholder, hint, filter, stacked, choices, emp
     close()
   }
 
-  function choose(choice: Choice) {
+  function choose(choice: Choice, shiftEnter = false) {
     if (locked) return
     if (closeOnSelect) dismiss()
-    choice.run()
+    if (shiftEnter && choice.onShiftEnter) choice.onShiftEnter()
+    else choice.run()
   }
 
   function resetSelection() {
@@ -76,7 +77,7 @@ export function Picker({ title, placeholder, hint, filter, stacked, choices, emp
       case 'ArrowUp': setIndex(active === 0 ? last : active - 1); break
       case 'Home': setIndex(0); break
       case 'End': setIndex(last); break
-      case 'Enter': if (!event.repeat) choose(selected); break
+      case 'Enter': if (!event.repeat) choose(selected, event.shiftKey); break
       default: return
     }
     event.preventDefault()

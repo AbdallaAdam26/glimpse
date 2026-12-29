@@ -14,12 +14,13 @@ export type Mode = typeof modes[number]['kind']
 export function blockChoices(result: BlockDigest, mode: Mode, select: Jump): Choice[] {
   return result.items.flatMap((item): Choice[] => {
     if (mode === 'calls') {
-      return item.calls?.map(({ name, line, offset, targetLine }, index) => ({
+      return item.calls?.map(({ name, line, offset, targetLine, targetOffset }, index) => ({
         id: [mode, item.offset, index].join(':'),
         title: item.name + ' → ' + name,
         detail: 'Definition L' + targetLine,
         location: 'Call L' + line,
         run: () => select(line, offset),
+        onShiftEnter: () => select(targetLine, targetOffset),
       })) ?? []
     }
     const rows = mode === 'summary' ? [{ ...item, text: item.summary }] : item.insights?.filter(row => row.kind === mode) ?? []
