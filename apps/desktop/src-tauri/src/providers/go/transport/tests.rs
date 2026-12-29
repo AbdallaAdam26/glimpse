@@ -133,6 +133,10 @@ fn injection_round_trips_through_the_original_gate() {
             assert_eq!(message.body, body);
             let request = http::request(&http::client()?, message)?;
             assert_eq!(
+                request.timeout().copied(),
+                Some(std::time::Duration::from_secs(60))
+            );
+            assert_eq!(
                 request.url().as_str(),
                 "https://opencode.ai/inference/go/anthropic/v1/messages"
             );
@@ -182,6 +186,42 @@ fn cancellation_or_rotation_during_exchange_discards_response() {
         send(&id, &body(), &flag, &lease),
         Err(TransportError::SessionChanged)
     );
+}
+
+#[test]
+fn timeout_or_revocation_at_eof_discards_buffered_bytes() {
+    use std::io::{ErrorKind, Read};
+
+    struct Tail<'a>(Option<&'a mut Consent>);
+    impl Read for Tail<'_> {
+        fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
+            if let Some(consent) = self.0.take() {
+                consent.revoke();
+                Ok(0)
+            } else {
+                Err(ErrorKind::TimedOut.into())
+            }
+        }
+    }
+
+    for revoke in [false, true] {
+        let (mut consent, lease) = granted();
+        let mut session = Session::default();
+        let id = session.begin();
+        let send = sender(&id, "fixture", "fixture", |_, guard| {
+            let bytes = b"{}".as_slice().chain(Tail(revoke.then_some(&mut consent)));
+            http::read_response(200, Some(2), bytes, guard)
+        });
+        let expected = if revoke {
+            TransportError::Cancelled
+        } else {
+            TransportError::Network
+        };
+        assert_eq!(
+            send(&id, &body(), &AtomicBool::new(false), &lease),
+            Err(expected)
+        );
+    }
 }
 
 #[test]

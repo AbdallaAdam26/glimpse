@@ -713,3 +713,5 @@ Focus handling uses browser events and Glimpse’s synthetic file fixtures. No t
 Context and source review use existing Glimpse components and styles. No additional dependencies or copied assets.
 
 Folder guidance and filter recovery use existing Glimpse controls and browser APIs. No new external assets or dependencies.
+
+Request timeouts use the existing [reqwest 0.13.5 blocking API](https://docs.rs/reqwest/0.13.5/reqwest/blocking/struct.RequestBuilder.html#method.timeout). Tests use synthetic fixtures. No third-party code was copied.
