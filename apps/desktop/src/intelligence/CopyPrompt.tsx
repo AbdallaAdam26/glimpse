@@ -24,9 +24,16 @@ type Props = { workspace: ReviewWorkspace; prompt: string; onCopied: () => void 
 export function CopyPrompt({ workspace, prompt, onCopied }: Props) {
   const [allowed, setAllowed] = useState(false)
   const [status, setStatus] = useState<'idle' | 'copying' | 'copied' | 'failed'>('idle')
+  const [folded, setFolded] = useState(false)
+  const actions = useRef<HTMLDivElement>(null)
   const copying = status === 'copying'
   const pending = useRef<AbortController | null>(null)
   useLayoutEffect(() => () => pending.current?.abort(), [])
+
+  useLayoutEffect(() => {
+    const retry = status === 'failed' && actions.current?.contains(document.activeElement)
+    if (retry || (allowed && status === 'idle')) actions.current?.scrollIntoView({ block: 'nearest' })
+  }, [allowed, status])
 
   async function copy(button: HTMLButtonElement) {
     if (!allowed || pending.current) return
@@ -39,7 +46,10 @@ export function CopyPrompt({ workspace, prompt, onCopied }: Props) {
       if (!controller.signal.aborted) {
         setAllowed(false)
         setStatus('copied')
-        if (document.activeElement === button) onCopied()
+        if (document.activeElement === button) {
+          setFolded(true)
+          onCopied()
+        }
       }
     } catch {
       if (!controller.signal.aborted) setStatus('failed')
@@ -48,13 +58,28 @@ export function CopyPrompt({ workspace, prompt, onCopied }: Props) {
     }
   }
 
+  const preview = <pre tabIndex={0} aria-label="Selection prompt">{prompt}</pre>
   return <>
+    {folded ? <details className="copied-prompt" onKeyDown={event => {
+      if (event.key !== 'Escape' || event.nativeEvent.isComposing || !event.currentTarget.open) return
+      event.preventDefault()
+      event.stopPropagation()
+      event.currentTarget.open = false
+      event.currentTarget.querySelector('summary')?.focus()
+    }}>
+      <summary onClick={event => event.currentTarget.focus({ preventScroll: true })}>Review copied prompt</summary>
+      {preview}
+    </details> : preview}
     <label className="handoff-consent">
       <input type="checkbox" checked={allowed} disabled={copying}
-        onChange={event => { setAllowed(event.target.checked); setStatus('idle') }} />
+        onChange={event => {
+          setAllowed(event.target.checked)
+          setStatus('idle')
+          setFolded(false)
+        }} />
       I have permission to share this code.
     </label>
-    <div className="handoff-actions">
+    <div className="handoff-actions" ref={actions}>
       <button className="action" type="button" disabled={!allowed} aria-disabled={copying}
         onClick={event => copy(event.currentTarget)}>Copy prompt</button>
       <span role="status">

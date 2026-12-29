@@ -721,3 +721,5 @@ Recovery uses native disclosure controls, existing Glimpse UI styles and synthet
 Disk verification reuses Glimpse’s existing snapshot reader and same-file handles. No new dependencies or copied code.
 
 Toolbar layout uses CSS flex wrapping and the existing Glimpse reading controls. No external code or assets added.
+
+Manual handoff uses existing Glimpse validation, browser disclosure controls and a simulated clipboard for tests. No new external dependencies.

@@ -30,6 +30,7 @@ export function ManualHandoff(props: Props) {
   }}>
     <summary ref={trigger} onClick={event => {
       event.preventDefault()
+      event.currentTarget.focus({ preventScroll: true })
       setOpen(!open)
     }}>{open ? 'Cancel handoff' : 'Preview AI prompt'}</summary>
     {open && <div role="region" aria-label="Manual AI handoff"><Session {...props} /></div>}
@@ -54,7 +55,10 @@ function Session({ selection, workspace, jump }: Props) {
     if (result) output.current?.focus()
   }, [result])
 
+  const canCheck = !!response.trim() && error !== sizeError
+
   function validate() {
+    if (!canCheck) return
     const answer = handoffResponse(response, target, selection)
     if (typeof answer === 'string') {
       setError(answer)
@@ -74,7 +78,6 @@ function Session({ selection, workspace, jump }: Props) {
   return <>
     <strong>Manual AI handoff</strong>
     <div>Glimpse sends nothing. Copy to a trusted tool and paste its JSON below.</div>
-    <pre tabIndex={0} aria-label="Selection prompt">{prompt}</pre>
     <CopyPrompt workspace={workspace} prompt={prompt} onCopied={() => {
       input.current?.focus()
       input.current?.scrollIntoView({ block: 'nearest' })
@@ -82,6 +85,12 @@ function Session({ selection, workspace, jump }: Props) {
     <label className="handoff-response">
       Paste JSON response
       <textarea rows={3} ref={input} spellCheck={false} autoComplete="off" autoCapitalize="off"
+        aria-keyshortcuts="Control+Enter Meta+Enter" onKeyDown={event => {
+          if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey) || event.nativeEvent.isComposing) return
+          event.preventDefault()
+          event.stopPropagation()
+          if (!event.repeat) validate()
+        }}
         value={response} aria-describedby={errorId} aria-invalid={!!error} onChange={event => {
           const value = event.target.value
           if (value.length > responseLimit) {
@@ -92,7 +101,8 @@ function Session({ selection, workspace, jump }: Props) {
           setError('')
         }} />
     </label>
-    <button type="button" className="action" disabled={!response.trim() || error === sizeError} onClick={validate}>Check response</button>
+    <button type="button" className="action" disabled={!canCheck} onClick={validate}
+      title="Check response (Ctrl+Enter or ⌘Enter)">Check response</button>
     <div ref={alert} id={errorId} className="handoff-error" role="alert">{error}</div>
   </>
 }
