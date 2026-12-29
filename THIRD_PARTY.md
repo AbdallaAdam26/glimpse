@@ -705,3 +705,5 @@ Consent revalidation uses the existing Glimpse lease and transport. No external 
 Reading controls use Glimpse’s existing toolbar, theme tokens and CSS container queries. No third-party code or dependency added.
 
 Source review uses existing Glimpse scanners and synthetic placeholders. No third-party code or dependencies added.
+
+Reading settings use existing Glimpse components and CSS. No dependencies or external source added.
