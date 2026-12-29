@@ -1,7 +1,7 @@
 import { foldState, foldedRanges } from '@codemirror/language'
 import { StateEffect, StateField, Transaction } from '@codemirror/state'
 import { Decoration, EditorView, WidgetType } from '@codemirror/view'
-import { labelSummary, type SummaryHint } from './summaryButton'
+import { labelSummary, summaryButton, type SummaryHint } from './summaryButton'
 import type { BlockContext } from './blockContext'
 
 export type InlineSummary = { block: BlockContext, open: () => void, hint?: SummaryHint }
@@ -13,16 +13,13 @@ class SummaryWidget extends WidgetType {
 
   get estimatedHeight() { return 24 }
 
-  toDOM() {
-    const button = document.createElement('button')
+  toDOM(view: EditorView) {
+    const button = summaryButton(view)
     const text = this.block.summary!.text
-    button.type = 'button'
-    button.className = 'glimpse-inline-summary'
     button.textContent = text
     labelSummary(button, text, this.hint)
     button.setAttribute('aria-keyshortcuts', 'F8')
     button.setAttribute('aria-controls', 'context')
-    button.onmousedown = event => event.preventDefault()
     button.onclick = this.open
     return button
   }

@@ -1,7 +1,7 @@
 import { readingKeymap } from './readingProgress'
 import { useLayoutEffect, useRef } from 'react'
 import { historyKeymap, standardKeymap } from '@codemirror/commands'
-import { bracketMatching, foldedRanges, foldGutter } from '@codemirror/language'
+import { bracketMatching, foldedRanges } from '@codemirror/language'
 import { search, searchKeymap } from '@codemirror/search'
 import { EditorState } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
@@ -43,7 +43,7 @@ export function ReferenceEditor({ path, text, display, blockTreatment, focusDimm
       extensions: [
         sourceAccess(true), displayExtensions(path, display),
         supported ? [
-          readingLanguage(path), syntaxColors, bracketMatching(), folding, foldGutter(), focusExtension(focusDimming), blockExtension(blockTreatment),
+          readingLanguage(path), syntaxColors, bracketMatching(), folding, focusExtension(focusDimming), blockExtension(blockTreatment),
         ] : plainTextMetrics,
         search({ top: true }),
         keymap.of([...searchKeymap, ...historyKeymap, ...readingKeymap, ...standardKeymap]),

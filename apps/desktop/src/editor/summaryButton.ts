@@ -1,3 +1,20 @@
+import type { EditorView } from '@codemirror/view'
+
+export function summaryButton(view: EditorView) {
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'glimpse-inline-summary'
+  button.onmousedown = event => event.preventDefault()
+  button.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || event.isComposing || event.altKey || event.ctrlKey ||
+        event.metaKey || event.shiftKey || !view.contentDOM.contains(button)) return
+    event.preventDefault()
+    event.stopPropagation()
+    view.focus()
+  })
+  return button
+}
+
 export type SummaryHint = { text: string, line: number }
 
 export function summaryTitle(summary: string, hint?: SummaryHint) {

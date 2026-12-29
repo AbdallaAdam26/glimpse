@@ -32,9 +32,21 @@
   color: var(--dim, #a3acb7);
   background: var(--bg, #111316);
   border: none;
+  box-shadow: 1px 0 color-mix(in srgb, var(--line, #292e35) 60%, transparent);
 }
-.glimpse-buffer .cm-foldGutter span:hover { color: var(--accent, #9cc5fe); }
-.glimpse-buffer .cm-editor .cm-activeLine {
+.glimpse-buffer .cm-editor .cm-foldGutter span {
+  display: block;
+  width: 1.4em;
+  padding: 0;
+  text-align: center;
+  border-radius: 4px;
+}
+.glimpse-buffer .cm-editor .cm-foldGutter span:hover {
+  color: var(--ink, #d9dce2);
+  background: color-mix(in srgb, var(--ink, #d9dce2) 9%, transparent);
+}
+.glimpse-buffer .cm-editor .cm-activeLineGutter { color: var(--ink, #d9dce2); }
+.glimpse-buffer .cm-editor :is(.cm-activeLine, .cm-activeLineGutter) {
   background: color-mix(in srgb, var(--ink, #d9dce2) 4%, transparent);
 }
 .glimpse-buffer .cm-editor .cm-evidenceLine {

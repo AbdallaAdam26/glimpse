@@ -34,6 +34,7 @@ export async function displayChecks(t, page, { mount, click, sample, selection, 
     const source = 'const\tname = 1  \r\n' + sample
     await mount(source, 'display.ts', 922, false, 2)
     assert.equal(await count('.cm-activeLine'), 1)
+    assert.equal(await page.locator('.cm-lineNumbers .cm-activeLineGutter').innerText(), '1')
     assert.equal(await count('.cm-highlightTab, .cm-highlightSpace, .cm-trailingSpace, .cm-lineWrapping'), 0)
     assert.deepEqual(await numbers(), [1, 2, 9])
     await page.evaluate(() => {
@@ -43,7 +44,7 @@ export async function displayChecks(t, page, { mount, click, sample, selection, 
     const before = await selection()
     await display(relative)
     assert.deepEqual(await numbers(), [1, 1, 8])
-    assert.equal(await count('.cm-activeLine'), 0)
+    assert.equal(await count('.cm-activeLine, .cm-activeLineGutter'), 0)
     assert.equal(await count('.cm-lineWrapping'), 1)
     assert.equal(await count('.cm-highlightTab'), 1)
     assert.ok(await count('.cm-highlightSpace') > 2)

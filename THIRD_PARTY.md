@@ -661,3 +661,5 @@ Sample search reuses existing local navigation and block picker code. No new dep
 The focus regression uses existing Playwright locators and the desktop test fixture. No external code or dependencies added.
 
 Workspace reading level coverage uses the existing Glimpse test fixture and synthetic TypeScript files. No new third-party code or dependencies.
+
+Editor interaction changes use existing CodeMirror 6 APIs and Glimpse theme tokens. No new dependencies or third-party code.

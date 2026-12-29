@@ -113,7 +113,9 @@
   display: block;
   box-sizing: border-box;
   width: fit-content;
-  max-width: min(100%, max(6ch, 100cqi - 96px));
+  position: sticky;
+  inset-inline-start: var(--summary-gutter, 0px);
+  max-width: min(100%, 100cqi - var(--summary-gutter, 0px) - 16px);
   height: 24px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -128,16 +130,17 @@
   user-select: none;
   cursor: pointer;
 }
-.glimpse-editor .glimpse-file-summary {
-  position: sticky;
-  inset-inline-start: var(--summary-gutter, 0px);
-  max-width: min(100%, 100cqi - var(--summary-gutter, 0px) - 16px);
-}
 .glimpse-editor :is(.glimpse-inline-summary, .glimpse-outline-summary)[data-tradeoff]::before {
   content: "△";
   margin-inline-end: 0.4em;
 }
 .glimpse-editor .glimpse-inline-summary:is(:hover, :focus-visible) {
-  background: var(--panel, #181b1f);
-  color: var(--accent, #9cc5fe);
+  background: color-mix(in srgb, var(--ink, #d9dce2) 7%, transparent);
+  color: var(--ink, #d9dce2);
+}
+@media (forced-colors: none) and (prefers-contrast: no-preference) {
+  .glimpse-editor .glimpse-inline-summary:focus-visible { outline-width: 1px; }
+}
+.glimpse-editor .glimpse-inline-summary:active {
+  background: color-mix(in srgb, var(--ink, #d9dce2) 14%, transparent);
 }

@@ -1,20 +1,56 @@
 import assert from 'node:assert/strict'
 
 export async function summaryScrollChecks(t, page, { mount, key }) {
-  const text = ['function lookup() {', '  return Promise.allSettled([first(), second()])', '}',
+  const text = ['export function lookup() {', '  return Promise.allSettled([first(), second()])', '}',
     '// ' + 'word '.repeat(120), 'function ready() { return true }'].join('\n')
   const frame = () => page.evaluate(() => new Promise(resolve =>
     requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
   const metrics = () => page.evaluate(() => {
     const scroller = view.scrollDOM
     const gutter = scroller.querySelector('.cm-gutters').getBoundingClientRect()
-    const button = scroller.querySelector('.glimpse-file-summary').getBoundingClientRect()
+    const button = scroller.querySelector('.glimpse-inline-summary').getBoundingClientRect()
     return {
       gap: button.left - gutter.right, width: gutter.width,
       fits: button.right <= scroller.getBoundingClientRect().left + scroller.clientWidth,
       height: button.height, code: view.lineBlockAt(view.state.doc.line(4).from).top,
       scroll: scroller.scrollLeft, head: view.state.selection.main.head,
     }
+  })
+
+  await t.test('Inline summary feedback stays aligned through hover, press and Escape on panned read-only code', async () => {
+    await mount(text, 'scroll.ts', 76099, false, 4, true, false, undefined, undefined, true)
+    await page.evaluate(() => {
+      view.dom.closest('.glimpse-editor').style.width = '320px'
+      select([[6, 3]])
+      inline()
+    })
+    const button = page.locator('.glimpse-inline-summary')
+    const background = () => button.evaluate(node => getComputedStyle(node).backgroundColor)
+    await button.waitFor()
+    await frame()
+    await page.evaluate(() => { view.scrollDOM.scrollLeft = 410 })
+    await frame()
+    const before = await metrics()
+    assert.equal(before.gap, 0)
+    assert.equal(before.scroll, 410)
+    assert.equal(before.head, 3)
+    await page.mouse.move(0, 0)
+    const idle = await background()
+    await button.hover()
+    const hover = await background()
+    assert.notEqual(hover, idle)
+    await page.mouse.down()
+    const pressed = await background()
+    await page.mouse.up()
+    assert.notEqual(pressed, hover)
+    assert.deepEqual(await metrics(), before)
+    await button.focus()
+    await key('Escape')
+    await frame()
+    assert.deepEqual(await metrics(), before)
+    assert.deepEqual(await page.evaluate(() => [view.hasFocus, view.state.selection.main.anchor, opened, changes]),
+      [true, 6, [1], []])
+    await page.evaluate(() => view.dom.closest('.glimpse-editor').style.removeProperty('width'))
   })
 
   for (const width of [320, 1100]) {
@@ -36,7 +72,8 @@ export async function summaryScrollChecks(t, page, { mount, key }) {
       await frame()
       assert.deepEqual(await metrics(), { ...initial, gap: 0, scroll: 640, fits: true })
       await first.click()
-      assert.deepEqual(await page.evaluate(() => opened), [[1, 1, 0]])
+      const offset = text.indexOf('function')
+      assert.deepEqual(await page.evaluate(() => opened), [[1, 1, offset]])
       assert.equal((await metrics()).scroll, 640)
       if (width === 1100) {
         const resize = async (lineNumbers, wrap) => {
@@ -64,9 +101,20 @@ export async function summaryScrollChecks(t, page, { mount, key }) {
       const folds = await page.evaluate(() => foldOffsets())
       assert.equal(folds.length, 2)
       await first.focus()
+      await key('Escape')
+      assert.ok(await page.evaluate(() => view.hasFocus))
+      assert.equal((await metrics()).scroll, 640)
+      await first.focus()
       await key('Shift+Enter')
       assert.deepEqual(await page.evaluate(() => [view.hasFocus, foldOffsets(), opened, changes]),
-        [true, folds.slice(1), [[1, 1, 0]], []])
+        [true, folds.slice(1), [[1, 1, offset]], []])
+      await frame()
+      const revealed = await metrics()
+      assert.equal(revealed.head, offset)
+      assert.equal(revealed.scroll, 0)
+      await page.evaluate(() => jump(undefined, false, { action: 'back', requestId: 810 }))
+      await frame()
+      assert.equal((await metrics()).scroll, 640)
       await page.evaluate(() => document.querySelector('.glimpse-editor').style.removeProperty('width'))
     })
   }

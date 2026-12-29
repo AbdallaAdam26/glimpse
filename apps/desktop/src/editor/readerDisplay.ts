@@ -1,5 +1,5 @@
 import { Compartment, EditorState, Transaction, type Extension, type Text } from '@codemirror/state'
-import { EditorView, highlightActiveLine, highlightTrailingWhitespace, highlightWhitespace, lineNumbers } from '@codemirror/view'
+import { EditorView, highlightActiveLine, highlightActiveLineGutter, highlightTrailingWhitespace, highlightWhitespace, lineNumbers } from '@codemirror/view'
 import { cursorStyles } from './cursorStyle'
 import { isPython, isRust } from './languages'
 import { sourceExtension } from './modulePaths'
@@ -21,7 +21,7 @@ export const defaultDisplay: ReaderDisplay = {
 
 const numbers = { absolute: lineNumbers(), relative: relativeNumbers, off: [] }
 const whitespace = { off: [], trailing: highlightTrailingWhitespace(), all: highlightWhitespace() }
-const active = highlightActiveLine()
+const active = [highlightActiveLine(), highlightActiveLineGutter()]
 const disabled: Extension = []
 const wrapping = new Compartment()
 const caret = new Compartment()
