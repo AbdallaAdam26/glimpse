@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
+import { searchPresentationChecks } from './searchPresentationChecks.mjs'
 
 export async function replacementChecks(t, page, { mount, sample, selection, key, click }) {
+  await searchPresentationChecks(t, page, { mount, key, click })
   const panel = page.getByRole('region', { name: 'Review replacements' })
   const find = page.locator('.cm-search [name=search]')
   const replace = page.locator('.cm-search input[name=replace]')

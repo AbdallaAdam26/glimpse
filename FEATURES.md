@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Search options have larger pointer targets and a visible keyboard outline. At 320 × 420 px the panel leaves 33 more pixels for code in the editable fixture. Verified an isolated production build and 726 editor and search tests, including read-only and enlarged controls.
+
 - [x] Arrow keys, Home and End navigate the symbol trail. Escape restores the editor selection. Long names reveal the symbol and line on focus or hover. Verified the isolated production build and eight focused tests, including resizing with the compact file actions.
 
 - [x] At 336 px and below, More groups History and Folder while keeping Save, Open, Commands and Context visible. Escape dismisses More without closing Context. The design guide records window-specific observations and their limits. Verified an isolated production build and 15 toolbar, breadcrumb, save and folder tests.

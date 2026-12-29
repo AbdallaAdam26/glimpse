@@ -1,4 +1,5 @@
 @import './codeMirror.css';
+@import './search.css';
 
 .glimpse-editor {
   display: grid;
