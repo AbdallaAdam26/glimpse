@@ -731,3 +731,5 @@ The compact toolbar is original Glimpse UI. [Design notes](docs/DESIGN-SYSTEM.md
 Symbol trail navigation and focus styling use existing Glimpse components and browser APIs. No new assets or dependencies.
 
 The Find and Replace presentation styles the existing CodeMirror search panel. [CodeMirror search](https://github.com/codemirror/search) is MIT licensed. No third-party code or assets copied.
+
+Diagram resizing uses browser ResizeObserver and existing Glimpse components. No copied assets or new dependencies.

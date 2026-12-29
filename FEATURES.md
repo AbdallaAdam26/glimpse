@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] When the Context panel changes shape, reveal clipped targets in Call path, Relationships and Callers. Leave already visible controls at their saved offsets. Verified an isolated production build, four Back navigation tests and two final viewport regressions covering all three views.
+
 - [x] Search options have larger pointer targets and a visible keyboard outline. At 320 × 420 px the panel leaves 33 more pixels for code in the editable fixture. Verified an isolated production build and 726 editor and search tests, including read-only and enlarged controls.
 
 - [x] Arrow keys, Home and End navigate the symbol trail. Escape restores the editor selection. Long names reveal the symbol and line on focus or hover. Verified the isolated production build and eight focused tests, including resizing with the compact file actions.
