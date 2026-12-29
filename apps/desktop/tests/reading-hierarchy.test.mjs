@@ -14,6 +14,7 @@ for (const mode of ['dark', 'light']) test(`Reading keeps common settings in rea
   const { page, key, click, errors } = await launch(t, 'const value = 1', 320,
     { defaultLevel: 3, fontSize: 14 }, { mode, dark: {}, light: {} })
   await click('Reading')
+  assert.equal(await page.locator('html').getAttribute('data-theme'), mode)
   const dialog = page.getByRole('dialog', { name: 'Reading settings' })
   const search = dialog.getByRole('searchbox')
   const appearance = dialog.getByRole('button', { name: 'Appearance' })
