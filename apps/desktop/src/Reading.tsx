@@ -1,7 +1,7 @@
 import { FileIcon } from './navigation/FileIcon'
 import { ReadingKeyControls } from './ReadingKeyControls'
 import { sameKeys } from './readingKeyLabels'
-import { useLayoutEffect, useRef, useState, type Ref } from 'react'
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type Ref } from 'react'
 import type { Level } from './editor/reading'
 import { LevelOptions, WorkspaceLevelControl } from './WorkspaceLevelControl'
 import type { WorkspaceLevel } from './useWorkspaceLevel'
@@ -34,6 +34,16 @@ export function Reading({ inFile, settings, status, save, fileSummaries, setFile
     save(next)
   }
 
+  function focusMatch(event: KeyboardEvent<HTMLInputElement>) {
+    if (!query.trim() || event.nativeEvent.isComposing || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+    const controls = dialog.current?.querySelectorAll<HTMLElement>(
+      'button[aria-haspopup]:enabled, select:enabled, input[type=checkbox]:enabled, div:not([hidden]) > .key-toggle')
+    if (!controls?.length) return
+    event.preventDefault()
+    controls[event.key === 'ArrowDown' ? 0 : controls.length - 1].focus()
+  }
+
   useLayoutEffect(() => {
     const panel = dialog.current
     if (!anchor || !panel) return
@@ -62,10 +72,11 @@ export function Reading({ inFile, settings, status, save, fileSummaries, setFile
         <h2 id="reading-title">Reading settings</h2>
         <div className="profile-heading">
           <input ref={input} type="search" aria-label="Search reading settings" placeholder="Search font, privacy…"
+            aria-description="Down and Up move to the first and last search results." onKeyDown={focusMatch}
             aria-keyshortcuts="Control+F Meta+F" value={query} onChange={event => setQuery(event.target.value)} />
           {matches('Profiles') && <button className="action" aria-haspopup="dialog" onClick={() => setProfiles(true)}>Profiles</button>}
         </div>
-        {query && <p role="status">{count ? count + (count === 1 ? ' match' : ' matches') + ' · Esc to clear'
+        {query && <p role="status">{count ? count + (count === 1 ? ' match' : ' matches') + ' · Enter to focus · Esc to clear'
           : 'No matching settings. Press Esc to clear or try “font” or “tabs”.'}</p>}
         <div className="reading-pair">
           {matches('Default level') && <label>Default level
@@ -187,13 +198,11 @@ export function Reading({ inFile, settings, status, save, fileSummaries, setFile
         {status === 'failed' && <p id="settings-error" role="alert">Couldn’t save settings. Changes apply only to this session.
           <button className="action" onClick={() => save(settings)}>Retry save</button>
         </p>}
-        {matches('Appearance') && <div className="reading-appearance">
-          <button className="action appearance-toggle" aria-haspopup="dialog"
-            onClick={() => { dialog.current?.close(); appearance() }}>Appearance<span aria-hidden="true">›</span></button>
-        </div>}
         <footer>
-          {!query && <button className="action" onClick={() => { setKeysOpen(false); applyWithSummaryDefaults(defaults) }}>Reset</button>}
           {status === 'saving' && <span role="status">Saving…</span>}
+          {matches('Appearance') && <button className="action appearance-toggle" aria-haspopup="dialog"
+            onClick={() => { dialog.current?.close(); appearance() }}>Appearance<span aria-hidden="true">›</span></button>}
+          {!query && <button className="action" onClick={() => { setKeysOpen(false); applyWithSummaryDefaults(defaults) }}>Reset</button>}
           <button className="action" onClick={() => dialog.current?.close()}>Done</button>
         </footer>
       </div>

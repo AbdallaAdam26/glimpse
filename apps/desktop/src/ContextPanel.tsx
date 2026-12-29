@@ -3,6 +3,7 @@ import { isPython, supportsAnalysis, supportsContext } from './editor/languages'
 import { callerTarget } from './context/workspace/callerPaths'
 import { SinceLastSave } from './context/SinceLastSave'
 import { BlockSteps, type Steps } from './context/BlockSteps'
+import { Documentation } from './context/Documentation'
 import { Declaration } from './context/Declaration'
 import { ContextFrame } from './context/ContextFrame'
 import { DiagramSize } from './context/flow/DiagramSize'
@@ -86,7 +87,10 @@ export function ContextPanel({ autoFocus = true, browseBlocks, workspaceFile: wo
       <h2 id="context-title">Context</h2>
       {back && <button className="action context-back" onClick={trail.back}>Back</button>}
       {!enlarged && <BlockSteps {...steps} move={move} browse={block && !(views && diagram) ? browseBlocks : undefined} />}
-      {views && <button className="action" onClick={toggleDiagram}>
+      {views && <button className="action" onClick={event => {
+        event.currentTarget.focus({ preventScroll: true })
+        toggleDiagram()
+      }}>
         {diagram ? 'Evidence' : 'Diagram'}
       </button>}
       {views && diagram && <DiagramSize enlarged={enlarged} toggle={toggleSize} />}
@@ -120,7 +124,7 @@ export function ContextPanel({ autoFocus = true, browseBlocks, workspaceFile: wo
             workspace={workspace && { id: workspace.id, path, current: workspace.relativePath }}
             filename={path.split(/[\\/]/).at(-1) ?? ''} />
         </div>
-        {block.documentation && <p className="documentation">{block.documentation}</p>}
+        {block.documentation && <Documentation key={scope} text={block.documentation} summary={block.summary?.text} />}
         {dirty && supportsContext(path) && <SinceLastSave path={path} original={original} current={text} block={block} jump={jump} />}
         {block.partial && <p className="partial" role="status">Partial context · Some details may be missing.</p>}
         <Callers block={block} follow={follow} />

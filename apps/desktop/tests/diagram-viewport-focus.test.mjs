@@ -85,3 +85,43 @@ test('a visible Call path anchor keeps its saved scroll offset on Back and resiz
   assert.equal(await scroll(), saved)
   assert.deepEqual(errors, [])
 })
+
+async function sourcePosition(editor) {
+  return editor.evaluate(async node => {
+    const url = performance.getEntriesByType('resource').find(entry => entry.name.includes('@codemirror_view.js')).name
+    const { EditorView } = await import(url)
+    const view = EditorView.findFromDOM(node)
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    return { selection: view.state.selection.toJSON(), top: view.scrollDOM.scrollTop, left: view.scrollDOM.scrollLeft }
+  })
+}
+
+for (const width of [320, 1120]) test('pointer diagram switch keeps Escape and restores the sample selection at ' + width, async t => {
+  const { page, panel, key, click, editor, requests, errors } = await sample(t, width)
+  await page.setViewportSize({ width, height: 440 })
+  await key('F6')
+  await key('4')
+  await editor.getByText('validateSession', { exact: true }).last().dblclick()
+  await editor.evaluate(node => node.parentElement.scrollTo(24, 48))
+  const before = await sourcePosition(editor)
+  assert.ok(before.top > 0)
+  if (width === 320) assert.ok(before.left > 0)
+  assert.notEqual(before.selection.ranges[0].anchor, before.selection.ranges[0].head)
+  for (const destination of ['Evidence', 'Diagram', 'Flow']) {
+    await key('F8')
+    await click('Diagram')
+    if (destination === 'Diagram') await click('Evidence')
+    if (destination === 'Flow') await click('Flow')
+    const toggle = panel.getByRole('button', { name: destination, exact: true })
+    await toggle.waitFor()
+    const retained = await focused(toggle)
+    await key('Escape')
+    const after = await sourcePosition(editor)
+    assert.ok(retained)
+    assert.ok(await panel.isHidden())
+    assert.ok(await focused(editor))
+    assert.deepEqual(after, before)
+  }
+  assert.deepEqual(await requests(), [])
+  assert.deepEqual(errors, [])
+})
