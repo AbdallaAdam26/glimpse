@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useState, type RefObject } from 'react'
+import type { useBlockContext } from '../useBlockContext'
+import { primaryView } from './useBlockCommandCheck'
 import type { BlockDigest } from '../editor/blockDigest'
 import { useBufferPicker, type Jump } from './useBufferPicker'
 import { Picker } from './Picker'
@@ -39,10 +41,18 @@ function BlockPicker({ result, select, close }: Props) {
     empty={result?.partial ? 'No matches in the available results.' : empty} />
 }
 
-export function useBlockPicker(jump: Jump, follow: Jump<Observation>) {
+export function useBlockPicker(jump: Jump, root: RefObject<HTMLElement | null>,
+  follow: ReturnType<typeof useBlockContext>['follow'] | undefined, showContext: () => void) {
   const [fromContext, setFromContext] = useState(false)
   const { open, close, select, report, result } = useBufferPicker<BlockDigest, Observation>(
-    fromContext ? follow : (line, offset) => jump(line, offset))
+    (line, offset, observation) => {
+      if (!fromContext) return jump(line, offset)
+      const state = primaryView(root.current)?.state
+      if (!state || !follow) return
+      const { head } = state.selection.main
+      showContext()
+      follow(line, state.doc.lineAt(head).number, offset, head, observation)
+    })
   return {
     browseBlocks: () => { setFromContext(false); open() },
     browseFromContext: () => { setFromContext(true); open() },

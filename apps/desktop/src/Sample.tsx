@@ -6,6 +6,7 @@ import { ContextPanel } from './ContextPanel'
 import { diagramViews } from './context/flow/diagramViews'
 import { useEvidenceLine } from './context/useEvidenceLine'
 import { showDeclaration } from './navigation/useBlockCommandCheck'
+import { useBlockPicker } from './navigation/useBlockPicker'
 import { useReaderNavigation } from './navigation/useReaderNavigation'
 import { useSymbolTrail } from './navigation/useSymbolTrail'
 import { sampleInput } from './sampleInput'
@@ -38,7 +39,8 @@ function SampleReader({ reader, close, reset, confirmDiscard, setSampleDirty }: 
   const root = useRef<HTMLDivElement>(null)
   const navigation = useReaderNavigation(path, !!panel)
   const trail = useSymbolTrail(false, false, undefined, undefined, !!panel)
-  const context = useBlockContext(!!panel, jump)
+  const context = useBlockContext(!!panel, jump, navigation.travels)
+  const blocks = useBlockPicker(jump, root, panel ? context.follow : undefined, () => setPanel('context'))
   const views = context.block && panel ? diagramViews(path, context.block, false) : undefined
   const enlarged = !!views && panel === 'expanded'
   const evidence = useEvidenceLine(!enlarged ? context.block : null, path, text)
@@ -52,6 +54,8 @@ function SampleReader({ reader, close, reset, confirmDiscard, setSampleDirty }: 
   }, [editing])
 
   function change(next: string) {
+    blocks.close()
+    context.invalidate()
     setText(next)
     setSampleDirty(next !== original)
   }
@@ -106,7 +110,7 @@ function SampleReader({ reader, close, reset, confirmDiscard, setSampleDirty }: 
       <main className="workspace">
         <div className="source-pane" id="primary-source" inert={enlarged}>
           <Editor path={path} initialText={original} readOnly={!editing} onChange={change} initialLevel={3} initialPosition={initialPosition}
-            {...navigation.props} {...trail.props} jumpTo={jumpTo} onContextChange={context.onContextChange}
+            {...navigation.props} {...trail.props} jumpTo={jumpTo} onContextChange={context.onContextChange} onBlockDigest={blocks.onBlockDigest}
             readingKeys={settings.readingKeys} display={settings.display} previewLines={settings.previewLines}
             focusDimming={settings.focusDimming} blockTreatment={settings.blockTreatment} evidenceLine={evidence.line}
             fileTradeoffHints={settings.tradeoffHints}
@@ -116,6 +120,7 @@ function SampleReader({ reader, close, reset, confirmDiscard, setSampleDirty }: 
             }} />
         </div>
         {panel ? <ContextPanel path={path} original={original} text={text} block={context.block} evidence={evidence.handlers}
+          browseBlocks={blocks.browseFromContext} expandStrengths={context.expandStrengths}
           walkthrough={{ id: 0 }} expandTradeoffs={context.expandTradeoffs} navigationId={navigation.travels + (jumpTo?.requestId ?? 0)}
           steps={{ items: navigation.items, position: trail.position, move: action => {
             context.reset()
@@ -126,6 +131,7 @@ function SampleReader({ reader, close, reset, confirmDiscard, setSampleDirty }: 
           showDeclaration={block => showDeclaration(root.current, path, block, navigation.actions.editor, jump)}
           jump={context.evidence} follow={context.follow} back={context.back} /> : <aside id="context" hidden />}
       </main>
+      {blocks.picker}
     </div>
   </ReaderPreferences>
 }

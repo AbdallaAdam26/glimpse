@@ -18,7 +18,7 @@ import { useSymbolTrail } from './navigation/useSymbolTrail'
 import { useReaderNavigation } from './navigation/useReaderNavigation'
 import { useImportPeek } from './context/useImportPeek'
 import { BlockSummary } from './context/BlockSummary'
-import { primaryView, showDeclaration, useBlockCommandCheck } from './navigation/useBlockCommandCheck'
+import { showDeclaration, useBlockCommandCheck } from './navigation/useBlockCommandCheck'
 import { tradeoffHint } from './editor/tradeoffHint'
 import { ContextPanel } from './ContextPanel'
 import { diagramViews } from './context/flow/diagramViews'
@@ -130,13 +130,6 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
 
   const bookmarks = useBookmarkPicker(path, text, jump)
   const syntax = useSyntaxPicker(jump)
-  const blocks = useBlockPicker(jump, (line, offset, observation) => {
-    const state = primaryView(workspace.current)?.state
-    if (!state || !inspecting) return
-    const { head } = state.selection.main
-    setPanel('context')
-    context.follow(line, state.doc.lineAt(head).number, offset, head, observation)
-  })
   function browseFromControls() {
     focusEditor(workspace.current)
     blocks.browseBlocks()
@@ -146,6 +139,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
   const { checkingBlock, checkBlockCommands, canSelect } = useBlockCommandCheck(workspace, path, canInspect)
   const showSummary = canInspect && blockSummaries && summaryPlacement !== 'file' && !fileSummaries && !inspecting
   const context = useBlockContext(inspecting || showSummary || checkingBlock || checkingPeek, jump, reader.travels + jumps.restored)
+  const blocks = useBlockPicker(jump, workspace, inspecting ? context.follow : undefined, () => setPanel('context'))
   useLayoutEffect(() => {
     if (!checkingPeek) return
     const { position } = trail

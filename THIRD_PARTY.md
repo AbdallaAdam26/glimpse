@@ -655,3 +655,5 @@ Context search reuses the existing picker, focus hint and local block digest wit
 Observation navigation reuses the local block digest, source ranges and React disclosures. No external assets or dependencies added.
 
 docs/desktop-preview.png is an original Chromium capture of Glimpse using tests/fixtures/reader/session.ts. No external artwork or third-party code added.
+
+Sample search reuses existing local navigation and block picker code. No new dependencies or external code added.
