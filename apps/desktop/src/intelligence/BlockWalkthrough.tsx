@@ -4,6 +4,7 @@ import type { ReportLine } from '../context/useEvidenceLine'
 import type { BlockContext } from '../editor/blockContext'
 import { blockWalkthrough } from '../editor/blockWalkthrough'
 import type { AccessWorkspace } from './accessWorkspace'
+import { comparisonBoundary } from './comparisonBoundary'
 import { useReportedLine } from './useReportedLine'
 import './blockWalkthrough.css'
 
@@ -19,28 +20,30 @@ type Props = {
 }
 type StepsProps = Pick<Props, 'jump' | 'onEvidenceLine'> & Pick<BlockContext, 'insights'> & {
   steps: ReturnType<typeof blockWalkthrough>
+  boundary?: string
   opening: 'start' | 'resume' | undefined
 }
 
-function stepInsight(step: StepsProps['steps'][number], insights: BlockContext['insights']) {
-  if (!insights?.length || step.excerpt.startsWith('…') || step.excerpt.endsWith('…')) return
+function stepInsight(step: StepsProps['steps'][number], insights: BlockContext['insights'], boundary?: string) {
+  if (step.excerpt.startsWith('…') || step.excerpt.endsWith('…')) return
   const key = (text: string) => text.trim().replace(/\s+/g, ' ').replace(/\.$/, '').replace(/^Calls /, 'Call to ')
   const shown = [step.excerpt, step.description, ...step.description.split(' · ')].map(key)
   for (const kind of ['tradeoff', 'strength', 'behavior']) {
-    const match = insights.find(item => item.line === step.line && item.kind === kind &&
+    if (kind === 'behavior' && boundary) return boundary
+    const match = insights?.find(item => item.line === step.line && item.kind === kind &&
       item.text.length <= 160 && item.text.trim() && !shown.includes(key(item.text)))
     if (match) return match.text.trim()
   }
 }
 
-function Steps({ steps, insights, jump, opening, onEvidenceLine }: StepsProps) {
+function Steps({ steps, insights, boundary, jump, opening, onEvidenceLine }: StepsProps) {
   const container = useRef<HTMLDivElement>(null)
   const [index, setIndex] = useState(0)
   const [focused, setFocused] = useState(false)
   const [hovered, setHovered] = useState(false)
   const step = steps[index]
-  const insight = stepInsight(step, insights)
   const last = steps.length - 1
+  const insight = stepInsight(step, insights, index === last ? boundary : undefined)
   useReportedLine(focused || hovered ? step.line : undefined, onEvidenceLine)
 
   useLayoutEffect(() => {
@@ -102,6 +105,7 @@ export function BlockWalkthrough({ block, path, text, workspace, jump, onEvidenc
   const scope = JSON.stringify([workspace?.id, workspace?.relativePath, path, block.revision])
   return <ContextDisclosure key={scope} block={block} text={text} initiallyOpen={!!opening}
     className="block-walkthrough" label="Walkthrough" region="Walkthrough">
-    <Steps steps={steps} insights={block.insights} jump={jump} opening={opening} onEvidenceLine={onEvidenceLine} />
+    <Steps steps={steps} insights={block.insights} boundary={comparisonBoundary(path, block, steps[steps.length - 1])}
+      jump={jump} opening={opening} onEvidenceLine={onEvidenceLine} />
   </ContextDisclosure>
 }
