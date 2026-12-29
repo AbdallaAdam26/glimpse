@@ -39,7 +39,9 @@ fn block_summaries_round_trip_independently_of_display_overrides() {
     });
     let mut inline = custom.clone();
     inline["summaryPlacement"] = json!("inline");
-    for settings in [base, inline, custom] {
+    let mut file = custom.clone();
+    file["summaryPlacement"] = json!("file");
+    for settings in [base, inline, file, custom] {
         for flag in [None, Some(false), Some(true), Some(false), None] {
             let mut input = settings.clone();
             if let Some(value) = flag {
@@ -54,6 +56,9 @@ fn block_summaries_round_trip_independently_of_display_overrides() {
             assert_eq!(disk, expected);
             let loaded = load(dir.path()).unwrap();
             assert_eq!(loaded.block_summaries, flag.unwrap_or(true));
+            if settings.get("summaryPlacement").is_none() {
+                assert_eq!(loaded.summary_placement, SummaryPlacement::Bottom);
+            }
             assert_eq!(serde_json::to_value(loaded).unwrap(), expected);
         }
     }
@@ -85,7 +90,7 @@ fn block_summaries_reject_non_booleans_and_duplicate_disk_keys() {
 }
 
 #[test]
-fn summary_placement_accepts_only_one_exact_inline_string() {
+fn summary_placement_rejects_invalid_values_and_duplicate_keys() {
     let dir = tempdir().unwrap();
     let path = dir.path().join(FILE);
     for value in [
@@ -98,6 +103,9 @@ fn summary_placement_accepts_only_one_exact_inline_string() {
         json!("bottom"),
         json!("Inline"),
         json!("inline "),
+        json!("File"),
+        json!("file "),
+        json!({"file":null}),
     ] {
         let input = json!({"defaultLevel":3,"fontSize":14,"summaryPlacement":value});
         assert_eq!(ReaderSettings::from_input(input.clone()), Err(INVALID));

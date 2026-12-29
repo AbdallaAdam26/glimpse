@@ -18,7 +18,7 @@ const terms = {
   'Symbol breadcrumbs': 'trail path nested scope navigation file bar class function method',
   'File summaries': 'session all declarations functions methods inline',
   'Block summaries': 'summary function descriptions',
-  'Summary placement': 'block summaries inline above declaration bottom line position',
+  'Summary placement': 'block inline above declaration bottom line position entire file',
   'Trade-off hints': 'tradeoff tradeoffs trade-offs concern indicator triangle summary evidence f8',
   'Context side': 'panel sidebar position left right f8 diagram layout',
   'Evidence rows': 'context f8 source list visible count density compact',

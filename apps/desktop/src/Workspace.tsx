@@ -133,7 +133,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
 
   const { canInspect } = reader.actions
   const { checkingBlock, checkBlockCommands, canSelect } = useBlockCommandCheck(workspace, path, canInspect)
-  const showSummary = canInspect && blockSummaries && !fileSummaries && !inspecting
+  const showSummary = canInspect && blockSummaries && summaryPlacement !== 'file' && !fileSummaries && !inspecting
   const context = useBlockContext(inspecting || showSummary || checkingBlock, jump)
   const walkthrough = useWalkthroughCommand(checkingBlock, path, text, context.block, () => {
     if (!inspecting) context.reset()
@@ -217,7 +217,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
 
   return <>
     <FileBar browseJumps={jumps.open} bookmarks={bookmarks.open} readingKeys={settings.readingKeys}
-      fileSummaries={fileSummaries} toggleFileSummaries={() => setFileSummaries(value => !value)}
+      fileSummaries={fileSummaries} toggleFileSummaries={() => setFileSummaries(!fileSummaries)}
       listIssues={syntax.listIssues} browseBlocks={blocks.browseBlocks}
       distractionFree={distractionFree} toggleDistractionFree={toggleDistractionFree}
       checkBlockCommands={checkBlockCommands} {...canSelect(text, context.block)}

@@ -29,7 +29,9 @@ fn legacy_and_complete_profiles_round_trip_without_other_state() {
                 "cursorStyle":"wide","readingWidth":100,"tabWidths":{"default":2,"python":8,"rust":4}}
         }
     });
-    for (index, expected) in [profile(), full].into_iter().enumerate() {
+    let mut file = profile();
+    file["settings"]["summaryPlacement"] = json!("file");
+    for (index, expected) in [profile(), full, file].into_iter().enumerate() {
         let path = dir.path().join(format!("{index}.json"));
         assert!(export(expected.clone(), || Some(path.clone())).unwrap());
         let bytes = fs::read(&path).unwrap();
@@ -128,6 +130,7 @@ fn invalid_profiles_reject_before_save_dialog_and_on_import() {
         ("symbolBreadcrumbs", Value::Null),
         ("summaryPlacement", json!("bottom")),
         ("summaryPlacement", json!({"inline":null})),
+        ("summaryPlacement", json!({"file":null})),
         ("summaryPlacement", Value::Null),
         ("contextSide", json!("right")),
         ("contextSide", json!({"left":null})),

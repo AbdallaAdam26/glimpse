@@ -593,3 +593,5 @@ Flow explanations reuse existing local parser observations, source snapshots and
 File summary hints reuse the existing CodeMirror decorations, Glimpse digest and original session fixture. No external code added.
 
 Outline summaries reuse the Glimpse block digest, React and existing CodeMirror integration with original synthetic tests. No new dependencies.
+
+The saved placement extends the existing Serde settings enum and React controls. Original tests use temporary settings and browser fixtures. No new dependencies.

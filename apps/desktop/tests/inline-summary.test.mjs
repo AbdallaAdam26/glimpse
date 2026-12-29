@@ -97,7 +97,7 @@ test('inline placement stays in named and portable profiles while summaries are 
   assert.deepEqual(errors, [])
 })
 
-test('only omission or inline is valid, invalid placement falls back without writing', async t => {
+test('explicit bottom and malformed placements fall back without writing', async t => {
   const { page, click, errors } = await start(t, '', 320, { ...legacy, summaryPlacement: 'bottom' })
   await click('Reading')
   await page.getByText(/Using defaults/).waitFor()
@@ -105,7 +105,7 @@ test('only omission or inline is valid, invalid placement falls back without wri
   assert.deepEqual(await page.evaluate(() => window.preferences), [['load_reader_settings', {}]])
   assert.ok(await page.evaluate(async base => {
     const { readSettings } = await import('/src/readerSettings.ts')
-    return [null, 'Inline', 'inline ', 'bottom', 1, true, {}, []]
+    return [null, 'Inline', 'inline ', 'File', 'file ', 'bottom', 1, true, {}, []]
       .every(summaryPlacement => !readSettings({ ...base, summaryPlacement }))
   }, legacy))
   assert.deepEqual(errors, [])
