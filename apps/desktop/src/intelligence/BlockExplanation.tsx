@@ -29,7 +29,7 @@ const messages = {
 export function BlockExplanation(props: BlockExplanationProps) {
   const { block, jump, expandTradeoffs, workspace } = props
   const { snapshot, explanation, status, action } = useExplanation(props)
-  const { evidence, handlers } = useEvidence(props, !!explanation)
+  const { evidence, handlers } = useEvidence(props, explanation)
   if (!block) return null
 
   const supported = (row: { text: string; line: number }) => {
