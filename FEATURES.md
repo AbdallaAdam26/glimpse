@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Inspect behavior, strengths and trade-offs at the await line of supported JavaScript and TypeScript for-of loops. Desktop build and 589 checks passed.
+
 - [x] Search workspace symbol names with optional Ignore case while preserving exact navigation. Desktop build, 594 editor and browser checks, 187 native workspace tests, formatting and strict Clippy passed.
 
 - [x] Use Go to Bookmark to search the current file and verify a saved anchor against unsaved code. Desktop build and 35 browser checks passed.
