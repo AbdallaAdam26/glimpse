@@ -2,14 +2,18 @@
   display: grid;
   grid-template-columns: auto 1fr;
   align-items: center;
-  column-gap: 5px;
+  column-gap: 8px;
   margin-block: 2px;
 }
 #context .review-route > .source-review { display: contents }
 #context .review-route > .source-review > [role=region] { grid-column: 1 / -1; min-width: 0 }
 #context .review-route > span { grid-area: 1 / 2 }
 #context .review-route:has(.source-review > [aria-expanded=true]) > span { display: none }
-#context .review-route > .source-review > button { justify-self: start }
+#context .review-route > .source-review > button {
+  justify-self: start;
+  scroll-margin-top: calc(2lh + 4px);
+  margin-block: 2px;
+}
 #context .access-review .provider-policy {
   border-top: 1px solid var(--line);
   padding-top: 3px;

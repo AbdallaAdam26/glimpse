@@ -7,23 +7,13 @@ type Props = {
   warnings: ReturnType<typeof sourceWarnings>
   source: string
   line: number
-  bytes: number
-  dirty?: boolean
   jump: (line: number) => void
 }
 
-export function SourceReview({ warnings, source, line, bytes, dirty, jump }: Props) {
-  const { count, numbers } = useMemo(() => {
-    const lines = source.split('\n')
-    return { count: lines.length, numbers: lines.map((_, index) => line + index).join('\n') }
-  }, [source, line])
+export function SourceReview({ warnings, source, line, jump }: Props) {
+  const numbers = useMemo(() => source.split('\n').map((_, index) => line + index).join('\n'), [source, line])
 
   return <>
-    <div className="review-summary">
-      Local only{dirty === undefined ? '' : dirty ? ' · Unsaved changes' : ' · Saved'}
-      {' · '}<span>{count} {count === 1 ? 'line' : 'lines'}</span>
-      {' · '}<span>{bytes} UTF-8 bytes</span>
-    </div>
     <div>Local checks may miss sensitive text.{warnings.length === 10 && ' Only the first 10 warnings are shown.'}</div>
     <div className="review-lines">
       <span aria-hidden="true">{numbers}</span>

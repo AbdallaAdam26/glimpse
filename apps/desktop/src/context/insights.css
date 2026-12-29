@@ -21,3 +21,20 @@
 #context summary:hover, #context details[open] > summary { color: var(--ink) }
 #context summary:focus-visible { outline: 2px solid var(--accent); border-radius: 4px }
 #context details .source-link { padding-left: 20px }
+#context .block-explanation:not(:has(> .explanation-status, > details.insights)) > div:has([data-local-summary]) > small {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#context .block-explanation:has([data-local-summary]) { margin-top: 2px }
+#context .shared-outcome { padding: 4px 0 4px 6px }
+#context details .shared-outcome { padding-left: 20px }
+#context .shared-outcome > span { font-weight: 500 }
+#context .shared-outcome .source-link { padding-left: 12px; scroll-margin-block-start: 3em }
+#context .insights:has([data-local-summary]) .source-link { min-height: 30px }
+#context .insights:has([data-local-summary]) :is(.source-link, summary):hover { background: var(--hover) }
+#context .insights:has([data-local-summary]) summary { border-radius: 5px }
+#context .insights:has([data-local-summary]) :is(.source-link, summary):active { background: color-mix(in srgb, var(--ink) 16%, transparent) }
