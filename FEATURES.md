@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Explain direct JSON parsing with a literal fallback and cite the ambiguity of returning null for malformed input. Production build and 670 editor checks passed.
+
 - [x] Following a verified function from Peek opens fresh Context at the destination without a second F8. Build and 15 isolated offline browser checks passed.
 
 - [x] Reading → Evidence rows → On demand collapses the source list until requested and preserves keyboard jumps. Production build, 19 browser and 87 native settings checks passed.

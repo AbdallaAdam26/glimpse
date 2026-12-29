@@ -1,5 +1,6 @@
 import type { Text } from '@codemirror/state'
 import { isFunction, type Enclosing, type Node } from './enclosing'
+import type { Bindings } from './contextBindings'
 import type { BranchFlow } from './branchFlow'
 import { defaultExpression, defaultSummary } from './defaultSummary'
 import { conditionalSummary } from './conditionalSummary'
@@ -112,7 +113,7 @@ function returnedExpression(body: Node, statements: Node[] | null) {
 
 type Sentence = { text: string, line: number }
 
-export function blockSummary(doc: Text, block: Enclosing, rangesPartial = false):
+export function blockSummary(doc: Text, block: Enclosing, bindings: Bindings, rangesPartial = false):
   { summary: Sentence, behaviors?: Sentence[], insight?: Sentence & { kind: 'strength' | 'tradeoff' },
     branchFlow?: BranchFlow } | undefined {
   const kind = supported(block)
@@ -127,7 +128,7 @@ export function blockSummary(doc: Text, block: Enclosing, rangesPartial = false)
   const fallback = defaultExpression(doc, returned)
   if (fallback) return rangesPartial ? undefined : defaultSummary(doc, fallback)
   if (statements?.length === 1 && statements[0].name === 'TryStatement') {
-    return rangesPartial ? undefined : tryCatchSummary(doc, statements[0])
+    return rangesPartial ? undefined : tryCatchSummary(doc, statements[0], block.fn.getChild('async') ? undefined : bindings)
   }
   let branchFlow
   if (!rangesPartial && statements && statements.length >= 3) {

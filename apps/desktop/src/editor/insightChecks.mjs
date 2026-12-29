@@ -53,7 +53,10 @@ export async function insightChecks(t, page, mount) {
       { kind: 'behavior', line: 2, text: 'Parses raw as JSON.' },
       { kind: 'tradeoff', line: 2, text: 'Malformed input can make JSON.parse throw a SyntaxError.' },
     ])
-    for (const line of [4, 5, 6, 8, 9, 10, 11]) assert.deepEqual(tradeoffs(await at(line)), [], 'line ' + line)
+    assert.deepEqual(tradeoffs(await at(4)), [
+      { kind: 'tradeoff', line: 4, text: 'The null fallback is indistinguishable from a valid JSON null result.' },
+    ])
+    for (const line of [5, 6, 8, 9, 10, 11]) assert.deepEqual(tradeoffs(await at(line)), [], 'line ' + line)
     assert.equal(tradeoffs(await at(7))[0].line, 7)
     for (const before of ['import JSON from "other"', 'const JSON = codec', 'JSON.parse = custom', 'globalThis.JSON.parse = custom']) {
       await open(before + '\nfunction test(raw) { return JSON.parse(raw) }')
