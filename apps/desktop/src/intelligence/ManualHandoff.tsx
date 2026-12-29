@@ -2,7 +2,8 @@ import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { SourceInsights } from '../context/SourceInsights'
 import type { ReviewWorkspace } from './checkWorkspace'
 import { CopyPrompt } from './CopyPrompt'
-import { readExplanation, type Explanation } from './explanation'
+import type { Explanation } from './explanation'
+import { handoffResponse, responseLimit, sizeError } from './handoffResponse'
 import { handoffPrompt } from './handoffPrompt'
 import type { ReviewedSelection } from './useExplanation'
 import './manualHandoff.css'
@@ -43,17 +44,21 @@ function Session({ selection, workspace, jump }: Props) {
   const [result, setResult] = useState<Explanation>()
   const output = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
+  const alert = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    if (error) alert.current?.scrollIntoView({ block: 'nearest' })
+  }, [error])
 
   useLayoutEffect(() => {
     if (result) output.current?.focus()
   }, [result])
 
   function validate() {
-    const answer = readExplanation(response, target, selection.source, selection.line)
-    if (!answer || answer === 'stale') {
-      setError(answer === 'stale' ? 'Response belongs to a different prompt.' : 'Check the JSON and citations. Remove any Markdown fences.')
+    const answer = handoffResponse(response, target, selection)
+    if (typeof answer === 'string') {
+      setError(answer)
       input.current?.focus()
-      input.current?.select()
       return
     }
     setResponse('')
@@ -79,12 +84,15 @@ function Session({ selection, workspace, jump }: Props) {
       <textarea rows={3} ref={input} spellCheck={false} autoComplete="off" autoCapitalize="off"
         value={response} aria-describedby={errorId} aria-invalid={!!error} onChange={event => {
           const value = event.target.value
-          const oversized = value.length > 8192
-          setResponse(oversized ? '' : value)
-          setError(oversized ? 'Response exceeds the 8,192 UTF-16 unit limit.' : '')
+          if (value.length > responseLimit) {
+            setError(sizeError)
+            return
+          }
+          setResponse(value)
+          setError('')
         }} />
     </label>
-    <button type="button" className="action" disabled={!response.trim()} onClick={validate}>Check response</button>
-    <div id={errorId} className="handoff-error" role="alert">{error}</div>
+    <button type="button" className="action" disabled={!response.trim() || error === sizeError} onClick={validate}>Check response</button>
+    <div ref={alert} id={errorId} className="handoff-error" role="alert">{error}</div>
   </>
 }
