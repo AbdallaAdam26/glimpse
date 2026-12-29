@@ -22,6 +22,10 @@ export async function searchPresentationChecks(t, page, { mount, key, click }) {
         return match && match.top >= frame.top && match.bottom <= frame.bottom
       })
       assert.equal(await search.locator('[name=replaceAll]').count(), locked ? 0 : 1)
+      if (!locked) {
+        await search.getByRole('button', { name: 'Replace', exact: true }).click()
+        await find.focus()
+      }
       assert.ok(await search.evaluate(el => {
         const top = field => Math.round(el.querySelector(field).getBoundingClientRect().top)
         const controls = [...el.querySelectorAll('label, button')]
