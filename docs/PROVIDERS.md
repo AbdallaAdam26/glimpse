@@ -6,11 +6,13 @@
 - **Claude and OpenCode ACP · Unsupported** — Glimpse has no direct subscription route through these options.
 - **Unable to verify AI access** — The local check failed or returned an unexpected result. Access stays blocked.
 
-## How the local review works
+## Manual handoff
 
-The [desktop review](../apps/desktop/src/intelligence/AccessReview.tsx) computes the range and size in the editor. It passes only the workspace grant ID, file path and workspace-relative path to the [`explanation_preflight` workspace command](../apps/desktop/src-tauri/src/workspace/commands/active.rs). The [native check](../apps/desktop/src-tauri/src/workspace/preflight.rs) verifies the opening grant, active file identity, paths and exclusions. A successful reply contains only provider IDs and statuses.
+Open **Review AI access → Review source → Preview AI prompt**. The [manual handoff](../apps/desktop/src/intelligence/ManualHandoff.tsx) appears only after the [workspace check](../apps/desktop/src/intelligence/AccessReview.tsx) succeeds and the selection has no source warnings.
 
-The [desktop library](../apps/desktop/src-tauri/src/lib.rs) exposes [`glimpse::providers`](../apps/desktop/src-tauri/src/providers/mod.rs). The workspace check uses the default policy and empty access evidence. It never reads credentials, tests a connection or runs inference.
+1. Review the exact code, instructions and selection offsets. Confirm permission to share, then choose **Copy prompt**. [Copying](../apps/desktop/src/intelligence/CopyPrompt.tsx) rechecks the workspace and writes to the system clipboard.
+2. Decide whether to paste into a trusted tool. Its privacy and billing terms apply. Glimpse never sends the prompt or connects to that tool.
+3. Paste its JSON into **Paste JSON response** and choose **Check response**. Glimpse [checks the target and citations locally](../apps/desktop/src/intelligence/handoffResponse.ts). Verify the claims against the code.
 
 ## Local safeguard before request preparation
 
@@ -22,7 +24,7 @@ After the final `:` or `=`, the guard skips only spaces, tabs and line breaks be
 
 As in the [editor warnings](../apps/desktop/src/editor/sourceWarnings.ts), single quotes, double quotes and backticks must close on the opening line. An unfinished edit or a backtick template that continues onto another line blocks preparation, even if the value so far looks empty or indirect. Only closed values qualify for the empty, whitespace-only or simple reference exemptions.
 
-Core needs no additional call. For a flagged selection, `ResponsesRequirements::prepare` returns `Err(PreparationError::InvalidSelection)` after model validation. `go::prepare_body` returns `None`, which `go_gate::prepare` maps to `Error::InvalidSelection` after eligibility checks. These errors contain no source or matched value.
+For a flagged selection, `ResponsesRequirements::prepare` returns `Err(PreparationError::InvalidSelection)` after model validation. `go::prepare_body` returns `None`, which `Pending::prepare` maps to `Error::InvalidSelection` after eligibility checks. These errors contain no source or matched value.
 
 After trimming whitespace, the check allows a single braced reference such as `${name}` or `${settings.token}`. Each dot-separated segment must start with an ASCII letter or underscore and continue with ASCII letters, digits or underscores. Unbraced references such as `$NAME` and `$settings.token` remain allowed. Mixed values such as `fixture-${suffix}`, adjacent placeholders, malformed paths and expressions inside braces block preparation.
 
@@ -44,14 +46,15 @@ The [frontend validator](../apps/desktop/src/intelligence/explanation.ts) remain
 
 Run `cargo test --locked --offline --lib providers::tests::evidence` from `apps/desktop/src-tauri` for the synthetic fixture and boundary cases.
 
-## Supported paths reviewed 2026-12-28
+## Supported paths
 
 | Provider | First-party support | Glimpse decision |
 | --- | --- | --- |
-| ChatGPT | OpenAI documents [optional plan permission for open-source and locally hosted apps](https://developers.openai.com/siwc/token-sharing-open-source). Paid or remotely hosted distribution requires separate review. [Account and workspace rules](https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites) distinguish supported open-source tools, available across ChatGPT plans, from commercial integrations. | Direct HTTP Responses is a candidate for the local MIT desktop app. Never infer eligibility from plan name, installation or identity. The grant gives no access to chat history. |
+| ChatGPT | OpenAI documents [optional plan permission for open-source and locally hosted apps](https://developers.openai.com/siwc/token-sharing-open-source). Paid or remotely hosted distribution requires separate review. [Account and workspace rules](https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites) distinguish supported open-source tools, available across ChatGPT plans, from commercial integrations. | Direct Responses remains offline. [Direct subscription versus Codex](CHATGPT-CONNECTION.md) explains why Codex cannot guarantee included usage and tool-free access to only the reviewed code. |
 | Claude | [Anthropic’s terms and credential rules](https://code.claude.com/docs/en/legal-and-compliance) direct app developers to a user API key or supported cloud provider such as Bedrock or Foundry. End users can separately sign in to unmodified Claude Code under Anthropic’s conditions, including retaining its authentication options. | No embedded Claude.ai login, forwarding subscription credentials or running Claude Code. API and cloud usage would need separate spending controls. |
 | OpenCode ACP | [ACP](https://opencode.ai/docs/acp/) runs `opencode acp` as a local child over JSON-RPC on stdin/stdout and loads directory configuration. [Provider setup](https://opencode.ai/docs/providers/) includes ChatGPT sign-in and API keys. | ACP identifies a transport. A successful login cannot guarantee the upstream destination or included billing. Glimpse does not start OpenCode or use its configuration. |
-| OpenCode Go | [Go](https://opencode.ai/docs/console/go/) supports a direct subscription route with shared usage limits and optional paid overflow. | [Go route decision](OPENCODE-GO.md). Gated Messages transport is implemented. The desktop has no live account or dispatch wiring. |
+| OpenCode Go | [Go](https://opencode.ai/docs/console/go/) supports a direct subscription route with shared usage limits and optional paid overflow. | [Go route decision](OPENCODE-GO.md). Gated Messages transport is implemented. The desktop cannot construct a live client. |
+| OpenCode free models | The [official inference API](https://opencode.ai/docs/console/api/inference/) restricts free chat models to OpenCode. Other clients receive HTTP 403 even with an API key. | No direct access or automatic fallback when Go is unavailable. Pinning a [limited-time free model](https://opencode.ai/docs/console/models/#free-models) cannot lock its price. |
 
 **ChatGPT billing controls reviewed 2026-12-29.** [OpenAI’s usage settings](https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites) document a weekly app limit below 100% that prevents personal Go, Plus and Pro app credit use. At 100%, personal credit use still requires a separate opt-in. Business Standard and Premium depend on workspace limits and permissions. Usage-based Business members use credits only. The [direct preview](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations) documents no per-request included-only switch. Glimpse has no verified read of the effective controls on this route. Keep dispatch disabled and billing unknown until it can establish that credit use is prevented.
 
@@ -76,7 +79,7 @@ Glimpse requires HTTP 200, a JSON list envelope with unique keys, at most 256 Ki
 
 These are conservative local acceptance rules. OpenCode shows a trimmed example, not a complete Go Qwen entry. Glimpse requires the example owner `opencode`, boolean Go flags and a non-null `monthly_usage` field. It does not interpret that field or validate unrelated metadata. A reduced catalog during a metadata outage or a different field representation can fail validation. Listing a model proves neither plan coverage nor privacy approval nor protection against paid overflow.
 
-The [offline Go gate](../apps/desktop/src-tauri/src/go_gate.rs) checks `Current.catalog` through `Session::catalog_current` in both `go_gate::prepare` and `Pending::accept`. After the policy checks pass, missing, foreign, future-dated or expired evidence returns `Error::CatalogUnavailable`. A refresh can replace the catalog within the original active authorization generation. The catalog expires independently of usage at 60 seconds.
+The [offline Go gate](../apps/desktop/src-tauri/src/go_gate.rs) checks `Current.catalog` through `Session::catalog_current` at preparation, authorization and acceptance. After the policy checks pass, missing, foreign, future-dated or expired evidence returns `Error::CatalogUnavailable`. A refresh can replace the catalog within the original active authorization generation. The catalog expires independently of usage at 60 seconds.
 
 Capture the session handle before collecting the catalog. Call `SessionId::parse_catalog(&self, http_status: u16, body: &[u8], observed_at_ms: u64) -> Option<BoundCatalog>` with the original observation time in Unix milliseconds. Clear previous evidence on failure. The parser cannot invalidate a copy the caller retains.
 
@@ -88,33 +91,25 @@ Run `cargo test --locked --offline --lib providers::tests::go::catalog` from `ap
 
 [Console keys](https://opencode.ai/docs/console/api/) act for a member or service account in one workspace. The [Go usage endpoint](https://opencode.ai/docs/console/go/#usage) uses the same key as inference. Its documented meters contain no account or authorization generation. Identical meter values cannot establish a common origin.
 
-The [Core Go gate](../apps/desktop/src-tauri/src/go_gate.rs) uses [`Policy::check_bound_selection`](../apps/desktop/src-tauri/src/providers/go/session.rs) both before building a request and before releasing a candidate. `go_gate::prepare` retains the original `SessionId`, workspace consent lease and reviewed selection in `Pending`. `Pending::accept` rechecks the original lease against the current workspace, Go capability and Messages destination. It checks current access and usage against the original session generation, then verifies the selection and candidate target.
+The [Go gate](../apps/desktop/src-tauri/src/go_gate.rs) binds the reviewed selection, prepared body, workspace consent lease and original session generation in `Pending`. [Session checks](../apps/desktop/src-tauri/src/providers/go/session.rs) allow fresh evidence within that generation. A new grant or account cannot revive an old request.
 
-A new consent grant cannot revive a revoked lease. After session rotation, even matching new access and fresh usage cannot authorize an older request. A meter refresh within the original active generation is allowed if all checks still pass. The session handle stays in memory and contains no account data or credential.
-
-**Live use remains blocked.** There is no live Go account integration or desktop dispatch path. The gate cannot authenticate evidence or detect an unreported account switch. A future caller must meet these prerequisites.
-
-1. Verify the account and provider workspace, model permission, plan coverage, privacy approval and prevention of paid fallback. Obtain explicit workspace consent and review the exact selection.
-2. Call `session.begin()` for each authorization, including account or provider workspace changes and same-account reauthorization. Cancel pending work and invalidate prior consent on changes. Call `session.revoke()` on disconnect or invalidation.
-3. Capture the session handle before collecting evidence. Use `id.bind_access(access)` and `id.parse_usage(status, body, observed_at_ms)` for that authorization only. Discard late results and clear cached usage on refresh failure. Never relabel old evidence with a new handle.
-4. Use the gate with current state at both boundaries and validate the candidate’s evidence against the reviewed source before display.
+Live use requires verified account, workspace, coverage, privacy and spending controls. Start a new session on each authorization or account change, revoke it on disconnect and discard stale evidence on refresh failure. The gate cannot detect unreported changes.
 
 Run `cargo test --locked --offline --lib go_gate::tests` and `cargo test --locked --offline --lib providers::tests::go::session` from `apps/desktop/src-tauri` for the synthetic regressions.
 
 ## Go Messages transport
 
-The [blocking adapter](../apps/desktop/src-tauri/src/providers/go/transport.rs) can send a real HTTPS request. Desktop activation remains disabled. Confirm Glimpse qualifies for [Go coding-agent use](https://opencode.ai/docs/console/go/). Verify current [retention](https://opencode.ai/docs/console/go/#privacy), [catalog privacy flags](https://opencode.ai/docs/console/api/models/#inference-model-lists) and workspace policy independently. Qwen3.8 Flash lists zero days of retention. That alone cannot establish training or regional eligibility.
+**No live client is constructed.** The [desktop worker](../apps/desktop/src-tauri/src/go_request.rs) has an HTTP path, but [`go_gate::Client`](../apps/desktop/src-tauri/src/go_gate/exchange.rs) has private fields and no constructor. Glimpse has no live account integration.
 
-1. Keep `go::message_sender(&expected, key, conversation)` private to the library behind the [Go gate](../apps/desktop/src-tauri/src/go_gate.rs). Its one-shot callback accepts `(&go::SessionId, &str, &AtomicBool)` and returns `Result<(u16, Vec<u8>), go::TransportError>`. [Core’s blocking worker](../apps/desktop/src-tauri/src/go_request.rs) lives in the separate desktop binary and needs a gated library entry point to use this adapter. Reuse the original pending request and its prepared body. The caller must bind the key to the same authorization as the catalog and usage evidence. Supply a stable opaque conversation ID of 1–128 ASCII letters, digits, underscores or hyphens. Keep account identifiers and file paths out of it.
-2. The sender accepts only a byte-for-byte match to the [Go request builder](../apps/desktop/src-tauri/src/providers/go/request.rs) within a 1 MiB serialized limit. This checks the wire format and selection content. Only Core can verify the reviewed file, workspace permission and billing evidence. Never expose the sender as a standalone desktop command.
-3. The [HTTP adapter](../apps/desktop/src-tauri/src/providers/go/transport/http.rs) uses blocking reqwest with native TLS and only posts to `https://opencode.ai/inference/go/anthropic/v1/messages`. It sets the [bearer header](https://opencode.ai/docs/console/api/inference/), a versioned Glimpse user agent and `x-opencode-session`. The client disables proxies, redirects, retries and automatic decompression. Connection and total timeouts are 10 and 60 seconds. Errors contain local categories or status codes. Never log the request or response.
-4. The sender checks session identity and cancellation before sending, between reads and before returning. Cancellation cannot interrupt a blocked socket immediately or recall a sent request. Only HTTP 200 with a nonempty body of at most 64 KiB passes transport checks. Treat these bytes as untrusted. Core must recheck workspace, consent, policy, selection and freshness and call `Pending::accept` for envelope, billing, target and evidence checks. Never retry an ambiguous transfer or assume it consumed no allowance.
+`Pending::authorize` rechecks eligibility and the selection before yielding a one-shot `Dispatch`. Only `Dispatch::send` invokes the [private adapter](../apps/desktop/src-tauri/src/providers/go/transport.rs) with the original session and body. The worker rechecks workspace and file state before dispatch and again before `Reply::accept` validates the pending request, billing, target and evidence.
+
+The [HTTP client](../apps/desktop/src-tauri/src/providers/go/transport/http.rs) posts only to the [Go Messages endpoint](https://opencode.ai/docs/console/harnesses/). It disables redirects, retries, proxies and decompression. Only HTTP 200 with a nonempty body up to 64 KiB passes. Cancellation discards the result but cannot recall a sent request or guarantee unused allowance.
 
 Run `cargo test --locked --offline --lib providers::go::transport` from `apps/desktop/src-tauri`. Tests construct requests and inject synthetic responses. They do not perform network I/O, verify provider admission or exercise billing.
 
 ## OpenCode Go offline request body
 
-[`providers::go::prepare_body(&Selection) -> Option<String>`](../apps/desktop/src-tauri/src/providers/go/request.rs) returns `None` when [selection validation](../apps/desktop/src-tauri/src/providers/selection.rs) fails. Otherwise it produces private JSON in memory. Use `go_gate::prepare` to enforce the policy and retain the reviewed selection. The helper creates no client or headers and sends nothing.
+[`providers::go::prepare_body(&Selection) -> Option<String>`](../apps/desktop/src-tauri/src/providers/go/request.rs) returns `None` when [selection validation](../apps/desktop/src-tauri/src/providers/selection.rs) fails. Otherwise it produces private JSON in memory. Use `Pending::prepare` to enforce the policy and retain the reviewed selection. The helper creates no client or headers and sends nothing.
 
 OpenCode lists [`qwen3.8-flash`](https://opencode.ai/docs/console/models/) on the [Messages route](https://opencode.ai/docs/console/harnesses/) and [requires `max_tokens`](https://opencode.ai/docs/console/api/inference/). Glimpse sets a local output ceiling of 2,048 tokens and `stream: false`. The [native Messages format](https://platform.claude.com/docs/en/api/messages/create) puts instructions in top-level `system`. The only user message contains the exact selection, without wrappers, file paths added by Glimpse or neighboring context.
 

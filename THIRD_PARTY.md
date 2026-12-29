@@ -689,3 +689,5 @@ Response recovery uses Glimpse’s existing explanation validator and synthetic 
 Appearance layout changes use existing Glimpse theme controls and browser CSS. No third-party source or dependency added.
 
 Diagram entry uses React layout effects and the existing Glimpse keyboard controls. No external source or dependency added.
+
+Provider access documentation cites the [OpenCode inference API](https://opencode.ai/docs/console/api/inference/) and [Go routing documentation](https://opencode.ai/docs/console/harnesses/). No external source code added.

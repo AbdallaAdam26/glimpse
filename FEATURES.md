@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] The provider guide separates manual review from connected inference, identifies OpenCode’s free-model restriction and traces the guarded Go client. Checked all 42 local Markdown references and verified the official inference restriction. No live inference was performed.
+
 - [x] Keyboard focus moves from a pending Call path to its first node as soon as it is ready. If the reader has moved on, the diagram leaves focus alone. Isolated production build and eight Chromium navigation tests passed.
 
 - [x] Appearance temporarily hides background notices and the summary strip in narrow windows. Closing the dialog restores them. Verified an isolated build, two focused Chromium regressions and before/after preview captures.
