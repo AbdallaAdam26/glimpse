@@ -47,6 +47,16 @@ export function lineAnchor(line: number, source: string, path: string, mode: num
   }
 }
 
+function scoped(anchor: NoteAnchor) {
+  return typeof anchor?.symbol === 'string' && anchor.symbol.trim().length > 0 &&
+    typeof anchor.fingerprint === 'string' && /^1[1-6][a-f0-9]{32}$/.test(anchor.fingerprint)
+}
+
+export function sameNoteScope(a: NoteAnchor, b: NoteAnchor): boolean {
+  return scoped(a) && scoped(b) && a.symbol === b.symbol && a.fingerprint[1] === b.fingerprint[1] &&
+    a.fingerprint.slice(-16) === b.fingerprint.slice(-16)
+}
+
 function index(rows: string[], mode: number) {
   if (rows.length > maxLines) return null
   const scopes = mode ? parseSymbols(rows, mode) : null

@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] F9 notes can follow the current symbol and combine with search while retaining jump checks. Desktop build and 637 editor, notes and bookmark tests passed.
+
 - [x] Select matches in current block supports bounded literal multi-selection and a single undo after typing. Verified with 640 editor and browser checks.
 
 - [x] Reading settings and portable profiles support a separate explanation size. Verified with 52 browser checks and 87 native settings tests.

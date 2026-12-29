@@ -26,6 +26,8 @@
   font: inherit;
 }
 #notes select { padding: 4px }
+#notes input[type=search] { min-width: 0 }
+#notes input[type=search] + select { flex: none; font-size: 12px }
 #notes textarea, #notes input { display: block; width: 100%; box-sizing: border-box; resize: vertical }
 #notes textarea { margin: 8px 0 4px; min-height: 62px }
 #notes :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }

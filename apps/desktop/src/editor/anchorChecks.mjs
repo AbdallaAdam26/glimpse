@@ -7,6 +7,73 @@ export async function anchorChecks(t, page, { mount, click, sample, latest }) {
   let key = 300
   const open = (source, path = 'file.ts', level = 4) => mount(source, path, ++key, false, level, false, true)
 
+  const same = (a, b) => page.evaluate(args => sameNoteScope(...args), [a, b])
+
+  await t.test('Saved scope ignores line identity and resolution but distinguishes nested symbols and language modes', async () => {
+    const source = 'function outer() {\n  function inner() {\n    return 1\n  }\n  return inner()\n}'
+    await open(source)
+    const outer = await current()
+    await jump(3)
+    const inner = await current()
+    await jump(5)
+    const end = await current()
+    assert.equal(await same(outer, end), true)
+    assert.equal(await same(outer, inner), false)
+    assert.equal(await resolve(source.replace('return inner()', 'return 2'), end), null)
+    await open(source.replace('return inner()', 'return 2'))
+    await jump(5)
+    assert.equal(await same(end, await current()), true)
+    await open(source, 'file.js')
+    assert.equal(await same(outer, await current()), false)
+  })
+
+  await t.test('Saved scope uses the full path even when labels and line content collide', async () => {
+    const prefix = 'a'.repeat(128)
+    const body = suffix => 'function ' + prefix + suffix + '() {\n  return 1\n}'
+    await open(body('One') + '\n' + body('Two'), 'reader.tsx')
+    await jump(2)
+    const first = await current()
+    await jump(5)
+    const second = await current()
+    assert.equal(first.symbol, prefix)
+    assert.equal(second.symbol, first.symbol)
+    assert.equal(first.excerpt, second.excerpt)
+    assert.equal(await same(first, second), false)
+  })
+
+  await t.test('Saved scope recognizes Python nested methods and Rust impl methods', async () => {
+    for (const [path, source] of [
+      ['reader.py', 'class Box:\n    def read(self):\n        def inner():\n            return 1\n        return inner()'],
+      ['reader.rs', 'impl Box {\n    fn read(&self) {\n        fn inner() {\n            work(); }\n        inner();\n    }\n}'],
+    ]) {
+      await open(source, path)
+      await jump(2)
+      const method = await current()
+      await jump(4)
+      const nested = await current()
+      await jump(5)
+      assert.ok(nested?.symbol, path)
+      assert.equal(await same(method, await current()), true, path)
+      assert.equal(await same(method, nested), false, path)
+    }
+  })
+
+  await t.test('Saved scope rejects plain, unknown, malformed and missing associations', async () => {
+    await open('function read() {}')
+    const anchor = await current()
+    assert.equal(await same(anchor, { ...anchor, symbol: 'Read' }), false)
+    for (const symbol of ['', '  ', undefined]) {
+      const invalid = { ...anchor, symbol }
+      assert.equal(await same(invalid, invalid), false)
+    }
+    const suffix = anchor.fingerprint.slice(2)
+    for (const fingerprint of ['10' + suffix, '17' + suffix, '22' + suffix, '12' + suffix.slice(1),
+      '12' + 'g'.repeat(32), undefined]) {
+      const invalid = { ...anchor, fingerprint }
+      assert.equal(await same(invalid, invalid), false)
+    }
+  })
+
   await t.test('anchors follow the caret through folds, jumps, edits and undo', async () => {
     await open(sample, 'reader.ts', 2)
     assert.equal((await current()).line, 1)
