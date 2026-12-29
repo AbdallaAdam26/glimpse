@@ -45,7 +45,8 @@ export async function appearanceChecks(t, page, { mount, click, sample, selectio
       '+': 'operator', 42: 'number', true: 'constant', '"ok"': 'string', '// note': 'comment',
     })) assert.equal(tokens[label], rgb(light[name]), label)
     assert.equal(await style('.cm-content', 'backgroundColor', '::selection'), rgb(light.selection))
-    assert.equal(await style('.cm-focused', 'outlineColor'), rgb(light.accent))
+    assert.equal(await style('.cm-focused', 'outlineStyle'), 'none')
+    assert.equal(await style('.cm-focused', 'backgroundColor', '::after'), rgb(light.accent))
     assert.equal(await style('.cm-gutters'), rgb(light.dim))
     assert.equal(await style('.cm-content', 'caretColor'), rgb(light.ink))
     await theme('dark')
@@ -58,6 +59,56 @@ export async function appearanceChecks(t, page, { mount, click, sample, selectio
     assert.equal(await latest(), source + '\n// note')
     await click('Undo')
     assert.equal(await latest(), source)
+  })
+
+  await t.test('Source focus stays compact while typing and follows the keyboard into the read-only split', async () => {
+    await mount(sample, 'frame.ts', 203, false, 4)
+    const primary = '.glimpse-editor .cm-editor'
+    const reference = '.glimpse-reference .cm-editor'
+    const check = async selector => {
+      await page.locator(selector + '.cm-focused').waitFor()
+      assert.equal(await style(selector, 'outlineStyle'), 'none')
+      assert.equal(await style(selector, 'backgroundColor', '::after'), rgb('#9cc5fe'))
+      assert.equal(await style(selector, 'height', '::after'), '2px')
+      assert.equal(await style(selector, 'width', '::after'), '48px')
+      assert.equal(await style(selector, 'pointerEvents', '::after'), 'none')
+      assert.notEqual(await style(selector + ' .cm-activeLine', 'backgroundColor'), 'rgba(0, 0, 0, 0)')
+    }
+    await page.evaluate(() => view.focus())
+    await page.keyboard.type('x')
+    await check(primary)
+    assert.equal(await style(primary + ' .cm-content', 'caretColor'), rgb('#d9dce2'))
+    await page.keyboard.press('F6')
+    assert.equal(await style('[data-level="4"]:focus-visible', 'outlineWidth'), '2px')
+    await page.keyboard.press('Escape')
+    await page.evaluate(text => jump(undefined, false, undefined, undefined, undefined,
+      { path: 'ref.ts', text }), sample)
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Tab')
+    await check(reference)
+    assert.equal(await style(primary, 'content', '::after'), 'none')
+    await page.keyboard.press('Shift+Tab')
+    await check(primary)
+    assert.equal(await style(reference, 'content', '::after'), 'none')
+    assert.equal(await latest(), 'x' + sample)
+  })
+
+  await t.test('Read-only focus retains a strong outline for increased contrast and forced colors', async () => {
+    await mount(sample, 'locked.ts', 204, false, 4, false, false, undefined, undefined, true)
+    await page.evaluate(() => view.focus())
+    await page.locator('.cm-focused').waitFor()
+    assert.equal(await style('.cm-focused', 'backgroundColor', '::after'), rgb('#9cc5fe'))
+    assert.equal(await style('.cm-focused .cm-cursor', 'borderLeftColor'), rgb('#d9dce2'))
+    try {
+      for (const mode of [{ contrast: 'more' }, { contrast: 'no-preference', forcedColors: 'active' }]) {
+        await page.emulateMedia(mode)
+        assert.equal(await style('.cm-focused', 'outlineStyle'), 'solid')
+        assert.equal(await style('.cm-focused', 'outlineWidth'), '2px')
+        assert.equal(await style('.cm-focused', 'content', '::after'), 'none')
+      }
+    } finally {
+      await page.emulateMedia({ contrast: null, forcedColors: null })
+    }
   })
 
   await t.test('folds, reading level, symbol outline and search respond to live colors', async () => {

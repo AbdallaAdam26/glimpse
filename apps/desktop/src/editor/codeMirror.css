@@ -8,8 +8,24 @@
   background: var(--bg, #111316);
 }
 .glimpse-buffer .cm-editor.cm-focused {
-  outline: 1px solid var(--accent, #9cc5fe);
-  outline-offset: -1px;
+  outline: 2px solid var(--accent, #9cc5fe);
+  outline-offset: -2px;
+}
+@media (forced-colors: none) and (prefers-contrast: no-preference) {
+  .glimpse-buffer .cm-editor.cm-focused { outline: none; }
+  .glimpse-buffer .cm-editor.cm-focused::after {
+    content: '';
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    inline-size: min(3rem, 100%);
+    block-size: 2px;
+    background: var(--accent, #9cc5fe);
+    pointer-events: none;
+  }
+}
+@media (forced-colors: active) {
+  .glimpse-buffer .cm-editor.cm-focused { outline-color: Highlight; }
 }
 .glimpse-buffer .cm-content { padding-block: 14px; caret-color: var(--ink, #d9dce2); }
 .glimpse-buffer .cm-editor .cm-gutters {

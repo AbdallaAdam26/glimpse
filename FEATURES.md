@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Compact code pane focus mark with high-contrast fallback. Isolated production build and 693 editor tests passed.
+
 - [x] Object summaries identify shorthand fields and simple renames. Isolated build and 695 offline checks passed.
 
 - [x] Context now keeps the declaration compact with optional signature disclosure. Isolated build and 31 offline checks passed.
