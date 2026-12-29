@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { EditorView } from '@codemirror/view'
 import { useNoteCaret } from './notes/useNoteCaret'
 import type { NoteStatus } from './notes/model'
 import { useNotes } from './notes/useNotes'
@@ -156,6 +157,11 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
     else context.reset()
     setPanel('directDiagram')
   }
+
+  useLayoutEffect(() => {
+    const reference = workspace.current?.querySelector<HTMLElement>('[data-reference] .cm-content:focus')
+    if (reference) EditorView.findFromDOM(reference)?.focus()
+  }, [distractionFree])
 
   function toggleDistractionFree() {
     const active = document.activeElement

@@ -3,7 +3,7 @@ import test from 'node:test'
 import { launch } from './fixture.mjs'
 import { openReader } from './readerFixture.mjs'
 import { a, b, focused, setup as pins } from './pinFixture.mjs'
-import { setup, link } from './referenceFixture.mjs'
+import { setup, link, source as primarySource, definition } from './referenceFixture.mjs'
 
 const enter = 'Enter distraction-free mode'
 const exit = 'Exit distraction-free mode'
@@ -147,6 +147,37 @@ test('switching from a reference preserves both buffers, reference focus and sel
   }
   assert.equal((await requests('peek_workspace_import')).length, 2)
   for (const pane of panes) assert.ok(await pane.evaluate(el => el.isConnected))
+  assert.deepEqual(errors, [])
+})
+
+test('a reversed reference selection survives both switches without consuming primary undo', async t => {
+  const { page, key, click, primary, reference, pane, peek, selected, status, errors } =
+    await setup(t, 1200, 'export function run'.length)
+  await primary.focus()
+  await page.keyboard.insertText('Draft')
+  await status('Unsaved')
+  await click('Peek work')
+  await link(peek).press('Enter')
+  assert.equal(await selected(), 'helper')
+  await key('ArrowRight')
+  await key('Shift+ArrowLeft')
+  await key('Shift+ArrowLeft')
+  assert.equal(await selected(), 'er')
+  for (const action of [enter, exit]) {
+    await command(page, action)
+    assert.ok(await focused(reference))
+    assert.equal(await selected(), 'er')
+    assert.ok(await page.evaluate(() => getSelection().anchorOffset > getSelection().focusOffset))
+    await key('ControlOrMeta+z')
+    await status('Unsaved')
+    assert.equal(await primary.innerText(), primarySource.replace('run()', 'runDraft()'))
+    assert.equal(await reference.innerText(), definition)
+  }
+  await pane.getByRole('button', { name: 'Close reference' }).click()
+  assert.ok(await focused(primary))
+  await key('ControlOrMeta+z')
+  await status('Saved')
+  assert.equal(await primary.innerText(), primarySource)
   assert.deepEqual(errors, [])
 })
 

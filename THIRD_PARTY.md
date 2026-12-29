@@ -459,3 +459,5 @@ The observation filters use existing local parser insights and React picker cont
 Local calls reuse parser-backed Context facts, exact CodeMirror offsets and the existing picker. No additional dependencies or external implementation code.
 
 The shortcut builds on Glimpse reading controls and browser keyboard events with original synthetic tests. No new dependencies or external code.
+
+Reference selection restoration uses the existing CodeMirror EditorView focus API. The regression fixtures are original.

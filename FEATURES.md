@@ -10,7 +10,7 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
-- [x] F6 then B opens Browse block summaries from supported primary editors. Verified the build and 558 combined checks. A separate pre-existing reference-selection issue remains under investigation.
+- [x] F6 then B opens Browse block summaries from supported primary editors. Verified the build and 558 combined checks. A further 20 browser checks passed after restoring forward and reversed reference selections across distraction-free mode changes.
 
 - [x] Local calls in Browse block summaries links verified callers and definitions, up to 12 call rows per block. The desktop build and 566 combined checks passed.
 
