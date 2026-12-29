@@ -164,9 +164,23 @@ test('fresh resolution skips decoys and preserves the pinned level and both work
     "const example = 'function helper() {}'",
     'export function other() {} export function helper() { return load() }',
   ].join('\r\n')
-  await page.evaluate(({ target, fresh }) => { window.files[target] = fresh }, { target, fresh })
+  await page.evaluate(({ target, fresh }) => {
+    window.files[target] = fresh
+    window.delay = true
+  }, { target, fresh })
+  async function finishOpen(from, to) {
+    await page.waitForFunction(() => typeof window.finish === 'function')
+    await page.getByLabel('/project/' + from, { exact: true }).waitFor()
+    await page.evaluate(() => {
+      window.finish()
+      window.finish = undefined
+    })
+    await page.getByLabel('/project/' + to, { exact: true }).waitFor()
+  }
+
   const before = (await calls()).length
   await open.press('Enter')
+  await finishOpen(a, target)
   const active = editor.locator('.cm-activeLine')
   await active.getByText('helper', { exact: true }).waitFor()
   assert.ok(await focused(editor))
@@ -176,9 +190,16 @@ test('fresh resolution skips decoys and preserves the pinned level and both work
   await page.getByRole('button', { name: 'Show helper at line 3' }).waitFor()
   await click('Close context')
   await command('Previous workspace file')
+  await finishOpen(target, a)
   await active.getByText('run', { exact: true }).waitFor()
+  assert.ok(await focused(editor))
+  await key('F8')
+  await page.getByRole('button', { name: 'Show run at line 2' }).waitFor()
+  await click('Close context')
   await command('Next workspace file')
+  await finishOpen(a, target)
   await active.getByText('helper', { exact: true }).waitFor()
+  assert.ok(await focused(editor))
   await key('F8')
   await page.getByRole('button', { name: 'Show helper at line 3' }).waitFor()
   assert.deepEqual((await calls()).slice(before), [target, a, target].map(relativePath =>
