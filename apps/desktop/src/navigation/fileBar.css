@@ -16,11 +16,50 @@
   right: 2px;
   box-shadow: 0 0 0 2px var(--bg);
 }
-.filebar .status { white-space: nowrap; font-variant-numeric: tabular-nums }
 .filebar:not(.sample-bar, [data-quiet]) { gap: 2px }
-.filebar:not([data-quiet]) .status { margin-inline: 8px; text-align: center; min-width: 5em }
+.filebar .filepath { flex: 1; position: relative; padding-right: 72px }
+.filebar .filepath strong { max-width: calc(100% - 20px) }
+.filebar .filepath:has(.symbol-trail) strong { max-width: calc(50% - 10px) }
+.filebar .filepath .file-mark {
+  display: grid;
+  place-items: center;
+  overflow: visible;
+  flex: none;
+  width: 20px;
+  height: 1.5em;
+}
+.file-mark[data-dirty]::before {
+  content: '';
+  box-sizing: border-box;
+  border: 4px solid var(--ink);
+  border-radius: 50%;
+}
+.filebar .filepath .status {
+  display: block;
+  position: absolute;
+  right: 4px;
+  margin: 0;
+}
+.filepath .status:not([data-active]) {
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+.filepath strong:hover + .file-mark[data-dirty] ~ .status:not([aria-hidden]),
+.file-mark[data-dirty]:hover ~ .status:not([aria-hidden]) {
+  width: auto;
+  height: auto;
+  clip-path: none;
+}
+@media (min-width: 721px) {
+  .filebar:not([data-quiet]) > .command-entry { margin-right: 8px }
+}
 .filebar:not([data-quiet]) .folder-toggle { margin-left: 8px }
 .filebar .symbol-trail button { min-height: 26px }
+.filebar .symbol-trail button:not(:last-child) { min-width: 24px }
+.filebar .symbol-trail button:not(:first-child):last-child {
+  max-width: min(20em, max(68%, 100% - 24px));
+}
 .filebar:has(dialog[open]) .file-hint { display: none }
 
 @media (max-width: 960px) {
@@ -36,8 +75,6 @@
     column-gap: 0;
     justify-content: space-between;
   }
-  .filebar:not([data-quiet]) .filepath { flex: 1 }
-  .filebar:not([data-quiet]) .status { margin-inline: 4px; min-width: 0 }
   .filebar:not([data-quiet]) .folder-toggle { margin-left: 0 }
   .filebar:not(.sample-bar, [data-quiet])::after { content: ''; flex-basis: 100%; order: 1 }
   .filebar:not(.sample-bar, [data-quiet]) > button { order: 2 }

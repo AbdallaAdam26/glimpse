@@ -1,6 +1,7 @@
 import { lazy, Suspense, useRef, useState, type CSSProperties } from 'react'
 import { createRoot } from 'react-dom/client'
 import folio from '../../../brand/silver-folio.svg'
+import { FileState } from './navigation/FileStatus'
 import { FileIcon } from './navigation/FileIcon'
 import { Navigation } from './navigation/Navigation'
 import type { WorkspaceActions } from './navigation/commands'
@@ -73,11 +74,10 @@ function App() {
       {!workspace.distractionFree && folder}
       {settings}
       {navigation}
-      {(!workspace.distractionFree || busy || dirty) &&
-        <span className="status" role="status">{busy ? busy + '…' : dirty ? 'Unsaved' : 'Saved'}</span>}
       {!workspace.distractionFree && opener}
       {lock || (!workspace.distractionFree &&
-        <button className="action" disabled={!dirty || !!busy} onClick={save}>Save <kbd>{modifier}S</kbd></button>)}
+        <button className="action" disabled={!dirty || !!busy} onClick={save}
+          aria-keyshortcuts="Meta+S Control+S" data-hint={'Save changes · ' + modifier + 'S'}>Save <kbd>{modifier}S</kbd></button>)}
     </>
   }
 
@@ -85,11 +85,13 @@ function App() {
     {!file && start !== 'sample' && <PinRow pins={pins} focus={() => trigger.current?.focus()} />}
     {file ? <Suspense fallback={<span role="status">Loading editor…</span>}>
       <ReaderPreferences value={reader}>
-        <Workspace readOnly={source.readOnly} key={file.id} path={file.path} initialText={file.initialText} startEditing={file.startEditing}
-          text={file.text} original={file.original} searchHit={file.searchHit} peekPosition={file.peekPosition} onNoteStatus={setNoteStatus}
-          workspaceFile={workspaceFile} workspaceLevel={workspaceFile ? workspaceLevel?.level : undefined} pins={pins} visit={visit}
-          onChange={change} busy={busy} actions={actions}
-        />
+        <FileState value={{ dirty, busy, readOnly: source.readOnly }}>
+          <Workspace readOnly={source.readOnly} key={file.id} path={file.path} initialText={file.initialText} startEditing={file.startEditing}
+            text={file.text} original={file.original} searchHit={file.searchHit} peekPosition={file.peekPosition} onNoteStatus={setNoteStatus}
+            workspaceFile={workspaceFile} workspaceLevel={workspaceFile ? workspaceLevel?.level : undefined} pins={pins} visit={visit}
+            onChange={change} busy={busy} actions={actions}
+          />
+        </FileState>
       </ReaderPreferences>
     </Suspense> : start === 'sample' ? <Suspense fallback={<span role="status">Loading sample…</span>}>
       <Sample {...sampleGuard} reader={reader} close={() => setStart('returned')} />

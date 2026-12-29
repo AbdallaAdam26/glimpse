@@ -699,3 +699,5 @@ The AI access layout uses existing Glimpse review controls and theme tokens. No 
 Prompt cancellation uses browser focus APIs and the existing synthetic workspace fixtures. No additional dependencies or third-party code.
 
 Consent revalidation uses the existing Glimpse lease and transport. No external source or dependency added.
+
+[Glimpse design decisions](docs/DESIGN-SYSTEM.md) cite public [Cursor](https://cursor.com/changelog/2-0) and [Dia](https://www.diabrowser.com/) visuals as composition references. No reference assets or source code were incorporated.
