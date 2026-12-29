@@ -84,7 +84,8 @@ test('refresh tokens and client secrets match explicit assignment names and reta
 
 test('unfinished protected quotes warn even for empty or reference-shaped drafts', () => {
   assert.deepEqual(sourceWarnings('accessToken = "fixture\napiKey = "fixture\\"'), [credential(1), credential(2)])
-  for (const name of ['password', 'apiKey', 'accessToken', 'refresh_token', 'client-secret']) {
+  for (const name of ['password', 'apiKey', 'accessToken', 'refresh_token', 'client-secret',
+    'Authorization', 'Proxy-Authorization', 'X-API-Key']) {
     for (const quote of ["'", '"', '`']) {
       const start = name + ' = ' + quote
       for (const value of ['', '  ', '$NAME', '${name}', '${settings.token}']) {
@@ -102,4 +103,25 @@ test('unfinished values cite the opening line across mixed endings and respect t
   assert.deepEqual(sourceWarnings(source), [credential(2), credential(6)])
   assert.deepEqual(sourceWarnings('CLIENT_SECRET = `\r\n'.repeat(12)),
     Array.from({ length: 10 }, (_, i) => credential(i + 1)))
+})
+
+test('exact authorization headers warn on quoted literals and prefixed references', () => {
+  const source = [
+    '{"Authorization": "Bearer fixture"}',
+    "'pRoXy-AUTHORIZATION': 'Basic fixture'",
+    'X-API-Key = "fixture"',
+    'headers.authorization = `Bearer ${settings.value}`',
+    '"PROXY-Authorization": "Basic $NAME"',
+    "'x-api-key': 'fixture-${suffix}'",
+  ]
+  assert.deepEqual(sourceWarnings(source.join('\r\n')), source.map((_, i) => credential(i + 1)))
+})
+
+test('header names require literal hyphens and existing key boundaries', () => {
+  for (const name of ['authorizationHint', 'éAuthorization', '$authorization', 'pre-authorization',
+    'proxyAuthorization', 'proxy_authorization', 'proxy--authorization', 'proxy-authorization-type',
+    'XApiKey', 'x_api_key', 'x-api_key', 'x-apikey', 'x--api-key', 'other-x-api-key', 'X-API-Key-ID']) {
+    assert.deepEqual(sourceWarnings('"' + name + '": "fixture"\n' + name + ' = "'), [], name)
+  }
+  assert.deepEqual(sourceWarnings('Authorization: settings.value\r"Proxy-Authorization": "${settings.value}"\n"X-API-Key": "$NAME"'), [])
 })

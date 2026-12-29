@@ -69,6 +69,47 @@ test('new protected assignment spellings block independently and only workspace 
   assert.deepEqual(await page.evaluate(() => [requests.length, jumps]), [0, []])
 })
 
+test('literal headers independently block dispatch and target the opening source line', async t => {
+  const { page, inspectFlagged, review } = await setup(t)
+  const assignments = [
+    'const aUtHoRiZaTiOn = "Bearer fixture"',
+    "const headers = { 'PROXY-authorization': 'Basic fixture' }",
+    'const headers = { "x-Api-kEy": "fixture" }',
+    'const headers = { Authorization: `Bearer ${settings.value}` }',
+    'const headers = { "Proxy-Authorization": `\nfixture\n` }',
+  ]
+  for (const [revision, assignment] of assignments.entries()) {
+    await inspectFlagged(assignment, revision)
+    await review.getByRole('button', { name: 'Jump to line 3 · Possible credential' }).press('Enter')
+  }
+  assert.deepEqual(await page.evaluate(() => jumps), assignments.map(() => 3))
+  assert.equal(await page.evaluate(() => requests.length), 0)
+})
+
+test('header warnings jump to distinct absolute lines without exposing header values', async t => {
+  const { page, select, review } = await setup(t)
+  await select(block([
+    'const headers = {',
+    '    Authorization: "Bearer fixture",',
+    '    "Proxy-Authorization": "Basic fixture",',
+    '    "X-API-Key": `',
+    'fixture`',
+    '  }',
+  ].join('\n')))
+  await page.clock.runFor(1000)
+  await page.getByRole('button', { name: 'Review AI access' }).press('Enter')
+  await review.getByRole('button', { name: 'Review source' }).press('Space')
+  const warnings = review.getByRole('list', { name: 'Sensitive text warnings' })
+  assert.doesNotMatch(await warnings.innerHTML(), /Bearer|Basic|fixture|Authorization|X-API-Key/i)
+  const lines = [4, 5, 6]
+  assert.equal(await warnings.getByRole('button').count(), lines.length)
+  for (const line of lines) {
+    await warnings.getByRole('button', { name: 'Jump to line ' + line + ' · Possible credential', exact: true }).press('Space')
+  }
+  assert.deepEqual(await page.evaluate(() => [jumps, requests.length]), [lines, 0])
+  assert.deepEqual(await page.evaluate(() => checks), [{ command: 'explanation_preflight', args: { ...workspace, path } }])
+})
+
 test('complete JavaScript with protected values continuing onto another line warns at the opening quote', async t => {
   const { page, inspectFlagged } = await setup(t)
   const names = ['password', 'apiKey', 'accessToken', 'refreshToken', 'clientSecret']
@@ -86,6 +127,8 @@ test('unfinished drafts never dispatch and a clean switch restores only the new 
   const drafts = [
     'password = "', "apiKey = 'fixture", 'accessToken = "$NAME',
     'refreshToken = "${settings.value}', 'clientSecret = `',
+    'headers = { Authorization: "Bearer fixture', "headers = { 'Proxy-Authorization': '$NAME",
+    'headers = { "X-API-Key": `',
   ]
   for (const [revision, draft] of drafts.entries()) {
     const draftBlock = block('const ' + draft)
@@ -101,6 +144,9 @@ test('unfinished drafts never dispatch and a clean switch restores only the new 
     '  const refreshToken = ""',
     '  const clientSecret = `${settings.value}`',
     '  const CLIENT_SECRET = "$NAME"',
+    '  const headers = { Authorization: "", "Proxy-Authorization": "$NAME", "X-API-Key": `${settings.value}` }',
+    '  const other = { ProxyAuthorization: "fixture", Proxy_Authorization: "fixture", XApiKey: "fixture", X_API_Key: "fixture" }',
+    '  const hints = { myAuthorization: "fixture", "Other-X-API-Key": "fixture", "Proxy-Authorization-Hint": "fixture" }',
     '  return JSON.parse(raw)',
     '}',
   ].join('\n')

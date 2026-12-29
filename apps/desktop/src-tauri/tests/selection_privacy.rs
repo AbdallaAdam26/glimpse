@@ -30,6 +30,9 @@ fn flagged_examples(marker: &str, header: &str) -> Vec<String> {
         "const clientSecret =",
         "CLIENT_SECRET =",
         "'Client-Secret':",
+        "headers.aUtHoRiZaTiOn =",
+        "'PROXY-authorization':",
+        r#""x-Api-KEY":"#,
     ] {
         for quote in ['\'', '"', '`'] {
             let open = format!("{assignment} {quote}{marker}");
@@ -39,6 +42,13 @@ fn flagged_examples(marker: &str, header: &str) -> Vec<String> {
         examples.push(format!("{assignment} `\n{marker}\n`;"));
         examples.push(format!("{assignment} '$fixture"));
     }
+    examples.extend([
+        format!(r#"Authorization: "Bearer {marker}""#),
+        format!("'Proxy-Authorization': 'Basic {marker}'"),
+        "Authorization: `Bearer ${fixture.value}`".into(),
+        "'Proxy-Authorization': `Basic ${fixture.value}`".into(),
+        "'X-API-Key': `prefix-${fixture.value}`".into(),
+    ]);
     examples
 }
 
@@ -72,7 +82,14 @@ fn check<E: Debug + Eq>(
             panic!("sensitive selection {index} reached pending state");
         };
         let detail = format!("{error:?}");
-        for fragment in [&line, &marker, &header, "$fixture", neighbor] {
+        for fragment in [
+            &line,
+            &marker,
+            &header,
+            "$fixture",
+            "${fixture.value}",
+            neighbor,
+        ] {
             assert!(!detail.contains(fragment), "error contains selected text");
         }
         assert_eq!(error, expected);
@@ -84,7 +101,7 @@ fn check<E: Debug + Eq>(
         .unwrap();
         assert_eq!(body[messages], json!([{"role":"user","content":neighbor}]));
         let serialized = body.to_string();
-        for fragment in [&marker, &header, "$fixture"] {
+        for fragment in [&marker, &header, "$fixture", "${fixture.value}"] {
             assert!(
                 !serialized.contains(fragment),
                 "neighbor request leaked excluded text"
@@ -97,6 +114,12 @@ fn check<E: Debug + Eq>(
         "refresh_token = '$fixture'; clientSecret = `${fixture.value}`",
         "token = 'fixture'; secret = 'fixture'",
         "my_refresh_token = 'fixture'; clientSecretHint = 'fixture'",
+        "Authorization: ''; 'Proxy-Authorization': '  '; 'X-API-Key': ``",
+        "Authorization: `${fixture.value}`; 'Proxy-Authorization': '$fixture'; 'X-API-Key': '$fixture.value'",
+        "proxyAuthorization = 'fixture'; proxy_authorization = 'fixture'",
+        "xApiKey = 'fixture'; X_API_KEY = 'fixture'; 'X-ApiKey': 'fixture'",
+        "authorizationHint = 'fixture'; 'Other-Authorization': 'fixture'",
+        "'Not-Proxy-Authorization': 'fixture'; 'X-API-Key-Id': 'fixture'",
     ]
     .join("\n");
     let selection = Selection {

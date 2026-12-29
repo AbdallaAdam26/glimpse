@@ -16,6 +16,8 @@ The [desktop library](../apps/desktop/src-tauri/src/lib.rs) exposes [`glimpse::p
 
 After the existing selection and size checks, both offline request builders run a [local source check](../apps/desktop/src-tauri/src/providers/source_guard.rs) before serializing JSON. It blocks embedded private-key headers and quoted literals assigned to `password`, `apiKey`, `accessToken`, `refreshToken` and `clientSecret`. Names are case insensitive and compound names can use underscores or hyphens. A match blocks the entire selection. The check neither logs nor redacts the source.
 
+The same assignment rules cover `Authorization`, `Proxy-Authorization` and `X-API-Key` in any letter case. These header names require the exact hyphens shown. A quoted `Bearer` or `Basic` prefix makes the value a literal even when the rest is a variable reference. A standalone reference remains exempt.
+
 As in the [editor warnings](../apps/desktop/src/editor/sourceWarnings.ts), single quotes, double quotes and backticks must close on the opening line. An unfinished edit or a backtick template that continues onto another line blocks preparation, even if the value so far looks empty or indirect. Only closed values qualify for the empty, whitespace-only or simple reference exemptions.
 
 Core needs no additional call. For a flagged selection, `ResponsesRequirements::prepare` returns `Err(PreparationError::InvalidSelection)` after model validation. `go::prepare_body` returns `None`, which `go_gate::prepare` maps to `Error::InvalidSelection` after eligibility checks. These errors contain no source or matched value.

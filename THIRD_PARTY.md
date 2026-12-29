@@ -523,3 +523,5 @@ Switch summaries reuse Glimpse Flow and Lezer syntax. Explanations and synthetic
 Flow preview positions use existing Lezer nodes and CodeMirror line offsets. Decoy strings and boundary regressions are original synthetic fixtures.
 
 Rust match diagrams reuse existing Lezer Rust syntax and Glimpse Flow components. The syntax checks and synthetic examples are original.
+
+Header checks extend the existing Glimpse warning patterns and Rust regex dependency. Synthetic header examples contain only inert fixture values.
