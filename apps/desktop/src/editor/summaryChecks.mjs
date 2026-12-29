@@ -3,6 +3,7 @@ import { defaultSummaryChecks } from './defaultSummaryChecks.mjs'
 import { singleGuardChecks } from './singleGuardChecks.mjs'
 import { conditionalSummaryChecks } from './conditionalSummaryChecks.mjs'
 import { tryCatchChecks } from './tryCatchChecks.mjs'
+import { objectReturnChecks } from './objectReturnChecks.mjs'
 import { methodChainChecks } from './methodChainChecks.mjs'
 import { numericGuardChecks } from './numericGuardChecks.mjs'
 import { multiGuardChecks } from './multiGuardChecks.mjs'
@@ -18,6 +19,7 @@ export async function summaryChecks(t, page, { mount, click, selection }) {
   await defaultSummaryChecks(t, page, { open, current, click })
   await conditionalSummaryChecks(t, page, { open, summary, jump, click })
   await tryCatchChecks(t, page, { open, summary, current, click })
+  await objectReturnChecks(t, page, { open, summary, jump, click })
   await methodChainChecks(t, page, { open, summary, jump, click })
   await multiGuardChecks(t, page, { open, current, jump, click })
   await numericGuardChecks(t, { open, summary })

@@ -633,3 +633,5 @@ Local calls reuse Glimpse’s existing block digest and picker. No external code
 Pipeline summaries reuse Glimpse’s existing Lezer syntax helpers. No external code or dependencies added.
 
 Declaration disclosure reuses existing React, CodeMirror and local syntax helpers. No external code or dependencies added.
+
+Object return summaries use existing Lezer syntax nodes. No external code or dependencies added.
