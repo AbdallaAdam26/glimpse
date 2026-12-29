@@ -9,11 +9,14 @@ export async function numericGuardChecks(t, { open, summary }) {
   return count>min;
 }`
   await t.test('Numeric property checks follow renamed identifiers and the first guard line', async () => {
-    await open(source, 'above.js')
-    const text = 'Returns true only if row has a numeric size and count > min.'
-    assert.deepEqual(await summary(), { line: 2, text })
-    await open(source.replace('row, min', 'input: string, min: number').replace('{', '{\n  const row = load(input);'))
-    assert.deepEqual(await summary(), { line: 3, text })
+    for (const op of ['>', '>=', '<', '<=']) {
+      const code = source.replace('count>min', 'count' + op + 'min')
+      const text = 'Returns true only if row has a numeric size and count ' + op + ' min.'
+      await open(code, 'above.js')
+      assert.deepEqual(await summary(), { line: 2, text })
+      await open(code.replace('row, min', 'input: string, min: number').replace('{', '{\n  const row = load(input);'))
+      assert.deepEqual(await summary(), { line: 3, text })
+    }
   })
 
   await t.test('Numeric property checks keep the ordinary guard summary for different evidence', async () => {
@@ -23,7 +26,9 @@ export async function numericGuardChecks(t, { open, summary }) {
       ['row.size', 'other.size'], ['row.size', 'convert(row.size)'], ['typeof count', 'typeof other'],
       ["'number'", "'boolean'"], ["'number'", "'string'"], ["!== 'number'", "=== 'number'"],
       ['const count', 'const other'], ['count>min', 'other>min'], ['count>min', 'min>count'],
-      ['count>min', 'count>count'], ['count>min', 'count>=min'], ['count>min', 'count<min'],
+      ['count>min', 'count>count'], ['count>min', 'min<=count'], ['count>min', 'other>=min'],
+      ['count>min', 'count==min'], ['count>min', 'count===min'],
+      ['count>min', 'count!=min'], ['count>min', 'count!==min'],
       ['const count', 'const extra = log(); const count'], ['row, min', 'row, min, count'],
     ]) {
       await open(source.replace(from, to))

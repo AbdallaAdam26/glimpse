@@ -623,3 +623,5 @@ File summary source navigation reuses existing CodeMirror folded ranges and loca
 Reading-level selection preservation uses CodeMirror view position APIs and browser Selection methods. No new dependencies or external code.
 
 The wrap command uses the existing CodeMirror display preference and React command palette. No external code added.
+
+Saved summary comparison uses the existing local syntax, qualified block matching and React disclosure. No external code or dependencies added.

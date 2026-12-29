@@ -26,10 +26,24 @@ function Comparison({ path, original, current, block, jump }: Props) {
 
   if (changes === undefined) return <p role="status">Comparing source evidence…</p>
   if (changes === null) return <p role="status">Can’t compare this block with the saved version.</p>
-  if (!changes.added.length && !changes.removed.length) return <p role="status">No added or removed source evidence in this block.</p>
+  const { added, removed, summaries } = changes
+  if (!added.length && !removed.length && !summaries) {
+    return <p role="status">No added or removed source evidence in this block.</p>
+  }
   return <>
-    <ChangedEvidence facts={changes.added} jump={jump} />
-    <ChangedEvidence facts={changes.removed} />
+    <ChangedEvidence facts={added} jump={jump} />
+    <ChangedEvidence facts={removed} />
+    {summaries && <div className="changed-summaries">
+      <div>
+        <small>Saved · L{summaries.saved.line}</small>
+        <span>{summaries.saved.text}</span>
+      </div>
+      <button className="action" onClick={() => jump(summaries.current.line)}
+        aria-label={'Current summary · ' + summaries.current.text + ' · line ' + summaries.current.line}>
+        <small>Current · L{summaries.current.line}</small>
+        <span>{summaries.current.text}</span>
+      </button>
+    </div>}
   </>
 }
 

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 
 export async function blockChangeChecks(t, page, mount) {
   let key = 1700
@@ -17,6 +18,64 @@ export async function blockChangeChecks(t, page, mount) {
   }
   const compare = original => page.evaluate(source => compareBlock(source), original)
   const call = (label, line) => ({ kind: 'call', label, line })
+
+  await t.test('Since last save compares folded session summaries and exact return facts after a live edit', async () => {
+    const saved = await readFile(new URL('../../../../tests/fixtures/reader/session.ts', import.meta.url), 'utf8')
+    await open(saved, 'function validateSession', 'session.ts')
+    const [stale, changes] = await page.evaluate(saved => {
+      jump(undefined, false, { action: 'source', requestId: 1 })
+      const row = view.state.doc.line(12)
+      const at = row.from + row.text.indexOf('>') + 1
+      view.dispatch({ changes: { from: at, insert: '=' } })
+      jump(undefined, false, { action: 'summary', requestId: 2 })
+      const text = view.state.doc.toString()
+      return [compareBlock(saved, text), compareBlock(saved, text, contexts.at(-1))]
+    }, saved)
+    assert.ok(await page.evaluate(() => foldCount() > 0))
+    assert.equal(await page.evaluate(() => view.state.doc.toString()), saved.replace('expiry > now', 'expiry >= now'))
+    assert.equal(stale, null)
+    assert.deepEqual(changes, {
+      added: [{ kind: 'return', label: 'return expiry >= now', line: 12 }],
+      removed: [{ kind: 'return', label: 'return expiry > now', line: 12 }],
+      summaries: {
+        saved: { text: 'Returns true only if session has a numeric expiresAt and expiry > now.', line: 8 },
+        current: { text: 'Returns true only if session has a numeric expiresAt and expiry >= now.', line: 8 },
+      },
+    })
+  })
+
+  await t.test('Since last save uses separate summary lines and omits identical or missing sentences', async () => {
+    const text = '\nclass Reader:\n    def read(self):\n        return fresh'
+    await open(text, 'def read', 'reader.py')
+    const saved = 'class Reader:\r\n    def read(self):\r\n        return prior'
+    assert.deepEqual(await compare(saved), {
+      added: [{ kind: 'return', label: 'return fresh', line: 4 }],
+      removed: [{ kind: 'return', label: 'return prior', line: 3 }],
+      summaries: {
+        saved: { text: 'Returns prior.', line: 3 },
+        current: { text: 'Returns fresh.', line: 4 },
+      },
+    })
+    assert.deepEqual(await compare(saved.replace('prior', 'fresh')), { added: [], removed: [] })
+    const simple = 'function read() { return value }'
+    const complex = 'function read() { log(); return value }'
+    await open(simple, 'read()', 'read.js')
+    assert.deepEqual(await compare(complex), { added: [], removed: [call('log', 1)] })
+    await open(complex, 'read()', 'read.js')
+    assert.deepEqual(await compare(simple), { added: [call('log', 1)], removed: [] })
+  })
+
+  await t.test('Rust tail summaries can change even with no added or removed facts', async () => {
+    const current = 'fn ready() -> bool {\n    true\n}'
+    await open(current, 'fn ready', 'lib.rs')
+    assert.deepEqual(await compare('fn ready() -> bool { false }'), {
+      added: [], removed: [],
+      summaries: {
+        saved: { text: 'Returns false.', line: 1 },
+        current: { text: 'Returns true.', line: 2 },
+      },
+    })
+  })
 
   await t.test('folded changes compare multisets in source order and ignore shifted lines and call targets', async () => {
     const original = 'function ping() {}\r\nfunction read() {\r  ping()\n  drop()\n  drop()\n  return 1\n}'
@@ -40,7 +99,12 @@ export async function blockChangeChecks(t, page, mount) {
     ]) {
       await open(text, 'after()', path)
       const before = text.replace('after()', 'before()')
-      assert.deepEqual(await compare(before), { added: [call('after', 1)], removed: [call('before', 1)] })
+      assert.deepEqual(await compare(before), {
+        added: [call('after', 1)], removed: [call('before', 1)],
+        ...(path !== 'two.tsx' && { summaries: {
+          saved: { text: 'Calls before.', line: 1 }, current: { text: 'Calls after.', line: 1 },
+        } }),
+      })
       assert.equal(await compare(before.replace(/class B|function b|const read|const obj/, '$&Other')), null)
     }
   })
@@ -73,7 +137,10 @@ export async function blockChangeChecks(t, page, mount) {
       return [compareBlock(saved, current, stale), compareBlock(original, current, fresh),
         compareBlock(saved, current, fresh)]
     }, text)
-    assert.deepEqual(result, [null, null, { added: [call('read', 1)], removed: [call('prior', 1)] }])
+    assert.deepEqual(result, [null, null, {
+      added: [call('read', 1)], removed: [call('prior', 1)],
+      summaries: { saved: { text: 'Calls prior.', line: 1 }, current: { text: 'Calls read.', line: 1 } },
+    }])
   })
 
   await t.test('ambiguous, anonymous, incomplete, oversized and stale evidence is unavailable', async () => {

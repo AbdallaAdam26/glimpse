@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Since last save compares verified local summaries and preserves numeric guard comparisons across edits. Isolated production build and 698 offline checks passed.
+
 - [x] Toggle word wrap from Commands or Alt+Z in Windows and Linux source panes. Production build and 17 offline browser checks passed.
 
 - [x] Read-only level changes preserve the active declaration and toolbar focus. Isolated production build and 700 editor and browser checks passed.

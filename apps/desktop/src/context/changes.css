@@ -7,3 +7,15 @@
 #context .changed-evidence .source-link { padding: 4px; gap: 8px }
 #context .changed-evidence div.source-link code, #context .changed-evidence div.source-link small,
 .changed-evidence code span, .changed-evidence .omitted { color: var(--dim) }
+#context .changed-summaries > * {
+  display: grid;
+  gap: 0;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 4px;
+  overflow-wrap: anywhere;
+  font-size: var(--glimpse-explanation-size, 13px);
+  line-height: 1.5;
+}
+.changed-summaries > div { color: var(--dim) }
+.changed-summaries button small { color: var(--accent) }
