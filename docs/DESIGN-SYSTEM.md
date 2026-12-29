@@ -21,7 +21,13 @@ Orca window captures establish what was visible. Accessibility observations desc
 
 **Signed-in follow-up · accessibility only.** In the authorized 720 px Grok Build window, Command-N opened an empty Untitled-1 editor. Command-W closed it and restored Open project in the same window. Orca confirmed the transition without a screenshot. For Glimpse, keep return paths predictable and restore focus to the action that opened a temporary surface.
 
-**Limits.** Both apps returned ScreenCaptureKit images during the earlier walkthrough. Some background shortcut and coordinate-click attempts failed on other Spaces. That limitation applied to those attempts. The later blank-tab shortcuts succeeded. The open menus, settings layouts and multi-tab visuals remain unverified. The Dia sidebar observation used filtered accessibility output only. The signed-in session already existed. No sign-in, terms acceptance or preference changes were made. These observations describe the sampled windows only.
+**Welcome and editor layout.** Three outlined actions shared the welcome row. The upper toolbar kept the sidebar toggle at the left. Split and overflow occupied the far right of the tab strip. At 1× scale, the empty editor had an approximately 34 px tab row, a 66 px gutter and an 18 px active line. The caret and line number gave the blank surface a clear starting point. Command-B revealed the primary sidebar. The toolbar toggle hid it again.
+
+**Find and return.** Command-F opened a compact overlay near the upper right with previous, next, options and close controls. Escape restored the original editor pixels in that area. Orca identified the editor as focused even though disabled Find controls remained in the accessibility tree. The welcome action row matched its original appearance after closing the untitled tab.
+
+**Glimpse application.** Keep navigation toggles in a predictable position and preserve the first line of code when secondary controls appear. Give temporary surfaces a visible close action or a trigger that toggles them. Test Escape one layer at a time. Check both the visible result and the focused element.
+
+**Limits.** Both apps returned ScreenCaptureKit images. Some background shortcut and click attempts failed on other Spaces or when the IDE lost key-window status. Foreground input reached the authorized IDE. The open menus, settings layouts and multi-tab visuals remain unverified. Sidebar contents were outside the review. The signed-in session already existed. No sign-in, terms acceptance or preference changes were made.
 
 ### Published product images
 
@@ -68,7 +74,8 @@ Launch offered two opening actions and a sample. Source had two tool rows, a per
 
 | Priority | Screen | Next review and acceptance check |
 | --- | --- | --- |
-| P1 | File toolbar | Keep the filename and modified mark together. At 320 px trial a labeled More menu for History and folder actions. Keep Open, Save, Context and Commands directly reachable. Compare how many rows and keystrokes it takes to open a second file. Avoid another row for a lone tab. |
+| P1 | File toolbar | The compact trial groups History and Folder under More through 336 px. At 320 px the two-row header stayed 67 px high and opening a second file still took one shortcut. Keep Open, Save, Context and Commands direct. Verify that keyboard users discover More and can return to the active panel. |
+| P1 | Find in file | At 320 px in both themes, Find exposed Replace immediately and moved line one down about 101 px. Trial a single search row with Replace and advanced options on demand. Preserve keyboard access, match visibility and focus return. Escape from More must leave Find open. Escape from Find should restore editor focus. |
 | P1 | Navigation and menus | Group split and comparison beside the active file. Keep symbol jumps in the trail. Keep a named keyboard route in Commands. Show selected state and shortcut together. Verify Escape returns to the trigger and no hidden control remains in the tab order. Test a long basename and nested trail at 320 and 768 px. |
 | P1 | Reading and Appearance | Keep search, Profiles and the existing Typography and Display groups. Test search-to-setting in one keyboard flow. Show the effective scope and reset beside overrides. Return from Appearance to the same setting and retain the editor selection. |
 | P1 | F8 Context | Show one conclusion, nearby line links and expandable evidence. Remove repeated return expressions. Preserve the source row while resizing and return to it on Escape. |
