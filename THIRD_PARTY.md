@@ -741,3 +741,5 @@ Access review reuses Glimpse’s existing disk check and React context. Syntheti
 Context navigation uses the existing CodeMirror EditorView coordinate API and Glimpse styles. No new dependencies or copied assets.
 
 These tests use existing Playwright fixtures and CodeMirror document access. No added dependencies or external code.
+
+The workflow documentation and recovery test use existing Glimpse components and fixtures. No new external material was added.
