@@ -17,6 +17,7 @@ test('validateSession guard links reveal folded checks and track the expiry boun
   const insights = page.getByRole('group', { name: 'Source insights' })
   const behavior = insights.getByRole('button', { name: /^Behavior ·/ })
   const labelsFor = operator => [
+    'Behavior · Returns false if session is falsy or its type is not object. · line 8',
     'Behavior · Returns false if session lacks the expiresAt property. · line 9',
     'Behavior · Returns false if expiry is not a number. · line 11',
     'Behavior · Returns expiry ' + operator + ' now. · line 12',
@@ -41,7 +42,7 @@ test('validateSession guard links reveal folded checks and track the expiry boun
   }
 
   await checkInsights('>')
-  for (const [index, line] of [9, 11, 12].entries()) {
+  for (const [index, line] of [8, 9, 11, 12].entries()) {
     if (index) {
       await declaration.click()
       await command('Toggle fold')
@@ -68,6 +69,38 @@ test('validateSession guard links reveal folded checks and track the expiry boun
   await page.setViewportSize({ width: 1280, height: 900 })
   await click('Source')
   assert.deepEqual(await editor.locator('.cm-line').allTextContents(), lines)
+  assert.deepEqual(await calls(), [['open_file', {}]])
+  assert.deepEqual(errors, [])
+})
+
+test('a JavaScript guard uses the actual identifier and return literal and drops stale reasoning after an edit', async t => {
+  const text = [
+    'function check(record, other) {',
+    '  if (!record || typeof record !== "object") return null',
+    '  if (!("count" in record)) return null',
+    '  const count = record.count',
+    '  if (typeof count !== "number") return null',
+    '  return count > 0',
+    '}',
+  ].join('\n')
+  const { page, editor, key, active, status, calls, errors } = await openReader(t, '/demo/check.js', text)
+  await key('F8')
+  const insights = page.getByRole('group', { name: 'Source insights' })
+  const guard = insights.getByRole('button', {
+    name: 'Behavior · Returns null if record is falsy or its type is not object. · line 2', exact: true,
+  })
+  await guard.press('Enter')
+  assert.equal(await active.textContent(), text.split('\n')[1])
+  await key('ControlOrMeta+a')
+  await page.keyboard.insertText(text.replace('typeof record', 'typeof other'))
+  await status('Unsaved')
+  await guard.waitFor({ state: 'hidden' })
+  await insights.getByRole('button', { name: 'Behavior · Returns count > 0. · line 6' }).waitFor()
+  assert.doesNotMatch(await insights.innerText(), /falsy or/)
+  await key('ControlOrMeta+z')
+  await status('Saved')
+  await guard.waitFor()
+  assert.equal(await editor.innerText(), text)
   assert.deepEqual(await calls(), [['open_file', {}]])
   assert.deepEqual(errors, [])
 })
