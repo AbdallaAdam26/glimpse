@@ -627,3 +627,5 @@ The wrap command uses the existing CodeMirror display preference and React comma
 Saved summary comparison uses the existing local syntax, qualified block matching and React disclosure. No external code or dependencies added.
 
 Call path previews reuse existing CodeMirror and Lezer analysis and React portals. No external code or dependencies added.
+
+Local calls reuse Glimpse’s existing block digest and picker. No external code or dependencies added.

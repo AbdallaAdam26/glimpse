@@ -26,13 +26,15 @@ test('calls alone expose two keyboard modes, filter either symbol and jump to th
   assert.deepEqual(await rows.locator('> bdi').allInnerTexts(),
     ['collect → normalize', 'collect → normalize', 'other → normalize'])
   assert.deepEqual(await rows.locator('.symbol-location').allInnerTexts(), ['Call L2', 'Call L3', 'Call L6'])
-  assert.deepEqual(await rows.locator('small').allInnerTexts(), Array(3).fill('Definition L5'))
+  assert.deepEqual(await rows.locator('small').allInnerTexts(), Array(3).fill('Definition L5 · Returns x.'))
   await key('Shift+Tab')
   await input.fill('missing')
   await dialog.getByText('No matches').waitFor()
   await input.fill('normalize')
   assert.equal(await rows.count(), 3)
   await input.fill('collect')
+  assert.equal(await rows.count(), 2)
+  await input.fill('collect returns x')
   assert.equal(await rows.count(), 2)
   await key('ArrowDown')
   assert.ok(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth))
@@ -84,5 +86,50 @@ test('Enter targets the exact callee when two different calls share a line', asy
   await key('Enter')
   await key('Shift+End')
   assert.equal(await page.evaluate(() => getSelection().toString()), 'second() }')
+  assert.deepEqual(errors, [])
+})
+
+test('behavior searches follow the live target through edits, Back and undo', async t => {
+  const text = [
+    'function open(raw) {',
+    '  return read(raw)',
+    '}',
+    'function read(value) {',
+    '  if (!value) return null',
+    '  return JSON.parse(value)',
+    '}',
+  ].join('\n')
+  const { page, editor, browse, mode, rows, input, key, dialog, active, status, calls, errors } = await openBlockPicker(t, text)
+  await page.setViewportSize({ width: 320, height: 420 })
+  async function search() {
+    await browse()
+    await mode('Local calls').click()
+    await input.fill('value is falsy')
+  }
+  await search()
+  const detail = rows.locator('small')
+  assert.match(await detail.innerText(), /^Definition L4 · Returns null when value is falsy .*JSON.parse\./)
+  assert.ok(await detail.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight))
+  await key('Enter')
+  assert.match(await active.textContent(), /return read/)
+  await key('Alt+ArrowLeft')
+  assert.match(await active.textContent(), /function open/)
+  await key('ControlOrMeta+a')
+  await page.keyboard.insertText(text.replace('null', 'false'))
+  await status('Unsaved')
+  await search()
+  assert.match(await detail.innerText(), /Returns false when value is falsy/)
+  await input.fill('returns null')
+  await dialog.getByText('No matches').waitFor()
+  await input.fill('returns false')
+  await key('Shift+Enter')
+  assert.match(await active.textContent(), /function read/)
+  assert.ok(await editor.evaluate(el => el === document.activeElement))
+  await key('ControlOrMeta+z')
+  await status('Saved')
+  await search()
+  assert.match(await detail.innerText(), /Returns null when value is falsy/)
+  await key('Escape')
+  assert.deepEqual(await calls(), [['open_file', {}]])
   assert.deepEqual(errors, [])
 })
