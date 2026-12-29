@@ -112,13 +112,13 @@ export function ContextPanel({ workspaceFile: workspace, original, path, text, e
         {block.partial && <p className="partial" role="status">Partial context · Some details may be missing.</p>}
         <Callers block={block} follow={follow} />
         {workspace && !dirty && block.kind === 'function' && callerTarget(path, block.signature) &&
-          <WorkspaceCallers key={navigationId} {...workspace} path={path} text={text} block={block} />}
-        {workspace && block.imports?.length ? <ImportPeek key={workspace.id} items={block.imports}
+          <WorkspaceCallers key={'callers:' + navigationId} {...workspace} path={path} text={text} block={block} />}
+        {workspace && block.imports?.length ? <ImportPeek key={'peek:' + workspace.id} items={block.imports}
           workspace={workspace} path={path} /> : null}
-        <BlockWalkthrough key={walkthrough.id} start={walkthrough.block === block}
+        <BlockWalkthrough key={'walkthrough:' + walkthrough.id} start={walkthrough.block === block}
           onEvidenceLine={evidence.walkthrough} block={block} path={path} text={text} jump={jump} resume={resume}
           workspace={workspace && { id: workspace.id, relativePath: workspace.relativePath }} />
-        <SourceEvidence key={[block.revision, block.sourceRanges?.find(range => range.kind === 'block')?.from].join(':')}
+        <SourceEvidence key={['evidence', block.revision, block.sourceRanges?.find(range => range.kind === 'block')?.from].join(':')}
           onEvidenceLine={evidence.row} facts={block.facts} language={language} jump={jump} follow={follow} />
       </section>}
   </ContextFrame>

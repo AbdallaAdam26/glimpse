@@ -495,3 +495,5 @@ Bookmark navigation reuses the existing Glimpse picker, local note validation an
 Case-insensitive symbol search reuses the existing Rust regex crate, ECMAScript regular expressions and Glimpse search controls. Tests use synthetic source. No new dependencies or copied code.
 
 Sequential loop observations use existing Glimpse Lezer syntax and editor context helpers. The fixtures are synthetic. No external code or dependencies were added.
+
+Context panel identity fixes use existing React key semantics and the Glimpse workspace fixture. No new dependencies or external code.
