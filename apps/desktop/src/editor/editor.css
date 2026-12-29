@@ -104,6 +104,10 @@
   .glimpse-tools { padding-inline: 4px; }
   .glimpse-tools button { padding-inline: 5px; }
 }
+@container (max-width: 360px) {
+  .glimpse-tools button { padding-inline: .25em; }
+  .glimpse-levels button { min-width: 24px; }
+}
 
 .glimpse-editor .glimpse-inline-summary {
   display: block;

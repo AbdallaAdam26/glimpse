@@ -639,3 +639,5 @@ Object return summaries use existing Lezer syntax nodes. No external code or dep
 Focus styling uses existing CodeMirror focus state and CSS media queries. No external code or dependencies added.
 
 File bar icons are original SVG paths. No external assets, code or dependencies added.
+
+Toolbar layout reuses existing CSS container queries. No external code or dependencies added.
