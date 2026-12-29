@@ -67,14 +67,19 @@ fn manifest_limit_is_in_bytes_and_invalid_text_never_leaks() {
     let (_temp, root, workspace, id) = fixture();
     fs::write(root.join("main.js"), "ok").unwrap();
     let path = root.join("package.json");
-    let raw = r#"{"name":"読","main":"main.js"}"#;
+    let raw = r#"{"name":"読","main":"main.js","module":"main.js","exports":"./main.js"}"#;
     let full = format!("{raw}{}", " ".repeat(65536 - raw.len()));
     fs::write(&path, &full).unwrap();
-    assert_eq!(snapshot(&workspace, &id)["packageMain"], "main.js");
+    let exact = snapshot(&workspace, &id);
+    for field in ["packageMain", "packageModule", "packageExport"] {
+        assert_eq!(exact[field], "main.js");
+    }
     for bytes in [format!("{full} ").into_bytes(), vec![0xff], vec![0]] {
         fs::write(&path, bytes).unwrap();
         let result = snapshot(&workspace, &id);
-        assert!(result.get("packageMain").is_none());
+        for field in ["packageMain", "packageModule", "packageExport"] {
+            assert!(result.get(field).is_none());
+        }
         assert_eq!(result["skipped"], 1);
     }
 }
@@ -102,7 +107,7 @@ fn linked_manifest_or_destination_never_supplies_a_hint() {
         let (temp, root, workspace, id) = fixture();
         for name in ["package.json", "main.js"] {
             let data = if name == "package.json" {
-                r#"{"main":"main.js"}"#
+                r#"{"main":"main.js","module":"main.js","exports":"./main.js"}"#
             } else {
                 "ok"
             };
@@ -114,7 +119,10 @@ fn linked_manifest_or_destination_never_supplies_a_hint() {
                 fs::write(root.join(name), data).unwrap();
             }
         }
-        assert!(snapshot(&workspace, &id).get("packageMain").is_none());
+        let result = snapshot(&workspace, &id);
+        for field in ["packageMain", "packageModule", "packageExport"] {
+            assert!(result.get(field).is_none());
+        }
     }
 }
 
@@ -136,3 +144,5 @@ fn scan_membership_live_exclusions_and_cancellation_are_required() {
     let scan = scan::candidates(grant, || Ok(())).unwrap();
     assert!(from_scan(grant, scan, || Err(denied())).is_err());
 }
+
+mod entries;

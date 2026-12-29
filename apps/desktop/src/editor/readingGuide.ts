@@ -61,7 +61,9 @@ const source = /^(.+)\.(?:[cm]?[jt]s|[jt]sx|py|go|rs|rb|java|kt|swift|cs|c|cpp|p
 const entries = ['main', '__main__', 'index', 'cli', 'app']
 const features = ['middleware', 'router', 'routes', 'handler', 'handlers', 'auth', 'session']
 
-function suggestion(path: string, readme?: string, main?: string) {
+type PackageField = 'exports' | 'main' | 'module'
+
+function suggestion(path: string, readme?: string, field?: PackageField) {
   if (!path || path.length > maxPathLength || unsafe.test(path) || /[\\:<>]/.test(path)) return
   const parts = path.split('/')
   if (parts.length > 64 || parts.some(p => !p || p.startsWith('.') || p.trim() !== p || p.endsWith('.'))) return
@@ -76,10 +78,10 @@ function suggestion(path: string, readme?: string, main?: string) {
     return { slot: 2, rank: 1000 + depth, reason: 'Hint · Test filename' }
   }
   if (parts.some(p => /^(?:tests?|__tests__|specs?)$/i.test(p))) return
-  if (path === main && /\.(?:[cm]?[jt]s|[jt]sx)$/.test(name) &&
+  if (field && /\.(?:[cm]?[jt]s|[jt]sx)$/.test(name) &&
       /^[\p{L}\p{M}\p{N}_$./-]+$/u.test(path) &&
       !/(?:^|[./_-])(?:tests?|specs?|e2e|vendors?|generated|bundle|min)(?:[./_-]|$)/i.test(path)) {
-    return { slot: 1, rank: -1, reason: 'From package.json · main' }
+    return { slot: 1, rank: -1, reason: 'From package.json · ' + field }
   }
   const entry = entries.indexOf(stem)
   if (entry >= 0) return { slot: 1, rank: depth * 10 + entry, reason: 'Hint · Possible entry point' }
@@ -87,12 +89,25 @@ function suggestion(path: string, readme?: string, main?: string) {
   if (feature >= 0) return { slot: 2, rank: feature * 100 + depth, reason: 'Hint · Named ' + stem }
 }
 
-export function readingGuide(paths: string[], readme: Readme | null, packageMain?: string): Guide {
-  const main = typeof packageMain === 'string' && packageMain.length <= maxPathLength + 2 && paths.includes('package.json')
-    ? packageMain.replace(/^\.\//, '') : undefined
+function packageEntry(paths: string[], candidates: [PackageField, string | undefined][]) {
+  if (!paths.includes('package.json')) return
+  for (const [field, value] of candidates) {
+    if (typeof value !== 'string' || value.length > maxPathLength + 2) continue
+    const relativePath = field === 'main' ? value.replace(/^\.\//, '') : value
+    if (!paths.includes(relativePath)) continue
+    const hint = suggestion(relativePath, undefined, field)
+    if (hint?.rank === -1) return { relativePath, reason: hint.reason, rank: hint.rank }
+  }
+}
+
+export function readingGuide(paths: string[], readme: Readme | null, packageMain?: string,
+  packageModule?: string, packageExport?: string): Guide {
   const best: Array<Step & { rank: number }> = []
+  const entry = packageEntry(paths, [['exports', packageExport], ['main', packageMain], ['module', packageModule]])
+  if (entry) best[1] = entry
   for (const relativePath of paths) {
-    const hint = suggestion(relativePath, readme?.relativePath, main)
+    if (relativePath === entry?.relativePath) continue
+    const hint = suggestion(relativePath, readme?.relativePath)
     if (!hint) continue
     const current = best[hint.slot]
     if (!current || hint.rank < current.rank || hint.rank === current.rank && relativePath < current.relativePath) {

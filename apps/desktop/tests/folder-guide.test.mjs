@@ -226,3 +226,51 @@ test('a single leading dot slash is accepted only with a root manifest in the ov
   assert.deepEqual(await requests('open_workspace_file'), [])
   assert.deepEqual(errors, [])
 })
+
+test('the guide prefers verified exports over main and module and opens only on selection', async t => {
+  const { page, key, guide, steps, filter, editor, requests, errors } = await setup(t)
+  const relativePath = 'src/public.mjs'
+  await page.evaluate(packageExport => {
+    window.guide.paths.push('package.json', 'lib/legacy.cjs', 'src/client.ts', packageExport)
+    Object.assign(window.guide, { packageExport, packageMain: 'lib/legacy.cjs', packageModule: 'src/client.ts' })
+  }, relativePath)
+  await key('Control+Shift+o')
+  await steps.getByText('From package.json · exports', { exact: true }).waitFor()
+  assert.deepEqual(await steps.locator('bdi').allTextContents(), ['README.md', relativePath, 'src/middleware.ts'])
+  assert.ok(await filter.evaluate(el => el === document.activeElement))
+  assert.ok(await guide.evaluate(el => el.scrollWidth <= el.clientWidth))
+  assert.deepEqual(await requests('open_workspace_file'), [])
+  await steps.nth(1).press('Enter')
+  await editor.waitFor()
+  assert.deepEqual(await requests('open_workspace_file'), [{ id: 'opaque-42', relativePath }])
+  assert.deepEqual(await requests('workspace_overview'), [{ id: 'opaque-42' }])
+  assert.deepEqual(errors, [])
+})
+
+test('unusable manifest hints fall through to main, module and finally the filename hint', async t => {
+  const { page, key, click, steps, guide, requests, errors } = await setup(t)
+  await page.evaluate(() => {
+    window.guide = {
+      paths: ['package.json', 'main.ts', 'client.mjs', 'legacy.cjs', 'generated/public.js'],
+      packageExport: 'generated/public.js', packageMain: 'legacy.cjs', packageModule: 'client.mjs',
+      readme: null, skipped: 0, truncated: false,
+    }
+  })
+  await key('Control+Shift+o')
+  await steps.getByText('From package.json · main', { exact: true }).waitFor()
+  assert.deepEqual(await steps.locator('bdi').allTextContents(), ['legacy.cjs'])
+  await page.evaluate(() => Object.assign(window.guide, { packageExport: 'missing.js', packageMain: 'Legacy.cjs' }))
+  await click('Refresh')
+  await steps.getByText('From package.json · module', { exact: true }).waitFor()
+  assert.deepEqual(await steps.locator('bdi').allTextContents(), ['client.mjs'])
+  await page.evaluate(() => Object.assign(window.guide, {
+    packageExport: { default: 'manifest-only' }, packageModule: ['client.mjs'],
+  }))
+  await click('Refresh')
+  await steps.getByText('Hint · Possible entry point', { exact: true }).waitFor()
+  assert.deepEqual(await steps.locator('bdi').allTextContents(), ['main.ts'])
+  assert.doesNotMatch(await guide.innerText(), /manifest-only|package\.json|client\.mjs/)
+  assert.equal((await requests('workspace_overview')).length, 3)
+  assert.deepEqual(await requests('open_workspace_file'), [])
+  assert.deepEqual(errors, [])
+})

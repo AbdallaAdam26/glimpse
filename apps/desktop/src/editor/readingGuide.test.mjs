@@ -104,3 +104,39 @@ test('package main rejects unsafe or unrelated paths while retaining existing fi
     assert.deepEqual(readingGuide(paths, null, path), readingGuide(paths, null), path)
   }
 })
+
+test('package entry priority is exports, main, module, then filename regardless of scan order', () => {
+  const main = 'lib/start.cjs'
+  const module = 'src/café.mts'
+  const exported = 'src/public.ts'
+  const paths = ['package.json', 'main.js', main, module, exported]
+  const entry = (relativePath, field) => [{ relativePath, reason: 'From package.json · ' + field }]
+  for (const files of [paths, [...paths].reverse()]) {
+    assert.deepEqual(readingGuide(files, null, main, module, exported).steps, entry(exported, 'exports'))
+    assert.deepEqual(readingGuide(files, null, main, module, 'missing.ts').steps, entry(main, 'main'))
+    assert.deepEqual(readingGuide(files, null, 'lib/start', module, 'src/Public.ts').steps, entry(module, 'module'))
+    assert.deepEqual(readingGuide(files, null, module, module, module).steps, entry(module, 'exports'))
+    assert.deepEqual(readingGuide(files, null, undefined, 'src/café', 'src/public'), readingGuide(files, null))
+  }
+  const nested = ['pkg/package.json', ...paths.slice(1)]
+  assert.deepEqual(readingGuide(nested, null, main, module, exported), readingGuide(nested, null))
+})
+
+test('excluded manifest targets fall through independently and retain ordinary guide hints', () => {
+  for (const unsafe of ['dist/public.js', 'src/.hidden.ts', 'tests/setup.ts', 'vendor/entry.js',
+    'src/public.d.ts', 'src/public.min.js', 'src/a%20b.js', 'src/entry.py', '../entry.ts', 'src/a\u202e.ts']) {
+    const paths = ['package.json', 'index.js', unsafe, 'src/start.js']
+    assert.deepEqual(readingGuide(paths, null, unsafe, 'src/start.js', unsafe).steps,
+      [{ relativePath: 'src/start.js', reason: 'From package.json · module' }])
+    assert.deepEqual(readingGuide(paths, null, undefined, unsafe, unsafe), readingGuide(paths, null))
+  }
+  const paths = ['README.md', 'package.json', 'src/auth.ts', 'src/middleware.ts', 'src/auth.ts', 'main.ts']
+  assert.deepEqual(readingGuide(paths, readme(intro), 'src/middleware.ts', 'main.ts', 'src/auth.ts'), {
+    description: intro,
+    steps: [
+      { relativePath: 'README.md', reason: 'Hint · Root README' },
+      { relativePath: 'src/auth.ts', reason: 'From package.json · exports' },
+      { relativePath: 'src/middleware.ts', reason: 'Hint · Named middleware' },
+    ],
+  })
+})

@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Reading guides label verified root package.json exports, main and module targets. Conditional resolution is excluded. Verified with 19 guide and 191 native workspace checks.
+
 - [x] Browse jump history searches the current buffer by excerpt or location and restores multi-step selections, preserving intermediate destinations.
 
 - [x] See strengths and trade-offs for sequential awaits in Python and Rust loops. The desktop build and 593 editor and browser checks passed.
