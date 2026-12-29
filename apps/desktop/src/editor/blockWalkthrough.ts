@@ -4,6 +4,7 @@ import { explanationSource } from './explanationSource'
 import { jsExceptionSteps } from './jsExceptionSteps'
 import { pythonExceptionSteps, type PythonClause } from './pythonExceptionSteps'
 import { rustWalkthrough, type RustStep } from './rustWalkthrough'
+import { walkthroughLoops } from './walkthroughLoops'
 import { walkthroughDefaults } from './walkthroughDefaults'
 
 type Fact = BlockContext['facts'][number] | ReturnType<typeof walkthroughDefaults>[number] | PythonClause | RustStep
@@ -42,7 +43,8 @@ export function blockWalkthrough(path: string, text: string, block: BlockContext
   const jsClauses = jsExceptionSteps(block)
   if (clauses === null || jsClauses === null) return []
   const groups = new Map<number, Fact[]>()
-  for (const fact of [...clauses, ...jsClauses, ...rustWalkthrough(block), ...block.facts, ...walkthroughDefaults(block)]) {
+  const headers = [...jsClauses, ...walkthroughLoops(block)].sort((a, b) => a.from - b.from)
+  for (const fact of [...clauses, ...headers, ...rustWalkthrough(block), ...block.facts, ...walkthroughDefaults(block)]) {
     if (!fact || fact.kind === 'import' || !Number.isSafeInteger(fact.line) ||
         fact.line < snapshot.line || fact.line > block.endLine ||
         typeof fact.label !== 'string' || fact.label.length > 100 || !fact.label.trim()) continue

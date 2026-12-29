@@ -13,6 +13,7 @@ export function sourceFacts({ fn, body }: Enclosing, bindings: Bindings) {
   const calls: Node[] = []
   const operators: Node[] = []
   const tries: Node[] = []
+  const loops: Node[] = []
   let partial = bindings.partial || bindings.unsafe
   let visited = 0
   const scan = fn.cursor()
@@ -47,6 +48,10 @@ export function sourceFacts({ fn, body }: Enclosing, bindings: Bindings) {
       continue
     }
     switch (node.name) {
+      case 'ForStatement':
+      case 'WhileStatement':
+        if (loops.length < limit) loops.push(node)
+        break
       case 'TryStatement':
         if (tries.length < limit) tries.push(node)
         break
@@ -84,7 +89,7 @@ export function sourceFacts({ fn, body }: Enclosing, bindings: Bindings) {
     }
   }
   return {
-    calls, operators, tries,
+    calls, operators, tries, loops,
     ranges: facts.sort((a, b) => a.from - b.from).slice(0, limit),
     partial: partial || facts.length > limit,
   }

@@ -1,3 +1,4 @@
+import { rememberLoops } from './walkthroughLoops'
 import { locatedFact } from './callSite'
 import { callerExcerpts } from './callerSites'
 import type { SourceRange } from './sourceRanges'
@@ -98,6 +99,7 @@ export function blockContext(doc: Text, block: Enclosing, bindings: Bindings, re
     signature, ...(notes ? { documentation: notes } : {}), revision,
     facts, partial,
   }
+  if (complete && !ranges.rangesPartial && evidence.loops.length) rememberLoops(result, doc, evidence.loops)
   if (complete && evidence.tries.length) rememberJsExceptions(result, doc, evidence.tries)
   if (complete && evidence.operators.length) rememberDefaults(result, doc, evidence.operators)
   return result
