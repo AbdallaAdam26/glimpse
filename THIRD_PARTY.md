@@ -681,3 +681,5 @@ The Go transport uses [reqwest 0.13.5](https://github.com/seanmonstar/reqwest) u
 Call path navigation reuses Glimpse’s Context history and browser focus APIs. No new dependencies or third-party code.
 
 The resize correction uses the existing CodeMirror 6 view plugin interface and ResizeObserver. No new dependency or external source.
+
+The guarded exchange connects existing Glimpse provider and workspace code. No additional dependencies or third-party source.

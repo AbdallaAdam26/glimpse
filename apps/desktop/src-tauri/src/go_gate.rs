@@ -1,3 +1,6 @@
+mod exchange;
+pub use exchange::{Client, Dispatch, Reply, TransportFailure};
+
 #[cfg(test)]
 mod tests;
 
@@ -75,6 +78,7 @@ pub struct Pending<'a> {
     expected: SessionId,
     lease: Lease,
     reviewed: ReviewedSelection<'a>,
+    body: String,
 }
 
 pub fn prepare<'a>(
@@ -84,20 +88,28 @@ pub fn prepare<'a>(
     selection: Selection<'a>,
     now_ms: u64,
 ) -> Result<(String, Pending<'a>), Error> {
-    current.check_selection(expected, &lease, now_ms)?;
-    let body = go::prepare_body(&selection).ok_or(Error::InvalidSelection)?;
-    let reviewed = ReviewedSelection::new(&selection);
-    Ok((
-        body,
-        Pending {
-            expected: expected.clone(),
-            lease,
-            reviewed,
-        },
-    ))
+    let pending = Pending::prepare(current, expected, lease, selection, now_ms)?;
+    Ok((pending.body.clone(), pending))
 }
 
-impl Pending<'_> {
+impl<'a> Pending<'a> {
+    pub fn prepare(
+        current: Current<'_>,
+        expected: &SessionId,
+        lease: Lease,
+        selection: Selection<'a>,
+        now_ms: u64,
+    ) -> Result<Self, Error> {
+        current.check_selection(expected, &lease, now_ms)?;
+        let body = go::prepare_body(&selection).ok_or(Error::InvalidSelection)?;
+        Ok(Self {
+            expected: expected.clone(),
+            lease,
+            reviewed: ReviewedSelection::new(&selection),
+            body,
+        })
+    }
+
     pub fn cancel(&self) {
         self.lease.cancel();
     }

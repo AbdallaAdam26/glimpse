@@ -1,0 +1,79 @@
+use super::{Current, Error, Pending, Selection, SessionId, go};
+use std::sync::atomic::{AtomicBool, Ordering};
+
+pub struct Client<'a> {
+    session: &'a SessionId,
+    key: &'a str,
+    conversation: &'a str,
+}
+
+pub struct Dispatch<'a>(Pending<'a>);
+
+pub struct Reply<'a> {
+    pending: Pending<'a>,
+    status: u16,
+    bytes: Vec<u8>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum TransportFailure {
+    Cancelled,
+    Unavailable,
+}
+
+impl<'a> Pending<'a> {
+    pub fn authorize(
+        self,
+        current: Current<'_>,
+        selection: &Selection<'_>,
+        now_ms: u64,
+    ) -> Result<Dispatch<'a>, Error> {
+        self.recheck(current, selection, now_ms)?;
+        Ok(Dispatch(self))
+    }
+}
+
+impl<'a> Dispatch<'a> {
+    pub fn send(
+        self,
+        client: Client<'_>,
+        cancelled: &AtomicBool,
+    ) -> Result<Reply<'a>, TransportFailure> {
+        let sender = go::message_sender(client.session, client.key, client.conversation);
+        self.send_with(cancelled, sender)
+    }
+
+    pub fn send_with<E>(
+        self,
+        cancelled: &AtomicBool,
+        sender: impl FnOnce(&SessionId, &str, &AtomicBool) -> Result<(u16, Vec<u8>), E>,
+    ) -> Result<Reply<'a>, TransportFailure> {
+        if cancelled.load(Ordering::Acquire) {
+            return Err(TransportFailure::Cancelled);
+        }
+        let mut pending = self.0;
+        let result = sender(&pending.expected, &pending.body, cancelled);
+        if cancelled.load(Ordering::Acquire) {
+            return Err(TransportFailure::Cancelled);
+        }
+        let (status, bytes) = result.map_err(|_| TransportFailure::Unavailable)?;
+        pending.body = String::new();
+        Ok(Reply {
+            pending,
+            status,
+            bytes,
+        })
+    }
+}
+
+impl Reply<'_> {
+    pub fn accept(
+        self,
+        current: Current<'_>,
+        selection: Selection<'_>,
+        now_ms: u64,
+    ) -> Result<String, Error> {
+        self.pending
+            .accept(current, selection, now_ms, self.status, &self.bytes)
+    }
+}

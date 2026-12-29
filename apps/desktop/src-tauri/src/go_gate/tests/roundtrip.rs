@@ -52,7 +52,7 @@ fn reviewed_body_and_verified_message_round_trip() {
     let mut consent = Consent::default();
     let account = account();
     let lease = grant(&mut consent, scope(WORKSPACE).unwrap());
-    let (body, pending) = prepare(
+    let (mut body, pending) = prepare(
         current(&consent, &account),
         &account.id,
         lease,
@@ -68,13 +68,22 @@ fn reviewed_body_and_verified_message_round_trip() {
     );
     assert_eq!(request["stream"], false);
     let answer = &fixture["answer"];
-    let result = pending.accept(
-        current(&consent, &account),
-        selection(&fixture),
-        NOW + 1,
-        200,
-        &message(answer),
-    );
+    let original = body.clone();
+    let mut other = selection(&fixture);
+    other.revision += 1;
+    body = go::prepare_body(&other).unwrap();
+    assert_ne!(original, body);
+    let dispatch = pending
+        .authorize(current(&consent, &account), &selection(&fixture), NOW)
+        .unwrap();
+    let reply = dispatch
+        .send_with(&Default::default(), |_, sent, _| {
+            assert_eq!(sent, original);
+            assert_ne!(sent, body);
+            Ok::<_, ()>((200, message(answer)))
+        })
+        .unwrap();
+    let result = reply.accept(current(&consent, &account), selection(&fixture), NOW + 1);
     assert_eq!(result, Ok(answer.to_string()));
 }
 
