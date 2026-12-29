@@ -31,7 +31,7 @@ test('combined preview lines include attachment separators and preserve all unse
 })
 
 test('multiple warnings on one line produce a single choice and preserve final separators', () => {
-  const both = 'password = "-----BEGIN ' + 'PRIVATE KEY-----"'
+  const both = 'password = "-----BEGIN PRIVATE KEY-----fixture-----END PRIVATE KEY-----"'
   for (const ending of ['', '\r', '\n', '\r\n']) {
     assert.deepEqual(contextOmissions(both + ending, new Set([1])), {
       source: '[omitted]' + ending, lines: [1],
@@ -65,9 +65,7 @@ test('split assignments omit the key and opening line only, preserving gaps and 
     assert.equal(contextOmissions(source, new Set([5])), null)
   }
   const draft = 'apiKey =\r\n \r `fixture\nremaining draft'
-  assert.deepEqual(contextOmissions(draft, new Set([1])), {
-    source: '[omitted]\r\n \r[omitted]\nremaining draft', lines: [1],
-  })
+  assert.equal(contextOmissions(draft, new Set([1])), null)
 })
 
 test('split attachment warnings respect combined line numbers and independent choices', () => {
@@ -107,5 +105,55 @@ test('stale, indirect and exempt values never extend omissions', () => {
     assert.deepEqual(contextOmissions('apiKey = "fixture"; ' + split, new Set([1])), {
       lines: [1], source: '[omitted]\n  ' + value,
     })
+  }
+})
+
+test('omitted credentials cover multiline literals through the unescaped closing delimiter', () => {
+  for (const delimiter of ['`', '"""', "'''"]) {
+    const value = delimiter + 'fixture\r\npart \\' + delimiter + '\rpayload 🌙\nend' + delimiter
+    const source = 'keep\npassword =\r\n \t\n  ' + value + '\nkeep'
+    assert.deepEqual(contextOmissions(source, new Set([2])), {
+      lines: [2], source: 'keep\n[omitted]\r\n \t\n[omitted]\r\n[omitted]\r[omitted]\n[omitted]\nkeep',
+    })
+  }
+})
+
+test('omitted private keys require a matching footer and cover the entire payload', () => {
+  for (const kind of ['', 'OPENSSH ', 'RSA ', 'ENCRYPTED ']) {
+    const begin = '-----BEGIN ' + kind + 'PRIVATE KEY-----'
+    const end = '-----END ' + kind + 'PRIVATE KEY-----'
+    const source = 'before\r' + begin + '\r\nfixture\n' + end + '\nafter'
+    assert.deepEqual(contextOmissions(source, new Set([2])), {
+      lines: [2], source: 'before\r[omitted]\r\n[omitted]\n[omitted]\nafter',
+    })
+    assert.equal(contextOmissions(source.replace(end, ''), new Set([2])), null)
+    assert.equal(contextOmissions(source.replace(end, '-----END EC PRIVATE KEY-----'), new Set([2])), null)
+  }
+})
+
+test('unfinished, nested and ambiguous spans cannot release a partial omission', () => {
+  for (const value of ['`fixture\nremaining', '"""fixture\nremaining', "'''fixture\nremaining",
+    '`fixture ${call(`nested`)}\nremaining`', '"fixture\\\nremaining"']) {
+    assert.equal(contextOmissions('password = ' + value + '\nkeep', new Set([1])), null)
+  }
+  const key = '-----BEGIN PRIVATE KEY-----'
+  assert.equal(contextOmissions(key + '\nfixture', new Set([1])), null)
+  assert.equal(contextOmissions(key + '\n' + key + '\n-----END PRIVATE KEY-----', new Set([1])), null)
+})
+
+test('a private key may close its literal immediately after the footer without hiding later code', () => {
+  for (const delimiter of ['`', '"""', "'''"]) {
+    for (const eol of ['\n', '\r\n']) {
+      const block = ['before', 'key = ' + delimiter + '-----BEGIN PRIVATE KEY-----', 'fixture', '-----END PRIVATE KEY-----']
+      const after = 'keep("🌿")'
+      const source = [...block, '  ' + delimiter + (delimiter === '`' ? ';' : ''), after].join(eol)
+      assert.deepEqual(contextOmissions(source, new Set([2])), {
+        lines: [2], source: ['before', ...Array(4).fill('[omitted]'), after].join(eol),
+      })
+      for (const tail of ['', '"', delimiter === '`' ? '"""' : '`', delimiter + delimiter,
+        'keep()' + eol + delimiter, delimiter + '; keep()', '\\' + delimiter]) {
+        assert.equal(contextOmissions([...block, tail, after].join(eol), new Set([2])), null)
+      }
+    }
   }
 })

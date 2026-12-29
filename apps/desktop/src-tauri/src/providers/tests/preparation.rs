@@ -3,6 +3,7 @@ use crate::providers::go;
 use serde_json::{Value, json};
 
 mod later_line;
+mod quoted_values;
 
 const MODEL: &str = "gpt-6.1-sol";
 const VISIBLE: CatalogModel<'static> = CatalogModel {

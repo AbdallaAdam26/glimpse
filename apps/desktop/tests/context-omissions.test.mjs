@@ -57,7 +57,7 @@ test('manual keyboard omission preserves mixed endings and leaves the editor unc
 test('combined line numbers and budget track attachments while limit changes and canceled picks retain omissions', async t => {
   const app = await setup(t, { source: block })
   const { page, preview, source, attach, picker, key, include, reads, copy, copies, errors } = app
-  const header = '-----BEGIN PRIVATE KEY-----'
+  const header = '-----BEGIN PRIVATE KEY-----fixture-----END PRIVATE KEY-----'
   const padding = 'α'.repeat(4066)
   const excerpt = padding + '\r\n' + header + '\r尾'
   await page.evaluate(value => { window.disk = 'before\n' + value + '\nafter' }, excerpt)
@@ -277,5 +277,52 @@ test('omitting a credential key also masks its later quoted value without consum
   await status('Saved')
   assert.deepEqual(await editor.locator('.cm-line').allTextContents(), original.split(/\r\n?|\n/))
   assert.deepEqual(await calls(), [['open_file', {}]])
+  assert.deepEqual(errors, [])
+})
+
+for (const [name, python, opening, closing] of [
+  ['template', false, '  const password = `fixture', 'end`'],
+  ['triple quote', true, '    password = """fixture', 'end"""'],
+  ['private key', false, '  const data = `-----BEGIN RSA PRIVATE KEY-----', '-----END RSA PRIVATE KEY-----`'],
+]) {
+  test('omitting the ' + name + ' masks the entire value in the preview and copy', async t => {
+    const start = python ? 'def read():' : 'function read() {'
+    const end = python ? '    return 42' : '  return 42\n}'
+    const original = [start, opening, 'fixture payload 🌙', closing, end].join('\r\n')
+    const expected = [start, '[omitted]', '[omitted]', '[omitted]', end].join('\r\n')
+    const { preview, source, copy, copies, errors } = await setup(t, {
+      direct: true, python, width: 320, symbol: 'read', source: original,
+    })
+    const toggle = omit(preview, 2)
+    await toggle.press('Space')
+    assert.ok(await focused(toggle))
+    assert.equal(await source.textContent(), expected)
+    assert.ok(await preview.evaluate(el => el.scrollWidth <= el.clientWidth))
+    await copy.press('Enter')
+    await preview.getByText('Selected source copied.').waitFor()
+    assert.deepEqual(await copies(), [expected])
+    await toggle.click()
+    assert.equal(await source.textContent(), original)
+    assert.deepEqual(errors, [])
+  })
+}
+
+test('an incomplete key blocks copying while keeping the omission reversible', async t => {
+  const original = 'function read() {\n  const data = `-----BEGIN PRIVATE KEY-----\nfixture\n`\n}'
+  const { page, preview, source, copy, copies, errors } = await setup(t, {
+    direct: true, source: original, symbol: 'read', width: 320,
+  })
+  const toggle = omit(preview, 2)
+  await toggle.press('Space')
+  assert.ok(await focused(toggle))
+  assert.ok(await copy.isDisabled())
+  assert.match(await preview.getByRole('alert').innerText(), /Copy blocked/)
+  assert.doesNotMatch(await preview.innerText(), /fixture/)
+  await copy.evaluate(button => button.click())
+  assert.deepEqual(await page.evaluate(() => attempts), [])
+  assert.deepEqual(await copies(), [])
+  await toggle.press('Space')
+  assert.equal(await source.textContent(), original)
+  assert.equal(await preview.getByRole('alert').count(), 0)
   assert.deepEqual(errors, [])
 })

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { sourceWarnings } from './sourceWarnings.ts'
+import { sourceWarnings, warningOmissions } from './sourceWarnings.ts'
 
 const credential = line => ({ line, kind: 'credential' })
 const key = line => ({ line, kind: 'private-key' })
@@ -158,4 +158,65 @@ test('long whitespace runs and repeated split assignments preserve the ten warni
   assert.deepEqual(sourceWarnings('apiKey =' + padding + '"fixture"'), [credential(1)])
   assert.deepEqual(sourceWarnings('accessToken:\r\n \n "fixture"\r'.repeat(12)),
     Array.from({ length: 10 }, (_, index) => credential(1 + index * 3)))
+})
+
+test('only ASCII spacing around complete references is exempt', () => {
+  for (const quote of ["'", '"', '`']) {
+    const check = value => sourceWarnings('password = ' + quote + value + quote)
+    for (const value of ['', '$NAME', '${settings.token}']) {
+      assert.deepEqual(check(' \t' + value + '\t '), [])
+      for (const suffix of ['\uFEFF', '\u0085', '\u00A0', '\v', '\f']) {
+        assert.deepEqual(check(value + suffix + ' \t'), [credential(1)])
+        assert.deepEqual(check(suffix + value), [credential(1)])
+      }
+    }
+  }
+})
+
+test('triple quotes warn on the key line and cover the value and chained assignments across gaps', () => {
+  for (const delimiter of ["'''", '"""', '```']) {
+    for (const value of ['fixture', '', '$NAME', '${settings.token}']) {
+      assert.deepEqual(sourceWarnings('apiKey = ' + delimiter + value + delimiter), [credential(1)])
+    }
+    const source = ['start\r\npassword =', '  ', delimiter + 'fixture', 'fixture\\' + delimiter,
+      'fixture', delimiter + '; accessToken =', '"fixture"', 'keep'].join('\r')
+    assert.deepEqual(sourceWarnings(source), [credential(2), credential(7)])
+    assert.deepEqual(warningOmissions(source, new Set([2])), {
+      lines: [2, 7], hidden: new Set([2, 4, 5, 6, 7, 8]),
+    })
+    assert.deepEqual(warningOmissions(source, new Set([7])), {
+      lines: [2, 7], hidden: new Set([7, 8]),
+    })
+    assert.equal(warningOmissions(source, new Set([5])), null)
+    assert.deepEqual(sourceWarnings('passwordHint = ' + delimiter + 'fixture' + delimiter), [])
+  }
+})
+
+test('unfinished triple quotes warn immediately and keep the warning cap', () => {
+  const draft = 'clientSecret = """\r\nfixture\nfixture'
+  for (const ending of ['', '\r', '\n', '\r\n']) {
+    assert.deepEqual(sourceWarnings(draft + ending), [credential(1)])
+  }
+  assert.deepEqual(sourceWarnings('password = """fixture"""\n'.repeat(12)),
+    Array.from({ length: 10 }, (_, i) => credential(i + 1)))
+})
+
+test('backtick extents stop at the unescaped closing line and retain unrelated selections', () => {
+  const source = 'password =\r\n\t\r`fixture\\`\r\n\nfixture\\\\`\rkeep\napiKey = "fixture"'
+  const lines = [1, 7]
+  assert.deepEqual(warningOmissions(source, new Set([1])), { lines, hidden: new Set([1, 3, 4, 5]) })
+  assert.deepEqual(warningOmissions(source, new Set([7])), { lines, hidden: new Set([7]) })
+  assert.deepEqual(warningOmissions(source, new Set()), { lines, hidden: new Set() })
+})
+
+test('unfinished multiline extents include real draft lines only and bound repeated malformed openings', () => {
+  for (const delimiter of ['`', '"""', "'''"]) {
+    const draft = 'apiKey = ' + delimiter + 'fixture\r\nfixture\rfixture\n'
+    assert.deepEqual(warningOmissions(draft, new Set([1])), { lines: [1], hidden: new Set([1, 2, 3]) })
+  }
+  const count = 12000
+  const input = 'password = `fixture\n'.repeat(count) + 'fixture'
+  const plan = warningOmissions(input, new Set([1]))
+  assert.equal(plan.lines.length, 10)
+  assert.equal(plan.hidden.size, count + 1)
 })
