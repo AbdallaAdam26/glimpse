@@ -26,6 +26,7 @@ const terms = {
   'Focus dimming': 'dim inactive code subtle medium',
   'Auto-close pairs': 'auto close autoclose smart pairs brackets braces parentheses quotes',
   'Local completions': 'code file symbols autocomplete suggestions declarations ctrl+space control space',
+  'Reading keys': 'f6 keyboard shortcuts bindings remap navigation outline summary preview source next previous block browse',
   Profiles: 'named presets save import export portable settings',
   Appearance: 'themes colors colours syntax highlighting contrast dark light system bold italic palette background diagrams tokens',
 }
@@ -60,7 +61,7 @@ export function useReadingSearch(workspace: boolean) {
     } else if (event.key === 'Enter' && event.target === input.current) {
       event.preventDefault()
       if (words.length && !event.repeat) {
-        event.currentTarget.querySelector<HTMLElement>('button[aria-haspopup], select, input[type=checkbox]')?.focus()
+        event.currentTarget.querySelector<HTMLElement>('button[aria-haspopup], select, input[type=checkbox], div:not([hidden]) > .key-toggle')?.focus()
       }
     }
   }

@@ -1,3 +1,5 @@
+import { ReadingKeyControls } from './ReadingKeyControls'
+import { sameKeys } from './readingKeyLabels'
 import { useRef, useState, type Ref } from 'react'
 import type { Level } from './editor/reading'
 import { LevelOptions, WorkspaceLevelControl } from './WorkspaceLevelControl'
@@ -19,7 +21,9 @@ type Props = Omit<ReturnType<typeof useReaderSettings>, 'focus'> & {
 
 export function Reading({ settings, status, save, localOnly, setLocalOnly, appearance, trigger, workspace, workspaceName }: Props) {
   const { input, query, setQuery, matches, tabs, count, keydown } = useReadingSearch(!!workspace)
+  const [keysOpen, setKeysOpen] = useState(false)
   const [profiles, setProfiles] = useState(false)
+  const keysButton = useRef<HTMLButtonElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
 
   function show(button: HTMLButtonElement) {
@@ -37,7 +41,7 @@ export function Reading({ settings, status, save, localOnly, setLocalOnly, appea
       aria-describedby={status === 'failed' ? 'settings-error' : undefined}
       onClick={event => show(event.currentTarget)}>Reading</button>
     <dialog id="reading" ref={dialog} aria-labelledby="reading-title"
-      onKeyDown={keydown} onClose={() => setQuery('')}
+      onKeyDown={keydown} onClose={() => { setQuery(''); setKeysOpen(false) }}
       onClick={event => { if (event.target === event.currentTarget) dialog.current?.close() }}>
       <div>
         <h2 id="reading-title">Reading settings</h2>
@@ -131,6 +135,16 @@ export function Reading({ settings, status, save, localOnly, setLocalOnly, appea
           </label>
           <p id="completions-hint">Ctrl+Space lists symbols in this file.</p>
         </>}
+        <div hidden={!matches('Reading keys')}>
+          <button ref={keysButton} className="action key-toggle" aria-expanded={keysOpen} onClick={() => setKeysOpen(!keysOpen)}>
+            Reading keys<span aria-hidden="true">F6 · {sameKeys(settings.readingKeys) ? 'Default' : 'Custom'} {keysOpen ? '−' : '+'}</span>
+          </button>
+          {keysOpen && <ReadingKeyControls key={JSON.stringify(settings.readingKeys)} keys={settings.readingKeys}
+            apply={readingKeys => {
+              save({ ...settings, readingKeys })
+              keysButton.current?.focus()
+            }} />}
+        </div>
         {status === 'fallback' && <p role="status">Couldn’t load preferences. Using defaults.</p>}
         {status === 'failed' && <p id="settings-error" role="alert">Couldn’t save settings. Changes apply only to this session.
           <button className="action" onClick={() => save(settings)}>Retry save</button>
@@ -138,7 +152,7 @@ export function Reading({ settings, status, save, localOnly, setLocalOnly, appea
         {matches('Appearance') && <button className="action appearance-toggle" aria-haspopup="dialog"
           onClick={() => { dialog.current?.close(); appearance() }}>Appearance<span aria-hidden="true">›</span></button>}
         <footer>
-          {!query && <button className="action" onClick={() => save(defaults)}>Reset</button>}
+          {!query && <button className="action" onClick={() => { setKeysOpen(false); save(defaults) }}>Reset</button>}
           {status === 'saving' && <span role="status">Saving…</span>}
           <button className="action" onClick={() => dialog.current?.close()}>Done</button>
         </footer>

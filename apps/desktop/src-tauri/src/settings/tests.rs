@@ -227,6 +227,7 @@ mod focus_dimming;
 mod local_completions;
 mod peek_insights;
 mod preview_lines;
+pub(super) mod reading_keys;
 mod reading_width;
 mod smart_pairs;
 mod symbol_breadcrumbs;

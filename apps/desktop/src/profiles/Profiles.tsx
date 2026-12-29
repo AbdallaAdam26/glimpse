@@ -1,3 +1,4 @@
+import { keySummary } from '../readingKeyLabels'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { blockTreatments, cursorLabel, summaryPlacements, widthLabel } from '../readerSettings'
 import { tabSummary } from '../tabWidths'
@@ -101,6 +102,7 @@ export function Profiles({ settings, save, status, close }: Props) {
               </select>
             </label>
             <p aria-live="polite">{selected.name} · Level {selected.settings.defaultLevel} · {selected.settings.fontSize} px
+              <br />Reading keys · {keySummary(selected.settings.readingKeys)}
               <br />Preview lines · {selected.settings.previewLines}
               <br />Symbol breadcrumbs · {selected.settings.symbolBreadcrumbs ? 'On' : 'Off'}
               <br />Summary placement · {summaryPlacements[selected.settings.summaryPlacement]}

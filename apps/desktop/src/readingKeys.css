@@ -1,0 +1,22 @@
+#reading .key-toggle {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 6px 0;
+}
+.key-toggle span { color: var(--dim); font-size: 12px }
+.reading-keys { padding-bottom: 6px; border-bottom: 1px solid var(--line) }
+#reading .reading-keys label { gap: 8px; margin-bottom: 5px; cursor: text }
+.reading-keys input {
+  width: 3em;
+  padding: 4px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: 4px;
+  color: var(--ink);
+  text-align: center;
+  font: inherit;
+}
+.reading-keys input[aria-invalid=true] { border-color: var(--warning) }
+.reading-keys > div { display: flex; justify-content: space-between }
+.reading-keys button:enabled { color: var(--accent) }

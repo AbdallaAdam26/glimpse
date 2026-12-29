@@ -11,7 +11,7 @@ use std::{
 };
 
 const FILE: &str = "reader-profiles.json";
-const LIMIT: u64 = 9 * 1024;
+const LIMIT: u64 = 11 * 1024;
 const INVALID: &str = "Invalid reader profiles.";
 const CONFLICT: &str = "Reader profiles changed. Reload them before saving.";
 const BUSY: &str = "Reader profile storage unavailable or busy.";

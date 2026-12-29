@@ -156,6 +156,24 @@ Run `cargo test --locked --offline export` for temporary-file tests with an inje
 
 Both `defaultLevel` and `fontSize` are required integers. Reading levels run from 1 through 4 and font sizes from 12 through 24, inclusive. The optional `display` object controls how the editor shows source. The separate top-level `blockSummaries` flag controls whether to show a short summary of the current block while reading.
 
+The optional top-level `readingKeys` object assigns shortcuts only in F6 reading mode. The default layout is shown below.
+
+```json
+{
+  "readingKeys": {
+    "outline": "1",
+    "summary": "2",
+    "preview": "3",
+    "source": "4",
+    "nextBlock": "j",
+    "previousBlock": "k",
+    "browseBlocks": "b"
+  }
+}
+```
+
+A custom layout must supply all seven keys exactly once with distinct single-character strings from `a`–`z` or `0`–`9`. Extra keys, nulls, duplicate assignments and numeric values are invalid. Missing layouts in older settings and profiles use the defaults. Settings responses, saved settings, named profiles and version 1 portable profiles omit the default layout. F6, Escape, arrows and Space remain fixed. The frontend handles these shortcuts in reading mode and leaves ordinary typing alone.
+
 The optional top-level `evidenceRows` preference controls how many evidence rows are initially shown. It accepts only JSON integers 3, 5 or 10, independently of `previewLines`. Older settings and profiles without this field use 5. Settings responses, saved settings, named profiles and version 1 portable profiles omit 5 and preserve 3 or 10.
 
 The optional top-level `previewLines` preference accepts only JSON integers from 1 through 5. It controls how many representative body lines the editor shows at level 3 (Preview). The signature and closing boundary are separate from this count. Other reading levels are unaffected. Missing values in older settings and profiles default to 3. Saving 3 or omitting the key restores that default. Settings, load responses, named profiles and version 1 portable profiles omit the default and preserve other valid counts.
@@ -260,7 +278,7 @@ Run `cargo test --locked settings` for isolated temporary-directory and input va
 
 Up to 12 profiles are allowed. Saves reject control characters, trim surrounding Unicode whitespace and require 1–40 Unicode scalar values per resulting name. Names must be unique after trimming. Comparison is exact and case-sensitive. Each settings object follows the reader preferences schema above, including legacy two-key settings and default omission. Unknown fields are rejected. Only use descriptive names, since names are stored in plaintext. Profiles have no source, path, theme or credential fields.
 
-The app config directory holds `reader-profiles.json` with an internal generation and the profiles array. The 9 KiB cap accommodates twelve fully populated profiles including reading widths. Explicit saves use a separate `reader-profiles.json.lock`, compare the current revision under the lock and check again before atomic replacement of the synced temporary file. Linked, malformed and oversized records are rejected without rewriting them. The lock coordinates cooperating writers. External tools can bypass it. Run `cargo test --locked --offline settings::profiles` for isolated tests.
+The app config directory holds `reader-profiles.json` with an internal generation and the profiles array. The 11 KiB cap accommodates twelve fully populated profiles including custom reading shortcuts. Explicit saves use a separate `reader-profiles.json.lock`, compare the current revision under the lock and check again before atomic replacement of the synced temporary file. Linked, malformed and oversized records are rejected without rewriting them. The lock coordinates cooperating writers. External tools can bypass it. Run `cargo test --locked --offline settings::profiles` for isolated tests.
 
 ### Portable reading profile
 
