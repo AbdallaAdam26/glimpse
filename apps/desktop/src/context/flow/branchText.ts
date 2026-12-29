@@ -17,7 +17,7 @@ export function bindingText(guard: BranchFlow['guards'][number], index: number) 
   return next ? `The next declaration is on line ${next.line}.` : `The next condition is on line ${guard.line}.`
 }
 
-export function branchText({ form, subject, guards, fallback }: BranchFlow, index: number) {
+export function branchText({ form, subject, guards, fallback }: BranchFlow, index: number, reason?: string) {
   const { condition, line, exit } = guards[index]
   const next = guards[index + 1]
   if (form === 'match' || form === 'pythonMatch') {
@@ -47,10 +47,11 @@ export function branchText({ form, subject, guards, fallback }: BranchFlow, inde
     chosen: 'The value of this expression is returned when the condition is truthy.',
   }
   const binding = next?.before?.[0]
+  const yes = reason ?? `Yes takes the exit on line ${exit.line}.`
   const destination = binding ? 'the declaration' : next ? 'the next condition' : 'the fallback'
   return {
     test: condition,
-    explanation: `Yes takes the exit on line ${exit.line}. No leads to ${destination} on line ${(binding ?? next ?? fallback).line}.`,
+    explanation: `${yes} No leads to ${destination} on line ${(binding ?? next ?? fallback).line}.`,
     chosen: `The Yes branch from line ${line} leads to this exit.`,
   }
 }

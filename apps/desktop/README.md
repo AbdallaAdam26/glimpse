@@ -483,6 +483,8 @@ In **F8 → Diagram**, choose **Flow** for a supported JavaScript, TypeScript, P
 
 Use **Expand diagram** for more room. Short flows run left to right when space allows. Longer chains place early exits beside their conditions. Narrow panels stack the steps vertically. Resizing keeps the selected path, open details and keyboard focus.
 
+For JavaScript and TypeScript early returns, Flow shows the current local block summary when available. Select a condition to see its verified behavior alongside the **No** destination. If the evidence is incomplete, clipped or ambiguous, Flow keeps the route directions. **Show source** still jumps to the cited line.
+
 Python Flow shows `if` and `elif` predicates with their original `return` or `raise` statements, including a final exit after the guards or in an `else` branch. When a supported Python block has no calls, Diagram opens directly in Flow. Type stubs (`.pyi`), complex blocks and incomplete code omit Flow. JavaScript and TypeScript guards keep their parenthesized conditions and `return` or `throw` labels.
 
 Python Flow also supports a function containing only a `match` on a single identifier after an optional docstring. The first matching `case` selects its `return` or `raise`. If no literal matches, `case _:` handles the remaining values. Select a pattern or statement to inspect its own line. Flow requires one to four distinct plain unescaped strings or nonnegative decimal integers of the same type, a final wildcard and a single simple exit per case. Guards, captures, complex patterns and partial parses omit Flow.
