@@ -49,12 +49,17 @@ body { margin: 0 }
 .action:disabled { cursor: default; opacity: .48 }
 
 .filebar, .notice, .choices { display: flex; align-items: center; gap: 6px }
-.filebar { padding: 8px 14px 8px 22px; border-bottom: 1px solid var(--line); font-size: 13px }
-.filepath { display: flex; min-width: 0; margin-right: auto; color: var(--dim) }
+.filebar { padding: 6px 12px 6px 18px; border-bottom: 1px solid var(--line); font-size: 13px }
+.filepath { display: flex; align-items: center; min-width: 0; margin-right: auto; color: var(--dim) }
 .filepath > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .filepath strong { flex-shrink: 0; max-width: 100%; color: var(--ink); font-weight: 600 }
 .status { margin-inline: 8px; color: var(--dim); font-size: 12px }
+.filebar:not([data-quiet]) > button { min-height: 32px; border-radius: 5px }
 .filebar > button:last-child:enabled { color: var(--accent) }
+.filebar > button[aria-expanded=true] { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent) }
+.filebar > button[aria-expanded=true]:hover { background: color-mix(in srgb, var(--accent) 18%, transparent) }
+.filebar > button:focus-visible { outline-offset: -2px }
+.filebar > button:enabled:active { background: color-mix(in srgb, var(--ink) 16%, transparent) }
 .notice { padding: 8px 16px; justify-content: space-between; color: var(--warning); background: var(--panel) }
 .notice span { max-height: 30vh; overflow: auto; overflow-wrap: anywhere }
 .shell dialog {
@@ -70,9 +75,9 @@ body { margin: 0 }
 .choices { justify-content: flex-end }
 .danger { color: var(--danger) }
 @media (max-width: 560px) {
-  .filebar { padding-inline: 8px; gap: 0 }
+  .sample-bar { padding-inline: 8px; gap: 0 }
   .filebar > .action kbd, .filepath span { display: none }
-  .filebar .action { padding-inline: 6px }
+  .sample-bar .action { padding-inline: 6px }
 }
 .shell .start > .action.explore-sample:not(.reading-toggle) {
   width: auto;
@@ -90,5 +95,12 @@ body { margin: 0 }
 .sample-bar > [aria-label="Close sample"] { gap: .25em }
 @media (max-width: 420px) {
   .filebar.sample-bar { padding-inline: 5px; font-size: 12px }
+  .filebar.sample-bar .action { font-size: 12px; padding-inline: 5px }
   .sample-bar > [aria-label="Close sample"] span { display: none }
+}
+
+.shell :where(#reading, .picker ul, #context, #context > section, .context-views, #outline, .note-scroll, .folder-results, .pins) {
+  scrollbar-color: color-mix(in srgb, var(--dim) 50%, transparent) transparent;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
 }

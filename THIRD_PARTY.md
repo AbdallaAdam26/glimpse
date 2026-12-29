@@ -665,3 +665,5 @@ Workspace reading level coverage uses the existing Glimpse test fixture and synt
 Editor interaction changes use existing CodeMirror 6 APIs and Glimpse theme tokens. No new dependencies or third-party code.
 
 OpenCode Go budget analysis references [Console budgets](https://opencode.ai/docs/console/budgets/) and the [Budget policies API](https://opencode.ai/docs/console/api/budget-policies/). No external source code was copied.
+
+Shell controls use Glimpse theme tokens, browser layout APIs and existing Playwright fixtures. No new dependencies or third-party code.

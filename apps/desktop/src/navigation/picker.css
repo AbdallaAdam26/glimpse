@@ -12,7 +12,8 @@
 }
 .start .command-entry { margin-top: 12px; font-size: 13px }
 .filebar .command-entry span, .filebar .command-entry kbd { display: none }
-.command-entry:hover { color: var(--ink); background: var(--hover) }
+.command-entry:disabled { cursor: default; opacity: .48 }
+.command-entry:hover:enabled { color: var(--ink); background: var(--hover) }
 .command-entry:focus-visible, .picker button:focus-visible { outline: 2px solid var(--accent) }
 .shell dialog.picker {
   margin: min(12dvh, 108px) auto auto;
@@ -20,9 +21,10 @@
   width: 560px;
   max-width: calc(100vw - 26px);
   max-height: 78dvh;
-  box-shadow: 0 18px 70px #0004;
+  box-shadow: 0 12px 40px #0003, 0 2px 8px #0001;
   font-size: 14px;
 }
+.shell dialog.picker::backdrop { background: #080a103d }
 .picker[open] { display: flex; flex-direction: column }
 .picker-heading, .picker-footer, .picker li { display: flex; align-items: center; gap: 10px }
 .picker-heading { padding: 12px 16px 0; justify-content: space-between }
@@ -37,11 +39,12 @@
   color: var(--dim);
   white-space: nowrap;
 }
-.picker button { cursor: pointer }
-.picker button:hover { color: var(--ink) }
+.picker button { cursor: pointer; min-height: 26px; padding-inline: 8px }
+.picker button:hover:enabled { color: var(--ink); background: var(--hover) }
+.picker button:disabled, .picker li[aria-disabled=true] { cursor: default; opacity: .6 }
 .picker input {
   flex: none;
-  margin: 10px 16px 6px;
+  margin: 8px 16px;
   padding: 0 0 10px;
   color: var(--ink);
   background: transparent;
@@ -54,9 +57,12 @@
 .picker input:focus { outline: 0; border-color: var(--accent) }
 .picker input::placeholder { color: var(--dim) }
 .picker ul { margin: 0; padding: 0 6px; max-height: 46dvh; overflow-y: auto; scroll-padding: 5px }
-.picker li { padding: 9px 10px; border-radius: 6px; cursor: pointer; min-width: 0 }
-.picker li:hover { background: var(--hover) }
+.picker ul:has(li[aria-label]) { max-height: round(down, 46dvh, 1lh + 16px) }
+.picker li { padding: 8px 10px; border-radius: 6px; cursor: pointer; min-width: 0 }
+.picker li[aria-disabled=false]:hover { background: var(--hover) }
 .picker li[aria-selected=true] { background: var(--selection); box-shadow: inset 3px 0 var(--accent) }
+.picker li[aria-selected=true]:hover { background: color-mix(in srgb, var(--selection) 88%, var(--accent)) }
+.picker :is(button:enabled, li[aria-disabled=false]):active { background: color-mix(in srgb, var(--accent) 24%, transparent) }
 .picker li > bdi { overflow-wrap: anywhere }
 .picker li small { min-width: 0; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; color: var(--dim) }
 .picker li[aria-selected=true] :is(small, kbd) { color: inherit }
@@ -67,17 +73,13 @@
 .picker-footer span:first-child { margin-right: auto }
 @media (max-width: 560px) {
   .shell dialog.picker { margin-top: 6dvh; max-height: 86dvh }
+  .picker ul:has(li[aria-label]) { max-height: round(down, 46dvh, 1lh + 36px) }
   .picker li { flex-wrap: wrap; gap: 2px 8px }
   .picker li small { order: 1; flex-basis: 100%; text-align: left }
   .filebar .command-entry { padding-inline: 5px }
 }
 @media (max-width: 760px) {
   .picker li:not([title]) small { display: none }
-}
-@media (min-width: 541px) and (max-width: 760px) {
-  .filebar { gap: 2px }
-  .filebar .action { padding-inline: 5px }
-  .filebar .action kbd { display: none }
 }
 .picker .symbol-location {
   margin-left: auto;
