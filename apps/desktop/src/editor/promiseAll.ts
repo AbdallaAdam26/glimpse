@@ -29,8 +29,9 @@ function outer(node: Node) {
 }
 
 export function promiseAll(doc: Text, fn: Node, bindings: Bindings, call: Node) {
-  if (simpleName(doc, call.firstChild) !== 'Promise.all' || call.getChild('?.') ||
-      !bindings.isGlobal('Promise', call)) return
+  const name = simpleName(doc, call.firstChild)
+  if (name !== 'Promise.all' && name !== 'Promise.allSettled') return
+  if (call.getChild('?.') || !bindings.isGlobal('Promise', call)) return
   const args = call.getChild('ArgList')
   if (!args || !directCalls(args)) return
   const use = outer(call).parent
@@ -41,5 +42,5 @@ export function promiseAll(doc: Text, fn: Node, bindings: Bindings, call: Node) 
   const returned = parent.name === 'ReturnStatement' || parent.name === 'ArrowFunction' && parent.from === fn.from
   if (!returned && !(awaited && (parent.name === 'VariableDeclaration' || parent.name === 'ExpressionStatement' ||
       parent.name === 'AssignmentExpression' && parent.getChild('Equals')))) return
-  return { call, awaited }
+  return { name, awaited }
 }

@@ -641,3 +641,5 @@ Focus styling uses existing CodeMirror focus state and CSS media queries. No ext
 File bar icons are original SVG paths. No external assets, code or dependencies added.
 
 Toolbar layout reuses existing CSS container queries. No external code or dependencies added.
+
+Promise.allSettled observations use existing local syntax and binding checks. No external code or dependencies added.
