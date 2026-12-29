@@ -96,6 +96,26 @@ export async function importPeekChecks(t, page, { mount, key, selection }) {
     assert.deepEqual(await items(), [])
   })
 
+  await t.test('a scroll queued before Alt+F12 keeps the lookup, a later pan aborts it', async () => {
+    await open(text + '\n' + 'x'.repeat(400))
+    async function pan(left, activate) {
+      await page.evaluate(([left, activate]) => {
+        view.scrollDOM.addEventListener('scroll', () => { window.panLeft = view.scrollDOM.scrollLeft }, { once: true })
+        view.scrollDOM.scrollLeft = left
+        if (activate) view.contentDOM.dispatchEvent(new KeyboardEvent('keydown', {
+          key: 'F12', altKey: true, bubbles: true, cancelable: true,
+        }))
+      }, [left, activate])
+      await page.waitForFunction(left => window.panLeft === left, left)
+    }
+    await pan(5, true)
+    assert.equal(await page.evaluate(() => lookups[0].signal.aborted), false)
+    await pan(12, false)
+    assert.equal(await page.evaluate(() => lookups[0].signal.aborted), true)
+    await complete()
+    assert.equal(await tip.count(), 0)
+  })
+
   await t.test('import peek aborts stale requests and ignores late responses, including after unmount', async () => {
     for (const cancel of [
       () => key('Escape'), () => key('ArrowLeft'), () => page.keyboard.type('x'),

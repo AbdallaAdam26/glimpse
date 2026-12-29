@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] A delayed scroll event from moving to a symbol could cancel the new definition preview. The editor now ignores that event only when its position matches the one recorded at activation. Later scrolling still cancels pending lookups. Reproduced three times before the fix. The isolated build, 733 editor and desktop checks and 68 focus checks passed afterward.
+
 - [x] Opening Behavior, Strengths or Trade-offs now scrolls only the Context panel when needed. The first explanation stays visible alongside its heading when space allows, including above a recovery notice. Verified by an isolated production build, ten focused tests, Chromium and WebKit comparisons and 68 focus checks across four Chromium walkthroughs.
 
 - [x] At 320 × 540, Appearance fits three full color rows and keeps the code preview height. Returning from the dialog leaves the Reading focus ring visible without covering the toolbar. Keyboard navigation and hover still show hints. Verified with an isolated production build, six focused tests and Chromium and WebKit screenshot comparisons.

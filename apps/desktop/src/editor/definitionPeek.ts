@@ -52,6 +52,13 @@ export function definitionPeek(path: string) {
   let openImport: OpenImport | undefined
   let imported = false
   let pending: AbortController | undefined
+  let lastLeft = 0, lastTop = 0
+  let queuedScroll: { left: number, top: number } | undefined
+
+  function rememberScroll({ scrollDOM }: EditorView) {
+    const { scrollLeft: left, scrollTop: top } = scrollDOM
+    queuedScroll = left !== lastLeft || top !== lastTop ? { left, top } : undefined
+  }
 
   function cancel() {
     pending?.abort()
@@ -88,6 +95,7 @@ export function definitionPeek(path: string) {
     const item = importAtCaret(view, path)
     if (!item) return false
     dismiss(view)
+    rememberScroll(view)
     void request(view, read, item)
     return true
   }
@@ -99,6 +107,7 @@ export function definitionPeek(path: string) {
       if (reference.index === 0) return false
       const { title, source } = excerpt(view.state, reference.from, reference.to)
       imported = false
+      rememberScroll(view)
       return !!source && display(view, title, source)
     }
     return workspace(view, lookup)
@@ -116,7 +125,16 @@ export function definitionPeek(path: string) {
     })),
     keymap.of([{ key: 'Alt-F12', run: open }, { key: 'Escape', run: dismiss }]),
     EditorView.domEventObservers({
-      scroll(_, view) { dismiss(view) },
+      scroll(event, view) {
+        if (event.target === view.scrollDOM) {
+          lastLeft = view.scrollDOM.scrollLeft
+          lastTop = view.scrollDOM.scrollTop
+          const queued = queuedScroll
+          queuedScroll = undefined
+          if (queued?.left === lastLeft && queued.top === lastTop) return
+        }
+        dismiss(view)
+      },
       blur(_, view) { dismiss(view) },
     }),
   ]
