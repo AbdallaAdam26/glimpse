@@ -16,7 +16,7 @@ impl TryFrom<u8> for EvidenceRows {
 
     fn try_from(value: u8) -> Result<Self, Self::Error> {
         match value {
-            3 | 5 | 10 => Ok(Self(value)),
+            0 | 3 | 5 | 10 => Ok(Self(value)),
             _ => Err(INVALID),
         }
     }

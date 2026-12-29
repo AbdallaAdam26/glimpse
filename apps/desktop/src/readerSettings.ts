@@ -20,7 +20,8 @@ export const cursorLabel = (style?: ReaderDisplay['cursorStyle']) => style ? cur
 export const readingWidths = [80, 100, 120] as const
 export const widthLabel = (width?: ReaderDisplay['readingWidth']) => width ? width + ' columns' : 'Full width'
 export const previewCounts = [1, 2, 3, 4, 5] as const
-export const evidenceCounts = [3, 5, 10] as const
+export const evidenceCounts = [0, 3, 5, 10] as const
+export const evidenceLabel = (count: Settings['evidenceRows'], suffix = '') => count === 0 ? 'On demand' : count + suffix
 export const contextLimits = [0, 8, 32, 128] as const
 
 export type Settings = Typography & {

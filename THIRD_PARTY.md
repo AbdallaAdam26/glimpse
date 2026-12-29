@@ -601,3 +601,5 @@ Block reveal uses the existing CodeMirror language, state and view packages and 
 Numeric guard explanations reuse the existing Lezer syntax tree and local binding and guard checks. Sample navigation uses existing React and editor actions. No external code added.
 
 Explanation request stability uses existing React hooks and local selection validation. No additional dependencies or third-party code.
+
+On-demand evidence reuses existing React controls and Serde settings serialization. No new dependencies or external code.

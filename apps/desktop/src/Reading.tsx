@@ -6,7 +6,7 @@ import { LevelOptions, WorkspaceLevelControl } from './WorkspaceLevelControl'
 import type { WorkspaceLevel } from './useWorkspaceLevel'
 import { DisplayControls } from './DisplayControls'
 import { TypographyControls } from './TypographyControls'
-import { blockTreatments, contextSides, defaults, evidenceCounts, explanationSizes, previewCounts, summaryPlacements, type Settings } from './readerSettings'
+import { blockTreatments, contextSides, defaults, evidenceCounts, evidenceLabel, explanationSizes, previewCounts, summaryPlacements, type Settings } from './readerSettings'
 import type { useReaderSettings } from './useReaderSettings'
 import { Profiles } from './profiles/Profiles'
 import { useReadingSearch } from './readingSearch'
@@ -104,7 +104,7 @@ export function Reading({ settings, status, save, fileSummaries, setFileSummarie
           {matches('Evidence rows') && <label>Evidence rows
             <select value={settings.evidenceRows}
               onChange={event => save({ ...settings, evidenceRows: Number(event.target.value) as Settings['evidenceRows'] })}>
-              {evidenceCounts.map(count => <option key={count} value={count}>{count} rows</option>)}
+              {evidenceCounts.map(count => <option key={count} value={count}>{evidenceLabel(count, ' rows')}</option>)}
             </select>
           </label>}
           {matches('Context side') && <label>Context side

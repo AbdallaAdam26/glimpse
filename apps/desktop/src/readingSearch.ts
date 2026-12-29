@@ -21,7 +21,7 @@ const terms = {
   'Summary placement': 'block inline above declaration bottom line position entire file',
   'Trade-off hints': 'tradeoff tradeoffs trade-offs concern indicator triangle summary evidence f8',
   'Context side': 'panel sidebar position left right f8 diagram layout',
-  'Evidence rows': 'context f8 source list visible count density compact',
+  'Evidence rows': 'context f8 source list visible count density compact on demand collapsed',
   'Explanation size': 'context f8 prose insights summary font text scale pixels px peek flow',
   'Local explanations only': 'offline session review ai access context f8',
   'Peek insights': 'import imported definition explanation strengths trade-offs tradeoffs dependencies context f8',

@@ -59,6 +59,7 @@ fn twelve_full_profiles_round_trip_and_defaults_stay_compact() {
     assert!(size > 9 * 1024 && size <= LIMIT);
     let mut file = profile("Reader");
     file["settings"]["summaryPlacement"] = json!("file");
+    file["settings"]["evidenceRows"] = json!(0);
     let saved = save(dir, &saved.revision, json!([file])).unwrap();
     assert_eq!(
         to_value(load(dir).unwrap().profiles).unwrap(),
