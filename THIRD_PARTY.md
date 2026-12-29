@@ -667,3 +667,5 @@ Editor interaction changes use existing CodeMirror 6 APIs and Glimpse theme toke
 OpenCode Go budget analysis references [Console budgets](https://opencode.ai/docs/console/budgets/) and the [Budget policies API](https://opencode.ai/docs/console/api/budget-policies/). No external source code was copied.
 
 Shell controls use Glimpse theme tokens, browser layout APIs and existing Playwright fixtures. No new dependencies or third-party code.
+
+Manual explanation review reuses the existing Glimpse response schema, workspace checks and source insights. No additional dependencies or external code.

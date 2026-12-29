@@ -1,16 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
-import { invoke } from '@tauri-apps/api/core'
 import { ContextDisclosure } from '../context/ContextDisclosure'
 import type { BlockContext } from '../editor/blockContext'
 import type { ReviewedSelection } from './useExplanation'
 import type { AccessWorkspace } from './accessWorkspace'
-import { accessPolicy } from './accessPolicy'
+import { checkWorkspace } from './checkWorkspace'
+import { ManualHandoff } from './ManualHandoff'
 import { ExcludedRanges } from './ExcludedRanges'
 import { OpenCodeGoDetails } from './OpenCodeGoDetails'
 import { SourceReview } from './SourceReview'
 
 export type { AccessWorkspace } from './accessWorkspace'
-type Request = AccessWorkspace & { path: string }
 type ReviewProps = {
   path: string
   selection: ReviewedSelection
@@ -20,37 +19,21 @@ type ReviewProps = {
   jump: (line: number) => void
 }
 
-function ProviderStatus({ id, path, relativePath }: Request) {
-  const [providers, setProviders] = useState<ReturnType<typeof accessPolicy>>()
+function ReviewBody({ id, relativePath, ...review }: AccessWorkspace & ReviewProps) {
+  const { path, selection, block, text, dirty, jump } = review
+  const [providers, setProviders] = useState<Awaited<ReturnType<typeof checkWorkspace>>>()
 
   useEffect(() => {
     let cancelled = false
     async function check() {
       if (cancelled) return
-      try {
-        const reply = await invoke<unknown>('explanation_preflight', { id, path, relativePath })
-        if (!cancelled) setProviders(accessPolicy(reply))
-      } catch {
-        if (!cancelled) setProviders(null)
-      }
+      const result = await checkWorkspace({ id, path, relativePath })
+      if (!cancelled) setProviders(result)
     }
     queueMicrotask(check)
     return () => { cancelled = true }
   }, [id, path, relativePath])
 
-  return <div className="provider-policy">
-    <div role="status">
-      {providers === undefined ? 'Checking local policy…' : providers === null ? 'Unable to verify AI access.' : <>
-        <div>Direct subscriptions in this build</div>
-        <dl>{providers.map(({ name, status }) =>
-          <div key={name}><dt>{name}</dt><dd>{status}</dd></div>)}</dl>
-      </>}
-    </div>
-    {providers && <OpenCodeGoDetails />}
-  </div>
-}
-
-function SelectionReview({ selection, block, path, text, dirty, jump }: ReviewProps) {
   const warnings = selection.warnings()
   const bytes = useMemo(() => new TextEncoder().encode(selection.source).length, [selection.source])
   return <>
@@ -61,7 +44,20 @@ function SelectionReview({ selection, block, path, text, dirty, jump }: ReviewPr
       <SourceReview warnings={warnings} source={selection.source} line={selection.line}
         bytes={bytes} dirty={dirty} jump={jump} />
       <ExcludedRanges selection={selection} block={block} path={path} text={text} jump={jump} />
+      {providers && !warnings.length && <ManualHandoff selection={selection} jump={jump}
+        workspace={{ id, path, relativePath }} />}
     </ContextDisclosure>
+    <div className="provider-policy">
+      <div role="status">
+        {providers === undefined ? 'Checking local policy…' : providers === null ? 'Unable to verify AI access.' : <>
+          <div>Direct subscriptions in this build</div>
+          <dl>{providers.map(({ name, status }) =>
+            <div key={name}><dt>{name}</dt><dd>{status}</dd></div>)}</dl>
+        </>}
+      </div>
+      {providers && <OpenCodeGoDetails />}
+    </div>
+    <div>This check grants no permissions.</div>
   </>
 }
 
@@ -69,8 +65,6 @@ export function AccessReview({ id, relativePath, ...review }: AccessWorkspace & 
   const { path } = review
   return <ContextDisclosure key={JSON.stringify([id, path, relativePath])} block={review.block} text={review.text}
     className="access-review" label="Review AI access" region="AI access">
-    <SelectionReview {...review} />
-    <ProviderStatus id={id} path={path} relativePath={relativePath} />
-    <div>This check grants no permissions.</div>
+    <ReviewBody {...review} id={id} relativePath={relativePath} />
   </ContextDisclosure>
 }

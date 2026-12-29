@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Workspace readers can inspect a prompt, explicitly copy it, and validate a pasted response against the selected source. This manual workflow makes no provider calls. The isolated production build and 17 Chromium tests passed with synthetic workspace and clipboard fixtures. Reviewed narrow and wide layouts in light and dark themes.
+
 - [x] Reading now follows the file bar as the window resizes and keeps the focused control visible. File tools, Context actions and scrollbars have clearer feedback. Verified an isolated production build and five Chromium tests, plus dark and light walkthroughs at 320px and 1120px. Native scrollbar rendering remains unverified.
 
 - [x] The native OpenCode Go request path verifies the saved selection and workspace before dispatch and rejects stale or cancelled answers. Formatting and 520 native desktop tests passed in an isolated checkout with offline fixtures. Live inference remains disabled because a saved budget cannot prove current enforcement.
