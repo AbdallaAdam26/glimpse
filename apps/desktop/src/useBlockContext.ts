@@ -14,7 +14,7 @@ export function useBlockContext(enabled: boolean, jump: (line: number, offset?: 
   const [block, setBlock] = useState<BlockContext | null>(null)
   const [expandTradeoffs, setExpandTradeoffs] = useState(false)
   const [fileHint, setFileHint] = useState<FileHint>()
-  const [origins, setOrigins] = useState<number[]>([])
+  const [origins, setOrigins] = useState<{ line: number; offset?: number }[]>([])
 
   const onContextChange = useCallback((next: BlockContext | null) => {
     setBlock(next)
@@ -59,8 +59,8 @@ export function useBlockContext(enabled: boolean, jump: (line: number, offset?: 
     reset()
   }
 
-  function follow(target: number, origin: number, offset?: number) {
-    setOrigins(lines => [...lines, origin])
+  function follow(target: number, origin: number, offset?: number, originOffset?: number) {
+    setOrigins(previous => [...previous, { line: origin, offset: originOffset }])
     jump(target, offset)
   }
 
@@ -70,7 +70,8 @@ export function useBlockContext(enabled: boolean, jump: (line: number, offset?: 
   }
 
   function back() {
-    jump(origins[origins.length - 1])
+    const { line, offset } = origins[origins.length - 1]
+    jump(line, offset)
     setOrigins(lines => lines.slice(0, -1))
   }
 

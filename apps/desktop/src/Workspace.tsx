@@ -18,7 +18,7 @@ import { useSymbolTrail } from './navigation/useSymbolTrail'
 import { useReaderNavigation } from './navigation/useReaderNavigation'
 import { useImportPeek } from './context/useImportPeek'
 import { BlockSummary } from './context/BlockSummary'
-import { showDeclaration, useBlockCommandCheck } from './navigation/useBlockCommandCheck'
+import { primaryView, showDeclaration, useBlockCommandCheck } from './navigation/useBlockCommandCheck'
 import { tradeoffHint } from './editor/tradeoffHint'
 import { ContextPanel } from './ContextPanel'
 import { diagramViews } from './context/flow/diagramViews'
@@ -130,7 +130,13 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
 
   const bookmarks = useBookmarkPicker(path, text, jump)
   const syntax = useSyntaxPicker(jump)
-  const blocks = useBlockPicker(jump)
+  const blocks = useBlockPicker(jump, (line, offset) => {
+    const state = primaryView(workspace.current)?.state
+    if (!state || !inspecting) return
+    const { head } = state.selection.main
+    setPanel('context')
+    context.follow(line, state.doc.lineAt(head).number, offset, head)
+  })
   function browseFromControls() {
     focusEditor(workspace.current)
     blocks.browseBlocks()
@@ -273,6 +279,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
         if (narrow()) setPanel(null)
       }}>
         {inspecting ? <ContextPanel autoFocus={view !== 'peekContext'} walkthrough={walkthrough.request} evidence={evidence.handlers} expandTradeoffs={context.expandTradeoffs}
+          browseBlocks={canInspect ? blocks.browseFromContext : undefined}
           steps={{ items: reader.items, position: trail.position, move: action => {
             context.reset()
             reader.actions.editor(action)

@@ -615,3 +615,5 @@ JSON parsing diagrams reuse existing Lezer syntax helpers and React Flow view co
 Provider excerpt highlights use React text rendering, HTML mark and existing local excerpt helpers. No external code added.
 
 Citation clipping now shares the existing local caller excerpt helper. No new dependencies or external code.
+
+The Context entry point uses existing local digest and picker components. No new dependencies or external code.

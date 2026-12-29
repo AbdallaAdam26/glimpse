@@ -39,10 +39,13 @@ function BlockPicker({ result, select, close }: Props) {
     empty={result?.partial ? 'No matches in the available results.' : empty} />
 }
 
-export function useBlockPicker(jump: Jump) {
-  const { open, close, select, report, result } = useBufferPicker<BlockDigest>(jump)
+export function useBlockPicker(jump: Jump, follow: Jump) {
+  const [fromContext, setFromContext] = useState(false)
+  const { open, close, select, report, result } = useBufferPicker<BlockDigest>(fromContext ? follow : jump)
   return {
-    browseBlocks: open, close, onBlockDigest: report,
+    browseBlocks: () => { setFromContext(false); open() },
+    browseFromContext: () => { setFromContext(true); open() },
+    close, onBlockDigest: report,
     picker: report && <BlockPicker result={result} select={select} close={close} />,
   }
 }

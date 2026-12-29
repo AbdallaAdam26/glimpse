@@ -23,6 +23,7 @@ import './context.css'
 
 type Props = {
   autoFocus?: boolean
+  browseBlocks?: () => void
   workspaceFile?: WorkspaceFile
   original: string
   path: string
@@ -57,7 +58,7 @@ type WalkthroughOrigin = {
   relativePath?: string
 }
 
-export function ContextPanel({ autoFocus = true, workspaceFile: workspace, original, path, text, evidence, steps, walkthrough, navigationId, block, expandTradeoffs,
+export function ContextPanel({ autoFocus = true, browseBlocks, workspaceFile: workspace, original, path, text, evidence, steps, walkthrough, navigationId, block, expandTradeoffs,
   views, diagram, toggleDiagram, enlarged, toggleSize, close, showDeclaration, jump, follow, back }: Props) {
   const { localOnly } = useReaderPreferences()
   const section = useRef<HTMLElement>(null)
@@ -89,7 +90,14 @@ export function ContextPanel({ autoFocus = true, workspaceFile: workspace, origi
       {views && diagram && <DiagramSize enlarged={enlarged} toggle={toggleSize} />}
       <button className="action" aria-label="Close context" onClick={close} autoFocus={autoFocus}>Close</button>
     </header>
-    {!block ? <p role="status">Place the caret in a {language} function or method.</p>
+    {!block ? <p>
+      <span role="status">Place the caret in a {language} function or method.</span>
+      {browseBlocks && <button type="button" className="action browse-blocks" aria-haspopup="dialog"
+        onClick={event => {
+          event.currentTarget.focus()
+          browseBlocks()
+        }}>Browse block summaries</button>}
+    </p>
       : views && diagram ? <div className="context-views"
           key={[workspace?.id, path, block.revision, block.line, block.endLine, block.name].join(':')}>
           <ContextDiagram evidence={enlarged ? undefined : evidence} views={views} workspace={workspace}
