@@ -3,6 +3,10 @@ import { invoke } from '@tauri-apps/api/core'
 import { useNoteExport } from './useNoteExport'
 import { checked, limit, sameNote, type Collection, type Draft, type Note, type NoteStatus } from './model'
 
+export function loadNotes(path: string) {
+  return invoke<Collection>('load_notes', { path }).then(checked)
+}
+
 export function useNotes(path: string, visible: boolean, report: (status: NoteStatus) => void) {
   const [collection, setCollection] = useState<Collection>()
   const [draft, setDraft] = useState<Draft>()
@@ -24,7 +28,7 @@ export function useNotes(path: string, visible: boolean, report: (status: NoteSt
     let active = true
     setBusy('loading')
     setError('')
-    invoke<Collection>('load_notes', { path }).then(checked).then(result => {
+    loadNotes(path).then(result => {
       if (active) setCollection(result)
     }).catch(reason => {
       if (active) setError('Couldn’t load notes. ' + String(reason))

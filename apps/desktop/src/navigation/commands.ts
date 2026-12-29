@@ -17,6 +17,7 @@ export type WorkspaceActions = {
   relatedTo?: string
   reference?: () => void
   symbols?: () => void
+  bookmarks: () => void
   listIssues: () => void
   browseBlocks: () => void
   canInspect: boolean
@@ -98,6 +99,7 @@ export function commands(actions: Commands) {
   const { editor, toggle, history, symbols, canBack, canForward } = workspace
   add('Toggle notes', 'Panels', () => toggle('notes'), 'F9', 'bookmarks questions')
   if (isTauri()) {
+    add('Go to Bookmark', 'Editor', workspace.bookmarks, undefined, 'saved bookmarks in file')
     add('Session history', 'Panels', history, undefined, 'revisions')
     if (actions.steps.history) add('Workspace file history', 'Files', actions.fileHistory, undefined, 'search visited paths')
   }
