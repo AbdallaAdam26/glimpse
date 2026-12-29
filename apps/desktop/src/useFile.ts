@@ -6,9 +6,8 @@ import type { NoteStatus } from './notes/model'
 import { useDiskStatus } from './recovery/useDiskStatus'
 import { useDiskRecovery } from './recovery/useDiskRecovery'
 import { loadDocument, reloadDocument, type BufferState, type Source } from './document'
-import type { ReadingVisit } from './navigation/readingVisit'
 import type { WorkspaceLevel } from './useWorkspaceLevel'
-import { useFileHistory } from './navigation/useFileHistory'
+import { useFileHistory, type Destination } from './navigation/useFileHistory'
 import { useDiscardDialog } from './dialogs'
 
 export function useFile(readOnly: boolean, workspaceLevel?: Pick<WorkspaceLevel, 'id' | 'wait'>) {
@@ -71,9 +70,9 @@ export function useFile(readOnly: boolean, workspaceLevel?: Pick<WorkspaceLevel,
   }
 
   const history = useFileHistory(workspaceId, file?.workspaceId === workspaceId ? file?.relativePath : undefined,
-    async visit => workspaceId ? openDocument({ workspaceId, relativePath: visit.path }, visit) : false, setError)
+    async destination => workspaceId ? openDocument({ workspaceId, relativePath: destination.visit.path }, destination) : false, setError)
 
-  async function openDocument(source: Source, destination?: ReadingVisit) {
+  async function openDocument(source: Source, destination?: Destination) {
     if (operating.current || busy || pendingNotes) return false
     operating.current = true
     const creating = source === 'new'

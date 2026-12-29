@@ -54,9 +54,9 @@ export function Navigation(props: Props) {
   const relatedTo = props.workspace?.relatedTo
   const related = () => { if (!disabled && location && relatedTo) setMode('related') }
   const history = props.steps.history
-  const quickHistory = history && location && props.pinnedPaths.length ? {
+  const quickHistory = history && props.pinnedPaths.length ? {
     ...history,
-    open: (path: string) => props.pinnedPaths.includes(path) ? openFile(location.id, path) : history.open(path),
+    open: (path: string) => history.open(path, props.pinnedPaths.includes(path)),
   } : history
   const quick = () => { if (!disabled) setMode('files') }
   const search = () => { if (!disabled) setMode('search') }
