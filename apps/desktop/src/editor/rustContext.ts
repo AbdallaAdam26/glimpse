@@ -5,6 +5,7 @@ import { completeBlock, maxBlockLength } from './completeBlock'
 import type { Node, Tree } from './enclosing'
 import { rustCalls } from './rustCalls'
 import { rustImports } from './rustModules'
+import { matchSummary } from './rustMatch'
 import { rustFlow } from './rustFlow'
 import { rustInsights } from './rustInsights'
 import { nestedRustScope, rustFacts } from './rustFacts'
@@ -64,7 +65,7 @@ export function rustContext(doc: Text, fn: Node, revision: number, tree?: Tree):
   const { sourceRanges, rangesPartial, notes } = rustRanges(doc, root, name, links?.definitions.get(fn.from))
   const documentation = notes?.text && clipped(notes.text, 800)
   partial ||= !!notes?.partial
-  const flow = !partial && rustFlow(doc, body)
+  const flow = !partial && rustFlow(doc, body, rangesPartial)
   const result: BlockContext = {
     ...(used && { imports: used.imports }),
     ...(incoming && { callers: callerExcerpts(doc, incoming) }),
@@ -73,6 +74,10 @@ export function rustContext(doc: Text, fn: Node, revision: number, tree?: Tree):
     name, kind: method ? 'method' : 'function', line: doc.lineAt(fn.from).number, endLine,
     signature, revision, ...(documentation ? { documentation } : {}),
     facts: evidence.facts, partial, sourceRanges, rangesPartial,
+  }
+  if (flow && flow.form === 'match' && !result.summary) {
+    const summary = matchSummary(doc, body, flow)
+    if (summary) result.summary = summary
   }
   if (!partial && !rangesPartial && evidence.walkthrough.length) rememberRustSteps(result, doc, evidence.walkthrough)
   return result

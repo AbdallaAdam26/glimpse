@@ -5,7 +5,8 @@ import { isPython, isRust, supportsAnalysis } from '../../editor/languages'
 
 function supported({ branchFlow, line, endLine }: BlockContext) {
   if (!branchFlow?.guards.length) return
-  if (branchFlow.form === 'switch' && (!branchFlow.subject || branchFlow.guards.length > 4)) return
+  if ((branchFlow.form === 'switch' || branchFlow.form === 'match')
+    && (!branchFlow.subject || branchFlow.guards.length > 4)) return
   const valid = (at: number) => Number.isInteger(at) && at >= line && at <= endLine
   let previous = line
   for (const guard of branchFlow.guards) {

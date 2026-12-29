@@ -521,3 +521,5 @@ Panel placement uses the existing Glimpse split handle and Serde settings patter
 Switch summaries reuse Glimpse Flow and Lezer syntax. Explanations and synthetic fixtures are original.
 
 Flow preview positions use existing Lezer nodes and CodeMirror line offsets. Decoy strings and boundary regressions are original synthetic fixtures.
+
+Rust match diagrams reuse existing Lezer Rust syntax and Glimpse Flow components. The syntax checks and synthetic examples are original.
