@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 type Report<T> = (result: T | null) => void
 type Request<T> = { report: Report<T>; result?: T | null }
 
-export type Jump = (line: number, offset?: number) => void
+export type Jump<T = never> = (line: number, offset?: number, detail?: T) => void
 
 export function usePickerRequest<T>() {
   const [request, setRequest] = useState<Request<T>>()
@@ -28,13 +28,13 @@ export function usePickerRequest<T>() {
   return { open, close, isCurrent, report: request?.report, result: request?.result }
 }
 
-export function useBufferPicker<T>(jump: Jump) {
+export function useBufferPicker<T, Detail = never>(jump: Jump<Detail>) {
   const picker = usePickerRequest<T>()
 
-  function select(line: number, offset?: number) {
+  function select(line: number, offset?: number, detail?: Detail) {
     if (!picker.isCurrent()) return
     picker.close()
-    jump(line, offset)
+    jump(line, offset, detail)
   }
 
   return { ...picker, select }

@@ -1,56 +1,67 @@
 import { useCallback, useLayoutEffect, useState } from 'react'
 import type { BlockContext } from './editor/blockContext'
 import type { SummaryHint } from './editor/summaryButton'
+import type { Observation } from './navigation/blockChoices'
 
-type FileHint = { line: number; offset: number; hint: SummaryHint }
+type HintTarget = { name?: string; line: number; offset: number; hint: SummaryHint & { kind?: 'strength' | 'tradeoff' } }
 
-function matchesDeclaration(block: BlockContext, { line, offset }: FileHint) {
-  const range = block.sourceRanges?.find(item => item.kind === 'block')
-  return range && range.from <= offset && offset < range.to &&
+function matchesDeclaration(block: BlockContext, { name, line, offset }: HintTarget) {
+  const ranges = block.sourceRanges?.filter(item => item.kind === 'block')
+  if (ranges?.length !== 1 || (name !== undefined && name !== block.name)) return false
+  const [range] = ranges
+  return range.from <= offset && offset < range.to &&
     line >= block.line && line < block.line + block.signature.split('\n').length
 }
 
-export function useBlockContext(enabled: boolean, jump: (line: number, offset?: number) => void) {
+export function useBlockContext(enabled: boolean, jump: (line: number, offset?: number) => void, travels = 0) {
   const [block, setBlock] = useState<BlockContext | null>(null)
-  const [expandTradeoffs, setExpandTradeoffs] = useState(false)
-  const [fileHint, setFileHint] = useState<FileHint>()
+  const [expanded, setExpanded] = useState<'strength' | 'tradeoff'>()
+  const [target, setTarget] = useState<HintTarget>()
   const [origins, setOrigins] = useState<{ line: number; offset?: number }[]>([])
 
   const onContextChange = useCallback((next: BlockContext | null) => {
     setBlock(next)
-    setExpandTradeoffs(false)
+    setExpanded(undefined)
   }, [])
+
+  useLayoutEffect(() => {
+    setTarget(undefined)
+    setExpanded(undefined)
+  }, [travels])
 
   useLayoutEffect(() => {
     if (!enabled) {
       setBlock(null)
-      setFileHint(undefined)
+      setTarget(undefined)
     }
   }, [enabled])
 
   useLayoutEffect(() => {
-    if (!fileHint || !block) return
-    setFileHint(undefined)
-    if (block.partial || block.rangesPartial || !matchesDeclaration(block, fileHint)) return
-    const { hint } = fileHint
-    if (block.insights?.some(item => item.kind === 'tradeoff' && item.line === hint.line && item.text === hint.text)) {
-      setExpandTradeoffs(true)
+    if (!target || !block) return
+    setTarget(undefined)
+    if (block.partial || block.rangesPartial || !matchesDeclaration(block, target)) return
+    const { hint } = target
+    const kind = hint.kind ?? 'tradeoff'
+    if (block.insights?.some(item => item.kind === kind && item.line === hint.line && item.text === hint.text)) {
+      setExpanded(kind)
     }
-  }, [fileHint, block])
+  }, [target, block])
+
+  function request(next?: HintTarget) {
+    setExpanded(undefined)
+    setTarget(next)
+    if (next) setBlock(current => current && matchesDeclaration(current, next) ? current : null)
+  }
 
   function reset(expand = false) {
-    setFileHint(undefined)
-    setExpandTradeoffs(expand)
+    setTarget(undefined)
+    setExpanded(expand ? 'tradeoff' : undefined)
     if (origins.length) setOrigins([])
   }
 
   function openFileSummary(line: number, offset: number, hint?: SummaryHint) {
     reset()
-    if (hint) {
-      const target = { line, offset, hint }
-      setBlock(current => current && matchesDeclaration(current, target) ? current : null)
-      setFileHint(target)
-    }
+    if (hint) request({ line, offset, hint })
     jump(line, offset)
   }
 
@@ -59,7 +70,8 @@ export function useBlockContext(enabled: boolean, jump: (line: number, offset?: 
     reset()
   }
 
-  function follow(target: number, origin: number, offset?: number, originOffset?: number) {
+  function follow(target: number, origin: number, offset?: number, originOffset?: number, observation?: Observation) {
+    request(observation)
     setOrigins(previous => [...previous, { line: origin, offset: originOffset }])
     jump(target, offset)
   }
@@ -70,13 +82,15 @@ export function useBlockContext(enabled: boolean, jump: (line: number, offset?: 
   }
 
   function back() {
+    request()
     const { line, offset } = origins[origins.length - 1]
     jump(line, offset)
     setOrigins(lines => lines.slice(0, -1))
   }
 
   return {
-    block, expandTradeoffs, onContextChange: enabled ? onContextChange : undefined,
+    block, expandTradeoffs: expanded === 'tradeoff', expandStrengths: expanded === 'strength',
+    onContextChange: enabled ? onContextChange : undefined,
     invalidate, reset, openFileSummary, follow, evidence, back: origins.length ? back : undefined,
   }
 }

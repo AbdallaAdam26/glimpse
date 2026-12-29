@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Context search opens the selected local strength or trade-off on arrival. Isolated production build and 37 offline checks passed.
+
 - [x] F8 Evidence offers behavior search from the active function. Isolated build and 35 browser checks passed.
 
 - [x] File summaries stay next to the gutter during horizontal scrolling. Isolated build and 718 offline tests passed.

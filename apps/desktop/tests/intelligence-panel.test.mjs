@@ -23,6 +23,43 @@ test('the active parser supplies keyboard-accessible local evidence and resets d
   assert.equal(await page.evaluate(() => requests.length), 0)
 })
 
+test('Strengths arrival opens only local evidence and keeps the original resolver schedule', async t => {
+  const page = await mountWithClock(t)
+  await page.evaluate(text => {
+    render({ expandStrengths: true })
+    select({ text, enabled: true })
+  }, source)
+  const local = page.getByRole('group', { name: 'Local parser evidence' })
+  const strength = local.getByRole('button', { name: /skips/ })
+  const toggle = local.getByText('Strengths', { exact: true })
+  assert.ok(await strength.isVisible())
+  assert.equal(await local.locator('details[open]').count(), 1)
+  assert.deepEqual(await page.evaluate(() => [jumps, requests.length]), [[], 0])
+  await strength.press('Enter')
+  await page.clock.runFor(399)
+  await toggle.press('Space')
+  assert.equal(await local.locator('details[open]').count(), 0)
+  assert.deepEqual(await page.evaluate(() => [jumps, requests.length]), [[3], 0])
+  await page.clock.runFor(1)
+  await page.evaluate(() => {
+    const { target, finish } = requests[0]
+    const { from, to } = target
+    const behavior = { from, to, text: 'Decodes the input.' }
+    const strengths = [{ from, to, text: 'Checks the input first.' }]
+    finish(JSON.stringify({ ...target, behavior, strengths, tradeoffs: [] }))
+  })
+  const heading = page.getByText('Provider explanation', { exact: true })
+  await heading.press('Enter')
+  const provider = page.locator('details').filter({ has: heading })
+  assert.equal(await local.locator('details[open]').count(), 0)
+  await toggle.press('Enter')
+  assert.ok(await strength.isVisible())
+  await page.clock.runFor(500)
+  assert.ok(await provider.getByText('Strengths', { exact: true }).isVisible())
+  assert.equal(await provider.locator('details[open]').count(), 0)
+  assert.deepEqual(await page.evaluate(() => requests.map(r => r.signal.aborted)), [false])
+})
+
 test('only the latest result appears and markup stays inert with client-owned line jumps', async t => {
   const page = await mountWithClock(t)
   const open = path => page.evaluate(({ text, path }) => select({ text, path, enabled: true }), { text: source, path })

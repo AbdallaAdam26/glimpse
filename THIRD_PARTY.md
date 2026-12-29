@@ -651,3 +651,5 @@ Sample editing reuses the bundled session fixture, CodeMirror, comparison and di
 Summary placement uses existing CodeMirror measurement APIs and CSS sticky positioning. No external code or dependencies added.
 
 Context search reuses the existing picker, focus hint and local block digest with an original SVG icon. No external assets or dependencies added.
+
+Observation navigation reuses the local block digest, source ranges and React disclosures. No external assets or dependencies added.
