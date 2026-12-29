@@ -2,6 +2,7 @@ import type { Text } from '@codemirror/state'
 import type { BlockContext } from './blockContext'
 import type { Bindings } from './contextBindings'
 import type { Enclosing, Node } from './enclosing'
+import { loopAwait } from './loopAwait'
 import { promiseAll } from './promiseAll'
 import { exitText, guardExit, operation, resultText, simpleName } from './insightSyntax'
 
@@ -21,7 +22,7 @@ function directOperation(doc: Text, statement: Node) {
   return operation(doc, statement.getChild('Expression'))
 }
 
-export function sourceInsights(doc: Text, { body, fn }: Enclosing, bindings: Bindings, calls: Node[]) {
+export function sourceInsights(doc: Text, { body, fn }: Enclosing, bindings: Bindings, calls: Node[], complete: boolean) {
   const insights: Insights = []
   function add(kind: Insights[number]['kind'], text: string, node: Node) {
     insights.push({ kind, text, line: doc.lineAt(node.from).number })
@@ -42,6 +43,12 @@ export function sourceInsights(doc: Text, { body, fn }: Enclosing, bindings: Bin
   }
   const index = statements.findIndex(node => !['ExpressionStatement', 'VariableDeclaration'].includes(node.name))
   const branch = statements[index]
+  const loop = complete && branch && loopAwait(doc, fn, branch)
+  if (loop) {
+    add('behavior', 'Awaits ' + loop.expression + ' in the for-of loop.', loop.awaited)
+    add('strength', 'The loop waits before starting another iteration, so these awaits do not overlap.', loop.awaited)
+    add('tradeoff', 'Wait times can add up across iterations.', loop.awaited)
+  }
   const guard = branch && guardExit(doc, branch)
   if (guard) {
     add('behavior', guard.text, branch)
@@ -83,7 +90,7 @@ export function sourceInsights(doc: Text, { body, fn }: Enclosing, bindings: Bin
     previous = current
   }
 
-  if (!guard && !parse && !combined) {
+  if (!loop && !guard && !parse && !combined) {
     const behavior = body.name !== 'Block' ? resultText(doc, body)
       : exit && exit.from === branch?.from ? exitText(doc, exit) : undefined
     if (behavior) add('behavior', behavior + '.', exit ?? body)

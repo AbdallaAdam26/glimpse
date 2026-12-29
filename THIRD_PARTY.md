@@ -493,3 +493,5 @@ The visible evidence rule uses ECMAScript Unicode property escapes and Glimpseâ€
 Bookmark navigation reuses the existing Glimpse picker, local note validation and anchor resolution. Browser tests use synthetic files and mocked storage. No third-party code or dependencies were added.
 
 Case-insensitive symbol search reuses the existing Rust regex crate, ECMAScript regular expressions and Glimpse search controls. Tests use synthetic source. No new dependencies or copied code.
+
+Sequential loop observations use existing Glimpse Lezer syntax and editor context helpers. The fixtures are synthetic. No external code or dependencies were added.
