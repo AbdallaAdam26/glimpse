@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom'
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import type { EditorView } from '@codemirror/view'
 import { commands, levels, type EditorAction } from './editorActions'
@@ -119,6 +120,10 @@ export function useEditorActions(editor: RefObject<EditorView | null>, supported
       setSelected(undefined)
       setLevel(4)
       run(view => view.focus(), 'jump')
+    },
+    resume(command: Command) {
+      if (level === 1) flushSync(() => run(command, 'resume'))
+      else run(command, 'resume')
     },
     jump: (command: Command) => run(command, 'jump'),
     open: (line: number, offset?: number) => run(view => jumpToLine(view, line, offset), 'jump'),

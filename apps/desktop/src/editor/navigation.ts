@@ -35,9 +35,9 @@ export function revealPosition(view: EditorView, anchor: number, extra: StateEff
   })
 }
 
-export function restoreLocation(view: EditorView, direction: 'back' | 'forward') {
-  const step = travel(view, direction)
-  if (!step) return
+export function restoreLocation(view: EditorView, direction: 'back' | 'forward', distance = 1) {
+  const step = travel(view, direction, distance)
+  if (!step) return false
   const { selection, scroll, row } = step.target
   view.dispatch({
     selection,
@@ -48,4 +48,5 @@ export function restoreLocation(view: EditorView, direction: 'back' | 'forward')
     view.coordsAtPos(selection.main.head)
     view.scrollDOM.scrollTop = view.lineBlockAt(selection.main.head).top - row
   }
+  return true
 }

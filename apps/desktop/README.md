@@ -162,6 +162,8 @@ In a JavaScript, TypeScript, Python or Rust file, press **⇧⌘P** or **Ctrl+Sh
 
 Use **Alt+←** and **Alt+→** (Option on macOS) or **Go Back** and **Go Forward** in Commands to revisit locations after symbol and source jumps. Commands appear when a destination is available. A new jump clears forward history. Editing source or opening another file clears the location history. Context’s own **Back** still returns to the call or reference. Jumping leaves note drafts intact.
 
+Choose **Commands → Browse jump history** when Back or Forward is available in the current file. Search the source excerpts or enter a position such as `L12` or `12:4`. Lines and UTF-16 columns start at one. Each direction lists the nearest location first. Use ↑ and ↓, then Enter to restore the selection and view. Skipping several jumps keeps the intermediate stops available in the opposite direction. Escape cancels. This history stays in memory and works in read-only mode.
+
 ## Browse a folder
 
 Choose **Open folder…** at startup or **Folder** in the file bar. **⇧⌘O** on macOS or **Ctrl+Shift+O** elsewhere opens the same browser. Select a folder in the native picker. Glimpse lists one directory at a time and remembers the current location until you quit or choose **Change folder…**.

@@ -72,6 +72,7 @@ export function useBuffer({
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView | null>(null)
   const location = useRef(onLocationChange)
+  const refreshHistory = useRef<() => void>(undefined)
   const notify = useRef(onChange)
   const trail = useRef(onSymbolTrailChange)
   const [breadcrumbs] = useState(() => symbolTrailUpdates(items => trail.current?.(items)))
@@ -128,10 +129,11 @@ export function useBuffer({
           },
         }),
         EditorView.updateListener.of(update => {
-          if (location.current && update.startState.field(locationHistory) !== update.state.field(locationHistory)) {
+          if ((location.current || refreshHistory.current) && update.startState.field(locationHistory) !== update.state.field(locationHistory)) {
+            refreshHistory.current?.()
             const before = availability(update.startState)
             const after = availability(update.state)
-            if (before.canBack !== after.canBack || before.canForward !== after.canForward) location.current(after)
+            if (before.canBack !== after.canBack || before.canForward !== after.canForward) location.current?.(after)
           }
           if (update.docChanged) {
             if (contextSupported) context.changed()
@@ -256,5 +258,5 @@ export function useBuffer({
     return updates.cancel
   }, [outlineEnabled, supported, updates])
 
-  return { editor, host, review, supported, positions }
+  return { editor, host, review, supported, positions, refreshHistory }
 }

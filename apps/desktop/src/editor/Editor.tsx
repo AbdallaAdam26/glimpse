@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { EditorAction } from './editorActions'
+import type { JumpHistoryItem } from './locationHistory'
+import { useJumpHistory } from './useJumpHistory'
 import { useEditorActions } from './useEditorActions'
 import { Toolbar, SymbolList } from './ReadingControls'
 import { useBuffer, type BufferProps } from './useBuffer'
@@ -15,6 +17,7 @@ import './editor.css'
 type Props = BufferProps & SearchHitProps & {
   distractionFree?: boolean
   readingKeys?: ReadingKeys
+  onJumpHistory?: (items: JumpHistoryItem[]) => void
   onBrowseBlocks?: () => void
   restore?: RestoreRequest
   onRestoreResult?: (requestId: number, error?: string) => void
@@ -33,9 +36,10 @@ function BufferView(props: Props) {
   const onBrowseBlocks = supportsContext(props.path) ? props.onBrowseBlocks : undefined
   const previewLines = previewLimit(props.previewLines)
   const initialLevel = props.startEditing ? 4 : initialPosition?.level ?? props.initialLevel ?? 3
-  const { host, editor, review, supported, positions } = useBuffer({ ...props, initialPosition, initialLevel, previewLines })
-  const { level, controls, act, open, jump, navigate, exit, selected, showSource } =
+  const { host, editor, review, supported, positions, refreshHistory } = useBuffer({ ...props, initialPosition, initialLevel, previewLines })
+  const { level, controls, act, open, jump, navigate, exit, selected, showSource, resume } =
     useEditorActions(editor, supported, initialLevel, previewLines)
+  useJumpHistory(editor, refreshHistory, resume, props.onJumpHistory)
   const readingKeys = isReadingKeys(props.readingKeys) ? props.readingKeys : defaultReadingKeys
   const navigation = { act, exit, onBrowseBlocks, readingKeys }
   const [enteringTools, setEnteringTools] = useState(false)

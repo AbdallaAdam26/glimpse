@@ -499,3 +499,5 @@ Sequential loop observations use existing Glimpse Lezer syntax and editor contex
 Context panel identity fixes use existing React key semantics and the Glimpse workspace fixture. No new dependencies or external code.
 
 Loop timing explanations reuse the existing Lezer Python and Rust syntax trees and Glimpse source evidence controls. Fixtures are synthetic. No new dependencies or external code.
+
+Jump history uses the existing CodeMirror selection and scroll snapshot APIs, React and the Glimpse picker. Navigation tests use original synthetic fixtures. No new dependencies or copied code.

@@ -5,7 +5,7 @@ type Request<T> = { report: Report<T>; result?: T | null }
 
 export type Jump = (line: number, offset?: number) => void
 
-export function useBufferPicker<T>(jump: Jump) {
+export function usePickerRequest<T>() {
   const [request, setRequest] = useState<Request<T>>()
   const current = useRef<Report<T> | undefined>(undefined)
 
@@ -24,11 +24,18 @@ export function useBufferPicker<T>(jump: Jump) {
     setRequest(undefined)
   }
 
+  const isCurrent = () => !!request && current.current === request.report
+  return { open, close, isCurrent, report: request?.report, result: request?.result }
+}
+
+export function useBufferPicker<T>(jump: Jump) {
+  const picker = usePickerRequest<T>()
+
   function select(line: number, offset?: number) {
-    if (!request || current.current !== request.report) return
-    close()
+    if (!picker.isCurrent()) return
+    picker.close()
     jump(line, offset)
   }
 
-  return { open, close, select, report: request?.report, result: request?.result }
+  return { ...picker, select }
 }

@@ -17,6 +17,7 @@ export type WorkspaceActions = {
   relatedTo?: string
   reference?: () => void
   symbols?: () => void
+  browseJumps: () => void
   bookmarks: () => void
   listIssues: () => void
   browseBlocks: () => void
@@ -122,6 +123,7 @@ export function commands(actions: Commands) {
   }
   if (canBack) add('Go Back', 'Editor', () => editor('back'), 'Alt+←', 'previous location')
   if (canForward) add('Go Forward', 'Editor', () => editor('forward'), 'Alt+→', 'next location')
+  if (canBack || canForward) add('Browse jump history', 'Editor', workspace.browseJumps, undefined, 'locations in this file')
   if (symbols) {
     const readingKey = (action: keyof Settings['readingKeys']) => 'F6 ' + workspace.readingKeys[action].toUpperCase()
     add('Go to Symbol', 'Editor', symbols, modifier === '⌘' ? '⇧⌘P' : 'Ctrl+Shift+P', 'declarations in file')
