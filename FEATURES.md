@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Explore a bundled read-only session example from startup with real file summaries, Context, interactive flow and source jumps.
+
 - [x] Read the difference between ?? and || in simple fallback returns, with a source-linked explanation of zero and false.
 
 - [x] Go straight from Peek to the freshly resolved declaration without searching for it again.

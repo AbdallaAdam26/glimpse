@@ -74,3 +74,16 @@ body { margin: 0 }
   .filebar > .action kbd, .filepath span { display: none }
   .filebar .action { padding-inline: 6px }
 }
+.shell .start > .action.explore-sample:not(.reading-toggle) {
+  width: auto;
+  padding: 6px 10px;
+  background: transparent;
+  color: var(--accent);
+  font-size: 13px;
+}
+.shell .start > .action.explore-sample:hover:enabled { background: var(--hover) }
+.sample-reader { display: flex; flex-direction: column; flex: 1; min-height: 0 }
+.sample-reader .glimpse-tools > button:disabled { display: none }
+.sample-bar strong { margin-right: auto; font-weight: 550 }
+.filebar.sample-bar::after { display: none }
+.filebar.sample-bar > [aria-expanded] { order: 0 }

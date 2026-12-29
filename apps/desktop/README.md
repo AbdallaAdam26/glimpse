@@ -16,6 +16,12 @@ The local CLI merges `dev.config.json` to start Vite on `http://localhost:1420`.
 
 Open a local file with **⌘O** on macOS or **Ctrl+O** elsewhere. Edit and save with **⌘S** or **Ctrl+S**. Opening another file or closing the window prompts before discarding unsaved changes. Canceling the picker keeps the current buffer. For optional local drafts, see [Recovery drafts](#recovery-drafts).
 
+## Explore sample
+
+Choose **Explore sample** on the start screen to read the bundled [session.ts](../../tests/fixtures/reader/session.ts) in Preview. The sample opens at `validateSession` with file summaries on. Press **F8** to inspect the guards, or select a summary to open that function’s Context. Choose **Diagram → Flow** to trace the branches and **Show source** to reveal the cited line.
+
+The sample is read-only. It uses the local reader without opening a file on disk, loading notes or recovery data, or saving preferences. **Close sample** returns focus to the start screen. Escape dismisses the active tool or Context first.
+
 ## New File
 
 Press **⌘N** on macOS or **Ctrl+N** elsewhere, or choose **New File** in Commands at startup or while editing. Choose a new name in an existing folder in the native Save dialog. Existing files are never overwritten. If the current source or a note draft has unsaved changes, confirm the switch first. Canceling either step or encountering an error keeps the current document, undo history and draft.
