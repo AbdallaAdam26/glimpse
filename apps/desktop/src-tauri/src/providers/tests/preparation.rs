@@ -70,6 +70,30 @@ fn prompt_requires_relevant_code_and_absolute_utf16_spans() {
 }
 
 #[test]
+fn both_providers_require_visible_claims_and_evidence_without_rewriting_source() {
+    let source = "\u{200b}}\u{200b}\n\u{0007}\t;\n数量 += \"👩‍💻\"";
+    let request = prepare(selection(source)).unwrap();
+    let chat: Value = serde_json::from_str(request.body()).unwrap();
+    let go: Value = serde_json::from_str(&go::prepare_body(&selection(source)).unwrap()).unwrap();
+    assert_eq!(chat["input"][0]["content"], source);
+    assert_eq!(go["messages"][0]["content"], source);
+    for prompt in [&chat["instructions"], &go["system"]] {
+        let prompt = prompt.as_str().unwrap();
+        for rule in [
+            "visible prose",
+            "first line in the span with meaningful visible code",
+            "whitespace, structural delimiters, control characters",
+            "Unicode default ignorable characters",
+            "zero-width spaces",
+            "multilingual identifiers, operators and emoji sequences",
+            "Count every UTF-16 code unit",
+        ] {
+            assert!(prompt.contains(rule), "missing visibility rule: {rule}");
+        }
+    }
+}
+
+#[test]
 fn schema_pins_target_and_requires_bounded_evidence() {
     let request = prepare(selection("a🦀")).unwrap();
     let body: Value = serde_json::from_str(request.body()).unwrap();

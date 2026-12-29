@@ -20,6 +20,8 @@ export type ExplanationResponse = ExplanationTarget & {
 
 type Claim = { text: string; from: number; to: number }
 
+const meaningful = /[^\s{}()\[\],;\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}]/u
+
 function fields(value: unknown, keys: string[]): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value) &&
     Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key))
@@ -57,14 +59,14 @@ export function readExplanation(
   function claim(item: unknown) {
     if (!fields(item, ['text', 'from', 'to'])) return
     const { text, from, to } = item
-    if (typeof text !== 'string' || !text.trim() || text.length > 240 ||
+    if (typeof text !== 'string' || text.length > 240 || !meaningful.test(text) ||
         /[\p{Cc}\p{Cs}\p{Bidi_Control}\u2028\u2029]/u.test(text) ||
         typeof from !== 'number' || typeof to !== 'number' ||
         !Number.isSafeInteger(from) || !Number.isSafeInteger(to) ||
         from < target.from || to > target.to || from >= to) return
     const start = from - target.from
     const excerpt = source.slice(start, to - target.from)
-    const firstMeaningful = excerpt.search(/[^\s{}()\[\],;]/u)
+    const firstMeaningful = excerpt.search(meaningful)
     if (firstMeaningful < 0 || /[\uD800-\uDFFF]/u.test(excerpt)) return
     const prose = text.trim()
     const key = prose.replace(/\s+/gu, ' ').replace(/ ?\.$/u, '')

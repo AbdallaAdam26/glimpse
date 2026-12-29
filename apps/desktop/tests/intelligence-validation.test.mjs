@@ -63,9 +63,9 @@ test('keeps case-sensitive identifiers and distinct prose at the same citation',
   ])
 })
 
-test('multiline citations skip only delimiters inside the absolute UTF-16 span', () => {
-  const prefix = 'log("🌱");\n  }\n\t\n  ]); \n  '
-  for (const token of ['値', '🌿', '<-', '??', '::', 'return x']) {
+test('multiline citations skip invisible padding and delimiters inside the absolute UTF-16 span', () => {
+  const prefix = 'log("🌱");\n  }\u200b\n\t\u0000\u0085\n  ]);\u3164\u{E0100} \n  '
+  for (const token of ['値', 'متغیر', '🌿', '👩\u200d💻', '<-', '??', '::', 'return x']) {
     const block = prefix + token + '\nnext()'
     const scope = { ...target, to: target.from + block.length }
     const start = target.from + prefix.indexOf(';')
@@ -77,6 +77,37 @@ test('multiline citations skip only delimiters inside the absolute UTF-16 span',
     assert.equal(read(end + token.length)?.summary.line, 12, token)
     assert.equal(read(end), undefined)
     if (token === '🌿') assert.equal(read(end + 1), undefined)
+  }
+})
+
+test('invisible padding cannot turn a closing brace into evidence', () => {
+  for (const padding of ['\u200b', '\u0000', '\u009f', '\ufff9', '\u00ad', '\u200d', '\u2066', '\u3164', '\ufe0f', '\u{E0100}']) {
+    const block = source + padding
+    const scope = { ...target, to: target.from + block.length }
+    const tradeoffs = [{ from: target.to - 1, to: scope.to, text: 'Uses a fixed value.' }]
+    const raw = JSON.stringify({ ...response, ...scope, tradeoffs })
+    assert.equal(validateExplanation(raw, scope, block, 4), undefined, padding.codePointAt(0).toString(16))
+  }
+})
+
+for (const field of ['behavior', 'strengths', 'tradeoffs']) {
+  test('rejects delimiter-only prose in ' + field, () => {
+    for (const text of [' }\u200b', '};', '() [] {},;', '\u3164]);\ufe0f']) {
+      const claim = { ...behavior, text }
+      assert.equal(validate({ ...response, [field]: field === 'behavior' ? claim : [claim] }), undefined)
+    }
+  })
+}
+
+test('all claim types need visible text and preserve multilingual and joined sequences', () => {
+  for (const text of [' \u200b\u00ad ', '\u200c\u200d', '\ufff9', '\u115f\u3164', '\ufe0f\u{E0100}', '\u{E0061}']) {
+    const claim = { ...behavior, text }
+    assert.equal(validate({ ...response, behavior: claim }), undefined)
+    assert.equal(validate({ ...response, strengths: [claim] }), undefined)
+    assert.equal(validate({ ...response, tradeoffs: [claim] }), undefined)
+  }
+  for (const text of ['値を返す。', 'می\u200cخواند', '👩\u200d💻', '❤️', '??']) {
+    assert.equal(validate({ ...response, behavior: { ...behavior, text } })?.summary.text, text)
   }
 })
 

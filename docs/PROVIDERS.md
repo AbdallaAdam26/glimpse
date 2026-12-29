@@ -24,6 +24,14 @@ After trimming whitespace, the check allows a single braced reference such as `$
 
 Review the selection before sharing it. Examples in comments and legitimate template expressions can trigger this check. The check scans one line at a time, so an assignment with its opening quote on a later line can pass. Generic `token` and `secret` fields, other unrecognized names and indirect assignments can also pass. Accepted source stays unchanged.
 
+## Visible evidence for both providers
+
+The [shared prompt](../apps/desktop/src-tauri/src/providers/schema.rs) requires visible claim prose and a span of code that directly supports each claim. Anchor the citation on the first line within the span that contains meaningful code. A closing brace padded with zero-width spaces cannot anchor a claim. Any combination of whitespace, structural delimiters, control characters and Unicode default ignorable characters alone is insufficient.
+
+Multilingual identifiers, operators and emoji sequences can provide visible evidence. Count all original UTF-16 code units when measuring offsets, including invisible characters and line breaks. Neither builder strips characters from the reviewed source.
+
+The Rust parsers return candidate text. Prompt instructions and JSON shape checks cannot establish visibility or semantic relevance. The [frontend validator](../apps/desktop/src/intelligence/explanation.ts) must check claim text, spans and citation lines before display. A visible span alone does not prove the explanation is accurate.
+
 ## Supported paths reviewed 2026-12-28
 
 | Provider | First-party support | Glimpse decision |
