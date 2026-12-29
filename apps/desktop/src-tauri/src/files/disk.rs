@@ -66,16 +66,32 @@ fn read_snapshot(
     limit: u64,
     verify: impl FnOnce() -> io::Result<Handle>,
 ) -> io::Result<(Handle, String)> {
-    let file = disk.as_file();
-    let before = file.metadata()?;
-    let text = read_text(file, limit)?;
-    if verify()? != disk
-        || before.len() != text.len() as u64
-        || before.modified()? != file.metadata()?.modified()?
-    {
-        return Err(Error::other("File changed during comparison. Try again."));
+    DiskRead::read(disk, limit)?.verify(verify()?)
+}
+
+pub(crate) struct DiskRead {
+    disk: Handle,
+    before: std::fs::Metadata,
+    text: String,
+}
+
+impl DiskRead {
+    pub(crate) fn read(disk: Handle, limit: u64) -> io::Result<Self> {
+        let file = disk.as_file();
+        let before = file.metadata()?;
+        let text = read_text(file, limit)?;
+        Ok(Self { disk, before, text })
     }
-    Ok((disk, text))
+
+    pub(crate) fn verify(self, current: Handle) -> io::Result<(Handle, String)> {
+        if current != self.disk
+            || self.before.len() != self.text.len() as u64
+            || self.before.modified()? != self.disk.as_file().metadata()?.modified()?
+        {
+            return Err(Error::other("File changed during comparison. Try again."));
+        }
+        Ok((self.disk, self.text))
+    }
 }
 
 fn copy(
