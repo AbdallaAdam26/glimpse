@@ -1,4 +1,5 @@
 import type { BlockContext } from './blockContext'
+import { factOffset } from './callSite'
 import { callerExcerpt } from './callerSites'
 import { explanationSource } from './explanationSource'
 import { jsExceptionSteps } from './jsExceptionSteps'
@@ -66,14 +67,17 @@ export function blockWalkthrough(path: string, text: string, block: BlockContext
     if (!group) continue
     const row = part.trim()
     if (!row) continue
-    const matches = group.filter(fact => row.includes(fact.label.split('\n', 1)[0].trim()))
+    const start = snapshot.from + match.index + part.length - part.trimStart().length
+    const matches = group.filter(fact => {
+      const from = 'from' in fact ? fact.from : factOffset(fact)
+      return from !== undefined && from >= start && row.startsWith(fact.label.split('\n', 1)[0].trim(), from - start)
+    })
     const description = describe(matches)
     if (!description) continue
-    const marker = matches.find(fact => 'from' in fact)
-    const offset = marker
-      ? marker.from - snapshot.from - match.index - (part.length - part.trimStart().length)
-      : row.indexOf(matches[0].label.split('\n', 1)[0].trim())
-    steps.push({ line, excerpt: callerExcerpt(row, offset), description })
+    const marker = matches.find(fact => 'from' in fact) ?? matches[0]
+    const from = 'from' in marker ? marker.from : factOffset(marker)
+    if (from === undefined) continue
+    steps.push({ line, excerpt: callerExcerpt(row, from - start), description })
     if (steps.length === 12) break
   }
   return steps.length >= 2 ? steps : []
