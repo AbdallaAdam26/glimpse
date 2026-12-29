@@ -695,3 +695,5 @@ Provider access documentation cites the [OpenCode inference API](https://opencod
 Flow overview uses existing Glimpse branch analysis and browser layout APIs. No new dependency or external code.
 
 The AI access layout uses existing Glimpse review controls and theme tokens. No new dependencies or third-party code.
+
+Prompt cancellation uses browser focus APIs and the existing synthetic workspace fixtures. No additional dependencies or third-party code.
