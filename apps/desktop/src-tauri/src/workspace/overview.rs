@@ -1,3 +1,5 @@
+mod package;
+
 use super::{Peek, Root, denied, scan};
 use std::io;
 
@@ -8,6 +10,10 @@ pub struct Overview {
     readme: Option<Peek>,
     #[serde(skip_serializing_if = "Option::is_none")]
     package_main: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    package_module: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    package_export: Option<String>,
     truncated: bool,
     skipped: usize,
 }
@@ -39,35 +45,28 @@ pub(super) fn from_scan(
         }),
         None => None,
     };
-    let package_main = if scanned("package.json") {
+    let package = if scanned("package.json") {
         read("package.json")?
-            .and_then(|text| main_path(&text))
-            .filter(|path| scanned(path) && root.verified_file(path).is_ok())
+            .map(|text| {
+                package::hints(&text, |path| {
+                    scanned(path) && root.verified_file(path).is_ok()
+                })
+            })
+            .unwrap_or_default()
     } else {
-        None
+        package::Hints::default()
     };
     root.verified_root()?;
     current()?;
     Ok(Overview {
         paths: scan.files,
         readme,
-        package_main,
+        package_main: package.main,
+        package_module: package.module,
+        package_export: package.export,
         truncated: scan.truncated,
         skipped: scan.skipped,
     })
-}
-
-fn main_path(text: &str) -> Option<String> {
-    #[derive(serde::Deserialize)]
-    struct Manifest {
-        main: String,
-    }
-
-    if !text.trim_start().starts_with('{') {
-        return None;
-    }
-    let Manifest { main } = serde_json::from_str(text).ok()?;
-    Some(main.strip_prefix("./").unwrap_or(&main).to_owned())
 }
 
 fn read_verified(root: &Root, name: &str) -> io::Result<String> {
