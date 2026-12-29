@@ -6,7 +6,7 @@ import { LevelOptions, WorkspaceLevelControl } from './WorkspaceLevelControl'
 import type { WorkspaceLevel } from './useWorkspaceLevel'
 import { DisplayControls } from './DisplayControls'
 import { TypographyControls } from './TypographyControls'
-import { blockTreatments, contextSides, defaults, evidenceCounts, previewCounts, summaryPlacements, type Settings } from './readerSettings'
+import { blockTreatments, contextSides, defaults, evidenceCounts, explanationSizes, previewCounts, summaryPlacements, type Settings } from './readerSettings'
 import type { useReaderSettings } from './useReaderSettings'
 import { Profiles } from './profiles/Profiles'
 import { useReadingSearch } from './readingSearch'
@@ -105,6 +105,12 @@ export function Reading({ settings, status, save, localOnly, setLocalOnly, appea
             </select>
           </label>}
         </div>
+        {matches('Explanation size') && <label>Explanation size
+          <select value={settings.explanationSize}
+            onChange={event => save({ ...settings, explanationSize: Number(event.target.value) })}>
+            {explanationSizes.map(size => <option key={size} value={size}>{size} px</option>)}
+          </select>
+        </label>}
         {matches('Local explanations only') && <>
           <label>Local explanations only
             <input type="checkbox" checked={localOnly} aria-describedby="local-only-hint"

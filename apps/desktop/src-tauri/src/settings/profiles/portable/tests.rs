@@ -22,7 +22,7 @@ fn legacy_and_complete_profiles_round_trip_without_other_state() {
         "settings":{
             "defaultLevel":1,"fontSize":24,"fontFamily":"monaco","lineSpacing":"compact",
             "ligatures":true,"smartPairs":true,"previewLines":1,"evidenceRows":3,"blockSummaries":false,"summaryPlacement":"inline",
-            "contextSide":"left","readingKeys":custom(),
+            "contextSide":"left","readingKeys":custom(),"explanationSize":12,
             "localCompletions":true,"symbolBreadcrumbs":true,"peekInsights":false,"tradeoffHints":false,
             "blockTreatment":"guides","focusDimming":"medium","contextLimitKiB":32,
             "display":{"wrap":true,"lineNumbers":"relative","activeLine":false,"whitespace":"all",
@@ -53,6 +53,7 @@ fn portable_defaults_serialize_like_a_legacy_profile() {
     disabled["settings"]["smartPairs"] = json!(false);
     disabled["settings"]["previewLines"] = json!(3);
     disabled["settings"]["evidenceRows"] = json!(5);
+    disabled["settings"]["explanationSize"] = json!(13);
     disabled["settings"]["readingKeys"] = defaults();
     disabled["settings"]["blockTreatment"] = json!("minimal");
     assert!(export(disabled, || Some(path.clone())).unwrap());
@@ -98,6 +99,11 @@ fn invalid_profiles_reject_before_save_dialog_and_on_import() {
         ("evidenceRows", json!(6)),
         ("evidenceRows", json!("5")),
         ("evidenceRows", Value::Null),
+        ("explanationSize", json!(11)),
+        ("explanationSize", json!(21)),
+        ("explanationSize", json!(13.5)),
+        ("explanationSize", json!("13")),
+        ("explanationSize", Value::Null),
         ("readingKeys", Value::Null),
         ("readingKeys", json!({"outline":"x"})),
         (
@@ -160,6 +166,12 @@ fn strict_version_object_keys_and_utf8_byte_limit() {
             .replace(
                 r#""fontSize":14"#,
                 r#""fontSize":14,"readingKeys":{"outline":"1","outline":"1","summary":"2","preview":"3","source":"4","nextBlock":"j","previousBlock":"k","browseBlocks":"b"}"#,
+            )
+            .into_bytes(),
+        valid
+            .replace(
+                r#""fontSize":14"#,
+                r#""fontSize":14,"explanationSize":12,"explanationSize":20"#,
             )
             .into_bytes(),
         valid

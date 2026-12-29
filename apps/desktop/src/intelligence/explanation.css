@@ -7,6 +7,9 @@
   font-weight: 550;
 }
 #context .block-explanation .insights { margin-block: 2px }
+#context .block-explanation [data-insight] {
+  font-size: clamp(12px, var(--glimpse-explanation-size, 13px), 20px);
+}
 #context .block-explanation .source-link span { unicode-bidi: isolate; overflow-wrap: anywhere }
 #context .access-review > [role=region] {
   margin: 4px 6px 10px;

@@ -49,6 +49,34 @@ test('injected evidence previews the cited local line on focus and hover and jum
   assert.deepEqual(await page.evaluate(() => [jumps, requests.length]), [[5, 6], 1])
 })
 
+test('narrow local and provider prose resize live without changing focus, evidence or controls', async t => {
+  const { page, provider, summary } = await open(t)
+  await page.setViewportSize({ width: 224, height: 540 })
+  await provider.getByText('Strengths', { exact: true }).press('Enter')
+  await provider.getByText('Trade-offs', { exact: true }).press('Enter')
+  const local = page.getByRole('group', { name: 'Local parser evidence' })
+  const panel = page.locator('.block-explanation')
+  const sizes = selector => panel.locator(selector).evaluateAll(nodes => nodes.map(node => getComputedStyle(node).fontSize))
+  assert.equal(await provider.locator('[data-insight]').count(), 3)
+  for (const button of [local.getByRole('button').first(), summary]) {
+    await button.focus()
+    const code = panel.locator('.explanation-evidence code')
+    const excerpt = await code.innerText()
+    const fixed = 'button, summary, small, code'
+    const baseline = await sizes(fixed)
+    for (const size of ['', '20px', '12px', '17px']) {
+      await page.evaluate(value => document.documentElement.style.setProperty('--glimpse-explanation-size', value), size)
+      await page.clock.runFor(500)
+      assert.deepEqual([...new Set(await sizes('[data-insight]'))], [size || '13px'])
+      assert.deepEqual(await sizes(fixed), baseline)
+      assert.equal(await code.innerText(), excerpt)
+      assert.ok(await button.evaluate(el => el === document.activeElement))
+      assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth))
+    }
+  }
+  assert.deepEqual(await page.evaluate(() => [jumps, requests.length]), [[], 1])
+})
+
 test('provider rows follow live explanation colors and retain keyboard jumps without another request', async t => {
   const { page, provider, heading } = await open(t)
   await provider.getByText('Strengths', { exact: true }).press('Enter')

@@ -224,6 +224,7 @@ mod context_limit;
 mod context_side;
 mod cursor_style;
 mod evidence_rows;
+mod explanation_size;
 mod focus_dimming;
 mod local_completions;
 mod peek_insights;

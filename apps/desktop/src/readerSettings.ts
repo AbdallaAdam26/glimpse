@@ -28,6 +28,7 @@ export type Settings = Typography & {
   defaultLevel: Level
   previewLines: typeof previewCounts[number]
   evidenceRows: typeof evidenceCounts[number]
+  explanationSize: number
   fontSize: number
   display: ReaderDisplay
   blockTreatment: keyof typeof blockTreatments
@@ -48,6 +49,7 @@ export const defaults: Settings = {
   defaultLevel: 3,
   previewLines: 3,
   evidenceRows: 5,
+  explanationSize: 13,
   fontSize: 14,
   ...standardType,
   blockTreatment: 'minimal',
@@ -64,6 +66,7 @@ export const defaults: Settings = {
   display: { wrap: false, lineNumbers: 'absolute', activeLine: true, whitespace: 'off' },
 }
 
+export const explanationSizes = Array.from({ length: 9 }, (_, index) => index + 12)
 export const sizes = Array.from({ length: 13 }, (_, index) => index + 12)
 
 function validTreatment(value: unknown): value is Settings['blockTreatment'] {
@@ -89,6 +92,8 @@ export function readSettings(value: unknown): Settings | undefined {
   if (defaultLevel !== 1 && defaultLevel !== 2 && defaultLevel !== 3 && defaultLevel !== 4) return
   if (typeof fontSize !== 'number' || !sizes.includes(fontSize)) return
   if (Object.keys(value).some(key => !Object.hasOwn(defaults, key))) return
+  const explanationSize = 'explanationSize' in value ? value.explanationSize : defaults.explanationSize
+  if (typeof explanationSize !== 'number' || !explanationSizes.includes(explanationSize)) return
   const readingKeys = 'readingKeys' in value ? value.readingKeys : defaultReadingKeys
   if (!isReadingKeys(readingKeys)) return
   const count = 'previewLines' in value ? value.previewLines : defaults.previewLines
@@ -125,7 +130,7 @@ export function readSettings(value: unknown): Settings | undefined {
   const display = 'display' in value ? value.display : defaults.display
   if (!validDisplay(display)) return
   return {
-    readingKeys, defaultLevel, previewLines, evidenceRows, fontSize, ...typography, display,
+    readingKeys, defaultLevel, previewLines, evidenceRows, explanationSize, fontSize, ...typography, display,
     blockTreatment, blockSummaries, contextSide, summaryPlacement, tradeoffHints, peekInsights,
     symbolBreadcrumbs, smartPairs, localCompletions, focusDimming, contextLimitKiB,
   }
@@ -133,13 +138,14 @@ export function readSettings(value: unknown): Settings | undefined {
 
 export function storedSettings(settings: Settings) {
   const {
-    readingKeys, defaultLevel, previewLines, evidenceRows, fontSize, display,
+    readingKeys, defaultLevel, previewLines, evidenceRows, explanationSize, fontSize, display,
     blockTreatment, blockSummaries, contextSide, summaryPlacement, tradeoffHints, peekInsights,
     symbolBreadcrumbs, smartPairs, localCompletions, focusDimming, contextLimitKiB,
   } = settings
   const base = {
     defaultLevel,
     fontSize,
+    ...(explanationSize !== defaults.explanationSize && { explanationSize }),
     ...storedTypography(settings),
     ...(!sameKeys(readingKeys) && { readingKeys }),
     ...(previewLines !== defaults.previewLines && { previewLines }),

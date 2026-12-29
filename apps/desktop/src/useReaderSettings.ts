@@ -10,7 +10,11 @@ export function useReaderSettings() {
   const strength = useRef<'subtle' | 'medium'>('subtle')
   const writes = useRef<Promise<void> | null>(null)
 
-  const { fontFamily, lineSpacing, ligatures } = settings
+  const { fontFamily, lineSpacing, ligatures, explanationSize } = settings
+  useLayoutEffect(() => {
+    document.documentElement.style.setProperty('--glimpse-explanation-size', explanationSize + 'px')
+  }, [explanationSize])
+
   useLayoutEffect(() => {
     applyTypography({ fontFamily, lineSpacing, ligatures })
   }, [fontFamily, lineSpacing, ligatures])
