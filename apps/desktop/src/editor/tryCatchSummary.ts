@@ -1,4 +1,5 @@
 import type { Text } from '@codemirror/state'
+import { jsonParseFlow } from './branchFlow'
 import type { Bindings } from './contextBindings'
 import { simpleName } from './insightSyntax'
 import type { Node } from './enclosing'
@@ -10,7 +11,7 @@ function returned(doc: Text, clause: Node) {
   const statement = statements[0]
   const value = statement.getChild('Expression')
   if (!value || /[\r\n\u2028\u2029]/.test(doc.sliceString(statement.from, value.from))) return
-  return { value, line: doc.lineAt(statement.from).number }
+  return { statement, value, line: doc.lineAt(statement.from).number }
 }
 
 function jsonInput(doc: Text, call: Node, bindings: Bindings) {
@@ -42,8 +43,10 @@ export function tryCatchSummary(doc: Text, statement: Node, bindings?: Bindings)
     : 'Returns ' + expression + ', or ' + literal + ' on a synchronous throw.'
   if (text.length > 120 || /[\r\n\u2028\u2029]/.test(text)) return
   const summary = { text, line: result.line }
-  if (!input || fallback.value.name !== 'null') return { summary }
-  return { summary, insight: {
+  if (!input) return { summary }
+  const branchFlow = jsonParseFlow(doc, input, call, result.statement, fallback.statement)
+  if (fallback.value.name !== 'null') return { summary, branchFlow }
+  return { summary, branchFlow, insight: {
     kind: 'tradeoff' as const, line: fallback.line,
     text: 'The null fallback is indistinguishable from a valid JSON null result.',
   } }

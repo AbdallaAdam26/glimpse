@@ -26,6 +26,7 @@ type Props = {
 
 function conditionLabels(block: BlockContext, guards: NonNullable<BlockContext['branchFlow']>['guards'], path: string, text: string) {
   const form = block.branchFlow?.form
+  if (form === 'jsonParse') return guards.map(({ condition }) => 'Did ' + condition + ' return normally?')
   if (form === 'switch' || form === 'pythonMatch') return guards.map(({ condition }) => 'case ' + condition + ':')
   if (form === 'conditional' || form === 'match') return guards.map(({ condition }) => condition)
   if (isRust(path)) return guards.map(({ condition }) => 'if ' + condition)

@@ -5,6 +5,7 @@ function pythonStatement(exit: BranchFlow['fallback']) {
 }
 
 export function flowGuide({ form, subject }: BranchFlow) {
+  if (form === 'jsonParse') return 'Yes returns the parsed value, including null. No means parsing threw and the catch block returns its fallback.'
   if (form === 'pythonMatch') return `match ${subject} selects the first matching case. The wildcard “case _:” handles all other values.`
   if (form === 'match') return `match ${subject} selects the first matching arm. The wildcard _ handles all other values.`
   if (form === 'switch') return `Yes means ${subject} strictly equals the case value (===). If no case matches, use default.`
@@ -19,6 +20,12 @@ export function bindingText(guard: BranchFlow['guards'][number], index: number) 
 
 export function branchText({ form, subject, guards, fallback }: BranchFlow, index: number, reason?: string) {
   const { condition, line, exit } = guards[index]
+  if (form === 'jsonParse') return {
+    test: condition + ' returned normally',
+    noTest: condition + ' threw',
+    explanation: `The call on line ${line} runs once. A normal return takes Yes, even for null or false. A throw leads to the catch return on line ${fallback.line}.`,
+    chosen: 'This statement returns the value from that same parse call, including a valid JSON null.',
+  }
   const next = guards[index + 1]
   if (form === 'match' || form === 'pythonMatch') {
     const python = form === 'pythonMatch'
@@ -57,6 +64,7 @@ export function branchText({ form, subject, guards, fallback }: BranchFlow, inde
 }
 
 export function fallbackText({ form, subject, fallback }: BranchFlow) {
+  if (form === 'jsonParse') return `The catch block returns this literal when parsing ${subject} throws.`
   if (form === 'pythonMatch') return `The wildcard “case _:” uses this ${pythonStatement(fallback)} when ${subject} matches no earlier pattern.`
   if (form === 'match') return `The wildcard _ selects this expression when ${subject} matches no earlier pattern.`
   if (form === 'switch') return `The default exit is taken when no case strictly matches ${subject}.`

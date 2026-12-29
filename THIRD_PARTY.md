@@ -609,3 +609,5 @@ Peek continuation reuses the existing local export resolver and React reader sta
 JSON fallback explanations use the existing parser bindings and syntax helpers. No new dependencies or external code.
 
 Imported source highlights reuse the existing React evidence handlers and local excerpt mapping. No new dependencies or external code.
+
+JSON parsing diagrams reuse existing Lezer syntax helpers and React Flow view components maintained in this repository. No external code added.

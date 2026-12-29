@@ -9,6 +9,12 @@ export async function tryCatchChecks(t, page, { open, summary, current, click })
       line: 3, text: 'Parses input as JSON and returns null if parsing throws.',
     })
     const block = await current()
+    assert.deepEqual(block.branchFlow, {
+      form: 'jsonParse', subject: 'input',
+      guards: [{ condition: 'JSON.parse(input)', line: 3,
+        exit: { kind: 'return', label: 'return JSON.parse(input)', line: 3 } }],
+      fallback: { kind: 'return', label: 'return null', line: 5 },
+    })
     assert.deepEqual(block.facts.filter(f => f.kind === 'return').map(f => f.line), [3, 5])
     assert.deepEqual(block.insights, [
       { kind: 'behavior', line: 3, text: 'Parses input as JSON.' },
@@ -17,6 +23,7 @@ export async function tryCatchChecks(t, page, { open, summary, current, click })
     assert.ok(await page.evaluate(() => foldCount() > 0))
     assert.deepEqual(await page.evaluate(() => sourceState()), [text, 0, 0])
     await open('function f(x) { try { return read() } catch { return 0 } }', 'read.js')
+    assert.equal((await current()).branchFlow, undefined)
     assert.deepEqual(await summary(), { line: 1, text: 'Returns read(), or 0 on a synchronous throw.' })
   })
 
@@ -29,10 +36,38 @@ export async function tryCatchChecks(t, page, { open, summary, current, click })
       view.dispatch({ changes: { from, to: from + 4, insert: 'false' } })
     })
     assert.deepEqual(await summary(), { line: 1, text: 'Parses raw as JSON and returns false if parsing throws.' })
+    assert.deepEqual((await current()).branchFlow.fallback, { kind: 'return', label: 'return false', line: 1 })
     assert.deepEqual((await current()).insights, [{ kind: 'behavior', line: 1, text: 'Parses raw as JSON.' }])
     await click('Undo')
+    assert.deepEqual((await current()).branchFlow, before.branchFlow)
     assert.deepEqual((await current()).insights, before.insights)
     assert.deepEqual(await summary(), before.summary)
+  })
+
+  await t.test('JSON Flow locates one actual call and both returns past long-line decoys', async () => {
+    const call = 'JSON.parse( raw )'
+    const normal = 'return  ' + call + ';'
+    const fallback = 'return 0;'
+    const source = 'function read(raw) { /* ' + normal + fallback + '🌱'.repeat(80) +
+      ' */ try { ' + normal + ' } catch { ' + fallback + ' } }'
+    await open(source, 'read.js')
+    assert.deepEqual((await current()).branchFlow, {
+      form: 'jsonParse', subject: 'raw',
+      guards: [{ condition: call, line: 1, column: source.lastIndexOf(call),
+        exit: { kind: 'return', label: normal, line: 1, column: source.lastIndexOf(normal) } }],
+      fallback: { kind: 'return', label: fallback, line: 1, column: source.lastIndexOf(fallback) },
+    })
+  })
+
+  await t.test('JSON Flow skips multiline labels and partial evidence from oversized returns', async () => {
+    await open('function read(raw) { try { return JSON.parse(\nraw) } catch { return null } }')
+    assert.match((await summary()).text, /^Parses raw as JSON/)
+    assert.equal((await current()).branchFlow, undefined)
+    await open('function read(raw) { try { return JSON.parse(raw) } catch { return ' + ' '.repeat(100) + 'null } }')
+    const block = await current()
+    assert.equal(block.partial, true)
+    assert.equal(block.summary, undefined)
+    assert.equal(block.branchFlow, undefined)
   })
 
   await t.test('JSON fallback claims require an unshadowed direct parse and a complete synchronous handler', async () => {
@@ -50,6 +85,7 @@ export async function tryCatchChecks(t, page, { open, summary, current, click })
     ]) {
       await open(source)
       const block = await current()
+      assert.equal(block?.branchFlow, undefined, source)
       assert.doesNotMatch(block?.summary?.text ?? '', /if parsing throws/, source)
       assert.ok(!block?.insights?.some(i => i.text.includes('null fallback')), source)
     }

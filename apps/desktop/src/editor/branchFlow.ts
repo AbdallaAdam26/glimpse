@@ -5,7 +5,7 @@ import { isFunction, type Enclosing, type Node } from './enclosing'
 type Step = { label: string; line: number; column?: number }
 type Exit = Step & { kind: 'return' | 'throw' }
 export type BranchFlow = {
-  form?: 'conditional' | 'switch' | 'match' | 'pythonMatch'
+  form?: 'conditional' | 'switch' | 'match' | 'pythonMatch' | 'jsonParse'
   subject?: string
   guards: Array<{ condition: string; line: number; column?: number; before?: Step[]; exit: Exit }>
   fallback: Exit
@@ -72,6 +72,18 @@ function exit(doc: Text, node: Node): Exit | undefined {
   const kind = node.name === 'ReturnStatement' ? 'return' : 'throw'
   if (kind === 'throw' && !node.getChild('Expression')) return
   return { kind, label, ...flowPosition(doc, node) }
+}
+
+export function jsonParseFlow(doc: Text, subject: string, call: Node, normal: Node, caught: Node): BranchFlow | undefined {
+  const condition = flowLabel(doc, call)
+  const result = exit(doc, normal)
+  const fallback = exit(doc, caught)
+  if (!condition || !result || !fallback) return
+  return {
+    form: 'jsonParse', subject,
+    guards: [{ condition, ...flowPosition(doc, call), exit: result }],
+    fallback,
+  }
 }
 
 export function branchFlow(doc: Text, { fn, body }: Enclosing, rangesPartial = false): BranchFlow | undefined {
