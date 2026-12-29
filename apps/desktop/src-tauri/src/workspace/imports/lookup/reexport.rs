@@ -1,4 +1,4 @@
-use super::super::candidate::script;
+use super::super::{ImportPeek, candidate::script};
 use super::{File, Importer, PEEK_LIMIT, Peek, denied, io, read_text};
 use regex::Regex;
 use std::sync::LazyLock;
@@ -30,43 +30,82 @@ fn direct_candidate(text: &str, name: &str) -> bool {
         && EXPORT.find_iter(text).nth(1).is_none()
 }
 
+const VIA_LIMIT: u64 = 4096;
+
 impl Importer<'_> {
+    fn script_target(&self, specifier: &str, ancestors: &[&Self]) -> io::Result<Self> {
+        let (source, identity) = self.target(specifier)?;
+        if !script(&source)
+            || identity == self.identity
+            || ancestors.iter().any(|file| file.identity == identity)
+        {
+            return Err(denied());
+        }
+        Ok(Self {
+            root: self.root,
+            source,
+            identity,
+        })
+    }
+
+    fn recheck_statement(
+        &self,
+        specifier: &str,
+        module: &Self,
+        statement: &str,
+        limit: u64,
+    ) -> io::Result<()> {
+        let current = self.recheck(specifier, &module.source, &module.identity)?;
+        if read_text(current.as_file(), limit)? != statement {
+            return Err(denied());
+        }
+        Ok(())
+    }
+
     pub(super) fn reexport(
         &self,
         specifier: &str,
         name: &str,
-        read: impl FnOnce(&File, u64) -> io::Result<String>,
-    ) -> io::Result<Peek> {
+        mut read: impl FnMut(&File, u64) -> io::Result<String>,
+    ) -> io::Result<ImportPeek> {
         if !script(&self.source) || name.is_empty() || name.len() > 128 {
             return Err(denied());
         }
-        let (source, identity) = self.target(specifier)?;
-        if !script(&source) || identity == self.identity {
-            return Err(denied());
-        }
-        let barrel = Importer {
-            root: self.root,
-            source,
-            identity,
-        };
-        let statement = read_text(barrel.identity.as_file(), PEEK_LIMIT)?;
+        let first = self.script_target(specifier, &[])?;
+        let statement = read_text(first.identity.as_file(), PEEK_LIMIT)?;
         let next = forwarded(&statement, name)?;
-        let (relative_path, target) = barrel.target(next)?;
-        if !script(&relative_path) || target == self.identity || target == barrel.identity {
+        let second = first.script_target(next, &[self])?;
+        let text = read(second.identity.as_file(), PEEK_LIMIT)?;
+        if direct_candidate(&text, name) {
+            self.recheck_statement(specifier, &first, &statement, PEEK_LIMIT)?;
+            first.recheck(next, &second.source, &second.identity)?;
+            return Ok(Peek {
+                relative_path: second.source,
+                text,
+            }
+            .into());
+        }
+        if text.len() as u64 > VIA_LIMIT {
             return Err(denied());
         }
-        let text = read(target.as_file(), PEEK_LIMIT)?;
-        if !direct_candidate(&text, name) {
+        let last = forwarded(&text, name)?;
+        let target = second.script_target(last, &[self, &first])?;
+        let definition = read(target.identity.as_file(), PEEK_LIMIT)?;
+        if !direct_candidate(&definition, name) {
             return Err(denied());
         }
-        let current = self.recheck(specifier, &barrel.source, &barrel.identity)?;
-        if read_text(current.as_file(), PEEK_LIMIT)? != statement {
-            return Err(denied());
-        }
-        barrel.recheck(next, &relative_path, &target)?;
-        Ok(Peek {
-            relative_path,
-            text,
+        self.recheck_statement(specifier, &first, &statement, PEEK_LIMIT)?;
+        first.recheck_statement(next, &second, &text, VIA_LIMIT)?;
+        second.recheck(last, &target.source, &target.identity)?;
+        Ok(ImportPeek {
+            target: Peek {
+                relative_path: target.source,
+                text: definition,
+            },
+            via: Some(Peek {
+                relative_path: second.source,
+                text,
+            }),
         })
     }
 }

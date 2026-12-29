@@ -101,7 +101,7 @@ impl Workspace {
         specifier: &str,
         reexport: &str,
         session: &Session,
-    ) -> io::Result<Peek> {
+    ) -> io::Result<super::ImportPeek> {
         let importer = Importer::new(self.current(id)?, from_path, session)?;
         if session.active_workspace() != Some((id, importer.source.as_str())) {
             return Err(denied());

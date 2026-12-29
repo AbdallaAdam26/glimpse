@@ -1,5 +1,5 @@
 use super::{Peek, Session, Workspace, run};
-use crate::workspace::preflight::Preflight;
+use crate::workspace::{imports::ImportPeek, preflight::Preflight};
 use std::{io, sync::Mutex};
 use tauri::{AppHandle, Manager};
 
@@ -77,10 +77,12 @@ pub async fn peek_workspace_import(
     from_path: String,
     specifier: String,
     reexport: Option<String>,
-) -> Result<Peek, String> {
+) -> Result<ImportPeek, String> {
     with_workspace_session(app, move |workspace, session| match reexport {
         Some(name) => workspace.peek_import_target(&id, &from_path, &specifier, &name, session),
-        None => workspace.peek_import(&id, &from_path, &specifier, session),
+        None => workspace
+            .peek_import(&id, &from_path, &specifier, session)
+            .map(ImportPeek::from),
     })
     .await
 }
