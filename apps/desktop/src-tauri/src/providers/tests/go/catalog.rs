@@ -151,3 +151,19 @@ fn catalog_requires_the_original_active_generation_and_fresh_observation() {
     assert!(!session.catalog_current(&next, &replacement, NOW));
     assert!(parse(&next, &list()).is_none());
 }
+
+#[test]
+fn unrelated_models_need_no_target_owner_or_optional_go_metadata() {
+    let mut session = Session::default();
+    let id = session.begin();
+    let mut catalog = list();
+    catalog["data"].as_array_mut().unwrap().push(json!({
+        "id":"fixture","object":"model","name":"fixture","created":1,"owned_by":"other"
+    }));
+    assert!(parse(&id, &catalog).is_some());
+    catalog["data"][1]["id"] = json!("QWEN3.8-FLASH");
+    assert!(parse(&id, &catalog).is_none());
+    catalog["data"][1]["id"] = json!("fixture");
+    catalog["data"][0].as_object_mut().unwrap().remove("go");
+    assert!(parse(&id, &catalog).is_none());
+}

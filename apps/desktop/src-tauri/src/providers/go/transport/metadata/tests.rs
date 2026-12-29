@@ -54,7 +54,7 @@ fn fixed_authenticated_gets_bind_both_snapshots_to_one_generation() {
         |_, r, limit, check| {
             inspect(r, "usage");
             assert_eq!(limit, 4096);
-            http::read_bounded(200, None, meters("ok").as_slice(), limit, check)
+            http::read_bounded(200, None, meters("rate-limited").as_slice(), limit, check)
         },
         usage_response,
     )
@@ -67,7 +67,7 @@ fn fixed_authenticated_gets_bind_both_snapshots_to_one_generation() {
         workspace_consent: false,
         model_request_allowed: true,
         privacy: Privacy::Approved,
-        coverage: Coverage::Covered,
+        coverage: Coverage::ProviderManaged,
         balance_fallback: BalanceFallback::ProviderManaged,
     });
     assert!(session.catalog_current(&id, &catalog, now));
@@ -138,7 +138,6 @@ fn quota_status_and_body_limits_stop_without_retry() {
     for (status, bytes, expected) in [
         (429, meters("ok"), TransportError::Status(429)),
         (401, vec![], TransportError::Status(401)),
-        (200, meters("rate-limited"), TransportError::LimitReached),
         (200, vec![0; 4097], TransportError::TooLarge),
         (200, b"{}".to_vec(), TransportError::InvalidResponse),
     ] {

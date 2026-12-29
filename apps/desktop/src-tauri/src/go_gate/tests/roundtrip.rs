@@ -47,6 +47,28 @@ fn start<'a>(fixture: &'a Value, consent: &Consent, account: &Account) -> Pendin
 }
 
 #[test]
+fn http_permission_and_quota_rejections_stop_before_reading_an_answer() {
+    let fixture = fixture();
+    let mut consent = Consent::default();
+    grant(&mut consent, scope(WORKSPACE).unwrap());
+    let account = account();
+    for (code, error) in [
+        (401, TransportFailure::Permission),
+        (403, TransportFailure::Permission),
+        (429, TransportFailure::Limit),
+        (503, TransportFailure::Unavailable),
+    ] {
+        let dispatch = start(&fixture, &consent, &account)
+            .authorize(current(&consent, &account), &selection(&fixture), NOW)
+            .unwrap();
+        let result = dispatch.exchange(&Default::default(), |_, _, _, _| {
+            Err(go::TransportError::Status(code))
+        });
+        assert_eq!(result.err(), Some(error));
+    }
+}
+
+#[test]
 fn reviewed_body_and_verified_message_round_trip() {
     let fixture = fixture();
     let mut consent = Consent::default();

@@ -15,6 +15,30 @@ struct Usage<'a> {
     _cache_creation: Option<u64>,
     #[serde(rename = "cache_read_input_tokens")]
     _cache_read: Option<u64>,
+    #[serde(rename = "cache_creation")]
+    _cache_details: Option<CacheCreation>,
+    #[serde(rename = "inference_geo")]
+    _geo: Option<String>,
+    #[serde(rename = "service_tier")]
+    _tier: Option<String>,
+    #[serde(rename = "speed")]
+    _speed: Option<String>,
+    output_tokens_details: Option<OutputDetails>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CacheCreation {
+    #[serde(rename = "ephemeral_1h_input_tokens")]
+    _hour: Option<u64>,
+    #[serde(rename = "ephemeral_5m_input_tokens")]
+    _five_minutes: Option<u64>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct OutputDetails {
+    thinking_tokens: u64,
 }
 
 #[derive(Deserialize)]
@@ -49,6 +73,12 @@ pub(super) fn reported_go_usage(json: &str) -> bool {
         return false;
     };
     if usage.input_tokens == 0 || usage.output_tokens == 0 {
+        return false;
+    }
+    if usage
+        .output_tokens_details
+        .is_some_and(|d| d.thinking_tokens > usage.output_tokens)
+    {
         return false;
     }
     if let Some(tools) = usage.server_tool_use {

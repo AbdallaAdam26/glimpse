@@ -230,17 +230,17 @@ fn stale_usage_at_reply_disallows_release() {
 #[test]
 fn unsuccessful_http_or_disabled_policy_never_releases_a_valid_answer() {
     let f = Fixture::new();
-    let result = f.request().execute(
-        || Some(f.selection()),
-        || NOW,
-        |_, _, _| Ok::<_, ()>((429, f.response().to_string().into_bytes())),
-    );
-    assert_eq!(
-        result,
-        Err(Error::Gate(go_gate::Error::Message(
-            go::MessageError::HttpStatus
-        )))
-    );
+    for (status, failure) in [
+        (429, go_gate::Error::Blocked(go::Block::LimitReached)),
+        (503, go_gate::Error::Message(go::MessageError::HttpStatus)),
+    ] {
+        let result = f.request().execute(
+            || Some(f.selection()),
+            || NOW,
+            |_, _, _| Ok::<_, ()>((status, f.response().to_string().into_bytes())),
+        );
+        assert_eq!(result, Err(Error::Gate(failure)));
+    }
     let result = f.run(|| {
         f.state.lock().unwrap().policy = go::Policy::Disabled;
         f.response()

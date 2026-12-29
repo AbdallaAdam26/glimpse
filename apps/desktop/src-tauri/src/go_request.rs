@@ -1,3 +1,12 @@
+#[cfg(test)]
+pub(crate) use {account::Account, approval::Approval};
+
+mod account;
+mod approval;
+mod connection;
+pub(crate) mod ipc;
+pub(crate) use connection::Connection;
+
 use crate::{
     files::{Session, disk::DiskRead},
     workspace::commands::WorkspaceState,
@@ -101,7 +110,16 @@ impl<'a> Review<'a> {
         selection: Selection<'a>,
         now_ms: u64,
     ) -> Result<Request<'a>, Error> {
-        let cancelled = Arc::new(AtomicBool::new(false));
+        self.prepare_with(expected, selection, now_ms, Arc::default())
+    }
+
+    fn prepare_with(
+        self,
+        expected: &go::SessionId,
+        selection: Selection<'a>,
+        now_ms: u64,
+        cancelled: Arc<AtomicBool>,
+    ) -> Result<Request<'a>, Error> {
         let (generation, pending) = self.verified(&cancelled, DiskRead::read, |files, state| {
             if !files
                 .opened_text()
@@ -235,6 +253,12 @@ impl<'a> Request<'a> {
                 Error::Gate(go_gate::Error::Blocked(go::Block::ConsentRequired))
             }
             TransportFailure::Cancelled => Error::Cancelled,
+            TransportFailure::Permission => {
+                Error::Gate(go_gate::Error::Blocked(go::Block::PermissionRequired))
+            }
+            TransportFailure::Limit => {
+                Error::Gate(go_gate::Error::Blocked(go::Block::LimitReached))
+            }
             TransportFailure::Unavailable => Error::Transport,
         })?;
         self.review

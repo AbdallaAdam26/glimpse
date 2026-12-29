@@ -757,3 +757,5 @@ Uses the existing [CodeMirror view and fold APIs](https://codemirror.net/docs/re
 Uses existing Glimpse evidence, native disclosure controls and local test fixtures. No new dependencies or assets.
 
 Reuses the original Glimpse Silver Folio mark and local SVG icon components. No third-party artwork or new dependencies.
+
+Uses [uuid](https://crates.io/crates/uuid) and [zeroize](https://crates.io/crates/zeroize) under MIT or Apache-2.0. Provider contracts follow [OpenCode Go](https://opencode.ai/docs/console/go/) and [Messages](https://platform.claude.com/docs/en/api/messages/create).

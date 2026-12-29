@@ -124,3 +124,32 @@ fn provider_managed_balance_reports_do_not_need_go_allowance() {
     input["usage"]["opencode"]["estimated"] = json!(true);
     assert_eq!(decode(&input), Err(MessageError::BillingUnverified));
 }
+
+#[test]
+fn native_metadata_is_inert_and_cannot_mask_actions_or_conflicting_counts() {
+    let mut input = envelope();
+    input["diagnostics"] = Value::Null;
+    input["container"] = Value::Null;
+    input["usage"]["cache_creation"] =
+        json!({"ephemeral_1h_input_tokens":0,"ephemeral_5m_input_tokens":1});
+    input["usage"]["service_tier"] = json!("standard");
+    input["usage"]["inference_geo"] = json!("global");
+    input["usage"]["speed"] = json!("standard");
+    input["usage"]["output_tokens_details"] = json!({"thinking_tokens":0});
+    assert_eq!(decode(&input).unwrap(), TEXT);
+    for (key, value) in [
+        ("server_tool_use", json!({"web_search_requests":1})),
+        ("output_tokens_details", json!({"thinking_tokens":61})),
+        ("cache_creation", json!({"ephemeral_5m_input_tokens":-1})),
+        ("service_tier", json!({"tool_use":true})),
+    ] {
+        let mut invalid = input.clone();
+        invalid["usage"][key] = value;
+        assert_eq!(decode(&invalid), Err(MessageError::BillingUnverified));
+    }
+    input["container"] = json!({"id":"fixture"});
+    assert_eq!(decode(&input), Err(MessageError::InvalidEnvelope));
+    input["container"] = Value::Null;
+    input["diagnostics"] = json!({"action":"fixture"});
+    assert_eq!(decode(&input), Err(MessageError::InvalidEnvelope));
+}
