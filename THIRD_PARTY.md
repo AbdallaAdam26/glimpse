@@ -555,3 +555,5 @@ Atlas API is original demonstration code adapted from the Glimpse session fixtur
 Opening imports from Peek reuses Glimpse workspace navigation and original synthetic fixtures. No external code added.
 
 Imported behavior uses existing Glimpse parser observations and original synthetic browser fixtures.
+
+Split assignment checks use existing Glimpse source guards and original synthetic placeholders in offline tests.

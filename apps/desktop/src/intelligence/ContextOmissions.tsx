@@ -20,7 +20,11 @@ export function ContextOmissions({ lines, omitted, change }: Props) {
 
   return <fieldset className="context-omissions" aria-describedby={hint}>
     <legend>Omit from copy</legend>
-    <div id={hint}>Checked lines become [omitted] in the preview and copy only. Local checks may miss sensitive text.</div>
+    <div id={hint}>
+      Checked lines become [omitted] in the preview and copy only.
+      If a credential value starts on a separate line, that line is omitted too.
+      Local checks may miss sensitive text, including on later lines.
+    </div>
     <div className="omission-lines">
       {lines.map(line => <label key={line}>
         <input type="checkbox" aria-label={'Omit preview line ' + line} checked={omitted.has(line)}
