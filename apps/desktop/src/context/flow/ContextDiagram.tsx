@@ -14,6 +14,7 @@ import { BranchFlow } from './BranchFlow'
 import './flow.css'
 
 type Props = {
+  resumeCallPath: boolean
   evidence?: Pick<EvidenceHandlers, 'flow' | 'relationships' | 'callPath' | 'callers'>
   workspace?: WorkspaceFile
   block: BlockContext
@@ -40,9 +41,10 @@ function conditionLabels(block: BlockContext, guards: NonNullable<BlockContext['
   })
 }
 
-export function ContextDiagram({ path, text, views, workspace, evidence, ...props }: Props) {
+export function ContextDiagram({ resumeCallPath, path, text, views, workspace, evidence, ...props }: Props) {
   const { branches, choices, initial } = views
-  const [selected, show] = useState<{ block: BlockContext; view: string }>()
+  const [selected, show] = useState<{ block: BlockContext; view: string } | undefined>(() =>
+    resumeCallPath && choices.includes('Call path') ? { block: props.block, view: 'Call path' } : undefined)
   const view = selected?.block === props.block ? selected.view : initial
 
   function content() {

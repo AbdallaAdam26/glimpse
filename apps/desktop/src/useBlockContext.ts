@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useState } from 'react'
 import type { BlockContext } from './editor/blockContext'
 import type { SummaryHint } from './editor/summaryButton'
+import type { Origin } from './context/flow/useCallPathReturn'
 import type { Observation } from './navigation/blockChoices'
 
 type HintTarget = { name?: string; line: number; offset: number; hint: SummaryHint & { kind?: 'strength' | 'tradeoff' } }
@@ -17,7 +18,7 @@ export function useBlockContext(enabled: boolean, jump: (line: number, offset?: 
   const [block, setBlock] = useState<BlockContext | null>(null)
   const [expanded, setExpanded] = useState<'strength' | 'tradeoff'>()
   const [target, setTarget] = useState<HintTarget>()
-  const [origins, setOrigins] = useState<{ line: number; offset?: number }[]>([])
+  const [origins, setOrigins] = useState<Origin[]>([])
 
   const onContextChange = useCallback((next: BlockContext | null) => {
     setBlock(next)
@@ -70,9 +71,10 @@ export function useBlockContext(enabled: boolean, jump: (line: number, offset?: 
     reset()
   }
 
-  function follow(target: number, origin: number, offset?: number, originOffset?: number, observation?: Observation) {
+  function follow(target: number, origin: number | Origin, offset?: number, originOffset?: number, observation?: Observation) {
     request(observation)
-    setOrigins(previous => [...previous, { line: origin, offset: originOffset }])
+    const entry = typeof origin === 'number' ? { line: origin, offset: originOffset } : origin
+    setOrigins(previous => [...previous, entry])
     jump(target, offset)
   }
 
@@ -83,9 +85,10 @@ export function useBlockContext(enabled: boolean, jump: (line: number, offset?: 
 
   function back() {
     request()
-    const { line, offset } = origins[origins.length - 1]
-    jump(line, offset)
+    const origin = origins[origins.length - 1]
+    jump(origin.line, origin.offset)
     setOrigins(lines => lines.slice(0, -1))
+    return origin
   }
 
   return {
