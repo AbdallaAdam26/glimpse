@@ -707,3 +707,5 @@ Reading controls use Glimpse’s existing toolbar, theme tokens and CSS containe
 Source review uses existing Glimpse scanners and synthetic placeholders. No third-party code or dependencies added.
 
 Reading settings use existing Glimpse components and CSS. No dependencies or external source added.
+
+Focus handling uses browser events and Glimpse’s synthetic file fixtures. No third-party code or dependency added.
