@@ -1,0 +1,90 @@
+import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { SourceInsights } from '../context/SourceInsights'
+import type { ReviewWorkspace } from './checkWorkspace'
+import { CopyPrompt } from './CopyPrompt'
+import { readExplanation, type Explanation } from './explanation'
+import { handoffPrompt } from './handoffPrompt'
+import type { ReviewedSelection } from './useExplanation'
+import './manualHandoff.css'
+
+type Props = {
+  selection: ReviewedSelection
+  workspace: ReviewWorkspace
+  jump: (line: number) => void
+}
+
+export function ManualHandoff(props: Props) {
+  const [open, setOpen] = useState(false)
+  const trigger = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    if (open) trigger.current?.scrollIntoView({ block: 'start' })
+  }, [open])
+
+  return <details className="manual-handoff" open={open} onKeyDown={event => {
+    if (!open || event.key !== 'Escape' || event.nativeEvent.isComposing) return
+    event.preventDefault()
+    event.stopPropagation()
+    setOpen(false)
+    trigger.current?.focus()
+  }}>
+    <summary ref={trigger} onClick={event => {
+      event.preventDefault()
+      setOpen(!open)
+    }}>{open ? 'Cancel handoff' : 'Preview AI prompt'}</summary>
+    {open && <div role="region" aria-label="Manual AI handoff"><Session {...props} /></div>}
+  </details>
+}
+
+function Session({ selection, workspace, jump }: Props) {
+  const [{ target, prompt }] = useState(() => handoffPrompt(selection))
+  const errorId = useId()
+  const [response, setResponse] = useState('')
+  const [error, setError] = useState('')
+  const [result, setResult] = useState<Explanation>()
+  const output = useRef<HTMLDivElement>(null)
+  const input = useRef<HTMLTextAreaElement>(null)
+
+  useLayoutEffect(() => {
+    if (result) output.current?.focus()
+  }, [result])
+
+  function validate() {
+    const answer = readExplanation(response, target, selection.source, selection.line)
+    if (!answer || answer === 'stale') {
+      setError(answer === 'stale' ? 'Response belongs to a different prompt.' : 'Check the JSON and citations. Remove any Markdown fences.')
+      input.current?.focus()
+      input.current?.select()
+      return
+    }
+    setResponse('')
+    setResult(answer)
+  }
+
+  if (result) return <div ref={output} tabIndex={-1} role="group" aria-label="Pasted explanation">
+    <strong>Pasted explanation</strong>
+    <div>Source ranges checked. Verify the claims against the code.</div>
+    <SourceInsights {...result} jump={jump} />
+  </div>
+
+  return <>
+    <strong>Manual AI handoff</strong>
+    <div>Glimpse sends nothing. Copy to a trusted tool and paste its JSON below.</div>
+    <pre tabIndex={0} aria-label="Selection prompt">{prompt}</pre>
+    <CopyPrompt workspace={workspace} prompt={prompt} onCopied={() => {
+      input.current?.focus()
+      input.current?.scrollIntoView({ block: 'nearest' })
+    }} />
+    <label className="handoff-response">
+      Paste JSON response
+      <textarea rows={3} ref={input} spellCheck={false} autoComplete="off" autoCapitalize="off"
+        value={response} aria-describedby={errorId} aria-invalid={!!error} onChange={event => {
+          const value = event.target.value
+          const oversized = value.length > 8192
+          setResponse(oversized ? '' : value)
+          setError(oversized ? 'Response exceeds the 8,192 UTF-16 unit limit.' : '')
+        }} />
+    </label>
+    <button type="button" className="action" disabled={!response.trim()} onClick={validate}>Check response</button>
+    <div id={errorId} className="handoff-error" role="alert">{error}</div>
+  </>
+}

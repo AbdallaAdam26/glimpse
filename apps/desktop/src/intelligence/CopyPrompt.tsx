@@ -1,0 +1,66 @@
+import { useLayoutEffect, useRef, useState } from 'react'
+import { checkWorkspace, type ReviewWorkspace } from './checkWorkspace'
+
+async function writePrompt(workspace: ReviewWorkspace, prompt: string, signal: AbortSignal) {
+  const clipboard = navigator.clipboard
+  const verified = checkWorkspace(workspace).then(policy => {
+    signal.throwIfAborted()
+    if (!policy) throw new Error()
+    return prompt
+  })
+  if (clipboard?.write && typeof ClipboardItem === 'function') {
+    const data = verified.then(text => new Blob([text], { type: 'text/plain' }))
+    const write = async () => clipboard.write([new ClipboardItem({ 'text/plain': data })])
+    await Promise.all([data, write()])
+  } else {
+    const text = await verified
+    signal.throwIfAborted()
+    await clipboard.writeText(text)
+  }
+}
+
+type Props = { workspace: ReviewWorkspace; prompt: string; onCopied: () => void }
+
+export function CopyPrompt({ workspace, prompt, onCopied }: Props) {
+  const [allowed, setAllowed] = useState(false)
+  const [status, setStatus] = useState<'idle' | 'copying' | 'copied' | 'failed'>('idle')
+  const copying = status === 'copying'
+  const pending = useRef<AbortController | null>(null)
+  useLayoutEffect(() => () => pending.current?.abort(), [])
+
+  async function copy(button: HTMLButtonElement) {
+    if (!allowed || pending.current) return
+    const controller = new AbortController()
+    pending.current = controller
+    setStatus('copying')
+    try {
+      await writePrompt(workspace, prompt, controller.signal)
+      if (!controller.signal.aborted) {
+        setAllowed(false)
+        setStatus('copied')
+        if (document.activeElement === button) onCopied()
+      }
+    } catch {
+      if (!controller.signal.aborted) setStatus('failed')
+    } finally {
+      pending.current = null
+    }
+  }
+
+  return <>
+    <label className="handoff-consent">
+      <input type="checkbox" checked={allowed} disabled={copying}
+        onChange={event => { setAllowed(event.target.checked); setStatus('idle') }} />
+      I have permission to share this code.
+    </label>
+    <div className="handoff-actions">
+      <button className="action" type="button" disabled={!allowed} aria-disabled={copying}
+        onClick={event => copy(event.currentTarget)}>Copy prompt</button>
+      <span role="status">
+        {copying && 'Copying…'}
+        {status === 'copied' && 'Prompt copied.'}
+        {status === 'failed' && 'Copy failed. Check workspace and clipboard access, then retry.'}
+      </span>
+    </div>
+  </>
+}
