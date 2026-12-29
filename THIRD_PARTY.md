@@ -763,3 +763,5 @@ Uses [uuid](https://crates.io/crates/uuid) and [zeroize](https://crates.io/crate
 Uses existing Tauri IPC and the [OpenCode Go controls](https://opencode.ai/docs/console/go/#usage-beyond-limits). No new frontend dependencies or assets.
 
 Uses existing CodeMirror geometry and browser ResizeObserver support. No new dependencies or external assets.
+
+Uses the existing [CodeMirror search extension](https://codemirror.net/docs/ref/#search) with Glimpse controls. No new dependencies.

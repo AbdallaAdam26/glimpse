@@ -18,6 +18,8 @@ export async function replacementChecks(t, page, { mount, sample, selection, key
     await click('Find')
     await find.fill(query)
     if (regexp) await page.locator('.cm-search [name=re]').check()
+    const toggle = page.getByRole('button', { name: 'Replace', exact: true })
+    if (await toggle.isVisible()) await toggle.click()
     await replace.fill(replacement)
     await replace.press('Tab')
   }

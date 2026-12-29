@@ -9,6 +9,7 @@ import { EditorState } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
 import { anchorUpdates } from './anchorUpdates'
 import { commandFeedback } from './commandFeedback'
+import { compactFind } from './compactFind'
 import { completionExtension, updateCompletions } from './localCompletions'
 import { pairExtension, updatePairs } from './smartPairs'
 import { sourceAccess, updateAccess } from './sourceAccess'
@@ -121,7 +122,7 @@ export function useBuffer({
           /\.(?:pyi|d\.[cm]?ts)$/i.test(path) ? [] : [referenceHighlights, peek.extension],
           syntaxColors, bracketMatching(), folding, summaryField, fileSummaryExtension,
         ] : plainTextMetrics,
-        completionExtension(complete), pairExtension(path, smartPairs), search({ top: true }), replacementReview, commandFeedback,
+        completionExtension(complete), pairExtension(path, smartPairs), search({ top: true }), compactFind, replacementReview, commandFeedback,
         keymap.of([...searchKeymap, ...historyKeymap, ...readingKeymap, ...editingKeymap(path), indentWithTab]),
         EditorView.contentAttributes.of({ 'aria-label': path, spellcheck: 'false' }),
         EditorView.domEventObservers({

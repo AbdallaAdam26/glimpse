@@ -139,6 +139,8 @@ Editing starts enabled each time you launch Glimpse. From startup or an open fil
 
 Locking keeps unsaved edits and undo history. Opening another file or closing still prompts before discarding changes. Source editing, Undo, Redo, Save, Save a Copy and restoring revisions are unavailable while locked. You can search, navigate, fold, preview history, compare with disk, save and export notes, and change preferences. If Glimpse cannot confirm the session mode, source editing stays blocked. Choose a mode again in Commands to retry.
 
+In a narrow editor, **Find** keeps replacement controls collapsed. Choose **Replace** to reveal them, or press **⌥⌘F** on macOS or **Ctrl+H** elsewhere to focus the replacement field directly. Read-only files support search only.
+
 ### Review Replace All
 
 In an editable file, press **⌘F** or **Ctrl+F**, or choose **Find in file** in Commands. Enter the search and replacement text, then choose **replace all**. A single visible match changes immediately. Multiple matches or a match inside folded code open **Review replacements** first. Glimpse reveals affected folds so you can inspect the source.

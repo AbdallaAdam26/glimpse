@@ -43,3 +43,41 @@
 .glimpse-buffer .cm-panel.cm-search button:active {
   background: color-mix(in srgb, currentColor 16%, transparent);
 }
+
+.cm-search .replace-toggle {
+  display: none;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  margin: 2px 0;
+  padding: 0 5px;
+  font: 500 12px/1.5 system-ui;
+  color: var(--ink);
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  vertical-align: middle;
+}
+.cm-search .replace-toggle::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+}
+.cm-search .replace-toggle[aria-expanded=true]::before { transform: translateY(-1px) rotate(45deg) }
+.cm-search .replace-fields { display: contents }
+.cm-search .replace-toggle:focus { display: inline-flex }
+
+@container (max-width: 540px) {
+  .glimpse-buffer .cm-editor .cm-panel.cm-search:has(.replace-toggle) {
+    padding: 4px 8px;
+  }
+  .glimpse-buffer .cm-panel.cm-search:has(.replace-toggle) input[name=search] {
+    width: max(7.5em, 100% - 8em - 84px);
+  }
+  .glimpse-buffer .cm-panel.cm-search:has(.replace-toggle) [name=select] { margin-right: 32px }
+  .cm-search .replace-toggle { display: inline-flex }
+  .cm-search .replace-toggle[aria-expanded=false] + .replace-fields { display: none }
+}

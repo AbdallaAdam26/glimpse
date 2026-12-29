@@ -4,11 +4,13 @@ import { launch } from './fixture.mjs'
 
 const original = 'const red = "red"\r\nconst next = red + red'
 const changed = original.replaceAll('red', 'blue')
+const contents = editor => editor.locator('.cm-line').allTextContents().then(lines => lines.join('\n'))
 const focused = locator => locator.evaluate(node => node === document.activeElement)
 
 async function setup(t, width) {
   const app = await launch(t, original, width, { defaultLevel: 4, fontSize: 14 })
   const { page, key, calls } = app
+  const tab = page.context().browser().browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab'
   const review = page.getByRole('region', { name: 'Review replacements' })
   const trigger = page.getByRole('button', { name: 'replace all', exact: true })
   const cancel = review.getByRole('button', { name: 'Cancel' })
@@ -17,19 +19,20 @@ async function setup(t, width) {
   async function preview() {
     await key('ControlOrMeta+f')
     await page.getByRole('textbox', { name: 'Find', exact: true }).fill('red')
+    if (width <= 540) await page.getByRole('button', { name: 'Replace', exact: true }).click()
     await page.getByRole('textbox', { name: 'Replace', exact: true }).fill('blue')
-    await key('Tab')
-    await key('Tab')
+    await key(tab)
+    await key(tab)
     assert.ok(await focused(trigger))
     await key('Enter')
     await review.waitFor()
     assert.ok(await focused(cancel))
   }
-  return { ...app, review, trigger, apply, preview, saves }
+  return { ...app, tab, review, trigger, apply, preview, saves }
 }
 
 test('narrow Replace All review cancels cleanly, then keyboard approval enables discard protection and one-step undo', async t => {
-  const { page, editor, review, trigger, apply, preview, key, status, saves, errors } = await setup(t, 360)
+  const { page, editor, review, trigger, apply, preview, key, tab, status, saves, errors } = await setup(t, 360)
   await preview()
   await status('Saved')
   assert.ok(await review.evaluate(el => el.scrollWidth <= el.clientWidth && document.body.scrollWidth <= innerWidth))
@@ -39,9 +42,9 @@ test('narrow Replace All review cancels cleanly, then keyboard approval enables 
   assert.ok(await focused(trigger))
   await key('ControlOrMeta+s')
   await status('Saved')
-  assert.equal(await editor.innerText(), original.replaceAll('\r\n', '\n'))
+  assert.equal(await contents(editor), original.replaceAll('\r\n', '\n'))
   await key('Space')
-  await key('Tab')
+  await key(tab)
   assert.ok(await focused(apply))
   await key('Enter')
   await status('Unsaved')
@@ -49,11 +52,11 @@ test('narrow Replace All review cancels cleanly, then keyboard approval enables 
   await page.getByText(/Discard unsaved changes/).waitFor()
   await key('Escape')
   await page.getByRole('dialog').waitFor({ state: 'hidden' })
-  assert.equal(await editor.innerText(), changed.replaceAll('\r\n', '\n'))
+  assert.equal(await contents(editor), changed.replaceAll('\r\n', '\n'))
   await editor.focus()
   await key('ControlOrMeta+z')
   await status('Saved')
-  assert.equal(await editor.innerText(), original.replaceAll('\r\n', '\n'))
+  assert.equal(await contents(editor), original.replaceAll('\r\n', '\n'))
   assert.deepEqual(await saves(), [])
   assert.deepEqual(errors, [])
 })
@@ -96,7 +99,7 @@ test('opening a different file while review is pending discards the proposal wit
   assert.ok(await focused(editor))
   await key('ControlOrMeta+s')
   await status('Saved')
-  assert.equal(await editor.innerText(), 'const red = 2')
+  assert.equal(await contents(editor), 'const red = 2')
   assert.deepEqual(await calls(), [['open_file', {}], ['open_file', {}]])
   assert.deepEqual(errors, [])
 })
