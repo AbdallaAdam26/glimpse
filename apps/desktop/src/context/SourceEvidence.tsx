@@ -12,6 +12,16 @@ type Props = {
   follow: (target: number, origin: number, offset?: number) => void
 }
 
+function evidencePair(facts: Props['facts'], index: number) {
+  const first = facts[index]
+  const second = facts[index + 1]
+  if (!first || first.line !== second?.line || first.line === facts[index - 1]?.line || first.line === facts[index + 2]?.line) return
+  if (first.kind === 'guard' && /^if\b/.test(first.label) && second.kind === 'return' &&
+      /^return (true|false|null|None|True|False)$/.test(second.label)) return 'guard'
+  if (first.kind === 'return' && second.kind === 'call' && second.targetLine !== undefined &&
+      first.label.startsWith('return ' + second.label + '(') && first.label.endsWith(')')) return 'return'
+}
+
 export function SourceEvidence({ facts, language, jump, follow, onEvidenceLine }: Props) {
   const { evidenceRows } = useReaderPreferences().settings
   const id = useId()
@@ -32,17 +42,21 @@ export function SourceEvidence({ facts, language, jump, follow, onEvidenceLine }
     ? (expanded ? 'Hide' : 'Show') + ' source evidence (' + facts.length + ')'
     : expanded ? 'Show fewer' : 'Show ' + remaining + ' more'
   return <>
-    <ol hidden={!visible.length} id={id} aria-label="Source evidence">
+    <ol className="source-facts" hidden={!visible.length} id={id} aria-label="Source evidence">
       {visible.map(({ kind, label, line, targetLine, targetOffset }, index) => {
         const prefix = python && kind === 'throw' ? 'raise' : kind
         const keyword = kind === 'return' || kind === 'throw' || (kind === 'await' && !rust)
         const code = keyword && label.startsWith(prefix + ' ') ? label.slice(prefix.length + 1) : label
         const showKind = kind !== 'import' && !(rust && kind === 'await') && !(keyword && label === prefix)
-        return <li key={index}>
+        const paired = (index + 1 < visible.length && evidencePair(facts, index)) ||
+          (evidencePair(facts, index - 1) && (kind === 'call' ? 'call' : 'exit'))
+        return <li key={index} data-pair={paired}>
           <button ref={index === evidenceRows ? firstExtra : undefined} className="action evidence"
             {...button(line, () => jump(line))}
             aria-label={(showKind ? prefix + ' ' + code : code) + ', line ' + line}>
-            {showKind && <span>{prefix}</span>}<code>{code}</code><small>L{line}</small>
+            {showKind && paired !== 'guard' && <span>{prefix}</span>}
+            {paired !== 'call' && <code>{code}</code>}
+            {paired !== 'guard' && paired !== 'return' && <small>L{line}</small>}
           </button>
           {targetLine !== undefined && <button className="action definition"
             aria-label={'Go to definition of ' + label + ' at line ' + targetLine}

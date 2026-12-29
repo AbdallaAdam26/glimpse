@@ -66,7 +66,10 @@ export function ContextDiagram({ resumeCallPath, path, text, views, workspace, e
   return <>
     {choices.length > 1 && <div className="diagram-choice" role="group" aria-label="Diagram type">
       {choices.map(choice => <button key={choice} className="action" aria-pressed={view === choice}
-        onClick={() => show({ block: props.block, view: choice })}>{choice}</button>)}
+        onClick={event => {
+          event.currentTarget.focus({ preventScroll: true })
+          show({ block: props.block, view: choice })
+        }}>{choice}</button>)}
     </div>}
     {content()}
   </>

@@ -125,3 +125,36 @@
 #context .context-disclosure { font-size: 12px; color: var(--accent) }
 #context .context-disclosure::before { content: ''; border: 4px solid transparent; border-left-color: currentColor }
 #context .context-disclosure[aria-expanded=true]::before { transform: rotate(90deg) translateX(2px) }
+
+#context .block-docs summary {
+  padding: 6px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--dim);
+  border-radius: 5px;
+  cursor: pointer;
+}
+#context .block-docs summary:hover { background: var(--hover); color: var(--ink) }
+#context .block-docs summary:focus-visible { outline-offset: -2px }
+#context .block-docs summary:active { background: color-mix(in srgb, var(--ink) 16%, transparent) }
+#context .source-facts:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+}
+#context .source-facts li { grid-column: 1 / -1; min-width: 0; margin-bottom: 2px }
+#context .source-facts [data-pair=guard] { grid-column: 1 }
+#context .source-facts [data-pair=exit] { grid-column: 2 }
+#context .source-facts [data-pair=exit] .evidence { grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px }
+#context .source-facts [data-pair=guard] .evidence { grid-template-columns: minmax(0, 1fr) }
+#context .source-facts [data-pair=guard] code { grid-column: 1 }
+#context .source-facts [data-pair=exit] span { text-transform: none }
+#context .source-facts .evidence { min-height: 30px }
+#context .source-facts .evidence code { overflow-wrap: anywhere }
+#context .source-facts .action:hover { background: var(--hover) }
+#context .source-facts .action:active { background: color-mix(in srgb, var(--ink) 16%, transparent) }
+#context .source-facts .action:focus-visible { outline-offset: -2px }
+#context .source-facts [data-pair=return] .evidence { grid-template-columns: 48px minmax(0, 1fr) }
+#context .source-facts [data-pair=call] { display: flex; flex-wrap: wrap; padding-left: 54px }
+#context .source-facts [data-pair=call] .evidence { display: flex; width: auto; color: var(--accent) }
+#context .source-facts [data-pair=call] .definition { margin: 0 }

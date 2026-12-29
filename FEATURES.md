@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Context groups repeated source facts and folds long documentation. Reading search supports keyboard navigation. Diagram controls retain focus after a click so Escape returns to source in WebKit. The isolated production build and 15 focused tests passed.
+
 - [x] The editor remeasures inherited type size, keeps definition previews inside compact windows and improves fold feedback and keyboard focus. An isolated production build and 731 editor and tooltip tests passed. Chromium and WebKit comparisons covered light and dark layouts at 320 and 1120 pixels.
 
 - [x] The native Go adapter checks model availability and usage for the current session and accepts provider-managed billing under decision 05a. The connection UI is separate. All 547 isolated native tests passed offline with no live inference.

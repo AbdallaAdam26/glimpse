@@ -36,7 +36,7 @@
   color: var(--dim);
   margin: 12px 0 4px;
 }
-#reading .profile-heading, #reading .reading-appearance {
+#reading .profile-heading, #reading footer {
   position: sticky;
   z-index: 1;
   background: var(--panel);
@@ -44,10 +44,15 @@
   margin-inline: -16px;
 }
 #reading .profile-heading { top: 0; margin-bottom: 5px; border-bottom: 1px solid var(--line) }
-#reading .reading-appearance {
+#reading footer {
   display: flex;
-  bottom: -1px;
-  margin-top: 8px;
+  bottom: 0;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  padding-inline: 10px;
+  margin-block: 10px -16px;
   border-top: 1px solid var(--line);
 }
 #reading :is(.action, select, input[type=search]) { min-height: 32px }
@@ -64,14 +69,20 @@
 }
 #reading input::placeholder { color: var(--dim) }
 #reading :is(.reading-pair, .typography-controls, .display-controls):empty { display: none }
-#reading label, #reading footer { display: flex; align-items: center; justify-content: space-between }
+#reading label { display: flex; align-items: center; justify-content: space-between }
 #reading select {
   width: calc(50% - 6px);
-  padding: 5px;
+  appearance: none;
+  padding: 5px 23px 5px 8px;
   border: 1px solid var(--edge);
   border-radius: 5px;
   color: var(--ink);
-  background: color-mix(in srgb, var(--bg) 65%, var(--panel));
+  background-color: color-mix(in srgb, var(--bg) 65%, var(--panel));
+  background-image: linear-gradient(45deg, transparent 40%, var(--dim) 40% 65%, transparent 65%),
+    linear-gradient(-45deg, transparent 40%, var(--dim) 40% 65%, transparent 65%);
+  background-position: right 12px center, right 8px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
   cursor: pointer;
   font: inherit;
 }
@@ -86,14 +97,9 @@
 #reading .action { padding: 5px 8px; background: transparent }
 #reading .action:hover:enabled { background: var(--hover) }
 #reading .action:active:enabled { background: color-mix(in srgb, var(--ink) 16%, transparent) }
-#reading footer { margin: 0 -6px }
-#reading footer button:last-child { margin-left: auto; color: var(--accent) }
-#reading .appearance-toggle {
-  width: calc(100% + 12px);
-  margin-inline: -6px;
-  justify-content: space-between;
-  padding: 6px;
-}
+#reading footer button:last-child { color: var(--accent) }
+#reading footer [role=status] { flex-basis: 100%; padding-inline: 8px }
+#reading .appearance-toggle { margin-right: auto; gap: 6px }
 #reading .appearance-toggle span { font-size: 18px; line-height: 1 }
 
 [data-low-contrast] .shell :is(#reading, #profiles, .reading-toggle) {
@@ -105,35 +111,36 @@
   background: var(--panel);
   color: var(--ink);
 }
-#reading .reading-pair, #reading .typography-controls {
+#reading :is(.reading-pair, .typography-controls, .display-controls) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: end;
   gap: 6px 12px;
 }
-#reading .reading-pair label, #reading .typography-controls label:has(select) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px }
-#reading .reading-pair select, #reading .typography-controls select { width: 100%; min-width: 0 }
+#reading :is(.reading-pair, .typography-controls, .display-controls) > label:has(select) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px }
+#reading :is(.reading-pair, .typography-controls, .display-controls) > label > select { width: 100%; min-width: 0 }
 #reading .typography-controls label:has(input) { justify-content: start; gap: 4px; min-height: 30px }
-#reading .display-controls {
-  display: grid;
-  gap: 4px;
-}
+#reading .display-controls > :not(label:has(select)) { grid-column: 1 / -1 }
+#reading :is(.reading-pair, .typography-controls, .display-controls) > label:only-child { grid-column: 1 / -1 }
+#reading:has(footer [role=status]) { scroll-padding-bottom: 78px }
 #reading > div > :is(label, .reading-pair, .display-controls, .typography-controls):not(:empty) + :is(label, div) { margin-top: 4px }
 #reading label:has(input) { cursor: pointer; min-height: 30px }
 #reading input[type=checkbox] { cursor: pointer; width: 16px; height: 16px; margin: 0 2px 0 0; accent-color: var(--accent) }
+#reading:has(input[type=search]:not(:placeholder-shown)) :is(select, input[type=checkbox], .action):focus,
 #reading :is(input, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
 @media (max-height: 640px) {
   #reading > div { padding-block: 10px }
+  #reading footer { margin-bottom: -10px }
   #reading h3 { margin: 10px 0 3px }
   #reading :is(.action, select, input[type=search]) { min-height: 28px }
   #reading p { margin: 3px 0 7px }
   #reading select { padding-block: 3px }
   #reading .typography-controls { row-gap: 4px }
-  #reading .reading-pair label, #reading .typography-controls label:has(select) { gap: 2px }
+  #reading :is(.reading-pair, .typography-controls, .display-controls) > label:has(select) { gap: 2px }
   #reading label:has(input) { min-height: 26px }
 }
 @media (max-height: 420px) {
-  #reading .profile-heading, #reading .reading-appearance { position: static }
+  #reading .profile-heading, #reading footer { position: static }
   #reading { scroll-padding-block: 8px }
 }
 #reading .tab-widths summary { cursor: pointer; padding-block: 3px }
@@ -141,3 +148,6 @@
 #reading .tab-widths summary span { float: right; font-size: 12px; color: var(--dim) }
 #reading .tab-widths label { margin-top: 6px }
 #reading .tab-widths .action { display: block; margin: 4px -4px 0 auto; font-size: 12px; color: var(--accent) }
+@media (forced-colors: active) {
+  #reading select { appearance: auto; padding-right: 5px; background-image: none }
+}
