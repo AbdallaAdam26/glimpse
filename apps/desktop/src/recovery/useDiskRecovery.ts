@@ -2,16 +2,17 @@ import { useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 
 type File = { path: string; text: string }
+export type SaveFailure = { path: string; reason: string }
 type Feedback = { message: string; failed?: boolean }
 
 export function useDiskRecovery(file: File | null, readOnly: boolean) {
   const [comparing, setComparing] = useState(false)
   const [copying, setCopying] = useState(false)
   const [feedback, setFeedback] = useState<Feedback>()
-  const [failure, setFailure] = useState('')
+  const [failure, setFailure] = useState<SaveFailure>()
 
   function dismiss() {
-    setFailure('')
+    setFailure(undefined)
     setFeedback(undefined)
   }
 
@@ -37,9 +38,9 @@ export function useDiskRecovery(file: File | null, readOnly: boolean) {
       setComparing(true)
     },
     close: () => setComparing(false),
-    failed(message: string) {
+    failed(error: SaveFailure) {
       setFeedback(undefined)
-      setFailure(message)
+      setFailure(error)
     },
   }
 }

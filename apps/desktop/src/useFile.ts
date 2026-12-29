@@ -154,7 +154,7 @@ export function useFile(readOnly: boolean, workspaceLevel?: Pick<WorkspaceLevel,
       setError('')
     } catch (reason) {
       setError('')
-      recovery.failed(`Couldn’t save ${path}. ${reason}`)
+      recovery.failed({ path, reason: String(reason) })
     } finally {
       operating.current = false
       setOperation(null)

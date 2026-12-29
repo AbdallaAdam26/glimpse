@@ -1,7 +1,61 @@
-.recovery { font-size: 13px; border-top: 1px solid var(--line) }
-.recovery-actions { flex-wrap: wrap; justify-content: flex-end }
-.recovery > div:first-child { min-width: 0 }
-.recovery span { display: block }
+.notice.recovery {
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 13px;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+}
+.recovery-message { flex: 1 1 22em; min-width: 0; overflow-wrap: anywhere }
+.recovery-message > span { display: block }
+.recovery-message [role=alert] { color: var(--warning) }
+.recovery-message [role=status][data-issue] { color: var(--ink) }
+.recovery-message strong { font-weight: 600 }
+.recovery-message details { margin-top: 3px }
+.recovery-message summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 24px;
+  color: var(--dim);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.recovery-message summary::-webkit-details-marker { display: none }
+.recovery-message summary::before {
+  content: '';
+  flex: none;
+  width: 5px;
+  height: 5px;
+  margin-inline: 2px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+}
+.recovery-message details[open] summary::before { transform: rotate(45deg) }
+.recovery-message bdi { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.recovery-message summary:hover { color: var(--ink) }
+.recovery-message :is(summary, .recovery-path):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.recovery-path {
+  max-height: min(6em, 18dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  white-space: pre-wrap;
+  color: var(--dim);
+  font: 12px/1.5 var(--glimpse-code-font, ui-monospace, Menlo, monospace);
+  margin-block: 6px 4px;
+  border-radius: 3px;
+  user-select: text;
+}
+.recovery-actions { flex-wrap: wrap; max-width: 100% }
+.recovery:has(details[open]) .recovery-actions { align-self: flex-end }
+.recovery-actions .action[aria-disabled=true]:hover { background: transparent }
+.recovery-actions .action:enabled:not([aria-disabled=true]):active,
+.recovery-message summary:active { background: color-mix(in srgb, var(--ink) 16%, transparent) }
 .recovery [role=status], .compare-dialog [role=status] { color: var(--dim) }
 .recovery-actions, .compare-dialog header, .compare-dialog footer { display: flex; align-items: center; gap: 6px }
 .recovery-actions .action { padding-inline: 6px }
@@ -28,8 +82,8 @@
 .compare-dialog footer { padding: 8px 12px 8px 18px }
 .compare-dialog footer span { overflow-wrap: anywhere; max-height: 18dvh; overflow: auto }
 @media (max-width: 760px) {
-  .recovery, .recovery-actions, .compare-dialog footer { flex-wrap: wrap }
-  .recovery { padding: 6px 10px; font-size: 12px }
+  .compare-dialog footer { flex-wrap: wrap }
+  .notice.recovery { padding: 7px 10px; font-size: 12px }
   .compare-dialog footer span:not(:empty) { width: 100% }
   .compare-dialog header { padding-inline: 10px }
 }
