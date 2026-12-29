@@ -358,3 +358,87 @@ test('reopening review after success describes current sharing controls without 
   assert.ok(await button('Send selection').isDisabled())
   assert.deepEqual((await calls()).map(([cmd]) => cmd), ['go_status', 'go_begin', 'go_explain', 'go_status'])
 })
+
+async function refocus({ page, access }) {
+  await page.evaluate(() => {
+    window.holdDisk = true
+    window.events['tauri://focus']({ event: 'tauri://focus' })
+  })
+  await access.getByText(/Checking disk/).waitFor()
+  await page.waitForFunction(() => !!window.releaseDisk)
+  return async status => {
+    await page.evaluate(value => {
+      window.releaseDisk(value)
+      delete window.releaseDisk
+      window.holdDisk = false
+    }, status)
+    await access.getByText(status === 'unchanged' ? /Disk matches save/ : /Check the file on disk/).waitFor()
+  }
+}
+
+test('disk refocus preserves pending and completed answers until a confirmed change', async t => {
+  const app = await setup(t)
+  const { page, access, summary, send, button, calls } = app
+  const answer = access.getByRole('group', { name: 'OpenCode Go explanation' })
+  await summary.press('Enter')
+  await send()
+  await page.waitForFunction(() => go.replies.length === 1)
+  const finishPending = await refocus(app)
+  assert.ok(await button('Cancel').isEnabled())
+  assert.deepEqual((await calls()).map(([cmd]) => cmd), ['go_status', 'go_begin', 'go_explain'])
+  await finishPending('unchanged')
+  await page.evaluate(() => go.replies[0].resolve(go.replies[0].answer))
+  await answer.waitFor()
+  const link = answer.getByRole('button', { name: /Block summary.*Returns/ })
+  await link.focus()
+  const finishAnswer = await refocus(app)
+  assert.ok(await focused(link))
+  await finishAnswer('unchanged')
+  assert.ok(await focused(link))
+  const finishChange = await refocus(app)
+  await finishChange('modified')
+  assert.equal(await answer.count(), 0)
+  assert.equal(await button('Send selection').count(), 0)
+  assert.deepEqual((await calls()).map(([cmd]) => cmd), ['go_status', 'go_begin', 'go_explain'])
+})
+
+test('disk refocus gates approved sends and retries without dispatching on completion', async t => {
+  const app = await setup(t)
+  const { page, summary, approve, button, calls } = app
+  await summary.click()
+  for (const name of ['Send selection', 'Retry']) {
+    await approve.check()
+    const action = button(name)
+    assert.ok(await action.isEnabled())
+    const before = await calls()
+    const finish = await refocus(app)
+    assert.ok(await action.isDisabled())
+    await finish('unchanged')
+    assert.ok(await action.isEnabled())
+    assert.deepEqual(await calls(), before)
+    if (name === 'Send selection') {
+      await action.click()
+      await page.waitForFunction(() => go.replies.length === 1)
+      await page.evaluate(() => go.replies[0].reject('unavailable'))
+      await button('Retry').waitFor()
+    }
+  }
+})
+
+test('disk refocus cancels only after replacement and discards the late answer', async t => {
+  const app = await setup(t)
+  const { page, summary, access, send, calls } = app
+  await summary.click()
+  await send()
+  await page.waitForFunction(() => go.replies.length === 1)
+  const finish = await refocus(app)
+  assert.equal((await calls()).at(-1)[0], 'go_explain')
+  await finish('replaced')
+  const requestId = (await calls())[2][1].selection.requestId
+  assert.deepEqual((await calls()).at(-1), ['go_cancel', { requestId }])
+  await page.evaluate(() => go.replies[0].resolve(go.replies[0].answer))
+  const restored = await refocus(app)
+  await restored('unchanged')
+  assert.equal(await access.getByRole('group', { name: 'OpenCode Go explanation' }).count(), 0)
+  assert.deepEqual((await calls()).map(([cmd]) => cmd), ['go_status', 'go_begin', 'go_explain', 'go_cancel'])
+})
