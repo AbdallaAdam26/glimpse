@@ -9,6 +9,7 @@ type Props = {
   filter?: ReactNode
   stacked?: boolean
   choices: Choice[]
+  rank?: typeof ranked
   empty?: string
   busy?: string
   closeOnSelect?: boolean
@@ -18,14 +19,14 @@ type Props = {
   close: () => void
 }
 
-export function Picker({ title, placeholder, hint, filter, stacked, choices, empty, busy, closeOnSelect, locked, error, truncated, close }: Props) {
+export function Picker({ title, placeholder, hint, filter, stacked, choices, rank = ranked, empty, busy, closeOnSelect, locked, error, truncated, close }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLUListElement>(null)
   const [query, setQuery] = useState('')
   const [index, setIndex] = useState(0)
   const [limit, setLimit] = useState(60)
-  const results = useMemo(() => ranked(choices, query), [choices, query])
+  const results = useMemo(() => rank(choices, query), [choices, query, rank])
   const active = Math.min(index, results.length - 1)
   const selected = results[active]
   const shown = results.slice(0, Math.max(limit, active + 1))

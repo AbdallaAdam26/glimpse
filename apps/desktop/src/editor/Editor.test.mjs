@@ -68,6 +68,7 @@ import { branchChecks } from './branchChecks.mjs'
 import { contextChecks } from './contextChecks.mjs'
 import { previewLineChecks } from './previewLineChecks.mjs'
 import { readingChecks } from './readingChecks.mjs'
+import { jumpHistoryChecks } from './jumpHistoryChecks.mjs'
 import { locationChecks } from './locationChecks.mjs'
 import { positionChecks } from './positionChecks.mjs'
 import { pythonChecks } from './pythonChecks.mjs'
@@ -232,6 +233,12 @@ test('desktop editor', async t => {
           window.jump(undefined, withAnchor, undefined, undefined, undefined, reference)
         }
         window.setDimming = value => { focusDimming = value; window.jump() }
+        let onJumpHistory
+        window.historyLists = []
+        window.listJumps = (enabled = true) => {
+          onJumpHistory = enabled ? items => historyLists.push(items) : undefined
+          window.jump()
+        }
         window.locations = []
         window.positions = []
         window.pin = (enabled, next) => { pinned = enabled; initialPosition = next; window.jump() }
@@ -257,6 +264,7 @@ test('desktop editor', async t => {
             evidenceLine={evidenceLine} searchHit={searchHit} onSearchHitResult={(id, error) => searchResults.push([id, error ?? null])}
             restore={restore} onRestoreResult={(id, error) => restoreResults.push([id, error ?? null, changes.length])}
             startEditing={startEditing} initialPosition={initialPosition} onPositionChange={pinned ? value => positions.push(value) : undefined}
+            onJumpHistory={onJumpHistory}
             onLocationChange={value => locations.push(value)}
             onAnchorChange={enabled ? value => anchors.push(value) : undefined}
             onContextChange={withContext ? value => contexts.push(value) : undefined}
@@ -408,6 +416,7 @@ test('desktop editor', async t => {
     assert.equal(await page.evaluate(() => view.state.doc.toString()), 'fresh')
   })
   await searchHitChecks(t, page, { mount, click, selection, key, sample })
+  await jumpHistoryChecks(t, page, { mount, click, selection })
   await locationChecks(t, page, { mount, key, click, selection, latest })
   await positionChecks(t, page, { mount, click, key, sample, latest })
   await symbolTrailChecks(t, page, { mount, click })

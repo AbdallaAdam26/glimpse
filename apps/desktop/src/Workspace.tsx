@@ -7,6 +7,7 @@ import { useReaderPreferences } from './useReaderSettings'
 import Editor from './editor/Editor'
 import type { Level } from './editor/reading'
 import { sourceExtension } from './editor/modulePaths'
+import { useJumpPicker } from './navigation/useJumpPicker'
 import { useBookmarkPicker } from './navigation/useBookmarkPicker'
 import { useBlockPicker } from './navigation/useBlockPicker'
 import { useSyntaxPicker } from './navigation/useSyntaxPicker'
@@ -96,16 +97,25 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
   const localCompletions = completionsEnabled && !trail.outline
   const [miss, setMiss] = useState<{ requestId: number; error: string }>()
 
+  function revealSource() {
+    if ((expanded || annotating) && narrow()) setPanel(null)
+  }
+
   function onSearchHitResult(requestId: number, error?: string) {
     if (requestId !== searchHit?.requestId) return
     setMiss(error ? { requestId, error } : undefined)
-    if (!error && (expanded || annotating) && narrow()) setPanel(null)
+    if (!error) revealSource()
   }
 
   function jump(line: number, offset?: number) {
     setJump(last => ({ line, offset, requestId: (last?.requestId ?? 0) + 1 }))
-    if ((expanded || annotating) && narrow()) setPanel(null)
+    revealSource()
   }
+
+  const jumps = useJumpPicker(revealSource)
+  useLayoutEffect(() => {
+    if (jumps.restored) focusEditor(workspace.current)
+  }, [jumps.restored])
 
   const bookmarks = useBookmarkPicker(path, text, jump)
   const syntax = useSyntaxPicker(jump)
@@ -124,7 +134,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
   })
   const views = (inspecting || checkingBlock) && context.block
     ? diagramViews(path, context.block, !!workspaceFile, view === 'directDiagram') : undefined
-  const diagramKey = [jumpTo?.requestId, searchHit?.requestId, reader.props.command?.requestId,
+  const diagramKey = [jumps.restored, jumpTo?.requestId, searchHit?.requestId, reader.props.command?.requestId,
     reference.request?.requestId, workspaceFile?.id].join(':')
   const fullDiagram = expandedAt === diagramKey && diagram && !!views && !history.open
   const evidence = useEvidenceLine(inspecting && !fullDiagram ? context.block : null, path, text, workspaceFile)
@@ -139,6 +149,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
     ? { block: context.block, hint, open: openContext } : undefined
 
   function change(value: string) {
+    jumps.close()
     bookmarks.close()
     syntax.close()
     blocks.close()
@@ -192,7 +203,8 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
   }
 
   return <>
-    <FileBar bookmarks={bookmarks.open} readingKeys={settings.readingKeys} listIssues={syntax.listIssues} browseBlocks={blocks.browseBlocks}
+    <FileBar browseJumps={jumps.open} bookmarks={bookmarks.open} readingKeys={settings.readingKeys}
+      listIssues={syntax.listIssues} browseBlocks={blocks.browseBlocks}
       distractionFree={distractionFree} toggleDistractionFree={toggleDistractionFree}
       checkBlockCommands={checkBlockCommands} startWalkthrough={walkthrough.start} openDiagram={views?.direct ? openDiagram : undefined}
       path={path} trail={distractionFree ? undefined : trail.items} jump={jump} panel={panel} panelKey={panelKey} toggle={toggle} actions={actions}
@@ -208,7 +220,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
           <Editor readingKeys={settings.readingKeys} distractionFree={distractionFree} startEditing={startEditing} readOnly={readOnly} {...reader.props} {...history.editor} initialText={initialText} path={path} onChange={change}
             localCompletions={localCompletions} initialPosition={initialPosition} {...trail.props}
             searchHit={searchHit} onSearchHitResult={onSearchHitResult}
-            onSyntaxIssues={syntax.onSyntaxIssues} onBlockDigest={blocks.onBlockDigest}
+            onJumpHistory={jumps.onJumpHistory} onSyntaxIssues={syntax.onSyntaxIssues} onBlockDigest={blocks.onBlockDigest}
             onBrowseBlocks={canInspect ? browseFromControls : undefined}
             onAnchorChange={anchor.onAnchorChange}
             onContextChange={context.onContextChange} evidenceLine={evidence.line} inlineSummary={inlineSummary}
@@ -234,7 +246,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
           enlarged={fullDiagram} toggleSize={() => setExpandedAt(fullDiagram ? undefined : diagramKey)}
           views={views} diagram={diagram} toggleDiagram={() => setPanel(diagram ? 'context' : 'diagram')}
           workspaceFile={workspaceFile} original={original} path={path} text={text} block={context.block}
-          navigationId={reader.travels + (searchHit?.requestId ?? 0) + (jumpTo?.requestId ?? 0)} close={() => toggle('context')}
+          navigationId={reader.travels + jumps.restored + (searchHit?.requestId ?? 0) + (jumpTo?.requestId ?? 0)} close={() => toggle('context')}
           jump={context.evidence} follow={context.follow} back={context.back} /> : <aside id="context" hidden />}
       </OpenReference>
       {annotating ? <Suspense fallback={<span role="status">Loading notes…</span>}>
@@ -245,6 +257,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
       <span>{miss.error}</span>
       <button className="action" onClick={() => setMiss(undefined)}>Dismiss</button>
     </div>}
+    {jumps.picker}
     {bookmarks.picker}
     {syntax.picker}
     {blocks.picker}
