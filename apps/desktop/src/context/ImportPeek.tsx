@@ -61,7 +61,7 @@ export function DefinitionPeek({ item, workspace, path, expected }: Scope & {
         kind: 'definition', relativePath, modulePath: definition.modulePath, viaPath: definition.viaPath, specifier: item.specifier, imported: item.imported,
       }} />
       {relativePath !== current && <button className="action" aria-label={'Open file · ' + relativePath}
-        disabled={!workspace.openPeek} onClick={() => workspace.openPeek?.(relativePath)}>Open file</button>}
+        disabled={!workspace.openPeek} onClick={() => workspace.openPeek?.(relativePath, item.imported)}>Open file</button>}
     </div>}
   </div>
 }

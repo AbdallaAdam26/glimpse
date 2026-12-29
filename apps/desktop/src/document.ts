@@ -4,12 +4,13 @@ import type { SearchHit } from './search/search'
 type DiskFile = { path: string; text: string }
 type WorkspaceSource = { workspaceId: string; relativePath: string; searchHit?: SearchHit }
 type CallerReview = { path: string; specifier: string; reviewed: string; signal: AbortSignal }
-export type Source = 'open' | 'new' | (WorkspaceSource & { caller?: CallerReview })
+export type Source = 'open' | 'new' | (WorkspaceSource & { caller?: CallerReview; imported?: string })
 export type BufferState = DiskFile & Partial<WorkspaceSource> & {
   id: number
   initialText: string
   original: string
   startEditing?: true
+  peekPosition?: Pick<SearchHit, 'line' | 'column'>
 }
 
 async function openWorkspace({ workspaceId: id, relativePath, caller }: WorkspaceSource & { caller?: CallerReview }) {
@@ -19,6 +20,17 @@ async function openWorkspace({ workspaceId: id, relativePath, caller }: Workspac
   const file = await invoke<DiskFile>('open_workspace_caller', { id, path, relativePath, specifier, reviewed })
   if (file?.text !== reviewed) throw Error('The caller changed. Search again.')
   return file
+}
+
+async function resolvePeek({ path, text }: DiskFile, relativePath: string, imported: string) {
+  if (!path.replaceAll('\\', '/').endsWith('/' + relativePath)) return
+  try {
+    const { findExportTarget } = await import('./editor/exports')
+    const target = findExportTarget(text, relativePath, imported)
+    if (target) return { line: target.line, column: target.column }
+  } catch {
+    return undefined
+  }
 }
 
 export async function loadDocument(source: Source, id: number): Promise<BufferState | null> {
@@ -34,7 +46,8 @@ export async function loadDocument(source: Source, id: number): Promise<BufferSt
   if (source === 'new') return { ...buffer, startEditing: true }
   if (source === 'open') return buffer
   const { workspaceId, relativePath, searchHit } = source
-  return { ...buffer, workspaceId, relativePath, searchHit }
+  const peekPosition = source.imported ? await resolvePeek(file, relativePath, source.imported) : undefined
+  return { ...buffer, workspaceId, relativePath, searchHit, peekPosition }
 }
 
 export async function reloadDocument(file: BufferState, reviewed: string): Promise<BufferState> {

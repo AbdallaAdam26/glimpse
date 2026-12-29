@@ -198,7 +198,7 @@ The separate [local overview scan](src-tauri/README.md#folder-overview) checks u
 
 1. Open [tests/fixtures/atlas-api](tests/fixtures/atlas-api) as a folder. In **Reading guide**, choose `src/middleware.ts`.
 2. In **Preview**, place the caret on `requireAuth`, press **F8** and choose **Peek validateSession**. Activate the imported summary to highlight the first guard in `src/session.ts`. Expand **Behavior** to inspect the property check, numeric check and expiry comparison without leaving `middleware.ts`.
-3. In the Peek, choose **Open file** to read the current `src/session.ts` from disk. Place the caret on `validateSession`, press **F8** and follow the missing `expiresAt` explanation.
+3. In the Peek, choose **Open file** to read the current `src/session.ts` from disk. The caret lands on `validateSession`. Press **F8** and follow the missing `expiresAt` explanation.
 4. Choose **Peek readCache**. A missing entry returns `null`. Expand **Trade-offs** and activate the warning to highlight the `JSON.parse` call that can throw on malformed input. The caret stays in `session.ts`.
 
 ## Reading controls
@@ -568,6 +568,8 @@ With **Reading → Peek insights** enabled, Peek in both **Evidence** and **Diag
 Peek flags partial analysis and omits links to shortened or hidden lines. If analysis is unavailable, the excerpt and **Open in reference** remain usable. Peek insights default to on independently of **Block summaries**. Reading settings and named and portable profiles store `peekInsights: false` only when disabled. **Reset** turns them back on.
 
 A match shows the declaration’s workspace-relative path and a read-only excerpt with original line numbers. The preview flags omitted lines after the first 24 and marks lines shortened at 240 UTF-16 code units. Edits, folds, undo and session history stay in the original file. Changing blocks, editing or closing Context dismisses the preview and ignores late replies.
+
+**Open file** opens the displayed workspace path in the primary editor. Glimpse checks the newly opened source for a unique declaration, even if it moved. Press **F8** there to inspect the function. If the declaration is missing, ambiguous or unverifiable, the file opens at its usual position. The normal discard prompts, pinned reading level and workspace navigation still apply.
 
 **Open in reference** and **Refresh** resolve the import again. Both the immediate module and final declaration must still resolve to their original relative paths. Glimpse locates the definition in the fresh source, so the selection follows a declaration that moved within the file.
 

@@ -575,3 +575,5 @@ Rust return summaries use the existing Lezer Rust syntax tree and CodeMirror doc
 Context reading order and focus tests use the original Atlas API fixture and existing browser harness. No external code or new dependencies.
 
 Comparison explanations use existing branch flow and local walkthrough evidence with the original session fixture. No new dependencies or external code.
+
+Peek navigation reuses the existing Glimpse export resolver and Atlas fixture. No new dependencies or external code.
