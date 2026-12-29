@@ -189,7 +189,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
   }
 
   return <>
-    <FileBar listIssues={syntax.listIssues} browseBlocks={blocks.browseBlocks}
+    <FileBar readingKeys={settings.readingKeys} listIssues={syntax.listIssues} browseBlocks={blocks.browseBlocks}
       distractionFree={distractionFree} toggleDistractionFree={toggleDistractionFree}
       checkBlockCommands={checkBlockCommands} startWalkthrough={walkthrough.start} openDiagram={views?.direct ? openDiagram : undefined}
       path={path} trail={distractionFree ? undefined : trail.items} jump={jump} panel={panel} panelKey={panelKey} toggle={toggle} actions={actions}
@@ -202,7 +202,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
       <Outline items={reader.items ?? []} expanded={expanded} jump={jump} />
       <div className="source-split" inert={fullDiagram}>
         <div className="source-pane" id="primary-source">
-          <Editor distractionFree={distractionFree} startEditing={startEditing} readOnly={readOnly} {...reader.props} {...history.editor} initialText={initialText} path={path} onChange={change}
+          <Editor readingKeys={settings.readingKeys} distractionFree={distractionFree} startEditing={startEditing} readOnly={readOnly} {...reader.props} {...history.editor} initialText={initialText} path={path} onChange={change}
             localCompletions={localCompletions} initialPosition={initialPosition} {...trail.props}
             searchHit={searchHit} onSearchHitResult={onSearchHitResult}
             onSyntaxIssues={syntax.onSyntaxIssues} onBlockDigest={blocks.onBlockDigest}

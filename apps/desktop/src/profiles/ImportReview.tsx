@@ -1,3 +1,4 @@
+import { keySummary } from '../readingKeyLabels'
 import { blockTreatments, cursorLabel, summaryPlacements, widthLabel } from '../readerSettings'
 import { tabSummary } from '../tabWidths'
 import { fonts, spacing } from '../typography'
@@ -26,6 +27,7 @@ export function ImportReview({ profile, profiles, input, rename, add, busy }: Pr
     <p>Review “{profile.name}” before adding it. Your current Reading settings will stay unchanged.</p>
     <dl className="profile-preview">
       <dt>Default level</dt><dd>{settings.defaultLevel} · {levels[settings.defaultLevel - 1]}</dd>
+      <dt>Reading keys</dt><dd>{keySummary(settings.readingKeys)}</dd>
       <dt>Preview lines</dt><dd>{settings.previewLines}</dd>
       <dt>Code font</dt><dd>{fonts[settings.fontFamily].label} · {settings.fontSize} px</dd>
       <dt>Line spacing</dt><dd>{spacing[settings.lineSpacing].label}</dd>

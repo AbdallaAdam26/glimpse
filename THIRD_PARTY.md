@@ -483,3 +483,5 @@ Two-hop definition navigation extends Glimpse’s existing Rust import resolver,
 Rust loop steps reuse the existing Lezer parser and Glimpse Rust walkthrough. Tests use synthetic source, including comments and strings that resemble loops. No new dependencies or external code.
 
 Walkthrough command navigation reuses Glimpse’s parser steps, disclosure and command palette. The browser fixtures are synthetic. No external code or new dependencies.
+
+Custom reading shortcuts extend Glimpse’s existing editor controls, React settings and Serde profile format. Fixtures are synthetic. No external code or dependencies were added.

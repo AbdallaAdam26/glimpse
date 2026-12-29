@@ -8,6 +8,7 @@ import './contextExcerpts.test.mjs'
 import './explanationSource.test.mjs'
 import './contextOmissions.test.mjs'
 import './readingGuide.test.mjs'
+import './readingKeys.test.mjs'
 import './relatedTests.test.mjs'
 import './searchPath.test.mjs'
 import './sourceWarnings.test.mjs'
@@ -48,6 +49,7 @@ import { blockDigestChecks } from './blockDigestChecks.mjs'
 import { syntaxIssueChecks } from './syntaxIssueChecks.mjs'
 import { lineEditChecks } from './lineEditChecks.mjs'
 import { blockAvailabilityChecks } from './blockAvailabilityChecks.mjs'
+import { readingKeyChecks } from './readingKeyChecks.mjs'
 import { browseBlockChecks } from './browseBlockChecks.mjs'
 import { actionChecks } from './actionChecks.mjs'
 import { anchorChecks } from './anchorChecks.mjs'
@@ -240,6 +242,8 @@ test('desktop editor', async t => {
         window.restoreResults = []
         window.changes = []
         window.digests = []
+        let readingKeys
+        window.setReadingKeys = keys => { readingKeys = keys; window.jump() }
         let onBrowseBlocks
         window.setBrowseShortcut = fn => { onBrowseBlocks = fn; window.jump() }
         let digestEnabled = false
@@ -256,7 +260,7 @@ test('desktop editor', async t => {
             onLocationChange={value => locations.push(value)}
             onAnchorChange={enabled ? value => anchors.push(value) : undefined}
             onContextChange={withContext ? value => contexts.push(value) : undefined}
-            onBrowseBlocks={onBrowseBlocks}
+            readingKeys={readingKeys} onBrowseBlocks={onBrowseBlocks}
             onBlockDigest={digestEnabled ? digest => digests.push(digest) : undefined}
             onSyntaxIssues={listIssues ? items => issueLists.push(items) : undefined}
             onOutlineChange={withOutline ? items => outlines.push(items) : undefined}
@@ -438,6 +442,7 @@ test('desktop editor', async t => {
   await syntaxIssueChecks(t, page, { mount, selection })
   await lineEditChecks(t, page, { mount, selection, sample })
   await blockAvailabilityChecks(t, page, { mount, key })
+  await readingKeyChecks(t, page, { mount, key, latest })
   await browseBlockChecks(t, page, { mount, key, latest, sample })
   await actionChecks(t, page, { mount, key, latest, sample })
   await anchorChecks(t, page, { mount, click, sample, latest })

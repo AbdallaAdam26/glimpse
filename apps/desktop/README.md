@@ -30,7 +30,7 @@ With a file open, choose **Enter distraction-free mode** in Commands to hide the
 
 Choose **Exit** in the file bar or **Exit distraction-free mode** in Commands to restore the controls. The mode starts off for each opened document and stays out of preferences and profiles.
 
-Press **F6** then **B** in the editor or choose **Browse block summaries** in Commands to skim named functions and methods in the current JavaScript, TypeScript, Python or Rust file. Type part of a name or sentence to filter. ↑ and ↓ move through the list. Enter jumps to the declaration, and Escape leaves your selection and folds in place. This works in read-only mode and with the active-block summary turned off.
+Press **F6** then **B** (default) in the editor or choose **Browse block summaries** in Commands to skim named functions and methods in the current JavaScript, TypeScript, Python or Rust file. Type part of a name or sentence to filter. ↑ and ↓ move through the list. Enter jumps to the declaration, and Escape leaves your selection and folds in place. This works in read-only mode and with the active-block summary turned off.
 
 When the local parser finds supporting evidence, switch from **Summaries** to **Strengths** or **Trade-offs**. Each result shows one observation and its source line. Press Tab from search and use ← or → to switch views. Shift+Tab returns to search. Your query filters both names and observations. Enter jumps to the cited evidence. Switching views reuses the same analysis.
 
@@ -227,7 +227,11 @@ Pairing uses CodeMirror’s local `closeBrackets` extension from [@codemirror/au
 
 If settings arrive after a file opens, its current level and edits stay in place. Missing or unreadable preferences use the defaults. If saving fails, the changes still work for this session. Reopen Reading and choose **Retry save** to try again. See [local settings storage](src-tauri/README.md#reader-preferences).
 
-In JavaScript, TypeScript, Python or Rust, use the numbered controls to change the current view. Press **F6** in the editor to focus the controls, then press **1** through **4**. With the reading controls focused, use **J** or **K** to move between blocks and **Space** to toggle the current fold. Escape returns to editing. Numbers typed in the editor remain ordinary text.
+In JavaScript, TypeScript, Python or Rust, use the reading controls to change the current view. With the default keys, press **F6** in the editor to focus the controls, then press **1** through **4**. With the reading controls focused, use **J** or **K** to move between blocks and **Space** to toggle the current fold. Escape returns to editing. Letters and numbers typed in the editor remain ordinary text.
+
+Expand **Reading → Reading keys** to customize the seven F6 actions. Assign a distinct lowercase letter (a–z) or digit (0–9) to each action. You can swap keys before choosing **Apply keys**. Closing Reading discards unapplied edits. **Reset keys** restores the default layout immediately. F6, Escape, the arrows and Space stay fixed. Command hints and shortcut searches follow the applied layout.
+
+Saved settings and named and portable profiles include the complete `readingKeys` layout only when customized. Older settings and profiles use the defaults.
 
 | Level | View |
 | --- | --- |
@@ -262,7 +266,7 @@ At 12 profiles, delete one before importing. If the list changes during an impor
 
 ### Rust source
 
-Open a `.rs` file directly, through **Folder** or with **Quick Open**. Use **Outline** or **Go to Symbol** (⇧⌘P or Ctrl+Shift+P) to jump to declarations in the current buffer, including unsaved changes. Press **F6** to switch reading levels, move between blocks with **J** and **K**, or toggle a fold with **Space**. These controls also work in read-only mode.
+Open a `.rs` file directly, through **Folder** or with **Quick Open**. Use **Outline** or **Go to Symbol** (⇧⌘P or Ctrl+Shift+P) to jump to declarations in the current buffer, including unsaved changes. Press **F6** to switch reading levels, move between blocks with **J** and **K** by default, or toggle a fold with **Space**. These controls also work in read-only mode.
 
 **Summary** folds function bodies and supported data declarations. **Preview** shows selected lines from longer bodies. **Source** reveals the full text. Use **Find Workspace Symbols** (⌘T or Ctrl+T) to search saved Rust declarations across a folder. A match inside a raw identifier selects the entire name, including `r#`.
 
@@ -278,7 +282,7 @@ Syntax highlighting and reading use [@codemirror/lang-rust 6.0.2](https://github
 
 ### Python source and stubs
 
-Open a Python source file (`.py`) or type stub (`.pyi`) to use syntax highlighting, all four reading levels and folding. **Outline** and **Go to Symbol** list classes, functions and methods. Search by a qualified name such as `Reader.load` to find a method in its class. Use **F6** then **J** or **K** to move between declarations. Navigation and folding also work in read-only mode.
+Open a Python source file (`.py`) or type stub (`.pyi`) to use syntax highlighting, all four reading levels and folding. **Outline** and **Go to Symbol** list classes, functions and methods. Search by a qualified name such as `Reader.load` to find a method in its class. With default keys, use **F6** then **J** or **K** to move between declarations. Navigation and folding also work in read-only mode.
 
 Python reading uses [CodeMirror’s Python language package](https://github.com/codemirror/lang-python) and the [Lezer Python parser](https://www.npmjs.com/package/@lezer/python) locally. It does not run the file or require a Python interpreter. Level 2 folds bodies to show signatures.
 

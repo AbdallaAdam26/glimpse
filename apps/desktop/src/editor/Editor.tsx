@@ -8,11 +8,13 @@ import { useSearchHit, type SearchHitProps } from './useSearchHit'
 import { reviewMessage } from './folds'
 import { previewLimit } from './preview'
 import { validPosition } from './readingPosition'
+import { defaultReadingKeys, isReadingKeys, type ReadingKeys } from './readingKeys'
 import { supportsContext } from './languages'
 import './editor.css'
 
 type Props = BufferProps & SearchHitProps & {
   distractionFree?: boolean
+  readingKeys?: ReadingKeys
   onBrowseBlocks?: () => void
   restore?: RestoreRequest
   onRestoreResult?: (requestId: number, error?: string) => void
@@ -34,6 +36,8 @@ function BufferView(props: Props) {
   const { host, editor, review, supported, positions } = useBuffer({ ...props, initialPosition, initialLevel, previewLines })
   const { level, controls, act, open, jump, navigate, exit, selected, showSource } =
     useEditorActions(editor, supported, initialLevel, previewLines)
+  const readingKeys = isReadingKeys(props.readingKeys) ? props.readingKeys : defaultReadingKeys
+  const navigation = { act, exit, onBrowseBlocks, readingKeys }
   const [enteringTools, setEnteringTools] = useState(false)
   const lastRestore = useRef<number | undefined>(undefined)
   const lastJump = useRef<number | undefined>(undefined)
@@ -74,9 +78,9 @@ function BufferView(props: Props) {
   return (
     <div className="glimpse-editor" data-reading-level={level}
       data-distraction-free={props.distractionFree && !enteringTools || undefined}>
-      <Toolbar readOnly={props.readOnly} controls={controls} level={supported ? level : null} act={act} exit={exit} onBrowseBlocks={onBrowseBlocks} />
+      <Toolbar readOnly={props.readOnly} controls={controls} level={supported ? level : null} {...navigation} />
       {review && level !== 1 && <div className="glimpse-review">{reviewMessage}</div>}
-      {level === 1 && <SymbolList editor={editor} act={act} exit={exit} onBrowseBlocks={onBrowseBlocks} selected={selected} open={open} />}
+      {level === 1 && <SymbolList editor={editor} {...navigation} selected={selected} open={open} />}
       <div className="glimpse-buffer" ref={host} inert={level === 1}
         onKeyDownCapture={event => {
           if (event.nativeEvent.isComposing || event.keyCode === 229 || editor.current?.composing) return

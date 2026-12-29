@@ -10,6 +10,7 @@ import type { Choice } from './rank'
 export type Panel = 'outline' | 'notes' | 'context'
 export type WorkspaceActions = {
   path: string
+  readingKeys: Settings['readingKeys']
   distractionFree: boolean
   localCompletions: boolean
   toggleDistractionFree: () => void
@@ -120,25 +121,26 @@ export function commands(actions: Commands) {
   if (canBack) add('Go Back', 'Editor', () => editor('back'), 'Alt+←', 'previous location')
   if (canForward) add('Go Forward', 'Editor', () => editor('forward'), 'Alt+→', 'next location')
   if (symbols) {
+    const readingKey = (action: keyof Settings['readingKeys']) => 'F6 ' + workspace.readingKeys[action].toUpperCase()
     add('Go to Symbol', 'Editor', symbols, modifier === '⌘' ? '⇧⌘P' : 'Ctrl+Shift+P', 'declarations in file')
     if (workspace.canInspect) {
       add('Toggle block context', 'Panels', () => toggle('context'), 'F8', 'evidence imports')
-      add('Browse block summaries', 'Editor', workspace.browseBlocks, 'F6 B', 'search functions methods digest')
+      add('Browse block summaries', 'Editor', workspace.browseBlocks, readingKey('browseBlocks'), 'search functions methods digest')
     }
     if (workspace.startWalkthrough) add('Start block walkthrough', 'Panels', workspace.startWalkthrough, undefined, 'context steps source order')
     if (workspace.openDiagram) add('Open block diagram', 'Panels', workspace.openDiagram, undefined, 'context relationships flow callers')
     add('Toggle outline sidebar', 'Panels', () => toggle('outline'), undefined, 'symbols')
-    add('Next block', 'Editor', () => editor('nextBlock'), 'F6 J')
-    add('Previous block', 'Editor', () => editor('previousBlock'), 'F6 K')
+    add('Next block', 'Editor', () => editor('nextBlock'), readingKey('nextBlock'))
+    add('Previous block', 'Editor', () => editor('previousBlock'), readingKey('previousBlock'))
     add('List syntax issues', 'Editor', workspace.listIssues, undefined, 'parser errors recovery points')
     add('Next syntax issue', 'Editor', () => editor('nextSyntaxIssue'), undefined, 'parse error')
     add('Previous syntax issue', 'Editor', () => editor('previousSyntaxIssue'), undefined, 'parse error')
     add('Toggle fold', 'Editor', () => editor('toggleFold'), 'F6 Space', 'unfold')
     add('Fold all', 'Editor', () => editor('foldAll'))
-    add('Symbol outline', 'Reading level 1', () => editor('outline'), 'F6 1')
-    add('Summary', 'Reading level 2', () => editor('summary'), 'F6 2')
-    add('Preview', 'Reading level 3', () => editor('preview'), 'F6 3')
-    add('Source', 'Reading level 4', () => editor('source'), 'F6 4')
+    add('Symbol outline', 'Reading level 1', () => editor('outline'), readingKey('outline'))
+    add('Summary', 'Reading level 2', () => editor('summary'), readingKey('summary'))
+    add('Preview', 'Reading level 3', () => editor('preview'), readingKey('preview'))
+    add('Source', 'Reading level 4', () => editor('source'), readingKey('source'))
   }
   return list
 }

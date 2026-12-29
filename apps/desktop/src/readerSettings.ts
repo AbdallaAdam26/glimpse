@@ -1,3 +1,5 @@
+import { defaultReadingKeys, isReadingKeys, type ReadingKeys } from './editor/readingKeys'
+import { sameKeys } from './readingKeyLabels'
 import type { FocusDimming } from './editor/focusDimming'
 import { validTabWidths } from './tabWidths'
 import type { ReaderDisplay } from './editor/readerDisplay'
@@ -21,6 +23,7 @@ export const evidenceCounts = [3, 5, 10] as const
 export const contextLimits = [0, 8, 32, 128] as const
 
 export type Settings = Typography & {
+  readingKeys: ReadingKeys
   defaultLevel: Level
   previewLines: typeof previewCounts[number]
   evidenceRows: typeof evidenceCounts[number]
@@ -39,6 +42,7 @@ export type Settings = Typography & {
 }
 
 export const defaults: Settings = {
+  readingKeys: defaultReadingKeys,
   defaultLevel: 3,
   previewLines: 3,
   evidenceRows: 5,
@@ -82,6 +86,8 @@ export function readSettings(value: unknown): Settings | undefined {
   if (defaultLevel !== 1 && defaultLevel !== 2 && defaultLevel !== 3 && defaultLevel !== 4) return
   if (typeof fontSize !== 'number' || !sizes.includes(fontSize)) return
   if (Object.keys(value).some(key => !Object.hasOwn(defaults, key))) return
+  const readingKeys = 'readingKeys' in value ? value.readingKeys : defaultReadingKeys
+  if (!isReadingKeys(readingKeys)) return
   const count = 'previewLines' in value ? value.previewLines : defaults.previewLines
   const previewLines = previewCounts.find(size => size === count)
   if (previewLines === undefined) return
@@ -114,7 +120,7 @@ export function readSettings(value: unknown): Settings | undefined {
   const display = 'display' in value ? value.display : defaults.display
   if (!validDisplay(display)) return
   return {
-    defaultLevel, previewLines, evidenceRows, fontSize, ...typography, display,
+    readingKeys, defaultLevel, previewLines, evidenceRows, fontSize, ...typography, display,
     blockTreatment, blockSummaries, summaryPlacement, tradeoffHints, peekInsights,
     symbolBreadcrumbs, smartPairs, localCompletions, focusDimming, contextLimitKiB,
   }
@@ -122,7 +128,7 @@ export function readSettings(value: unknown): Settings | undefined {
 
 export function storedSettings(settings: Settings) {
   const {
-    defaultLevel, previewLines, evidenceRows, fontSize, display,
+    readingKeys, defaultLevel, previewLines, evidenceRows, fontSize, display,
     blockTreatment, blockSummaries, summaryPlacement, tradeoffHints, peekInsights,
     symbolBreadcrumbs, smartPairs, localCompletions, focusDimming, contextLimitKiB,
   } = settings
@@ -130,6 +136,7 @@ export function storedSettings(settings: Settings) {
     defaultLevel,
     fontSize,
     ...storedTypography(settings),
+    ...(!sameKeys(readingKeys) && { readingKeys }),
     ...(previewLines !== defaults.previewLines && { previewLines }),
     ...(evidenceRows !== defaults.evidenceRows && { evidenceRows }),
     ...(contextLimitKiB !== 0 && { contextLimitKiB }),
