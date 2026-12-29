@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { BlockContext } from '../../editor/blockContext'
 import type { callPath } from '../../editor/callPath'
 import type { ReportLine } from '../useEvidenceLine'
@@ -54,6 +54,7 @@ function Tree({ graph, go, onEvidenceLine }: { graph: Graph; go: (line: number) 
 }
 
 export function CallPath({ path, text, block, follow, jump, onEvidenceLine }: Props) {
+  const region = useRef<HTMLElement>(null)
   const [graph, setGraph] = useState<Graph | null | 'failed'>()
   useEffect(() => {
     let active = true
@@ -63,12 +64,20 @@ export function CallPath({ path, text, block, follow, jump, onEvidenceLine }: Pr
     return () => { active = false }
   }, [path, text, block])
 
+  useLayoutEffect(() => {
+    const panel = region.current
+    if (graph && panel?.matches(':focus-visible') && document.hasFocus()) {
+      panel.querySelector<HTMLButtonElement>('.flow-node')?.focus()
+    }
+  }, [graph])
+
   function go(line: number) {
     if (line === block.line) jump(line)
     else follow(line, block.line)
   }
 
-  return <section className="block-diagram call-path" aria-label={'Call path for ' + block.name} onKeyDown={diagramKeys}>
+  return <section ref={region} tabIndex={graph === undefined ? 0 : -1}
+    className="block-diagram call-path" aria-label={'Call path for ' + block.name} onKeyDown={diagramKeys}>
     {graph === undefined ? <p role="status">Reading local calls…</p>
       : graph === 'failed' ? <p role="alert">Couldn’t read local calls. Reopen Call path to retry.</p>
       : !graph?.nodes.length || !graph.edges.length ? <p role="status">No verified local call path available for this block.</p>
