@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { pythonMatchChecks } from './pythonMatchChecks.mjs'
 import { pythonMethodChainChecks } from './pythonMethodChainChecks.mjs'
 import { pythonTryChecks } from './pythonTryChecks.mjs'
 import { pythonConditionalChecks } from './pythonConditionalChecks.mjs'
@@ -16,6 +17,7 @@ export async function pythonFlowChecks(t, page, mount, click) {
   await pythonMethodChainChecks(t, page, { open, current, click })
   await pythonTryChecks(t, page, { open, current, click })
   await pythonConditionalChecks(t, page, { open, current, at, click })
+  await pythonMatchChecks(t, page, { open, current, at, click })
 
   await t.test('Python Flow maps four guards including elif and preserves original raise lines', async () => {
     await open([

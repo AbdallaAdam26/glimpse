@@ -4,7 +4,7 @@ import { isFunction, type Enclosing, type Node } from './enclosing'
 
 type Exit = { kind: 'return' | 'throw'; label: string; line: number; column?: number }
 export type BranchFlow = {
-  form?: 'conditional' | 'switch' | 'match'
+  form?: 'conditional' | 'switch' | 'match' | 'pythonMatch'
   subject?: string
   guards: Array<{ condition: string; line: number; column?: number; exit: Exit }>
   fallback: Exit
