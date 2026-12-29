@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react'
 import { relatedTests } from '../editor/relatedTests'
 import { workspaceScan } from '../folders/workspaceScan'
 import { pickFolder, type Location } from '../folders/pickFolder'
+import type { FileSteps } from './useFileHistory'
 import { FilePicker } from './FilePicker'
 
 type Listing = { files: string[]; truncated: boolean }
 type Props = {
+  history?: FileSteps['history']
   relatedTo?: string
   location?: Location
   navigate: (location: Location) => void
@@ -13,7 +15,7 @@ type Props = {
   close: () => void
 }
 
-export function QuickOpen({ relatedTo, location, navigate, openFile, close }: Props) {
+export function QuickOpen({ history, relatedTo, location, navigate, openFile, close }: Props) {
   const [loaded, setLoaded] = useState<{ id: string; listing: Listing }>()
   const [error, setError] = useState('')
   const id = location?.id
@@ -32,7 +34,7 @@ export function QuickOpen({ relatedTo, location, navigate, openFile, close }: Pr
         }
         const result = await workspaceScan<Listing>('workspace_files', { id }, () => active)
         if (!active) return
-        const files = relatedTo ? relatedTests(relatedTo, result.files) : result.files
+        const files = relatedTo ? relatedTests(relatedTo, result.files) : [...new Set(result.files)]
         setLoaded({ id, listing: { ...result, files } })
       } catch (reason) {
         if (active) setError((id ? 'Couldn’t list files. ' : 'Couldn’t choose folder. ') + String(reason))
@@ -44,7 +46,7 @@ export function QuickOpen({ relatedTo, location, navigate, openFile, close }: Pr
 
   const choosing = !id && !error
   const busy = choosing ? 'Choosing folder…' : !listing && !error ? 'Listing files…' : undefined
-  return <FilePicker title={relatedTo ? 'Related tests or source' : 'Quick Open'}
+  return <FilePicker history={history} title={relatedTo ? 'Related tests or source' : 'Quick Open'}
     placeholder={relatedTo ? 'Filter filename suggestions' : 'Search workspace files'}
     empty={relatedTo ? 'No related filenames found' : undefined} files={listing?.files} close={close}
     open={async path => id ? openFile(id, path) : false}

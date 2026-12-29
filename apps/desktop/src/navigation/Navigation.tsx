@@ -73,10 +73,10 @@ export function Navigation(props: Props) {
         inReference: mode === 'referenceCommands', quick, fileHistory, related, search, workspaceSymbols, save: props.dirty ? save : undefined })} />}
     {(mode === 'search' || mode === 'symbols') && <FindInFiles symbols={mode === 'symbols'} key={mode + location?.id}
       location={location} navigate={navigate} openMatch={props.openMatch} close={close} />}
-    {mode === 'history' && props.steps.history && <FilePicker key={location?.id} {...props.steps.history}
+    {mode === 'history' && props.steps.history && <FilePicker key={location?.id} files={props.steps.history.files} open={props.steps.history.open}
       title="Workspace file history" placeholder="Search workspace file history" close={close} />}
     {mode === 'related' && location && relatedTo && <QuickOpen key={location.id} relatedTo={relatedTo}
       location={location} navigate={navigate} openFile={openFile} close={close} />}
-    {mode === 'files' && <QuickOpen location={location} navigate={navigate} openFile={openFile} close={close} />}
+    {mode === 'files' && <QuickOpen history={props.steps.history} location={location} navigate={navigate} openFile={openFile} close={close} />}
   </>
 }

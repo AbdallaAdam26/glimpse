@@ -6,7 +6,7 @@ type History = { id?: string; visits: ReadingVisit[]; index: number }
 export type FileSteps = {
   previous?: () => void
   next?: () => void
-  history?: { files: string[]; open: (path: string) => Promise<boolean> }
+  history?: { files: string[]; prior: string[]; open: (path: string) => Promise<boolean> }
 }
 
 export function useFileHistory(id: string | undefined, path: string | undefined,
@@ -39,6 +39,7 @@ export function useFileHistory(id: string | undefined, path: string | undefined,
   const steps: FileSteps = { previous: step(index - 1), next: step(index + 1) }
   if (active && visits.length > 1) {
     steps.history = {
+      prior: visits.slice(0, index).reverse().map(visit => visit.path),
       files: visits.filter(visit => visit !== active).map(visit => visit.path),
       async open(path) {
         const visit = visits.find(item => item.path === path)
