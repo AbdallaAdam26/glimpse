@@ -236,3 +236,56 @@ for (const width of [320, 1050]) {
     })
   }
 }
+
+test('narrow sample previews both local hops without moving source and expanded Enter still follows', async t => {
+  const { page, editor, summaries, key, click, panel, active, requests, errors } = await sample(t, 320)
+  await summaries.first().press('Enter')
+  await panel.getByRole('button', { name: 'Show requireAuth at line 1' }).waitFor()
+  await click('Diagram')
+  await click('Call path')
+  const tree = panel.getByRole('region', { name: 'Call path for requireAuth' })
+  const node = name => tree.getByRole('button', { name: 'Go to definition of ' + name })
+  const validate = node('validateSession at line 6')
+  const cache = node('readCache at line 15')
+  const tip = page.locator('.call-purpose')
+  const check = async (button, sentence) => {
+    assert.equal(await tip.innerText(), sentence)
+    assert.equal(await button.getAttribute('aria-description'), sentence)
+    assert.ok(await tip.evaluate(el => {
+      const box = el.getBoundingClientRect()
+      return box.top >= 0 && box.left >= 0 && box.right <= innerWidth && box.bottom <= innerHeight
+    }))
+  }
+  const first = 'Returns true only if session has a numeric expiresAt and expiry > now.'
+  const second = 'Returns null when entry === undefined and otherwise returns the result of JSON.parse.'
+  await validate.waitFor()
+  const sourceState = () => editor.evaluate(el => [el.innerText, el.parentElement.scrollTop, el.querySelector('.cm-activeLine').textContent])
+  const before = await sourceState()
+  await validate.hover()
+  const position = await validate.boundingBox()
+  await check(validate, first)
+  assert.ok(!(await focused(validate)))
+  await page.mouse.move(0, 0)
+  await tip.waitFor({ state: 'detached' })
+  assert.deepEqual(await validate.boundingBox(), position)
+  await validate.focus()
+  await check(validate, first)
+  await key('ArrowDown')
+  assert.equal(await tip.count(), 0)
+  await key('ArrowDown')
+  await check(cache, second)
+  assert.ok(await focused(cache))
+  assert.deepEqual(await sourceState(), before)
+  await click('Expand diagram')
+  await tip.waitFor({ state: 'detached' })
+  await cache.focus()
+  await check(cache, second)
+  assert.equal(await editor.locator('.cm-evidenceLine').count(), 0)
+  await key('Enter')
+  await tip.waitFor({ state: 'detached' })
+  assert.match(await active.innerText(), /function readCache/)
+  await click('Back')
+  assert.match(await active.innerText(), /function requireAuth/)
+  assert.deepEqual(await requests(), [])
+  assert.deepEqual(errors, [])
+})

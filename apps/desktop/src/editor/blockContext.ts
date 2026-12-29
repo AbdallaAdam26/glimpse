@@ -57,9 +57,9 @@ function documentation(doc: Text, block: Enclosing) {
   if (!doc.sliceString(line.from, prev.from).trim()) return { from: prev.from, to }
 }
 
-export function blockContext(doc: Text, block: Enclosing, bindings: Bindings, revision: number): BlockContext | null {
+export function blockContext(doc: Text, block: Enclosing, bindings: Bindings, revision: number,
+  evidence = sourceFacts(block, bindings)): BlockContext | null {
   const { start, body, kind, name, nameEnd } = block
-  const evidence = sourceFacts(block, bindings)
   if (!evidence) return null
   let partial = evidence.partial
   function excerpt(from: number, to: number, limit: number) {

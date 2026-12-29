@@ -35,10 +35,13 @@ export function rustPathSource(path: string, text: string, block: BlockContext, 
     }
   }
 
-  function read(line: number) {
+  function context(line: number) {
     const fn = declarations.get(line)
-    if (!fn) return
-    const fresh = rustContext(doc, fn, block.revision, tree)
+    if (fn) return rustContext(doc, fn, block.revision, tree)
+  }
+
+  function read(line: number) {
+    const fresh = context(line)
     if (!fresh || line === block.line && (!current(block, fresh) || block.partial !== fresh.partial)) return
     const sites: { line: number, target: number }[] = []
     let partial = fresh.partial
@@ -47,8 +50,8 @@ export function rustPathSource(path: string, text: string, block: BlockContext, 
       if (declarations.get(fact.targetLine)) sites.push({ line: fact.line, target: fact.targetLine })
       else partial = true
     }
-    return { sites, partial }
+    return { fresh, sites, partial }
   }
 
-  return { read, target }
+  return { read, target, context }
 }

@@ -33,3 +33,19 @@
   .call-tree ul > li::before { height: 25px }
   .call-tree ul > li:not(:last-child)::after { top: 16px }
 }
+.call-purpose {
+  position: fixed;
+  z-index: 10;
+  pointer-events: none;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(38ch, 100vw - 16px);
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--panel);
+  box-shadow: 0 0 0 1px var(--line), 0 3px 12px #0002;
+  color: var(--ink);
+  font-size: var(--glimpse-explanation-size, 13px);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}

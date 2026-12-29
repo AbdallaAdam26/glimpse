@@ -1,24 +1,34 @@
 import type { BlockContext } from './blockContext'
 import { callPathSource } from './callPathSource'
 
+type PathNode = { name: string; line: number; summary?: BlockContext['summary'] }
+
 type CallPath = {
-  nodes: Array<{ name: string; line: number }>
+  nodes: PathNode[]
   edges: Array<{ from: number; to: number; line: number }>
   truncated: boolean
+}
+
+function addSummary(node: PathNode, fresh: BlockContext | null | undefined) {
+  if (!fresh || fresh.partial || fresh.rangesPartial || fresh.name !== node.name || fresh.line !== node.line) return
+  const summary = fresh.summary
+  if (summary && summary.line >= fresh.line && summary.line <= fresh.endLine) node.summary = summary
 }
 
 export function callPath(path: string, text: string, block: BlockContext): CallPath | null {
   const source = callPathSource(path, text, block)
   if (!source) return null
-  const nodes = [{ name: block.name, line: block.line }]
+  const nodes: PathNode[] = [{ name: block.name, line: block.line }]
   const edges: CallPath['edges'] = []
   const seen = new Set([block.line])
   let truncated = false
-  let frontier = [block.line]
+  let frontier = [nodes[0]]
   for (let depth = 0; depth < 2; depth++) {
-    const next: number[] = []
-    for (const from of frontier) {
+    const next: PathNode[] = []
+    for (const entry of frontier) {
+      const from = entry.line
       const calls = source.read(from)
+      addSummary(entry, calls?.fresh)
       if (!calls || calls.partial) truncated = true
       for (const { line, target } of calls?.sites ?? []) {
         const node = source.target(target)
@@ -32,12 +42,13 @@ export function callPath(path: string, text: string, block: BlockContext): CallP
         if (!seen.has(to)) {
           seen.add(to)
           nodes.push(node)
-          next.push(to)
+          next.push(node)
         }
         edges.push({ from, to, line })
       }
     }
     frontier = next
   }
+  for (const node of frontier) addSummary(node, source.context(node.line))
   return edges.length ? { nodes, edges, truncated } : null
 }
