@@ -26,6 +26,10 @@ Choose **Explore sample**. You can follow the full example without opening a per
 
 For your own code, open a file or folder and press **F8** inside a function. Use the search icon in Context to find a block by name or behavior. **Strengths** and **Trade-offs** link observations to source lines when the parser recognizes a supported pattern. See the [desktop guide](apps/desktop/README.md) for editing, local history and settings.
 
+### How explanations work
+
+The summaries, diagrams and line links in the sample run locally. Direct AI connections are disabled in this preview. To use a separate AI tool, open a supported file from a workspace and choose **F8 → Review AI access → Review source**. When available, **Preview AI prompt** shows exactly what you can copy. Copying puts code on your system clipboard. You decide whether to share it. See [manual handoff and privacy](docs/PROVIDERS.md#manual-handoff) for response validation and provider limits.
+
 ## Read a file or folder in the terminal
 
 With Rust 1.96.0 installed, run this from the repository root.

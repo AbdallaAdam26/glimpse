@@ -6,13 +6,19 @@
 - **Claude and OpenCode ACP · Unsupported** — Glimpse has no direct subscription route through these options.
 - **Unable to verify AI access** — The local check failed or returned an unexpected result. Access stays blocked.
 
+## Disk status
+
+After workspace verification, a clean editor shows **Checking disk…** while Glimpse [compares the active file](../apps/desktop/src-tauri/src/files/disk/status.rs) with the version last opened or saved. The result is **Disk matches save**, **Changed on disk**, **File replaced**, **File missing** or **Disk unverified**. With **Unsaved changes**, the review skips this check. The prompt always uses the reviewed editor selection.
+
+The review [shares disk checks with recovery](../apps/desktop/src/recovery/useDiskStatus.ts). Refocusing Glimpse refreshes the status. Choosing **Dismiss** on the recovery notice clears the result to **Disk unverified** until the next check. Closing the review leaves an independent manual or automatic check running.
+
 ## Manual handoff
 
 Open **Review AI access → Review source → Preview AI prompt**. The [manual handoff](../apps/desktop/src/intelligence/ManualHandoff.tsx) appears only after the [workspace check](../apps/desktop/src/intelligence/AccessReview.tsx) succeeds and the selection has no source warnings.
 
-1. Review the exact code, instructions and selection offsets. Confirm permission to share, then choose **Copy prompt**. [Copying](../apps/desktop/src/intelligence/CopyPrompt.tsx) rechecks the workspace and writes to the system clipboard.
-2. Decide whether to paste into a trusted tool. Its privacy and billing terms apply. Glimpse never sends the prompt or connects to that tool.
-3. Paste its JSON into **Paste JSON response** and choose **Check response**. Glimpse [checks the target and citations locally](../apps/desktop/src/intelligence/handoffResponse.ts). Verify the claims against the code.
+1. Review the code, instructions and offsets. Check **I have permission to share this code.** Then choose **Copy prompt**. [Copying](../apps/desktop/src/intelligence/CopyPrompt.tsx) rechecks the workspace and puts the entire prompt, including source, on the system clipboard. Clipboard history or sync may retain it.
+2. If the preview folds, use **Review copied prompt** to reopen it. You decide whether to paste into a trusted tool. Its privacy and billing terms apply. Glimpse never connects to that tool or reads the clipboard for you.
+3. In **Paste JSON response**, paste the reply and press **Cmd+Enter** or **Ctrl+Enter**, or choose **Check response**. Glimpse [checks the target and citations locally](../apps/desktop/src/intelligence/handoffResponse.ts). Verify the claims against the code.
 
 ## Local safeguard before request preparation
 

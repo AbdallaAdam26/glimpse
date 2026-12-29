@@ -8,6 +8,7 @@ test('recovery comparison scrolls independently and keeps both actions in view',
     source, text: source.replaceAll('= 1', '= 2'),
   })
   await page.setViewportSize({ width: 320, height: 640 })
+  await click('More')
   await review()
   await click('Compare with editor')
   const scroll = view.locator('.disk-diff .cm-scroller')
