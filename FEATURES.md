@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Walk through for and while headers in JavaScript, TypeScript and Python. Desktop build and 575 focused checks passed.
+
 - [x] Read source-linked summaries of simple two-call returns in Python. Desktop build and 558 editor and focused context checks passed.
 
 - [x] Inspect excluded same-file ranges by kind and jump to their lines in Review source. Desktop build and 92 offline browser checks passed.

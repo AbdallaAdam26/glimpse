@@ -363,6 +363,8 @@ The evidence list follows source order and shows five rows by default. Choose **
 
 Open **Walkthrough** above the source evidence list to skim one cited line at a time. It groups local observations by line in source order. This order does not predict which lines run. Complete blocks with at least two supported lines show up to 12 steps. Imports are excluded.
 
+In JavaScript, TypeScript and Python, **For loop** and **While loop** steps show the loop header’s source line. **Show source** jumps to that line. A loop appears once in source order, regardless of how many times it might run.
+
 Use **Previous step**, **Next step**, the arrow keys, Home or End to browse without moving the editor caret or opening folds. **Show source** jumps to the current line. Escape collapses the walkthrough. Editing the source or selecting another block clears the current step.
 
 Turn on **Reading → Local explanations only** to hide **Review AI access** across files until you turn it off or reload the app. Local summaries and evidence remain available. This session choice stays out of saved settings and profiles. Toggling it makes no access checks and changes no permissions or consent.

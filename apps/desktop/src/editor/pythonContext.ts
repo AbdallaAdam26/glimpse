@@ -1,3 +1,4 @@
+import { rememberLoops } from './walkthroughLoops'
 import { callerExcerpts } from './callerSites'
 import { pythonImports } from './pythonImports'
 import { pythonCallIndex } from './pythonCalls'
@@ -84,8 +85,10 @@ export function pythonContext(doc: Text, fn: Node, revision: number, tree: Tree,
     ...(links ? { imports: links.imports } : {}),
     ...ranges,
   }
-  if (!stub && !partial && !ranges.rangesPartial && evidence.tries.length && !pythonErrors(tree).malformed) {
-    rememberExceptions(result, doc, evidence.tries)
+  const hasHeaders = evidence.tries.length || evidence.loops.length
+  if (hasHeaders && !stub && !partial && !ranges.rangesPartial && !pythonErrors(tree).malformed) {
+    if (evidence.tries.length) rememberExceptions(result, doc, evidence.tries)
+    if (evidence.loops.length) rememberLoops(result, doc, evidence.loops)
   }
   return result
 }

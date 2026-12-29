@@ -475,3 +475,5 @@ Delayed import review uses React functional state updates and the existing mock 
 The excluded range list reuses the Glimpse context manifest and disclosure components. Tests use synthetic source and mocked IPC. No external code or dependencies added.
 
 Python chain summaries reuse Glimpse parser helpers and the existing Lezer tree. Fixtures are synthetic. No new dependencies or copied external code.
+
+Loop steps reuse the existing Lezer syntax tree and Glimpse walkthrough. Synthetic fixtures include comment-like text to check parser exclusions. No external code or new dependencies.

@@ -18,6 +18,7 @@ export function pythonFacts(doc: Text, body: Node, excerpt: (from: number, to: n
   targets?: ReadonlyMap<number, CallTarget>) {
   const ranges: { kind: Fact['kind'], from: number, to: number, target?: CallTarget }[] = []
   const tries: Node[] = []
+  const loops: Node[] = []
   let partial = false
   let awaited = false
   body.cursor().iterate(ref => {
@@ -35,6 +36,10 @@ export function pythonFacts(doc: Text, body: Node, excerpt: (from: number, to: n
     }
     const from = node.from
     switch (node.name) {
+      case 'ForStatement':
+      case 'WhileStatement':
+        if (loops.length < 32) loops.push(node)
+        break
       case 'TryStatement':
         if (tries.length < 32) tries.push(node)
         break
@@ -61,5 +66,5 @@ export function pythonFacts(doc: Text, body: Node, excerpt: (from: number, to: n
   const facts = ranges.slice(0, 32).map(({ from, to, target, ...fact }) => locatedFact({
     ...fact, ...(target && { targetLine: target.line }), label: excerpt(from, to, 100), line: doc.lineAt(from).number,
   }, from, to, target?.offset))
-  return { facts, awaited, tries, partial: partial || ranges.length > 32 }
+  return { facts, awaited, tries, loops, partial: partial || ranges.length > 32 }
 }

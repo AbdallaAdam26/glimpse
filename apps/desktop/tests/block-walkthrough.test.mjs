@@ -175,3 +175,77 @@ test('only explicit Context block steps resume Walkthrough at step one without s
   assert.equal(await toggle.getAttribute('aria-expanded'), 'false')
   await check()
 })
+
+for (const extension of ['js', 'ts', 'py']) {
+  test(extension + ' loop headers are keyboard steps with live source lines after an edit', async t => {
+    const lines = extension === 'py' ? [
+      'def drain(items, limit):',
+      '    for item in items:',
+      '        limit += item',
+      '    while limit > 0:',
+      '        limit -= 1',
+    ] : [
+      extension === 'ts' ? 'function drain(items: number[], limit: number) {' : 'function drain(items, limit) {',
+      '  for (const item of items) {',
+      '    limit += item',
+      '  }',
+      '  while (limit > 0) {',
+      '    limit -= 1',
+      '  }',
+      '}',
+    ]
+    const index = extension === 'py' ? 3 : 4
+    const { page, key, editor, active, toggle, steps, next, show, status, check } =
+      await open(t, extension, lines.join('\r\n'))
+    async function step(kind, row, excerpt) {
+      await steps.getByText(kind, { exact: true }).waitFor()
+      assert.equal(await steps.locator('code').innerText(), excerpt.trim())
+      await steps.getByText('L' + row, { exact: true }).waitFor()
+    }
+
+    await key('F8')
+    await toggle.press('Enter')
+    assert.ok(await focused(next))
+    await step('For loop', 2, lines[1])
+    await key('ArrowRight')
+    await step('While loop', index + 1, lines[index])
+    assert.match(await active.innerText(), /drain/)
+    await key('Tab')
+    assert.ok(await focused(show))
+    await key('Enter')
+    assert.ok(await focused(editor))
+    assert.equal((await active.innerText()).trim(), lines[index].trim())
+
+    await active.getByText('0', { exact: true }).dblclick()
+    await page.keyboard.insertText('12')
+    await status('Unsaved')
+    await steps.waitFor({ state: 'hidden' })
+    await toggle.press('Space')
+    await step('For loop', 2, lines[1])
+    await key('End')
+    await step('While loop', index + 1, lines[index].replace('0', '12'))
+    await key('Home')
+    await show.press('Enter')
+    assert.equal((await active.innerText()).trim(), lines[1].trim())
+    await key('ControlOrMeta+z')
+    await status('Saved')
+    await steps.waitFor({ state: 'hidden' })
+    await check()
+  })
+}
+
+test('loop keywords in strings and comments cannot create a walkthrough', async t => {
+  const text = [
+    'function describe() {',
+    '  const label = "for (const item of items)"',
+    '  // while (ready) {',
+    '  return label',
+    '}',
+  ].join('\n')
+  const { key, panel, toggle, check } = await open(t, 'js', text)
+  await key('F8')
+  const evidence = panel.getByRole('list', { name: 'Source evidence' })
+  await evidence.getByRole('button', { name: /return label/ }).waitFor()
+  assert.equal(await toggle.count(), 0)
+  await check()
+})
