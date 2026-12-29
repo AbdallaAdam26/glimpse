@@ -32,7 +32,9 @@ Review the selection before sharing it. Examples in comments and legitimate temp
 
 The [shared prompt](../apps/desktop/src-tauri/src/providers/schema.rs) requires visible claim prose and a span of code that directly supports each claim. Anchor the citation on the first line within the span that contains meaningful code. A closing brace padded with zero-width spaces cannot anchor a claim. Any combination of whitespace, structural delimiters, control characters and Unicode default ignorable characters alone is insufficient.
 
-Multilingual identifiers, operators and emoji sequences can provide visible evidence. Count all original UTF-16 code units when measuring offsets, including invisible characters and line breaks. Neither builder strips characters from the reviewed source.
+Each behavior, strength and tradeoff must include at least one Unicode letter or number outside `Default_Ignorable_Code_Point`. Punctuation, symbols, operators, emoji and invisible filler alone cannot satisfy this prose check. A single qualifying character passes this minimum, so the check cannot guarantee a useful explanation.
+
+Cited code has a separate visibility rule. Multilingual identifiers, operators and emoji sequences can provide visible evidence even without letters or numbers. Count all original UTF-16 code units when measuring offsets, including invisible characters and line breaks. Neither builder strips characters from the reviewed source.
 
 The Rust envelope parsers return original candidate text. After matching the request ID, revision and selection bounds, [ReviewedSelection](../apps/desktop/src-tauri/src/reviewed_selection.rs) must call [`providers::valid_evidence(candidate, source, from)`](../apps/desktop/src-tauri/src/providers/evidence.rs) with the reviewed source and its absolute start. A failed evidence check maps to `WrongCandidate`. The helper returns only a boolean and never rewrites the answer.
 

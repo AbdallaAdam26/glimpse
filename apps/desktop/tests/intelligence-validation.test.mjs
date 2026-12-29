@@ -122,24 +122,35 @@ test('invisible padding cannot turn a closing brace into evidence', () => {
 })
 
 for (const field of ['behavior', 'strengths', 'tradeoffs']) {
-  test('rejects delimiter-only prose in ' + field, () => {
-    for (const text of [' }\u200b', '};', '() [] {},;', '\u3164]);\ufe0f']) {
+  test('requires a non-ignorable Unicode letter or number in ' + field, () => {
+    for (const text of [
+      ' }\u200b', '};', '() [] {},;', '\u3164]);\ufe0f', '...', '??', '—', '+=', '❤️', '👩\u200d💻',
+      '±', '\u3164!', '\u115f…', '\u200b', '\u115f—\u1160', '\uffa0??', '\u0301', '∑', '🌱'.repeat(120),
+    ]) {
       const claim = { ...behavior, text }
-      assert.equal(validate({ ...response, [field]: field === 'behavior' ? claim : [claim] }), undefined)
+      assert.equal(validate({ ...response, [field]: field === 'behavior' ? claim : [claim] }), undefined, text)
+    }
+    for (const text of [
+      '茶', 'مرحبا', 'Δ', '한글', '𐐀', '३', 'Ⅷ', '²', '👩\u200d💻 + x',
+      '値を返す。', 'می\u200cخواند', '数量 👩\u200d💻', '?? ٣', '½', '\u3164…한',
+    ]) {
+      const claim = { ...behavior, text }
+      const result = validate({ ...response, [field]: field === 'behavior' ? claim : [claim] })
+      assert.equal((field === 'behavior' ? result.summary : result.insights[0]).text, text)
     }
   })
 }
 
-test('all claim types need visible text and preserve multilingual and joined sequences', () => {
+test('all claim types reject invisible text and retain the raw UTF-16 limit', () => {
   for (const text of [' \u200b\u00ad ', '\u200c\u200d', '\ufff9', '\u115f\u3164', '\ufe0f\u{E0100}', '\u{E0061}']) {
     const claim = { ...behavior, text }
     assert.equal(validate({ ...response, behavior: claim }), undefined)
     assert.equal(validate({ ...response, strengths: [claim] }), undefined)
     assert.equal(validate({ ...response, tradeoffs: [claim] }), undefined)
   }
-  for (const text of ['値を返す。', 'می\u200cخواند', '👩\u200d💻', '❤️', '??']) {
-    assert.equal(validate({ ...response, behavior: { ...behavior, text } })?.summary.text, text)
-  }
+  const exact = '𐐀'.repeat(120)
+  assert.equal(validate({ ...response, behavior: { ...behavior, text: exact } })?.summary.text, exact)
+  assert.equal(validate({ ...response, behavior: { ...behavior, text: exact + ' ' } }), undefined)
 })
 
 test('rejects a Go trade-off citing only the closing brace', () => {

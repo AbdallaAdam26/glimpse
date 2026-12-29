@@ -6,7 +6,9 @@ use regex::Regex;
 use serde_json::Value;
 use std::{collections::BTreeSet, sync::LazyLock};
 
-static MEANINGFUL: LazyLock<Regex> = LazyLock::new(|| {
+static PROSE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"[[\p{L}\p{N}]--\p{Default_Ignorable_Code_Point}]").unwrap());
+static MEANINGFUL_CODE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"[^\s{}()\[\],;\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}]").unwrap()
 });
 static FORBIDDEN: LazyLock<Regex> =
@@ -61,7 +63,7 @@ fn check_claim(claim: &Value, units: &[u16], from: u64) -> Option<String> {
     let text = claim["text"].as_str()?;
     if claim.as_object()?.len() != 3
         || text.encode_utf16().count() > 240
-        || !MEANINGFUL.is_match(text)
+        || !PROSE.is_match(text)
         || FORBIDDEN.is_match(text)
     {
         return None;
@@ -69,7 +71,7 @@ fn check_claim(claim: &Value, units: &[u16], from: u64) -> Option<String> {
     let offset = |n: &Value| usize::try_from(n.as_u64()?.checked_sub(from)?).ok();
     let span = units.get(offset(&claim["from"])?..offset(&claim["to"])?)?;
     let excerpt = String::from_utf16(span).ok()?;
-    if !MEANINGFUL.is_match(&excerpt) {
+    if !MEANINGFUL_CODE.is_match(&excerpt) {
         return None;
     }
     let prose = SPACE.replace_all(text.trim_matches(space), " ");

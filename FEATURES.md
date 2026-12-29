@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Reject punctuation-only provider claims while retaining multilingual prose and valid source operator citations. Verified with 143 native tests and 32 frontend checks offline.
+
 - [x] Expand Behavior to see longer lists of source-linked details below a local summary.
 
 - [x] Explore a bundled read-only session example from startup with real file summaries, Context, interactive flow and source jumps.
