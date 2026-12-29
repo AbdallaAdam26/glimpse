@@ -657,3 +657,5 @@ Observation navigation reuses the local block digest, source ranges and React di
 docs/desktop-preview.png is an original Chromium capture of Glimpse using tests/fixtures/reader/session.ts. No external artwork or third-party code added.
 
 Sample search reuses existing local navigation and block picker code. No new dependencies or external code added.
+
+The focus regression uses existing Playwright locators and the desktop test fixture. No external code or dependencies added.

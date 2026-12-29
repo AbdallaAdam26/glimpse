@@ -148,7 +148,8 @@ test('narrow file preview leaves code visible and light mode carries into folder
   await dialog.getByText(/Text on background/).waitFor()
   await click('Reset Text')
   await click('Apply')
-  assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Reading')
+  const reading = page.getByRole('button', { name: 'Reading', exact: true })
+  assert.ok(await reading.evaluate(button => button === document.activeElement))
   const surface = async name => {
     const popup = page.getByRole('dialog', { name })
     await popup.waitFor()
