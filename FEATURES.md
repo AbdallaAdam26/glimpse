@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] At 336 px and below, More groups History and Folder while keeping Save, Open, Commands and Context visible. Escape dismisses More without closing Context. The design guide records window-specific observations and their limits. Verified an isolated production build and 15 toolbar, breadcrumb, save and folder tests.
+
 - [x] The access review leads with the subscription billing limitation and distinguishes copy and paste from connected inference. Consent and privacy details remain available. Verified an isolated production build and 22 browser tests, including disabled and unverified policy states. No live requests.
 
 - [x] A successful copy folds the prompt for review and brings the response field into view. Ctrl+Enter or Command+Enter checks pasted JSON. Escape returns focus and cancels pending clipboard data. Verified the isolated production build and 13 synthetic handoff tests. This workflow is manual and does not enable connected inference.

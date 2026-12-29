@@ -52,7 +52,7 @@ function App() {
     aria-label={file ? 'Folder' : undefined} data-hint={file ? 'Folder · ' + folderShortcut : undefined} disabled={!!busy || pendingNotes} onClick={browse}
     aria-haspopup="dialog" aria-keyshortcuts="Meta+Shift+O Control+Shift+O" title={file ? undefined : `Browse folder (${folderShortcut})`}>
     {file ? <FileIcon name="folder" /> : location ? 'Browse folder' : 'Open folder…'}
-    {!file && <kbd>{folderShortcut}</kbd>}
+    <kbd>{folderShortcut}</kbd>
   </button>
 
   function saveFromButton(button: HTMLButtonElement) {
@@ -82,7 +82,6 @@ function App() {
     </button>
     if (!workspace) return <>{opener}{folder}{navigation}{settings}{lock}</>
     return <>
-      {!workspace.distractionFree && folder}
       {settings}
       {navigation}
       {!workspace.distractionFree && opener}
@@ -102,7 +101,7 @@ function App() {
           <Workspace readOnly={source.readOnly} key={file.id} path={file.path} initialText={file.initialText} startEditing={file.startEditing}
             text={file.text} original={file.original} searchHit={file.searchHit} peekPosition={file.peekPosition} onNoteStatus={setNoteStatus}
             workspaceFile={workspaceFile} workspaceLevel={workspaceFile ? workspaceLevel?.level : undefined} pins={pins} visit={visit}
-            onChange={change} busy={busy} actions={actions}
+            onChange={change} busy={busy} folder={folder} actions={actions}
           />
         </FileState>
       </ReaderPreferences>

@@ -725,3 +725,5 @@ Toolbar layout uses CSS flex wrapping and the existing Glimpse reading controls.
 Manual handoff uses existing Glimpse validation, browser disclosure controls and a simulated clipboard for tests. No new external dependencies.
 
 OpenCode Go details use existing Glimpse styles and the billing references in [the Go integration notes](docs/OPENCODE-GO.md). No copied UI or new dependencies.
+
+The compact toolbar is original Glimpse UI. [Design notes](docs/DESIGN-SYSTEM.md) cite Cursor and Dia references and distinguish observed behavior from design choices. No external product screenshots, icons or code included.
