@@ -60,6 +60,21 @@ test('Atlas reading guide leads to middleware, session validation and the cache 
   await imported.getByRole('button', { name: /Imported summary .*three guards.*expiry > now.*line 5/ }).press('Enter')
   assert.match(await peek.locator('.peek-line:focus').innerText(), /if \(!session/)
   assert.match(await active.innerText(), /function requireAuth/)
+  const behavior = imported.getByText('Behavior', { exact: true })
+  const observations = imported.getByRole('button', { name: /^Imported Behavior/ })
+  await behavior.waitFor()
+  assert.equal(await observations.count(), 0)
+  await behavior.press('Space')
+  for (const [line, text, code] of [
+    [6, 'Returns false if session lacks the expiresAt property.', 'if (!("expiresAt" in session)) return false'],
+    [8, 'Returns false if expiry is not a number.', 'if (typeof expiry !== "number") return false'],
+    [9, 'Returns expiry > now.', 'return expiry > now'],
+  ]) {
+    await imported.getByRole('button', { name: 'Imported Behavior · ' + text + ' · line ' + line, exact: true }).press('Enter')
+    assert.equal(await peek.locator('.peek-line:focus code').textContent(), '  ' + code)
+    assert.match(await active.innerText(), /function requireAuth/)
+  }
+  assert.equal(await peekCount(), 1)
   const open = peek.getByRole('button', { name: 'Open file · src/session.ts', exact: true })
   await open.focus()
   assert.deepEqual((await calls()).filter(([cmd]) => cmd === 'open_workspace_file').map(([, args]) => args.relativePath),

@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] F8 Peek offers additional imported behavior evidence, including the Atlas validation guards. Desktop build and 36 browser checks passed.
+
 - [x] Open a resolved import from Peek with normal workspace history and unsaved-change checks. Desktop build and 52 browser checks passed with mocked IPC.
 
 - [x] Atlas API reading path covers folder overview, cross-file imports and the cache parse warning. Desktop build, 23 browser checks with mocked IPC, 369 native binary tests, formatting and strict Clippy passed.

@@ -77,17 +77,23 @@ export function SourceInsights({ insights = [], summary, jump, imported, expandT
   function rows(kind: keyof typeof labels) {
     return insights.filter(item => {
       if (item.kind !== kind) return false
-      if (kind !== 'behavior' || summary?.line !== item.line) return true
+      if (kind !== 'behavior' || !summary) return true
+      if (imported && summary.text === item.text) return false
+      if (summary.line !== item.line) return true
       return summary.text !== item.text && !summary.text.startsWith(item.text.slice(0, -1) + ' and otherwise ')
     }).map(item => link(labels[kind], item, kind))
   }
 
+  const behavior = rows('behavior')
   const strengths = rows('strength')
   const tradeoffs = rows('tradeoff')
 
   return <div className="insights" role="group" aria-label={imported ? 'Imported source insights' : 'Source insights'}>
     {sentence}
-    {rows('behavior')}
+    {imported ? behavior.length > 0 && <details>
+      <summary>Behavior</summary>
+      {behavior}
+    </details> : behavior}
     {strengths.length > 0 && <details>
       <summary>Strengths</summary>
       {strengths}

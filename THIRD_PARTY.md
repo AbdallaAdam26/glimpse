@@ -553,3 +553,5 @@ Guard behavior uses existing Lezer syntax helpers and original synthetic cases i
 Atlas API is original demonstration code adapted from the Glimpse session fixture. Native resolution and browser checks use existing project helpers.
 
 Opening imports from Peek reuses Glimpse workspace navigation and original synthetic fixtures. No external code added.
+
+Imported behavior uses existing Glimpse parser observations and original synthetic browser fixtures.

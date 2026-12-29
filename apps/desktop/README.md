@@ -191,7 +191,7 @@ The separate [local overview scan](src-tauri/README.md#folder-overview) checks u
 ### Try the Atlas API reading path
 
 1. Open [tests/fixtures/atlas-api](tests/fixtures/atlas-api) as a folder. In **Reading guide**, choose `src/middleware.ts`.
-2. In **Preview**, place the caret on `requireAuth`, press **F8** and choose **Peek validateSession**. Activate the imported summary to highlight the first guard in `src/session.ts`.
+2. In **Preview**, place the caret on `requireAuth`, press **F8** and choose **Peek validateSession**. Activate the imported summary to highlight the first guard in `src/session.ts`. Expand **Behavior** to inspect the property check, numeric check and expiry comparison without leaving `middleware.ts`.
 3. In the Peek, choose **Open file** to read the current `src/session.ts` from disk. Place the caret on `validateSession`, press **F8** and follow the missing `expiresAt` explanation.
 4. Choose **Peek readCache**. A missing entry returns `null`. Expand **Trade-offs** and activate the warning to highlight the `JSON.parse` call that can throw on malformed input. The caret stays in `session.ts`.
 
@@ -554,7 +554,7 @@ In Rust, open a workspace file named exactly `main.rs`, `lib.rs` or `mod.rs`. Wi
 
 Rust lookup is limited to simple ASCII identifiers and direct calls. A competing `helper/mod.rs` makes the target ambiguous. Nested modules, `#[path]`, globs, aliases, external crates and macros are unsupported. Other top-level declarations or incomplete syntax can prevent a match. Glimpse never runs a Rust build or indexes workspace callers for Rust. See [Rust sibling checks](src-tauri/README.md#rust-sibling-modules).
 
-With **Reading → Peek insights** enabled, Peek in both **Evidence** and **Diagram → Dependencies** can show a short explanation of the imported function. Expand **Strengths** or **Trade-offs** when available. Activate a sentence to highlight its supporting line inside the excerpt. The caller’s caret stays in place. The explanation uses only the verified source already loaded for Peek, with no further file reads. It describes the imported function’s syntax and makes no prediction about what happens at the call site.
+With **Reading → Peek insights** enabled, Peek in both **Evidence** and **Diagram → Dependencies** can show a short explanation of the imported function. Expand **Behavior** for additional observations with visible source lines beyond the summary. It starts closed for each new Peek. **Strengths** and **Trade-offs** appear separately when available. Activate a sentence to highlight its supporting line inside the excerpt. The caller’s caret stays in place. The explanation uses only the verified source already loaded for Peek, with no further file reads. It describes the imported function’s syntax and makes no prediction about what happens at the call site.
 
 Peek flags partial analysis and omits links to shortened or hidden lines. If analysis is unavailable, the excerpt and **Open in reference** remain usable. Peek insights default to on independently of **Block summaries**. Reading settings and named and portable profiles store `peekInsights: false` only when disabled. **Reset** turns them back on.
 

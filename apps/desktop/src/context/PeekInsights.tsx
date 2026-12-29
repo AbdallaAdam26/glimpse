@@ -17,7 +17,7 @@ function explain({ excerpt, relativePath, imported }: Props) {
       line < excerpt.line + excerpt.rows.length && !excerpt.shortened.has(line)
     const sentence = result.summary ?? result.insights?.find(item => item.kind === 'behavior')
     const summary = sentence && visible(sentence) ? sentence : undefined
-    const details = result.insights?.filter(item => item.kind !== 'behavior') ?? []
+    const details = result.insights ?? []
     const insights = details.filter(visible)
     return {
       summary,
