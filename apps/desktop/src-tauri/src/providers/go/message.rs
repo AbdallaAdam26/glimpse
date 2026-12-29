@@ -5,7 +5,7 @@ use super::{
 use serde::Deserialize;
 use serde_json::value::RawValue;
 
-const MAX_BYTES: usize = 64 * 1024;
+pub(super) const MAX_BYTES: usize = 64 * 1024;
 const MAX_TEXT_UNITS: usize = 8192;
 
 #[derive(Debug, Eq, PartialEq)]

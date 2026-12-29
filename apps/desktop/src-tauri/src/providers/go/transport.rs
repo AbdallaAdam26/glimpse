@@ -1,0 +1,97 @@
+mod http;
+#[cfg(test)]
+mod tests;
+
+use super::{SessionId, message::MAX_BYTES};
+use std::sync::atomic::{AtomicBool, Ordering};
+
+const ENDPOINT: &str = "https://opencode.ai/inference/go/anthropic/v1/messages";
+const AGENT: &str = concat!("Glimpse/", env!("CARGO_PKG_VERSION"));
+
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum TransportError {
+    Cancelled,
+    SessionChanged,
+    InvalidHeader,
+    InvalidRequest,
+    Network,
+    Status(u16),
+    InvalidResponse,
+    TooLarge,
+}
+
+struct Message<'a> {
+    key: &'a str,
+    conversation: &'a str,
+    body: &'a str,
+}
+
+struct Guard<'a> {
+    expected: &'a SessionId,
+    current: &'a SessionId,
+    cancelled: &'a AtomicBool,
+}
+
+impl Guard<'_> {
+    fn check(&self) -> Result<(), TransportError> {
+        if self.cancelled.load(Ordering::Acquire) {
+            return Err(TransportError::Cancelled);
+        }
+        if !self.expected.same_active_session(self.current) {
+            return Err(TransportError::SessionChanged);
+        }
+        Ok(())
+    }
+}
+
+type Reply = Result<(u16, Vec<u8>), TransportError>;
+
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) fn message_sender<'a>(
+    expected: &SessionId,
+    key: &'a str,
+    conversation: &'a str,
+) -> impl FnOnce(&SessionId, &str, &AtomicBool) -> Reply + Send + 'a {
+    sender(expected, key, conversation, http::post)
+}
+
+fn sender<'a>(
+    expected: &SessionId,
+    key: &'a str,
+    conversation: &'a str,
+    post: impl FnOnce(Message<'_>, &Guard<'_>) -> Reply + Send + 'a,
+) -> impl FnOnce(&SessionId, &str, &AtomicBool) -> Reply + Send + 'a {
+    let expected = expected.clone();
+    move |current, body, cancelled| {
+        let guard = Guard {
+            expected: &expected,
+            current,
+            cancelled,
+        };
+        guard.check()?;
+        if !(1..=4096).contains(&key.len())
+            || !key
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"-._~+/=".contains(&b))
+            || !(1..=128).contains(&conversation.len())
+            || !conversation
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+        {
+            return Err(TransportError::InvalidHeader);
+        }
+        if !super::request::is_prepared(body) {
+            return Err(TransportError::InvalidRequest);
+        }
+        let result = post(
+            Message {
+                key,
+                conversation,
+                body,
+            },
+            &guard,
+        );
+        guard.check()?;
+        result
+    }
+}
