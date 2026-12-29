@@ -37,7 +37,11 @@
   background: var(--panel, #181b1f);
 }
 .glimpse-tools button:disabled { opacity: .55; cursor: default; }
-.glimpse-tools button:enabled:hover, .glimpse-buffer .glimpse-fold:hover {
+.glimpse-tools button:enabled:hover {
+  color: var(--ink, #d9dce2);
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+.glimpse-buffer .glimpse-fold:hover {
   color: var(--accent, #9cc5fe);
   background: var(--panel, #181b1f);
 }
@@ -51,6 +55,13 @@
 .glimpse-levels [aria-pressed="true"] {
   color: var(--accent, #9cc5fe);
   background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.glimpse-levels button[aria-pressed="true"]:hover {
+  color: var(--accent, #9cc5fe);
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+.glimpse-tools button:enabled:active {
+  background: color-mix(in srgb, currentColor 24%, transparent);
 }
 :is(.glimpse-editor, .glimpse-reference) button:focus-visible { outline: 2px solid var(--accent, #9cc5fe); outline-offset: -2px; }
 .glimpse-buffer .glimpse-doc {
@@ -100,12 +111,28 @@
   color: var(--accent, #9cc5fe);
 }
 @container (max-width: 540px) {
+  .glimpse-levels { position: relative; --level-label-width: 4.75em; }
+  .glimpse-levels button:last-child { margin-right: calc(var(--level-label-width) + .5em); }
+  .glimpse-levels span {
+    position: absolute;
+    right: 0;
+    width: var(--level-label-width);
+    text-align: left;
+    pointer-events: none;
+  }
   .glimpse-levels button:not([aria-pressed="true"]) span { display: none; }
+  .glimpse-levels:has(:focus-visible) button:not(:focus-visible) span { display: none; }
+  .glimpse-levels button:focus-visible span { display: inline; }
+  @media (hover: hover) {
+    .glimpse-levels:not(:has(:focus-visible)):has(button:hover) button:not(:hover) span { display: none; }
+    .glimpse-levels button:hover span { display: inline; }
+  }
   .glimpse-tools { padding-inline: 4px; }
   .glimpse-tools button { padding-inline: 5px; }
 }
 @container (max-width: 360px) {
-  .glimpse-tools button { padding-inline: .25em; }
+  .glimpse-tools, .glimpse-levels { gap: 1px; }
+  .glimpse-tools button { padding-inline: .2em; }
   .glimpse-levels button { min-width: 24px; }
 }
 
