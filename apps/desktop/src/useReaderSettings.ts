@@ -4,9 +4,10 @@ import { applyTypography } from './typography'
 import { defaults, readSettings, storedSettings, type Settings } from './readerSettings'
 
 export function useReaderSettings() {
-  const [fileSummaries, setFileSummaries] = useState(false)
+  const [fileOverride, setFileSummaries] = useState<boolean>()
   const [localOnly, setLocalOnly] = useState(false)
   const [settings, setSettings] = useState(defaults)
+  const fileSummaries = fileOverride ?? (settings.blockSummaries && settings.summaryPlacement === 'file')
   const [status, setStatus] = useState<'loading' | 'ready' | 'fallback' | 'saving' | 'failed'>(isTauri() ? 'loading' : 'ready')
   const strength = useRef<'subtle' | 'medium'>('subtle')
   const writes = useRef<Promise<void> | null>(null)

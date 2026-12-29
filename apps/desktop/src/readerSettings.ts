@@ -14,7 +14,7 @@ export const blockTreatments = {
 }
 
 export const contextSides = { right: 'Right', left: 'Left' }
-export const summaryPlacements = { bottom: 'Bottom line', inline: 'Inline' }
+export const summaryPlacements = { bottom: 'Bottom line', inline: 'Inline', file: 'Entire file' }
 export const cursorStyles = { wide: 'Wide', underline: 'Underline' }
 export const cursorLabel = (style?: ReaderDisplay['cursorStyle']) => style ? cursorStyles[style] : 'Standard'
 export const readingWidths = [80, 100, 120] as const
@@ -110,8 +110,11 @@ export function readSettings(value: unknown): Settings | undefined {
   if (typeof blockSummaries !== 'boolean') return
   if ('contextSide' in value && value.contextSide !== 'left') return
   const contextSide = 'contextSide' in value ? 'left' : defaults.contextSide
-  if ('summaryPlacement' in value && value.summaryPlacement !== 'inline') return
-  const summaryPlacement = 'summaryPlacement' in value ? 'inline' : defaults.summaryPlacement
+  let summaryPlacement = defaults.summaryPlacement
+  if ('summaryPlacement' in value) {
+    if (value.summaryPlacement !== 'inline' && value.summaryPlacement !== 'file') return
+    summaryPlacement = value.summaryPlacement
+  }
   if ('tradeoffHints' in value && value.tradeoffHints !== false) return
   if ('peekInsights' in value && value.peekInsights !== false) return
   const tradeoffHints = !('tradeoffHints' in value)
@@ -154,7 +157,7 @@ export function storedSettings(settings: Settings) {
     ...(blockTreatment !== defaults.blockTreatment && { blockTreatment }),
     ...(!blockSummaries && { blockSummaries }),
     ...(contextSide === 'left' && { contextSide }),
-    ...(summaryPlacement === 'inline' && { summaryPlacement }),
+    ...(summaryPlacement !== defaults.summaryPlacement && { summaryPlacement }),
     ...(!tradeoffHints && { tradeoffHints }),
     ...(!peekInsights && { peekInsights }),
     ...(symbolBreadcrumbs && { symbolBreadcrumbs }),

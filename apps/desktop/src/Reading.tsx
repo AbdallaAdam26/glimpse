@@ -26,6 +26,11 @@ export function Reading({ settings, status, save, fileSummaries, setFileSummarie
   const keysButton = useRef<HTMLButtonElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
 
+  function applyWithSummaryDefaults(next: Settings) {
+    setFileSummaries(undefined)
+    save(next)
+  }
+
   function show(button: HTMLButtonElement) {
     const panel = dialog.current!
     const anchor = button.closest('.filebar[data-quiet]') ?? button
@@ -79,11 +84,11 @@ export function Reading({ settings, status, save, fileSummaries, setFileSummarie
         </label>}
         {matches('Block summaries') && <label>Block summaries
           <input type="checkbox" checked={settings.blockSummaries}
-            onChange={event => save({ ...settings, blockSummaries: event.target.checked })} />
+            onChange={event => applyWithSummaryDefaults({ ...settings, blockSummaries: event.target.checked })} />
         </label>}
         {matches('Summary placement') && <label>Summary placement
           <select className="summary-placement" value={settings.summaryPlacement}
-            onChange={event => save({ ...settings, summaryPlacement: event.target.value as Settings['summaryPlacement'] })}>
+            onChange={event => applyWithSummaryDefaults({ ...settings, summaryPlacement: event.target.value as Settings['summaryPlacement'] })}>
             {Object.entries(summaryPlacements).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>}
@@ -170,12 +175,12 @@ export function Reading({ settings, status, save, fileSummaries, setFileSummarie
         {matches('Appearance') && <button className="action appearance-toggle" aria-haspopup="dialog"
           onClick={() => { dialog.current?.close(); appearance() }}>Appearance<span aria-hidden="true">›</span></button>}
         <footer>
-          {!query && <button className="action" onClick={() => { setKeysOpen(false); save(defaults) }}>Reset</button>}
+          {!query && <button className="action" onClick={() => { setKeysOpen(false); applyWithSummaryDefaults(defaults) }}>Reset</button>}
           {status === 'saving' && <span role="status">Saving…</span>}
           <button className="action" onClick={() => dialog.current?.close()}>Done</button>
         </footer>
       </div>
     </dialog>
-    {profiles && <Profiles settings={settings} status={status} save={save} close={() => setProfiles(false)} />}
+    {profiles && <Profiles settings={settings} status={status} save={applyWithSummaryDefaults} close={() => setProfiles(false)} />}
   </>
 }
