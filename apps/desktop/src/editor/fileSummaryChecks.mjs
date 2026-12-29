@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { summaryScrollChecks } from './summaryScrollChecks.mjs'
 import { readFile } from 'node:fs/promises'
 
 export async function fileSummaryChecks(t, page, { mount, click, key }) {
@@ -291,4 +292,6 @@ export async function fileSummaryChecks(t, page, { mount, click, key }) {
       assert.equal(await rows.textContent(), await page.evaluate(() => digests[0].items[0].summary))
     }
   })
+
+  await summaryScrollChecks(t, page, { mount, key })
 }

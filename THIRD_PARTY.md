@@ -647,3 +647,5 @@ Promise.allSettled observations use existing local syntax and binding checks. No
 Observation comparison reuses local syntax analysis, citation checks and the existing disclosure. No external code or dependencies added.
 
 Sample editing reuses the bundled session fixture, CodeMirror, comparison and discard components. No external code or dependencies added.
+
+Summary placement uses existing CodeMirror measurement APIs and CSS sticky positioning. No external code or dependencies added.
