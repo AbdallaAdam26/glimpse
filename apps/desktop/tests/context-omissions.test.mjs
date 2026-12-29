@@ -197,3 +197,58 @@ test('removing a flagged attachment aborts pending copy and keeps review across 
   assert.deepEqual(await copies(), [])
   assert.deepEqual(errors, [])
 })
+
+async function delayedImport(t) {
+  const primary = block.replace('return 42', 'return run()')
+  const definition = 'export function run() { return 7 }'
+  const app = await setup(t, { source: "import { run } from './lib'\n" + primary, symbol: 'read' })
+  const { page, preview } = app
+  await page.evaluate(text => {
+    window.importFile = { relativePath: 'lib.ts', text }
+    window.delayRead = true
+  }, definition)
+  await preview.getByRole('button', { name: /Attach imported/ }).click()
+  await preview.getByRole('button', { name: 'Include definition' }).click()
+  await page.waitForFunction(() => !!window.resume)
+  async function finish() {
+    await page.evaluate(() => { window.delayRead = false; window.resume() })
+    await preview.getByRole('button', { name: 'Remove excerpt' }).waitFor()
+  }
+  return { ...app, primary, definition, finish }
+}
+
+test('a delayed import clears newly checked omissions only behind a fresh review gate', async t => {
+  const app = await delayedImport(t)
+  const { preview, source, copy, copies, calls, errors, primary, definition, finish } = app
+  const line = omit(preview, 2)
+  await line.press('Space')
+  assert.equal(await source.textContent(), primary.replace(flagged, '[omitted]'))
+  await finish()
+  assert.equal(await source.textContent(), primary + '\n\n' + definition)
+  assert.equal(await line.isChecked(), false)
+  await copy.evaluate(node => node.click())
+  assert.deepEqual(await copies(), [])
+  await blocked(app)
+  const reads = async () => (await calls()).filter(([cmd]) => cmd === 'read_import_attachment').length
+  assert.equal(await reads(), 1)
+  await line.check()
+  await blocked(app)
+  await review(preview).press('Space')
+  await copy.press('Enter')
+  await preview.getByText('Selected source copied.').waitFor()
+  assert.deepEqual(await copies(), [primary.replace(flagged, '[omitted]') + '\n\n' + definition])
+  assert.equal(await reads(), 2)
+  assert.deepEqual(errors, [])
+})
+
+test('reviewing a range change while an import is pending cannot approve the later attachment', async t => {
+  const app = await delayedImport(t)
+  const { preview, finish, errors } = app
+  await omit(preview, 2).check()
+  await preview.getByRole('checkbox', { name: /Referenced import/ }).check()
+  await review(preview).check()
+  assert.ok(await review(preview).isChecked())
+  await finish()
+  await blocked(app)
+  assert.deepEqual(errors, [])
+})

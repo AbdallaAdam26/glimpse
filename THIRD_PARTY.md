@@ -469,3 +469,5 @@ The session-only explanation preference uses existing Glimpse React reading cont
 Returned method chain summaries use the existing Lezer syntax tree and Glimpse source ranges. No external code or new dependencies were added.
 
 Context omission review uses existing Glimpse preview controls and synthetic clipboard fixtures. No new dependencies or external code were introduced.
+
+Delayed import review uses React functional state updates and the existing mock clipboard. Both race regressions use synthetic source.
