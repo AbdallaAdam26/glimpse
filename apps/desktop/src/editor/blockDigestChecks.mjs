@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { digestImportChecks } from './digestImportChecks.mjs'
 import { loopTimingChecks } from './loopTimingChecks.mjs'
 import { loopAwaitChecks } from './loopAwaitChecks.mjs'
 import { digestCallChecks } from './digestCallChecks.mjs'
@@ -20,6 +21,7 @@ export async function blockDigestChecks(t, page, { mount, key }) {
   await loopAwaitChecks(t, page, { open, key })
   await digestCallChecks(t, page, { open, key })
   await digestInsightChecks(t, page, { open, key })
+  await digestImportChecks(t, page, { open, key })
 
   await t.test('Digest matches live Context for same-line TS functions, methods, arrows and complex bodies', async () => {
     const source = [

@@ -527,3 +527,5 @@ Rust match diagrams reuse existing Lezer Rust syntax and Glimpse Flow components
 Header checks extend the existing Glimpse warning patterns and Rust regex dependency. Synthetic header examples contain only inert fixture values.
 
 Python match diagrams use the existing Lezer Python grammar and Glimpse Flow components. Parsing logic and synthetic fixtures are original.
+
+The Imports view uses the existing Glimpse context bindings, digest and picker. Tests use original synthetic source fixtures.

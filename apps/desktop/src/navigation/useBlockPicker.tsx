@@ -10,11 +10,13 @@ type Props = { result?: BlockDigest | null; select: Jump; close: () => void }
 function BlockPicker({ result, select, close }: Props) {
   const [mode, setMode] = useState<Mode>('summary')
   const insights = result?.items.some(item => item.insights?.length)
-  const calls = result?.items.some(item => item.calls?.length)
-  const available = modes.filter(({ kind }) => kind === 'summary' || (kind === 'calls' ? calls : insights))
+  const available = modes.filter(({ kind }) => {
+    if (kind === 'calls' || kind === 'imports') return result?.items.some(item => item[kind]?.length)
+    return kind === 'summary' || insights
+  })
   const choices = result ? blockChoices(result, mode, select) : []
   const filter = available.length > 1 && <div className="block-modes" role="radiogroup" aria-label="Block view"
-    aria-describedby={mode === 'calls' ? 'picker-hint' : undefined}>
+    aria-describedby={mode === 'calls' || mode === 'imports' ? 'picker-hint' : undefined}>
     {available.map(({ kind, label }) => <label key={kind}>
       <input type="radio" name="block-view" checked={kind === mode} onChange={() => setMode(kind)} />
       <span>{label}</span>
@@ -22,10 +24,12 @@ function BlockPicker({ result, select, close }: Props) {
   </div>
   const hint = [
     mode === 'calls' && 'Shift+Enter to jump to the definition.',
+    mode === 'imports' && 'Shift+Enter to jump to the block declaration.',
     result?.partial && 'Partial results · Some blocks or evidence may be missing.',
   ].filter(Boolean).join(' ')
   const empty = available.find(item => item.kind === mode)?.empty
   const placeholder = mode === 'calls' ? 'Search callers and callees'
+    : mode === 'imports' ? 'Search blocks and imports'
     : mode === 'summary' ? 'Search names and summaries' : 'Search names and observations'
 
   return <Picker title="Block summaries" filter={filter} placeholder={placeholder}
