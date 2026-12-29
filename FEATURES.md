@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] See whether a supported final comparison includes equality directly in the local walkthrough.
+
 - [x] Step through a block from directly below its explanation and move to isolation and preview with Tab.
 
 - [x] Read local Rust summaries for simple return values and calls with a link to the expression.

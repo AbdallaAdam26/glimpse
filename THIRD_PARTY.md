@@ -573,3 +573,5 @@ File summaries reuse the existing CodeMirror 6 decorations, state and folding AP
 Rust return summaries use the existing Lezer Rust syntax tree and CodeMirror document. Original extraction rules and synthetic tests.
 
 Context reading order and focus tests use the original Atlas API fixture and existing browser harness. No external code or new dependencies.
+
+Comparison explanations use existing branch flow and local walkthrough evidence with the original session fixture. No new dependencies or external code.
