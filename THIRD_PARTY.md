@@ -745,3 +745,5 @@ These tests use existing Playwright fixtures and CodeMirror document access. No 
 The workflow documentation and recovery test use existing Glimpse components and fixtures. No new external material was added.
 
 Appearance spacing and Reading focus behavior use existing Glimpse styles and React event handlers. No new assets or dependencies.
+
+Context uses native details elements and existing Glimpse source links. Tests use synthetic local fixtures. No new dependencies or outside assets.
