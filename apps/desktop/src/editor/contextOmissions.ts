@@ -32,21 +32,36 @@ export function contextOmissions(source: string, omitted: ReadonlySet<number>): 
   let line = 0
   let delimiter = ''
   let key = ''
+  let awaitingClose = false
   const preview: string[] = []
   for (const [whole, content, ending] of source.matchAll(/([^\r\n]*)(\r\n?|\n|$)/g)) {
-    if (!hidden.has(++line) && !key) {
+    line++
+    if (awaitingClose) {
+      const close = /^[ \t]*(`|"""|''')[ \t]*[;,]?[ \t]*$/.exec(content)
+      if (close?.[1] !== delimiter) return null
+      awaitingClose = false
+      delimiter = ''
+      preview.push('[omitted]' + ending)
+      continue
+    }
+    if (!hidden.has(line) && !key) {
       if (delimiter) return null
       preview.push(whole)
       continue
     }
-    for (const [, marker, kind] of content.matchAll(keyMarker)) {
+    let footerEnd = 0
+    for (const match of content.matchAll(keyMarker)) {
+      const [token, marker, kind] = match
       if (marker === 'BEGIN' && !key) key = kind
-      else if (marker === 'END' && kind === key) key = ''
-      else return null
+      else if (marker === 'END' && kind === key) {
+        key = ''
+        footerEnd = match.index + token.length
+      } else return null
     }
     const next = pendingDelimiter(content, delimiter)
     if (next === null) return null
     delimiter = next
+    awaitingClose = !!delimiter && footerEnd > 0 && /^[ \t]*$/.test(content.slice(footerEnd))
     preview.push('[omitted]' + ending)
   }
   if (key || delimiter) return null
