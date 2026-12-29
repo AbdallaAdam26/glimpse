@@ -525,3 +525,5 @@ Flow preview positions use existing Lezer nodes and CodeMirror line offsets. Dec
 Rust match diagrams reuse existing Lezer Rust syntax and Glimpse Flow components. The syntax checks and synthetic examples are original.
 
 Header checks extend the existing Glimpse warning patterns and Rust regex dependency. Synthetic header examples contain only inert fixture values.
+
+Python match diagrams use the existing Lezer Python grammar and Glimpse Flow components. Parsing logic and synthetic fixtures are original.

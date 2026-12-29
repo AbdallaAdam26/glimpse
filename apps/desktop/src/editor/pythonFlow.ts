@@ -4,6 +4,7 @@ import type { Node } from './enclosing'
 import { methodChain } from './methodChain'
 import { simplePythonName } from './pythonBindings'
 import { pythonTrySummary } from './pythonTrySummary'
+import { pythonMatch } from './pythonMatch'
 import { pythonConditional } from './pythonConditional'
 import { guardNotes } from './pythonGuardNotes'
 
@@ -55,6 +56,7 @@ export function pythonFlow(doc: Text, body: Node, literal?: Node, rangesPartial 
   const items = children(body, literal)
   if (!rangesPartial && items.length === 1) {
     if (items[0].name === 'ReturnStatement') return pythonConditional(doc, items[0]) ?? returnedChain(doc, items[0])
+    if (items[0].name === 'MatchStatement') return pythonMatch(doc, items[0], exit)
     if (items[0].name === 'TryStatement') return pythonTrySummary(doc, items[0])
   }
   if (items[0]?.name !== 'IfStatement' || items.length > 5) return
