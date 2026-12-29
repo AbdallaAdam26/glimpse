@@ -198,6 +198,9 @@ impl<'a> Request<'a> {
             )?)
         })?;
         let response = send(dispatch, &self.cancelled).map_err(|failure| match failure {
+            TransportFailure::Cancelled if !self.cancelled.load(Ordering::Acquire) => {
+                Error::Gate(go_gate::Error::Blocked(go::Block::ConsentRequired))
+            }
             TransportFailure::Cancelled => Error::Cancelled,
             TransportFailure::Unavailable => Error::Transport,
         })?;

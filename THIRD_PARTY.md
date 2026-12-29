@@ -697,3 +697,5 @@ Flow overview uses existing Glimpse branch analysis and browser layout APIs. No 
 The AI access layout uses existing Glimpse review controls and theme tokens. No new dependencies or third-party code.
 
 Prompt cancellation uses browser focus APIs and the existing synthetic workspace fixtures. No additional dependencies or third-party code.
+
+Consent revalidation uses the existing Glimpse lease and transport. No external source or dependency added.

@@ -1,4 +1,5 @@
 use super::{Current, Error, Pending, Selection, SessionId, go};
+use crate::consent::Lease;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 pub struct Client<'a> {
@@ -40,7 +41,7 @@ impl<'a> Dispatch<'a> {
         cancelled: &AtomicBool,
     ) -> Result<Reply<'a>, TransportFailure> {
         let sender = go::message_sender(client.session, client.key, client.conversation);
-        self.send_with(cancelled, sender)
+        self.exchange(cancelled, sender)
     }
 
     pub fn send_with<E>(
@@ -48,12 +49,22 @@ impl<'a> Dispatch<'a> {
         cancelled: &AtomicBool,
         sender: impl FnOnce(&SessionId, &str, &AtomicBool) -> Result<(u16, Vec<u8>), E>,
     ) -> Result<Reply<'a>, TransportFailure> {
-        if cancelled.load(Ordering::Acquire) {
+        self.exchange(cancelled, |session, body, flag, _| {
+            sender(session, body, flag)
+        })
+    }
+
+    pub(crate) fn exchange<E>(
+        self,
+        cancelled: &AtomicBool,
+        sender: impl FnOnce(&SessionId, &str, &AtomicBool, &Lease) -> Result<(u16, Vec<u8>), E>,
+    ) -> Result<Reply<'a>, TransportFailure> {
+        let mut pending = self.0;
+        if cancelled.load(Ordering::Acquire) || pending.lease.is_cancelled() {
             return Err(TransportFailure::Cancelled);
         }
-        let mut pending = self.0;
-        let result = sender(&pending.expected, &pending.body, cancelled);
-        if cancelled.load(Ordering::Acquire) {
+        let result = sender(&pending.expected, &pending.body, cancelled, &pending.lease);
+        if cancelled.load(Ordering::Acquire) || pending.lease.is_cancelled() {
             return Err(TransportFailure::Cancelled);
         }
         let (status, bytes) = result.map_err(|_| TransportFailure::Unavailable)?;

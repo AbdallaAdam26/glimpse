@@ -45,10 +45,7 @@ pub(super) fn request(client: &Client, message: Message<'_>) -> Result<Request, 
 pub(super) fn post(message: Message<'_>, guard: &Guard<'_>) -> Reply {
     let client = client()?;
     let request = request(&client, message)?;
-    guard.check()?;
-    let response = client
-        .execute(request)
-        .map_err(|_| TransportError::Network)?;
+    let response = execute_checked(guard, || client.execute(request))?;
     guard.check()?;
     if response.headers().contains_key(CONTENT_ENCODING) {
         return Err(TransportError::InvalidResponse);
@@ -59,6 +56,14 @@ pub(super) fn post(message: Message<'_>, guard: &Guard<'_>) -> Reply {
         response,
         guard,
     )
+}
+
+pub(super) fn execute_checked<T, E>(
+    guard: &Guard<'_>,
+    execute: impl FnOnce() -> Result<T, E>,
+) -> Result<T, TransportError> {
+    guard.check()?;
+    execute().map_err(|_| TransportError::Network)
 }
 
 pub(super) fn read_response(

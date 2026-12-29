@@ -9,11 +9,17 @@ use serde_json::json;
 
 const NOW: u64 = 1_893_456_000_000;
 
-fn with_gate(test: impl FnOnce(Current<'_>, &SessionId, Lease)) {
+fn granted() -> (Consent, Lease) {
     let scope = go_gate::scope("fixture").unwrap();
     let mut consent = Consent::default();
     consent.set_scope(Some(scope.clone()));
     assert!(consent.grant(consent.review().unwrap(), &scope));
+    let lease = consent.lease(&scope).unwrap();
+    (consent, lease)
+}
+
+fn with_gate(test: impl FnOnce(Current<'_>, &SessionId, Lease)) {
+    let (consent, lease) = granted();
     let mut session = Session::default();
     let id = session.begin();
     let access = id.bind_access(Access {
@@ -46,7 +52,7 @@ fn with_gate(test: impl FnOnce(Current<'_>, &SessionId, Lease)) {
             catalog: Some(&catalog),
         },
         &id,
-        consent.lease(&scope).unwrap(),
+        lease,
     );
 }
 
@@ -56,6 +62,7 @@ fn body() -> String {
 
 #[test]
 fn factory_matches_worker_and_rejects_cancelled_or_foreign_calls_before_http() {
+    let (_consent, lease) = granted();
     let mut session = Session::default();
     let id = session.begin();
     let other = session.begin();
@@ -63,7 +70,12 @@ fn factory_matches_worker_and_rejects_cancelled_or_foreign_calls_before_http() {
     let foreign = independent.begin();
     let cancelled = AtomicBool::new(true);
     fn worker_contract(
-        _: impl FnOnce(&go::SessionId, &str, &AtomicBool) -> Result<(u16, Vec<u8>), go::TransportError>
+        _: impl FnOnce(
+            &go::SessionId,
+            &str,
+            &AtomicBool,
+            &Lease,
+        ) -> Result<(u16, Vec<u8>), go::TransportError>
         + Send,
     ) {
     }
@@ -71,14 +83,14 @@ fn factory_matches_worker_and_rejects_cancelled_or_foreign_calls_before_http() {
     let denied = |_: Message<'_>, _: &Guard<'_>| panic!("unexpected HTTP");
     let send = sender(&other, "fixture", "fixture", denied);
     assert_eq!(
-        send(&other, &body(), &cancelled),
+        send(&other, &body(), &cancelled, &lease),
         Err(TransportError::Cancelled)
     );
     cancelled.store(false, Ordering::Release);
     for (expected, current) in [(&id, &other), (&id, &id), (&other, &foreign)] {
         let send = sender(expected, "fixture", "fixture", denied);
         assert_eq!(
-            send(current, &body(), &cancelled),
+            send(current, &body(), &cancelled, &lease),
             Err(TransportError::SessionChanged)
         );
     }
@@ -90,7 +102,7 @@ fn factory_matches_worker_and_rejects_cancelled_or_foreign_calls_before_http() {
     ] {
         let send = sender(&other, key, conversation, denied);
         assert_eq!(
-            send(&other, &body(), &cancelled),
+            send(&other, &body(), &cancelled, &lease),
             Err(TransportError::InvalidHeader)
         );
     }
@@ -102,7 +114,7 @@ fn factory_matches_worker_and_rejects_cancelled_or_foreign_calls_before_http() {
     ] {
         let send = sender(&other, "fixture", "fixture", denied);
         assert_eq!(
-            send(&other, &invalid, &cancelled),
+            send(&other, &invalid, &cancelled, &lease),
             Err(TransportError::InvalidRequest)
         );
     }
@@ -114,8 +126,11 @@ fn injection_round_trips_through_the_original_gate() {
     with_gate(|current, id, lease| {
         let fresh = Current { ..current };
         let (body, pending) = go_gate::prepare(current, id, lease, selection(&f), NOW).unwrap();
+        let dispatch = pending
+            .authorize(Current { ..fresh }, &selection(&f), NOW)
+            .unwrap();
         let send = sender(id, "fixture", "fixture-session", |message, guard| {
-            assert!(std::ptr::eq(message.body, body.as_str()));
+            assert_eq!(message.body, body);
             let request = http::request(&http::client()?, message)?;
             assert_eq!(
                 request.url().as_str(),
@@ -136,11 +151,9 @@ fn injection_round_trips_through_the_original_gate() {
             });
             http::read_response(200, None, reply.to_string().as_bytes(), guard)
         });
-        let (status, bytes) = send(id, &body, &AtomicBool::new(false)).unwrap();
+        let reply = dispatch.exchange(&AtomicBool::new(false), send).unwrap();
         assert_eq!(
-            pending
-                .accept(fresh, selection(&f), NOW + 1, status, &bytes)
-                .unwrap(),
+            reply.accept(fresh, selection(&f), NOW + 1).unwrap(),
             f["answer"].to_string()
         );
     });
@@ -148,6 +161,7 @@ fn injection_round_trips_through_the_original_gate() {
 
 #[test]
 fn cancellation_or_rotation_during_exchange_discards_response() {
+    let (_consent, lease) = granted();
     let mut session = Session::default();
     let id = session.begin();
     let flag = AtomicBool::new(false);
@@ -155,14 +169,17 @@ fn cancellation_or_rotation_during_exchange_discards_response() {
         flag.store(true, Ordering::Release);
         Ok((200, vec![1]))
     });
-    assert_eq!(send(&id, &body(), &flag), Err(TransportError::Cancelled));
+    assert_eq!(
+        send(&id, &body(), &flag, &lease),
+        Err(TransportError::Cancelled)
+    );
     flag.store(false, Ordering::Release);
     let send = sender(&id, "fixture", "fixture", |_, _| {
         session.revoke();
         Ok((200, vec![1]))
     });
     assert_eq!(
-        send(&id, &body(), &flag),
+        send(&id, &body(), &flag, &lease),
         Err(TransportError::SessionChanged)
     );
 }
@@ -177,6 +194,7 @@ fn cancellation_after_first_chunk_stops_the_next_read() {
             Ok(1)
         }
     }
+    let (_consent, lease) = granted();
     let mut session = Session::default();
     let id = session.begin();
     let flag = AtomicBool::new(false);
@@ -184,6 +202,7 @@ fn cancellation_after_first_chunk_stops_the_next_read() {
         expected: &id,
         current: &id,
         cancelled: &flag,
+        lease: &lease,
     };
     assert_eq!(
         http::read_response(200, None, FirstChunk(&flag), &guard),
@@ -193,6 +212,7 @@ fn cancellation_after_first_chunk_stops_the_next_read() {
 
 #[test]
 fn bounds_reads_and_discards_error_bodies() {
+    let (_consent, lease) = granted();
     let mut session = Session::default();
     let id = session.begin();
     let flag = AtomicBool::new(false);
@@ -200,6 +220,7 @@ fn bounds_reads_and_discards_error_bodies() {
         expected: &id,
         current: &id,
         cancelled: &flag,
+        lease: &lease,
     };
     for status in [201, 301, 307, 308, 401, 429, 500] {
         let err = http::read_response(status, None, "fixture".as_bytes(), &guard).unwrap_err();
@@ -230,4 +251,23 @@ fn bounds_reads_and_discards_error_bodies() {
         http::read_response(200, Some(u64::MAX), std::io::empty(), &guard),
         Err(TransportError::TooLarge)
     );
+}
+
+#[test]
+fn revoke_during_preparation_stops_before_execute() {
+    let (mut consent, lease) = granted();
+    let mut session = Session::default();
+    let id = session.begin();
+    let mut calls = 0;
+    let send = sender(&id, "fixture", "fixture", |_, guard| {
+        guard.check()?;
+        consent.revoke();
+        http::execute_checked(guard, || {
+            calls += 1;
+            Ok::<_, ()>((200, vec![]))
+        })
+    });
+    let result = send(&id, &body(), &AtomicBool::new(false), &lease);
+    assert_eq!(calls, 0);
+    assert_eq!(result, Err(TransportError::Cancelled));
 }
