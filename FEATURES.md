@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] File summaries stay next to the gutter during horizontal scrolling. Isolated build and 718 offline tests passed.
+
 - [x] Explore sample now supports temporary edits, live diagrams, Changes from original and discard confirmation. Isolated production build and 29 offline checks passed.
 
 - [x] Since last save compares cited strengths and trade-offs across edits. Isolated production build and 717 offline checks passed.

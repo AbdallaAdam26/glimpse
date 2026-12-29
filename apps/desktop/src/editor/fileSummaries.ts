@@ -120,10 +120,24 @@ function moveFocus(view: EditorView, current: FileSummary, direction: number) {
   }
 }
 
+const measureGutter = {
+  key: rows,
+  read(view: EditorView) {
+    return view.scrollDOM.querySelector('.cm-gutters-before')?.getBoundingClientRect().width ?? 0
+  },
+  write(width: number, view: EditorView) {
+    view.scrollDOM.style.setProperty('--summary-gutter', width + 'px')
+  },
+}
+
 export const fileSummaryExtension = [
   rows,
-  EditorView.updateListener.of(({ view, startState, state, viewportChanged }) => {
-    if (!state.field(rows).length || !viewportChanged && state.field(rows) === startState.field(rows) &&
+  EditorView.updateListener.of(({ view, startState, state, viewportChanged, geometryChanged, transactions }) => {
+    if (!state.field(rows).length) return
+    if (!startState.field(rows).length || geometryChanged || transactions.some(tr => tr.reconfigured)) {
+      view.requestMeasure(measureGutter)
+    }
+    if (!viewportChanged && state.field(rows) === startState.field(rows) &&
         state.field(foldState) === startState.field(foldState)) return
     const list = buttons(view)
     if (list.length && !list.some(button => button.tabIndex === 0)) list[0].tabIndex = 0
