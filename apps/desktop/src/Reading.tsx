@@ -61,7 +61,7 @@ export function Reading({ inFile, settings, status, save, fileSummaries, setFile
       <div>
         <h2 id="reading-title">Reading settings</h2>
         <div className="profile-heading">
-          <input ref={input} type="search" aria-label="Search reading settings" placeholder="Search settings"
+          <input ref={input} type="search" aria-label="Search reading settings" placeholder="Search font, privacy…"
             aria-keyshortcuts="Control+F Meta+F" value={query} onChange={event => setQuery(event.target.value)} />
           {matches('Profiles') && <button className="action" aria-haspopup="dialog" onClick={() => setProfiles(true)}>Profiles</button>}
         </div>
@@ -86,12 +86,15 @@ export function Reading({ inFile, settings, status, save, fileSummaries, setFile
         {matches('Default level') && <p id="level-hint">Default level applies on next open.</p>}
         {workspace && matches('Workspace level') &&
           <WorkspaceLevelControl workspace={workspace} name={workspaceName ?? 'this workspace'} />}
+        {!query && <h3>Typography</h3>}
         <TypographyControls matches={matches} settings={settings} save={save} />
+        {!query && <h3>Editor display</h3>}
         <DisplayControls matches={matches} tabs={query ? tabs : undefined} display={settings.display} change={display => save({ ...settings, display })} />
         {matches('Symbol breadcrumbs') && <label>Symbol breadcrumbs
           <input type="checkbox" checked={settings.symbolBreadcrumbs}
             onChange={event => save({ ...settings, symbolBreadcrumbs: event.target.checked })} />
         </label>}
+        {!query && <h3>Summaries</h3>}
         {matches('Block summaries') && <label>Block summaries
           <input type="checkbox" checked={settings.blockSummaries}
             onChange={event => applyWithSummaryDefaults({ ...settings, blockSummaries: event.target.checked })} />
@@ -110,6 +113,7 @@ export function Reading({ inFile, settings, status, save, fileSummaries, setFile
           <input type="checkbox" checked={settings.tradeoffHints}
             onChange={event => save({ ...settings, tradeoffHints: event.target.checked })} />
         </label>}
+        {!query && <h3>Context</h3>}
         <div className="reading-pair">
           {matches('Evidence rows') && <label>Evidence rows
             <select value={settings.evidenceRows}
@@ -135,12 +139,13 @@ export function Reading({ inFile, settings, status, save, fileSummaries, setFile
             <input type="checkbox" checked={localOnly} aria-describedby="local-only-hint"
               onChange={event => setLocalOnly(event.target.checked)} />
           </label>
-          <p id="local-only-hint">Hides Review AI access across files until the app reloads.</p>
+          <p id="local-only-hint">Hides Review AI access until the app reloads.</p>
         </>}
         {matches('Peek insights') && <label>Peek insights
           <input type="checkbox" checked={settings.peekInsights}
             onChange={event => save({ ...settings, peekInsights: event.target.checked })} />
         </label>}
+        {!query && <h3>Code & editing</h3>}
         <div className="reading-pair">
           {matches('Block treatment') && <label>Block treatment
             <select value={settings.blockTreatment}
@@ -182,8 +187,10 @@ export function Reading({ inFile, settings, status, save, fileSummaries, setFile
         {status === 'failed' && <p id="settings-error" role="alert">Couldn’t save settings. Changes apply only to this session.
           <button className="action" onClick={() => save(settings)}>Retry save</button>
         </p>}
-        {matches('Appearance') && <button className="action appearance-toggle" aria-haspopup="dialog"
-          onClick={() => { dialog.current?.close(); appearance() }}>Appearance<span aria-hidden="true">›</span></button>}
+        {matches('Appearance') && <div className="reading-appearance">
+          <button className="action appearance-toggle" aria-haspopup="dialog"
+            onClick={() => { dialog.current?.close(); appearance() }}>Appearance<span aria-hidden="true">›</span></button>
+        </div>}
         <footer>
           {!query && <button className="action" onClick={() => { setKeysOpen(false); applyWithSummaryDefaults(defaults) }}>Reset</button>}
           {status === 'saving' && <span role="status">Saving…</span>}

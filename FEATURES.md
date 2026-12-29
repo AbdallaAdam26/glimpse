@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Reading groups typography, display, summaries, context and editing preferences. Search now understands privacy and local-only terms. Verified the isolated production build, eight Chromium tests and dark and light layout walkthroughs.
+
 - [x] Omitting a flagged value now covers recognized multiline templates, triple quotes and private key blocks. Ambiguous boundaries block copying. A matching quote on the line after a key footer is included in the omission. The follow-up build and 44 focused checks passed. Rust and editor guards also reject ambiguous whitespace around references. The first isolated run exposed an obsolete assertion expecting partial disclosure. With the paired omission changes, the production build, 59 frontend checks and 531 native tests passed using synthetic fixtures. Reviewed narrow masked and blocked previews.
 
 - [x] The compact toolbar keeps all four reading levels in place and previews their names on hover or keyboard focus. The isolated production build and 718 editor and sample tests passed. Reviewed narrow toolbar captures in Chromium.

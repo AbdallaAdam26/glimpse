@@ -97,8 +97,8 @@ export async function start(t, text, width, preferences, appearance, sourceMode 
   return { page, path, editor, key, click, status, calls, errors }
 }
 
-export async function launch(t, text, width = 440, preferences = { defaultLevel: 3, fontSize: 14 }) {
-  const app = await start(t, text, width, preferences)
+export async function launch(t, text, width = 440, preferences = { defaultLevel: 3, fontSize: 14 }, appearance) {
+  const app = await start(t, text, width, preferences, appearance)
   const { key, editor } = app
   await key('Control+o')
   await editor.waitFor()
