@@ -10,7 +10,7 @@ fn evidence_rows_round_trip_independently_of_preview_lines() {
     assert_eq!(load(dir.path()).unwrap().evidence_rows, default);
     fs::write(&path, legacy.to_string()).unwrap();
     assert_eq!(load(dir.path()).unwrap().evidence_rows, default);
-    for rows in [3, 10, 5] {
+    for rows in [3, 10, 0, 5] {
         let mut input = legacy.clone();
         input["evidenceRows"] = json!(rows);
         let settings = ReaderSettings::from_input(input.clone()).unwrap();
@@ -32,7 +32,10 @@ fn evidence_rows_reject_invalid_values_and_duplicate_keys() {
     let path = dir.path().join(FILE);
     for value in [
         json!(-1),
-        json!(0),
+        json!(1),
+        json!(2),
+        json!(0.0),
+        json!("0"),
         json!(4),
         json!(6),
         json!(11),

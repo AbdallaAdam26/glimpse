@@ -27,7 +27,7 @@ const INVALID: &str = concat!(
     "lineSpacing (compact, standard or relaxed), boolean ligatures, display preferences, ",
     "readingKeys (seven distinct lowercase ASCII letters or digits), ",
     "boolean smartPairs, localCompletions (true only), integer previewLines (1–5), ",
-    "integer evidenceRows (3, 5 or 10), boolean blockSummaries, summaryPlacement (inline or file), contextSide (left), ",
+    "integer evidenceRows (0, 3, 5 or 10), boolean blockSummaries, summaryPlacement (inline or file), contextSide (left), ",
     "symbolBreadcrumbs (true only), peekInsights (false only), tradeoffHints (false only), ",
     "blockTreatment (minimal, document, bordered or guides), focusDimming (off, subtle or medium) ",
     "and integer contextLimitKiB (0, 8, 32 or 128)."

@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Reading → Evidence rows → On demand collapses the source list until requested and preserves keyboard jumps. Production build, 19 browser and 87 native settings checks passed.
+
 - [x] Equivalent validated parses of the active block retain the explanation lifecycle. Isolated production build and 105 offline intelligence tests passed. Live inference remains disabled.
 
 - [x] For matched JavaScript and TypeScript guards, show the numeric property and comparison in summaries and Flow. Sample Back and Forward preserve the reading position. Production build and 678 focused offline checks passed.

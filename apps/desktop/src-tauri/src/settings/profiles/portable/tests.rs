@@ -31,6 +31,7 @@ fn legacy_and_complete_profiles_round_trip_without_other_state() {
     });
     let mut file = profile();
     file["settings"]["summaryPlacement"] = json!("file");
+    file["settings"]["evidenceRows"] = json!(0);
     for (index, expected) in [profile(), full, file].into_iter().enumerate() {
         let path = dir.path().join(format!("{index}.json"));
         assert!(export(expected.clone(), || Some(path.clone())).unwrap());
@@ -98,6 +99,9 @@ fn invalid_profiles_reject_before_save_dialog_and_on_import() {
         ("previewLines", json!(6)),
         ("previewLines", json!("3")),
         ("previewLines", Value::Null),
+        ("evidenceRows", json!(1)),
+        ("evidenceRows", json!(0.0)),
+        ("evidenceRows", json!("0")),
         ("evidenceRows", json!(6)),
         ("evidenceRows", json!("5")),
         ("evidenceRows", Value::Null),

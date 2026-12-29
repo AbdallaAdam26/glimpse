@@ -28,8 +28,11 @@ export function SourceEvidence({ facts, language, jump, follow, onEvidenceLine }
   const python = language === 'Python'
   const rust = language === 'Rust'
   const remaining = facts.length - evidenceRows
+  const toggle = evidenceRows === 0
+    ? (expanded ? 'Hide' : 'Show') + ' source evidence (' + facts.length + ')'
+    : expanded ? 'Show fewer' : 'Show ' + remaining + ' more'
   return <>
-    <ol id={id} aria-label="Source evidence">
+    <ol hidden={!visible.length} id={id} aria-label="Source evidence">
       {visible.map(({ kind, label, line, targetLine, targetOffset }, index) => {
         const prefix = python && kind === 'throw' ? 'raise' : kind
         const keyword = kind === 'return' || kind === 'throw' || (kind === 'await' && !rust)
@@ -51,6 +54,6 @@ export function SourceEvidence({ facts, language, jump, follow, onEvidenceLine }
       onClick={event => {
         if (expanded) event.currentTarget.focus()
         setExpanded(!expanded)
-      }}>{expanded ? 'Show fewer' : 'Show ' + remaining + ' more'}</button>}
+      }}>{toggle}</button>}
   </>
 }
