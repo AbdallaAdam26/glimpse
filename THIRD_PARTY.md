@@ -585,3 +585,5 @@ Explore sample bundles the original Glimpse session.ts reader fixture as text an
 The local behavior disclosure uses the existing Glimpse insight component and native HTML details. No third-party code added.
 
 Explanation prose validation uses the existing Rust regex dependency and JavaScript Unicode properties with original synthetic cases. No external code added.
+
+Responsive Flow layouts use original CSS grid and SVG geometry with browser ResizeObserver. No new dependencies or external assets.

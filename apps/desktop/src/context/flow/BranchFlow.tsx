@@ -6,6 +6,8 @@ import { diagramKeys } from './diagramKeys'
 import { bindingText, branchText, fallbackText, flowGuide } from './branchText'
 import { BranchDetails } from './BranchDetails'
 import { Route } from './Route'
+import { useFlowLayout } from './useFlowLayout'
+import './wideFlow.css'
 
 type Props = {
   flow: NonNullable<BlockContext['branchFlow']>
@@ -24,6 +26,9 @@ export function BranchFlow({ flow, conditions, text, name, jump, onEvidenceLine 
   const [target, setTarget] = useState(-1)
   const [expanded, expand] = useState(-1)
   const graph = useRef<HTMLElement>(null)
+  useFlowLayout(graph)
+  const fork = guards.length === 1 && (guards[0].before?.length ?? 0) <= 1
+  const pair = guards.length === 2 && !guards.some(guard => guard.before?.length)
   const sequence = [...guards.flatMap(guard => [...(guard.before ?? []), guard, guard.exit]), fallback]
 
   useLayoutEffect(() => {
@@ -78,7 +83,7 @@ export function BranchFlow({ flow, conditions, text, name, jump, onEvidenceLine 
     ref={graph} onKeyDown={navigate}>
     <h3>{name}</h3>
     <p>{flowGuide(flow)}</p>
-    <div className="flow-tree">
+    <div className="flow-tree" data-layout={fork ? 'fork' : pair ? 'pair' : 'stack'}>
       {guards.map((guard, i) => {
         const { exit, before = [] } = guard
         const step = sequence.indexOf(guard)
