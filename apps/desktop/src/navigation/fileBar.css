@@ -1,0 +1,47 @@
+.filebar .file-tool, .filebar .command-entry {
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  color: var(--dim);
+}
+.filebar .file-tool svg, .filebar .command-entry svg { flex: none; pointer-events: none }
+.filebar .file-tool:not([aria-expanded=true]):is(:hover:enabled, :focus-visible) { color: var(--ink) }
+.filebar .file-tool[aria-expanded=true] { color: var(--accent); background: var(--panel) }
+.filebar .file-tool::after {
+  position: absolute;
+  top: 3px;
+  right: 2px;
+  box-shadow: 0 0 0 2px var(--bg);
+}
+.filebar .status { white-space: nowrap; font-variant-numeric: tabular-nums }
+.file-hint {
+  position: fixed;
+  z-index: 5;
+  width: max-content;
+  pointer-events: none;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--edge), 0 3px 10px #0002;
+  border-radius: 5px;
+  font-size: 12px;
+  white-space: nowrap;
+  padding: 5px 9px;
+}
+.filebar:has(dialog[open]) .file-hint { display: none }
+
+@media (max-width: 960px) {
+  .shell .filebar:not(.sample-bar) { gap: 2px; padding-inline: 10px }
+  .filebar:not(.sample-bar) .action kbd { display: none }
+}
+@media (max-width: 540px) {
+  .shell .filebar:not(.sample-bar, [data-quiet]) { padding: 6px 8px; column-gap: 0; justify-content: space-between }
+  .filebar .file-tool, .filebar .command-entry { width: 28px; height: 30px }
+}
+@media (max-width: 370px) {
+  .shell .filebar:not(.sample-bar, [data-quiet]) { padding-inline: 6px }
+  .filebar .file-tool, .filebar .command-entry { width: 24px }
+  .shell .filebar:not(.sample-bar, [data-quiet]) > .action { padding-inline: 3px }
+}

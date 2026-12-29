@@ -1,3 +1,4 @@
+import { FileIcon } from './navigation/FileIcon'
 import { ReadingKeyControls } from './ReadingKeyControls'
 import { sameKeys } from './readingKeyLabels'
 import { useRef, useState, type Ref } from 'react'
@@ -13,13 +14,14 @@ import { useReadingSearch } from './readingSearch'
 import './reading.css'
 
 type Props = Omit<ReturnType<typeof useReaderSettings>, 'focus'> & {
+  inFile: boolean
   appearance: () => void
   trigger: Ref<HTMLButtonElement>
   workspace?: WorkspaceLevel
   workspaceName?: string
 }
 
-export function Reading({ settings, status, save, fileSummaries, setFileSummaries, localOnly, setLocalOnly, appearance, trigger, workspace, workspaceName }: Props) {
+export function Reading({ inFile, settings, status, save, fileSummaries, setFileSummaries, localOnly, setLocalOnly, appearance, trigger, workspace, workspaceName }: Props) {
   const { input, query, setQuery, matches, tabs, count, keydown } = useReadingSearch(!!workspace)
   const [keysOpen, setKeysOpen] = useState(false)
   const [profiles, setProfiles] = useState(false)
@@ -42,9 +44,10 @@ export function Reading({ settings, status, save, fileSummaries, setFileSummarie
   }
 
   return <>
-    <button ref={trigger} className="action reading-toggle" aria-haspopup="dialog" aria-controls="reading"
+    <button ref={trigger} className={inFile ? 'action reading-toggle file-tool' : 'action reading-toggle'}
+      aria-label="Reading" data-hint={inFile ? 'Reading settings' : undefined} aria-haspopup="dialog" aria-controls="reading"
       aria-describedby={status === 'failed' ? 'settings-error' : undefined}
-      onClick={event => show(event.currentTarget)}>Reading</button>
+      onClick={event => show(event.currentTarget)}>{inFile ? <FileIcon name="reading" /> : 'Reading'}</button>
     <dialog id="reading" ref={dialog} aria-labelledby="reading-title"
       onKeyDown={keydown} onClose={() => { setQuery(''); setKeysOpen(false) }}
       onClick={event => { if (event.target === event.currentTarget) dialog.current?.close() }}>

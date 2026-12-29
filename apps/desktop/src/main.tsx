@@ -1,6 +1,7 @@
 import { lazy, Suspense, useRef, useState, type CSSProperties } from 'react'
 import { createRoot } from 'react-dom/client'
 import folio from '../../../brand/silver-folio.svg'
+import { FileIcon } from './navigation/FileIcon'
 import { Navigation } from './navigation/Navigation'
 import type { WorkspaceActions } from './navigation/commands'
 import type { Location } from './folders/pickFolder'
@@ -46,9 +47,10 @@ function App() {
   </button>
 
   const folderShortcut = modifier === '⌘' ? '⇧⌘O' : 'Ctrl+Shift+O'
-  const folder = <button className="action folder-toggle" disabled={!!busy || pendingNotes} onClick={browse}
-    aria-haspopup="dialog" aria-keyshortcuts="Meta+Shift+O Control+Shift+O" title={`Browse folder (${folderShortcut})`}>
-    {file ? 'Folder' : location ? 'Browse folder' : 'Open folder…'}
+  const folder = <button className={file ? 'action folder-toggle file-tool' : 'action folder-toggle'}
+    aria-label={file ? 'Folder' : undefined} data-hint={file ? 'Folder · ' + folderShortcut : undefined} disabled={!!busy || pendingNotes} onClick={browse}
+    aria-haspopup="dialog" aria-keyshortcuts="Meta+Shift+O Control+Shift+O" title={file ? undefined : `Browse folder (${folderShortcut})`}>
+    {file ? <FileIcon name="folder" /> : location ? 'Browse folder' : 'Open folder…'}
     {!file && <kbd>{folderShortcut}</kbd>}
   </button>
 
@@ -58,7 +60,7 @@ function App() {
       location={location} navigate={setLocation} openFile={openWorkspaceFile} openMatch={openMatch}
       open={open} create={create} save={save} dirty={dirty} browse={browse}
       focus={reader.focus} reading={() => trigger.current?.click()} appearance={appearance} />
-    const settings = <Reading {...reader} workspace={workspaceLevel} workspaceName={location?.trail[0].name} trigger={trigger} appearance={appearance} />
+    const settings = <Reading inFile={!!workspace} {...reader} workspace={workspaceLevel} workspaceName={location?.trail[0].name} trigger={trigger} appearance={appearance} />
     const pending = source.mode === 'changing' || source.mode === 'checking'
     const lock = pending ? <button className="action" disabled>
       {source.mode === 'changing' ? 'Updating…' : 'Checking…'}

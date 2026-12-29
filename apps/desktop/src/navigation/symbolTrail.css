@@ -9,7 +9,8 @@
 .symbol-trail button {
   display: flex;
   align-items: center;
-  flex: none;
+  flex: 0 1 auto;
+  min-width: min(54px, 100%);
   max-width: min(20em, 100%);
   padding: 0 4px;
   border: 0;
@@ -19,13 +20,9 @@
   font: inherit;
   cursor: pointer;
 }
+.symbol-trail button:last-child { flex-shrink: 0 }
+.symbol-trail button:not(:first-child):last-child { max-width: min(20em, 68%) }
 .symbol-trail button::before { content: '›'; margin-right: 7px; color: var(--dim) }
 .symbol-trail bdi { overflow: hidden; text-overflow: ellipsis }
 .symbol-trail button:hover, .symbol-trail button:focus-visible { color: var(--ink); background: var(--hover) }
 .symbol-trail button:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px }
-
-@media (min-width: 761px) and (max-width: 960px) {
-  .filebar[data-breadcrumbs] { flex-wrap: wrap; row-gap: 2px }
-  .filebar[data-breadcrumbs] .filepath { flex-basis: 100% }
-  .filebar[data-breadcrumbs] .status { margin-left: auto }
-}

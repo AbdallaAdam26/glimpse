@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { start } from './fixture.mjs'
+import { a, focused, setup as workspace } from './pinFixture.mjs'
+import { setup as notes } from './notesFixture.mjs'
+
+const source = 'class TokenValidator {\n  validateSession(cookie: string) {\n    return cookie\n  }\n}'
+const settings = { defaultLevel: 4, fontSize: 14, symbolBreadcrumbs: true }
+const order = ['Outline', 'Context', 'Notes', 'History', 'Folder', 'Reading', 'Commands']
+
+async function layout(page, width) {
+  await page.setViewportSize({ width, height: 600 })
+  const bar = page.locator('.filebar')
+  assert.ok(await bar.evaluate(el => {
+    const buttons = [...el.querySelectorAll(':scope > button')].filter(node => node.offsetWidth)
+    const rects = buttons.map(node => node.getBoundingClientRect())
+    return el.scrollWidth <= el.clientWidth && document.body.scrollWidth <= innerWidth &&
+      rects.every((r, i) => r.left >= 0 && r.right <= innerWidth && r.width >= 24 && r.height >= 24 &&
+        (!i || r.left >= rects[i - 1].right)) && el.clientHeight <= (innerWidth >= 768 ? 52 : 80)
+  }), 'header at ' + width)
+  assert.ok(await bar.locator('.filepath strong').evaluate(el => el.scrollWidth <= el.clientWidth))
+}
+
+test('workspace tools keep their order, labels, shortcuts and visible focus across widths', async t => {
+  const { page, quick, key, editor, errors } = await workspace(t, 1120)
+  await page.evaluate(({ a, source }) => { window.files[a] = source }, { a, source })
+  await quick(a)
+  const bar = page.locator('.filebar')
+  const button = name => bar.getByRole('button', { name, exact: true })
+  const hint = bar.getByRole('tooltip')
+  assert.equal(await button('Context').innerText(), 'Context')
+  assert.equal(await bar.locator('.file-tool svg[aria-hidden=true]').count(), 5)
+  for (const width of [1120, 768, 320]) {
+    await layout(page, width)
+    await button('Outline').focus()
+    for (const name of order) {
+      if (name !== 'Outline') await key('Tab')
+      assert.ok(await focused(button(name)), name)
+      assert.match(await hint.innerText(), new RegExp(name))
+      if (name === 'Notes') assert.match(await hint.innerText(), /F9/)
+      if (name === 'Context') assert.match(await hint.innerText(), /F8/)
+      if (name === 'Folder') assert.match(await hint.innerText(), /Ctrl\+Shift\+O|⇧⌘O/)
+      assert.ok(await hint.evaluate(el => {
+        const rect = el.getBoundingClientRect()
+        return rect.left >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight
+      }))
+    }
+    await key('Escape')
+    await hint.waitFor({ state: 'hidden' })
+  }
+  await button('Reading').hover()
+  assert.equal(await hint.innerText(), 'Reading settings')
+  await button('Reading').click()
+  await page.getByRole('dialog', { name: 'Reading settings' }).waitFor()
+  assert.equal(await hint.count(), 0)
+  await key('Escape')
+  assert.ok(await focused(button('Reading')))
+  await button('Context').press('Enter')
+  assert.equal(await button('Context').getAttribute('aria-expanded'), 'true')
+  await key('Escape')
+  assert.ok(await focused(editor))
+  assert.deepEqual(errors, [])
+})
+
+for (const locked of [false, true]) {
+  test('nested breadcrumbs fit the ' + (locked ? 'read-only' : 'dirty') + ' file bar', async t => {
+    const { page, key, editor, status, errors } = await start(t, source, 1120, settings, undefined, locked)
+    await page.evaluate(() => { window.next.path = '/project/src/middleware.ts' })
+    await key('Control+o')
+    await editor.getByText('validateSession', { exact: true }).click()
+    if (!locked) {
+      await key('End')
+      await page.keyboard.insertText(' ')
+      await status('Unsaved')
+    }
+    const crumb = page.getByRole('navigation', { name: 'Symbol breadcrumbs' }).getByText('validateSession')
+    await crumb.waitFor()
+    for (const width of [1120, 768, 540, 375, 320]) {
+      await layout(page, width)
+      assert.ok(await crumb.evaluate(el => el.scrollWidth <= el.clientWidth), String(width))
+    }
+    assert.equal(await editor.getAttribute('contenteditable'), String(!locked))
+    assert.deepEqual(errors, [])
+  })
+}
+
+test('Notes keeps its selected state and draft indicator without shifting tools', async t => {
+  const { page, body, add, errors } = await notes(t, 320)
+  const button = page.getByRole('button', { name: 'Notes', exact: true })
+  const before = await button.boundingBox()
+  await button.press('Enter')
+  await add.click()
+  await body.fill('Keep this note')
+  assert.equal(await button.getAttribute('aria-expanded'), 'true')
+  await button.click()
+  assert.equal(await button.getAttribute('aria-expanded'), 'false')
+  assert.equal(await button.getAttribute('data-status'), 'draft')
+  assert.equal(await button.evaluate(el => getComputedStyle(el, '::after').width), '5px')
+  assert.deepEqual(await button.boundingBox(), before)
+  await page.mouse.move(0, 120)
+  await button.hover()
+  assert.match(await page.getByRole('tooltip').innerText(), /Notes · F9 · Unsaved draft/)
+  await button.click()
+  assert.equal(await body.inputValue(), 'Keep this note')
+  assert.deepEqual(errors, [])
+})
