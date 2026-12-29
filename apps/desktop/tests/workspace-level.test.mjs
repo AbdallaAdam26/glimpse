@@ -38,12 +38,16 @@ async function project(t, level = 2) {
   return { ...app, select, calls, active, switchRoot }
 }
 
-test('slow grant resolves before the first editor, workspace changes and inheritance apply on the next open only', async t => {
+test('slow grant resolves before mount and fresh files inherit the global level while recent visits retain theirs', async t => {
   const { page, key, click, active, calls, editor, quick, select, status, errors } = await project(t)
   await click('Reading')
   assert.equal(await select.count(), 0)
   await click('Done')
-  await page.evaluate(() => { window.hold = 'load_workspace_level' })
+  const fresh = 'src/fresh.ts'
+  await page.evaluate(path => {
+    window.files[path] = 'const fresh = 3'
+    window.hold = 'load_workspace_level'
+  }, fresh)
   await key('Control+p')
   await page.getByRole('option', { name: a }).click()
   await page.getByText('Opening…', { exact: true }).first().waitFor()
@@ -77,6 +81,8 @@ test('slow grant resolves before the first editor, workspace changes and inherit
   await click('Done')
   await active(3)
   await quick(a)
+  await active(2)
+  await quick(fresh)
   await active(4)
   assert.deepEqual(await calls(), [
     ['load_workspace_level', { id: 'project' }],
