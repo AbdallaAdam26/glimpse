@@ -50,7 +50,7 @@ export function ContextDiagram({ path, text, views, workspace, evidence, ...prop
       block={props.block} jump={props.jump} />
     if (view === 'Call path') return <CallPath {...props} onEvidenceLine={evidence?.callPath} path={path} text={text} />
     if (view === 'Flow' && branches) return <BranchFlow onEvidenceLine={evidence?.flow}
-      text={text} flow={branches} name={props.block.name} jump={props.jump}
+      text={text} flow={branches} path={path} block={props.block} jump={props.jump}
       conditions={conditionLabels(props.block, branches.guards, path, text)} />
     const relationships = <BlockDiagram {...props} onEvidenceLine={evidence?.relationships} />
     if (!props.block.callers?.length || !(isPython(path) || isRust(path))) return relationships

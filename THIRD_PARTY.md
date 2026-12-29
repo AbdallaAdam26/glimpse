@@ -587,3 +587,5 @@ The local behavior disclosure uses the existing Glimpse insight component and na
 Explanation prose validation uses the existing Rust regex dependency and JavaScript Unicode properties with original synthetic cases. No external code added.
 
 Responsive Flow layouts use original CSS grid and SVG geometry with browser ResizeObserver. No new dependencies or external assets.
+
+Flow explanations reuse existing local parser observations, source snapshots and original synthetic cases. No third-party code added.

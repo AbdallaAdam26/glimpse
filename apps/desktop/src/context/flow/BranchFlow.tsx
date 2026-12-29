@@ -1,9 +1,10 @@
-import { Fragment, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { Fragment, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import type { BlockContext } from '../../editor/blockContext'
 import type { ReportLine } from '../useEvidenceLine'
 import { useEvidenceButtons } from '../useEvidenceButtons'
 import { diagramKeys } from './diagramKeys'
 import { bindingText, branchText, fallbackText, flowGuide } from './branchText'
+import { localFlowText } from './localFlowText'
 import { BranchDetails } from './BranchDetails'
 import { Route } from './Route'
 import { useFlowLayout } from './useFlowLayout'
@@ -14,11 +15,14 @@ type Props = {
   onEvidenceLine?: ReportLine
   conditions: string[]
   text: string
-  name: string
+  path: string
+  block: BlockContext
   jump: (line: number) => void
 }
 
-export function BranchFlow({ flow, conditions, text, name, jump, onEvidenceLine }: Props) {
+export function BranchFlow({ flow, conditions, text, path, block, jump, onEvidenceLine }: Props) {
+  const local = useMemo(() => localFlowText(path, text, block), [path, text, block])
+  const { name } = block
   const preview = useEvidenceButtons(onEvidenceLine)
   const { guards, fallback } = flow
   const id = useId()
@@ -82,12 +86,12 @@ export function BranchFlow({ flow, conditions, text, name, jump, onEvidenceLine 
   return <section className="block-diagram branch-flow" aria-label={'Branch flow for ' + name}
     ref={graph} onKeyDown={navigate}>
     <h3>{name}</h3>
-    <p>{flowGuide(flow)}</p>
+    <p>{local?.guide ?? flowGuide(flow)}</p>
     <div className="flow-tree" data-layout={fork ? 'fork' : pair ? 'pair' : 'stack'}>
       {guards.map((guard, i) => {
         const { exit, before = [] } = guard
         const step = sequence.indexOf(guard)
-        const { test, explanation, chosen } = branchText(flow, i)
+        const { test, explanation, chosen } = branchText(flow, i, local?.reasons[i])
         return <Fragment key={i}>
           {before.map((binding, index) => node(step - before.length + index, 'binding', binding.label,
             bindingText(guard, index)))}
