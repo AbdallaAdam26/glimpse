@@ -348,7 +348,7 @@ test('source review mounts only on request, numbers the measured block and keeps
   assert.ok((await review.innerText()).includes('L3–11 · ' + Buffer.byteLength(lines.join('\n')) + ' UTF-8 bytes (LF)'))
   assert.deepEqual(await preview.getByRole('listitem').allTextContents(),
     ['L4 · Possible credential', 'L6 · Possible private key'])
-  assert.match(await preview.innerText(), /Local only · Unsaved changes/)
+  assert.match(await review.innerText(), /Local only · Unsaved changes/)
   assert.match(await preview.innerText(), /may miss sensitive text/)
   assert.equal(await preview.locator('img, a, iframe, input, script, pre button').count(), 0)
   assert.equal(await preview.getByRole('button').count(), 2)
@@ -373,7 +373,7 @@ test('source review mounts only on request, numbers the measured block and keeps
   await credential.click()
   assert.deepEqual(await page.evaluate(() => jumps), [4, 6, 4])
   assert.equal(await code.textContent(), lines.join('\n'))
-  assert.match(await preview.innerText(), /Unsaved changes/)
+  assert.match(await review.innerText(), /Unsaved changes/)
   await page.keyboard.press('Escape')
   assert.ok(await toggle.evaluate(el => document.activeElement === el))
   assert.equal(await review.locator('pre').count(), 0)
@@ -381,7 +381,7 @@ test('source review mounts only on request, numbers the measured block and keeps
   await toggle.press('Enter')
   assert.equal(await code.textContent(), lines.join('\n'))
   await page.evaluate(() => render({ dirty: false }))
-  await preview.getByText('Local only · Saved').waitFor()
+  await review.getByText('Local only · Saved').waitFor()
   assert.deepEqual(await page.evaluate(() => checks.map(({ command, args }) => [command, args])),
     [['explanation_preflight', { ...workspace, path: file.path }]])
 })
@@ -400,11 +400,22 @@ test('source review sizes the exact LF selection beside its save state at narrow
     }, { input: { ...file, text, line }, dirty })
     assert.equal(await preview.count(), 0)
     await button.press('Enter')
-    await review.getByRole('button', { name: 'Review source' }).press('Space')
-    assert.equal(await preview.getByLabel('Reviewed source').textContent(), block)
+    const toggle = review.getByRole('button', { name: 'Review source' })
     const state = dirty ? 'Unsaved changes' : 'Saved'
-    const size = count + ' · ' + Buffer.byteLength(block) + ' UTF-8 bytes'
-    assert.equal(await preview.locator(':scope > :first-child').textContent(), 'Local only · ' + state + ' · ' + size)
+    const range = line === 2 ? 'L2–5' : 'L6'
+    const size = range + ' · ' + Buffer.byteLength(block) + ' UTF-8 bytes (LF) · ' + count
+    for (const expanded of [true, false, true]) {
+      await toggle.press('Space')
+      assert.equal(await preview.isVisible(), expanded)
+      const visible = await review.innerText()
+      for (const field of ['Local only', state, 'No source shared', 'UTF-8 bytes', range, count]) {
+        assert.equal(visible.split(field).length - 1, 1, field)
+      }
+      const group = review.getByRole('group', { name: 'Source inspection' })
+      assert.equal(await group.evaluate(el => document.getElementById(el.getAttribute('aria-describedby')).innerText),
+        'Local only · ' + state + ' · No source shared\n' + size)
+    }
+    assert.equal(await preview.getByLabel('Reviewed source').textContent(), block)
     assert.ok(await preview.evaluate(el => el.scrollWidth <= el.clientWidth))
     assert.doesNotMatch(await preview.innerText(), /tokens|price|sent/i)
   }

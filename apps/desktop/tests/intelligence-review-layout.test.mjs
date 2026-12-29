@@ -2,20 +2,30 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { a, focused, setup } from './pinFixture.mjs'
 
-async function openReview(t, mode = 'ready') {
+function inView(item) {
+  return item.evaluate(el => new Promise(resolve => {
+    const observer = new IntersectionObserver(([entry]) => {
+      observer.disconnect()
+      resolve(entry.intersectionRatio > .98)
+    })
+    observer.observe(el)
+  }))
+}
+
+async function openReview(t, mode = 'ready', text = 'function read() { return 42 }') {
   t.after(async () => {
     assert.deepEqual(errors, [])
     assert.deepEqual(await page.evaluate(() => actions), ['explanation_preflight'])
   })
   const { page, quick, key, errors } = await setup(t, 320)
-  await page.evaluate(({ mode, a }) => {
+  await page.evaluate(({ mode, a, text }) => {
     window.actions = []
     Object.defineProperty(navigator, 'clipboard', { value: {
       readText: () => actions.push('read'),
       writeText: () => actions.push('write'),
       write: () => actions.push('write'),
     } })
-    window.files[a] = mode === 'warning' ? 'function read() { const password = "fixture" }' : 'function read() { return 42 }'
+    window.files[a] = mode === 'warning' ? 'function read() { const password = "fixture" }' : text
     const invoke = window.__TAURI_INTERNALS__.invoke
     window.__TAURI_INTERNALS__.invoke = async (command, args) => {
       if (command !== 'explanation_preflight') return invoke(command, args)
@@ -26,7 +36,7 @@ async function openReview(t, mode = 'ready') {
         { id: 'opencode', status: 'unsupported' }, { id: 'opencode-go', status: 'disabled' },
       ] }
     }
-  }, { mode, a })
+  }, { mode, a, text })
   await quick(a)
   await key('F8')
   const trigger = page.getByRole('button', { name: 'Review AI access' })
@@ -41,13 +51,7 @@ test('narrow F8 review shows direct status and the manual route before any sourc
   const { page, access, source, key, trigger } = await openReview(t)
   const hint = access.getByText('for manual handoff')
   for (const item of [access.getByText('Direct AI unavailable'), source, hint]) {
-    assert.ok(await item.evaluate(el => new Promise(resolve => {
-      const observer = new IntersectionObserver(([entry]) => {
-        observer.disconnect()
-        resolve(entry.intersectionRatio > .98)
-      })
-      observer.observe(el)
-    })))
+    assert.ok(await inView(item))
   }
   assert.equal(await access.locator('pre, textarea, input').count(), 0)
   assert.doesNotMatch(await access.innerText(), /Use balance|paid overflow|return 42/)
@@ -87,3 +91,20 @@ for (const mode of ['warning', 'denied']) {
     if (mode === 'warning') assert.match(await access.innerText(), /Possible credential/)
   })
 }
+
+test('Tab reaches the manual route without scrolling through a long source review', async t => {
+  const text = ['function read() {', ...Array.from({ length: 25 }, (_, i) => '  const item' + i + ' = ' + i),
+    '  return item0', '}'].join('\n')
+  const { access, source, key } = await openReview(t, 'ready', text)
+  await source.press('Enter')
+  assert.ok(await inView(access.getByText('Local only · Saved · No source shared')))
+  await key('Tab')
+  assert.ok(await focused(access.getByLabel('Reviewed source')))
+  await key('Tab')
+  const prompt = access.getByText('Preview AI prompt')
+  assert.ok(await focused(prompt))
+  assert.ok(await inView(prompt))
+  assert.equal(await access.getByLabel('Selection prompt').count(), 0)
+  await key('Escape')
+  assert.ok(await focused(source))
+})

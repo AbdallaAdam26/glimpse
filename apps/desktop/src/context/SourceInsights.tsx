@@ -72,13 +72,14 @@ export function SourceInsights({ insights = [], summary, jump, local, imported, 
 
   const handlers = useEvidenceHandlers(imported ? undefined : onEvidence)
   const peekButton = useEvidenceButtons(imported ? onEvidence : undefined)
-  function link(label: string, row: EvidenceRow, kind: keyof typeof labels = 'behavior') {
+  function link(label: string, row: EvidenceRow, kind: keyof typeof labels = 'behavior', display = row.text) {
     const { text, line } = row
     const activate = () => jump(line)
     const events = imported ? peekButton(line, activate) : { ...handlers(row), onClick: activate }
     return <button key={label + line + text} className="action source-link" {...events}
+      data-local-summary={local && row === summary && onEvidence ? true : undefined}
       aria-label={(imported ? 'Imported ' : '') + label + ' · ' + text + ' · line ' + line}>
-      <span data-insight={kind}>{text}</span><small>L{line}</small>
+      <span data-insight={kind}>{display}</span><small>L{line}</small>
     </button>
   }
 
@@ -95,21 +96,41 @@ export function SourceInsights({ insights = [], summary, jump, local, imported, 
       if (kind !== 'behavior' || !summary) return true
       if (imported && summary.text === item.text) return false
       if (summary.line !== item.line) return true
-      return summary.text !== item.text && !summary.text.startsWith(item.text.slice(0, -1) + ' and otherwise ')
-    }).map(item => link(labels[kind], item, kind))
+      const clause = item.text.slice(0, -1)
+      return summary.text !== item.text && !summary.text.startsWith(clause + ' and otherwise ') &&
+        !(local && item.text.endsWith('.') && summary.text.startsWith(clause + ' and returns '))
+    })
+  }
+
+  function behaviorLinks() {
+    const lines = []
+    for (let i = 0; i < behavior.length;) {
+      const row = behavior[i]
+      const outcome = local && /^Returns (?:true|false|null)(?= if )/.exec(row.text)?.[0]
+      let end = i + 1
+      while (outcome && behavior[end]?.text.startsWith(outcome + ' if ')) end++
+      if (outcome && end > i + 1) {
+        lines.push(<div className="shared-outcome" key={i}>
+          <span aria-hidden="true" data-insight="behavior">{outcome}</span>
+          {behavior.slice(i, end).map(item => link(labels.behavior, item, 'behavior', item.text.slice(outcome.length + 1)))}
+        </div>)
+      } else lines.push(link(labels.behavior, row))
+      i = end
+    }
+    return lines
   }
 
   const behavior = rows('behavior')
   const groupBehavior = !imported && local && summary && behavior.length >= 4
-  const strengths = rows('strength')
-  const tradeoffs = rows('tradeoff')
+  const strengths = rows('strength').map(item => link(labels.strength, item, 'strength'))
+  const tradeoffs = rows('tradeoff').map(item => link(labels.tradeoff, item, 'tradeoff'))
 
   return <div className="insights" role="group" aria-label={imported ? 'Imported source insights' : 'Source insights'}>
     {sentence}
     {imported || groupBehavior ? behavior.length > 0 && <details onToggle={onToggle}>
       <summary>Behavior{groupBehavior && ' (' + behavior.length + ')'}</summary>
-      {behavior}
-    </details> : behavior}
+      {behaviorLinks()}
+    </details> : behaviorLinks()}
     {strengths.length > 0 && <details ref={expandStrengths ? expanded : undefined} open={expandStrengths} onToggle={onToggle}>
       <summary>Strengths</summary>
       {strengths}

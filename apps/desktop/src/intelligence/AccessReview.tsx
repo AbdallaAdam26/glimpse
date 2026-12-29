@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { ContextDisclosure } from '../context/ContextDisclosure'
 import type { BlockContext } from '../editor/blockContext'
 import type { ReviewedSelection } from './useExplanation'
@@ -35,6 +35,8 @@ function ReviewBody({ id, relativePath, ...review }: AccessWorkspace & ReviewPro
     return () => { cancelled = true }
   }, [id, path, relativePath])
 
+  const summary = useId()
+  const count = block.endLine - selection.line + 1
   const warnings = selection.warnings()
   const manual = providers && !warnings.length
   const bytes = useMemo(() => new TextEncoder().encode(selection.source).length, [selection.source])
@@ -42,13 +44,16 @@ function ReviewBody({ id, relativePath, ...review }: AccessWorkspace & ReviewPro
     <div role="status">
       {providers === undefined ? 'Checking local policy…' : providers === null ? 'Unable to verify AI access.' : 'Direct AI unavailable'}
     </div>
-    <div>Local only · No source shared</div>
-    <div>L{selection.line}{selection.line !== block.endLine && '–' + block.endLine} · {bytes} UTF-8 bytes (LF)</div>
+    <div id={summary} className="review-summary">
+      <div>Local only{dirty === undefined ? '' : dirty ? ' · Unsaved changes' : ' · Saved'} · <span>No source shared</span></div>
+      <div>L{selection.line}{count > 1 && '–' + block.endLine} · <span>{bytes} UTF-8 bytes (LF)</span>
+        {' · '}<span>{count} {count === 1 ? 'line' : 'lines'}</span>
+      </div>
+    </div>
     {warnings.length > 0 && <div className="selection-warning">Possible sensitive text. Provider explanations blocked.</div>}
-    <div className="review-route" role="group" aria-label={manual ? 'Manual handoff' : 'Source inspection'}>
+    <div className="review-route" role="group" aria-describedby={summary} aria-label={manual ? 'Manual handoff' : 'Source inspection'}>
       <ContextDisclosure block={block} text={text} className="source-review" label="Review source" region="Source review">
-        <SourceReview warnings={warnings} source={selection.source} line={selection.line}
-          bytes={bytes} dirty={dirty} jump={jump} />
+        <SourceReview warnings={warnings} source={selection.source} line={selection.line} jump={jump} />
         <ExcludedRanges selection={selection} block={block} path={path} text={text} jump={jump} />
         {manual && <ManualHandoff selection={selection} jump={jump}
           workspace={{ id, path, relativePath }} />}

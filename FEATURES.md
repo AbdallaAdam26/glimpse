@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] F8 groups repeated local outcomes while keeping each condition linked to its own line. Source review shows scope and sharing status once. Verified an isolated production build and 35 browser tests, including warning navigation and synthetic manual handoff. No live provider calls.
+
 - [x] Saving from the keyboard restores editor focus when the disabled Save button loses focus. A subsequent user choice or open dialog takes precedence. Updated the read-only reload check to verify lock state and both blocked save shortcuts. An isolated build and 12 Chromium tests passed. WebKit reproduction also passed in both themes and widths.
 
 - [x] Reading groups typography, display, summaries, context and editing preferences. Search now understands privacy and local-only terms. Verified the isolated production build, eight Chromium tests and dark and light layout walkthroughs.
