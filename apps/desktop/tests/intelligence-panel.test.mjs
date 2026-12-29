@@ -380,14 +380,15 @@ test('source review mounts only on request, numbers the measured block and keeps
   assert.equal(await button.getAttribute('aria-expanded'), 'true')
   await toggle.press('Enter')
   assert.equal(await code.textContent(), lines.join('\n'))
+  assert.equal(await page.evaluate(() => checks.length), 1)
   await page.evaluate(() => render({ dirty: false }))
-  await review.getByText('Local only · Saved').waitFor()
+  await review.getByText('Local only · Disk unverified · No source shared').waitFor()
   assert.deepEqual(await page.evaluate(() => checks.map(({ command, args }) => [command, args])),
     [['explanation_preflight', { ...workspace, path: file.path }]])
 })
 
 test('source review sizes the exact LF selection beside its save state at narrow widths', async t => {
-  const { page, button, review } = await access(t)
+  const { page, button, review, finish } = await access(t)
   await page.setViewportSize({ width: 230, height: 540 })
   const first = 'function label() {\n\n  return "🌿雪é"\n}'
   const second = 'function next() { return "λ" }'
@@ -401,7 +402,12 @@ test('source review sizes the exact LF selection beside its save state at narrow
     assert.equal(await preview.count(), 0)
     await button.press('Enter')
     const toggle = review.getByRole('button', { name: 'Review source' })
-    const state = dirty ? 'Unsaved changes' : 'Saved'
+    const state = dirty ? 'Unsaved changes' : 'Disk unverified'
+    if (!dirty) {
+      assert.ok(await review.getByRole('group', { name: 'Source inspection' }).isVisible())
+      await finish(1)
+      await review.getByText('Local only · Disk unverified').waitFor()
+    }
     const range = line === 2 ? 'L2–5' : 'L6'
     const size = range + ' · ' + Buffer.byteLength(block) + ' UTF-8 bytes (LF) · ' + count
     for (const expanded of [true, false, true]) {
@@ -411,7 +417,7 @@ test('source review sizes the exact LF selection beside its save state at narrow
       for (const field of ['Local only', state, 'No source shared', 'UTF-8 bytes', range, count]) {
         assert.equal(visible.split(field).length - 1, 1, field)
       }
-      const group = review.getByRole('group', { name: 'Source inspection' })
+      const group = review.getByRole('group', { name: dirty ? 'Source inspection' : 'Manual handoff' })
       assert.equal(await group.evaluate(el => document.getElementById(el.getAttribute('aria-describedby')).innerText),
         'Local only · ' + state + ' · No source shared\n' + size)
     }
@@ -419,7 +425,11 @@ test('source review sizes the exact LF selection beside its save state at narrow
     assert.ok(await preview.evaluate(el => el.scrollWidth <= el.clientWidth))
     assert.doesNotMatch(await preview.innerText(), /tokens|price|sent/i)
   }
-  assert.deepEqual(await page.evaluate(() => [checks.length, requests.length]), [2, 0])
+  assert.deepEqual(await page.evaluate(() => checks.map(({ command, args }) => [command, args])), [
+    ['explanation_preflight', { ...workspace, path: file.path }],
+    ['explanation_preflight', { ...workspace, path: file.path }],
+  ])
+  assert.equal(await page.evaluate(() => requests.length), 0)
 })
 
 test('a revised block clears expanded source and warnings, even with a late policy reply', async t => {

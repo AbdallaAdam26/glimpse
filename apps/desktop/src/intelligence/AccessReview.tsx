@@ -1,4 +1,5 @@
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useContext, useEffect, useEffectEvent, useLayoutEffect, useId, useMemo, useState } from 'react'
+import { DiskReview } from '../recovery/useDiskStatus'
 import { ContextDisclosure } from '../context/ContextDisclosure'
 import type { BlockContext } from '../editor/blockContext'
 import type { ReviewedSelection } from './useExplanation'
@@ -18,6 +19,28 @@ type ReviewProps = {
   text: string
   dirty?: boolean
   jump: (line: number) => void
+}
+
+const diskLabels = {
+  unchanged: 'Disk matches save',
+  modified: 'Changed on disk',
+  replaced: 'File replaced',
+  missing: 'File missing',
+  unavailable: 'Disk unverified',
+  checking: 'Checking disk…',
+}
+
+function ReviewDiskStatus({ path }: { path: string }) {
+  const disk = useContext(DiskReview)
+  const ready = disk?.path === path && !disk.busy
+  const ensure = useEffectEvent((signal: AbortSignal) => disk?.ensure(signal))
+  useLayoutEffect(() => {
+    if (!ready) return
+    const controller = new AbortController()
+    ensure(controller.signal)
+    return () => controller.abort()
+  }, [ready, path])
+  return <> · {diskLabels[ready && disk.baseline ? disk.baseline : 'unavailable']}</>
 }
 
 function ReviewBody({ id, relativePath, ...review }: AccessWorkspace & ReviewProps) {
@@ -45,7 +68,9 @@ function ReviewBody({ id, relativePath, ...review }: AccessWorkspace & ReviewPro
       {providers === undefined ? 'Checking local policy…' : providers === null ? 'Unable to verify AI access.' : 'Direct AI unavailable'}
     </div>
     <div id={summary} className="review-summary">
-      <div>Local only{dirty === undefined ? '' : dirty ? ' · Unsaved changes' : ' · Saved'} · <span>No source shared</span></div>
+      <div aria-live="polite">Local only{dirty && ' · Unsaved changes'}
+        {dirty === false && providers && <ReviewDiskStatus path={path} />} · <span>No source shared</span>
+      </div>
       <div>L{selection.line}{count > 1 && '–' + block.endLine} · <span>{bytes} UTF-8 bytes (LF)</span>
         {' · '}<span>{count} {count === 1 ? 'line' : 'lines'}</span>
       </div>

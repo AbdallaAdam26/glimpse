@@ -15,7 +15,9 @@ function inView(item) {
 async function openReview(t, mode = 'ready', text = 'function read() { return 42 }') {
   t.after(async () => {
     assert.deepEqual(errors, [])
-    assert.deepEqual(await page.evaluate(() => actions), ['explanation_preflight'])
+    const expected = ['explanation_preflight']
+    if (mode !== 'denied') expected.push(['check_active_disk', { path: '/project/' + a }])
+    assert.deepEqual(await page.evaluate(() => actions), expected)
   })
   const { page, quick, key, errors } = await setup(t, 320)
   await page.evaluate(({ mode, a, text }) => {
@@ -28,6 +30,10 @@ async function openReview(t, mode = 'ready', text = 'function read() { return 42
     window.files[a] = mode === 'warning' ? 'function read() { const password = "fixture" }' : text
     const invoke = window.__TAURI_INTERNALS__.invoke
     window.__TAURI_INTERNALS__.invoke = async (command, args) => {
+      if (command === 'check_active_disk') {
+        actions.push([command, args])
+        return 'unchanged'
+      }
       if (command !== 'explanation_preflight') return invoke(command, args)
       actions.push(command)
       if (mode === 'denied') return null
@@ -97,7 +103,7 @@ test('Tab reaches the manual route without scrolling through a long source revie
     '  return item0', '}'].join('\n')
   const { access, source, key } = await openReview(t, 'ready', text)
   await source.press('Enter')
-  assert.ok(await inView(access.getByText('Local only · Saved · No source shared')))
+  assert.ok(await inView(access.getByText('Local only · Disk matches save · No source shared')))
   await key('Tab')
   assert.ok(await focused(access.getByLabel('Reviewed source')))
   await key('Tab')

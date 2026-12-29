@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Review compares clean buffers with the last saved baseline after workspace preflight. It shares pending disk checks with recovery, refreshes on refocus and drops obsolete replies on selection or file changes. Unsaved text stays local. An isolated production build and 39 offline browser tests passed, including same-path reopens and delayed checks. No provider calls were enabled.
+
 - [x] Appearance keeps the edited field and validation feedback within reach on small screens. Undo, redo, failed Apply and dismissal restore usable keyboard focus. The design guide records the signed-in blank editor walkthrough. Verified an isolated production build and four focused Chromium tests. The WebKit keyboard regression passed with extra time for initial navigation only.
 
 - [x] When the Context panel changes shape, reveal clipped targets in Call path, Relationships and Callers. Leave already visible controls at their saved offsets. Verified an isolated production build, four Back navigation tests and two final viewport regressions covering all three views.

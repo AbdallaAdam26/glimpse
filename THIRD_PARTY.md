@@ -735,3 +735,5 @@ The Find and Replace presentation styles the existing CodeMirror search panel. [
 Diagram resizing uses browser ResizeObserver and existing Glimpse components. No copied assets or new dependencies.
 
 Appearance controls use existing Glimpse tokens and native HTML inputs. The [design guide](docs/DESIGN-SYSTEM.md) documents visual references. No third-party product assets or source code added.
+
+Access review reuses Glimpse’s existing disk check and React context. Synthetic fixtures simulate native replies. No third-party code or dependencies added.
