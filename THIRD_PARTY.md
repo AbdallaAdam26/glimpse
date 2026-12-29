@@ -591,3 +591,5 @@ Responsive Flow layouts use original CSS grid and SVG geometry with browser Resi
 Flow explanations reuse existing local parser observations, source snapshots and original synthetic cases. No third-party code added.
 
 File summary hints reuse the existing CodeMirror decorations, Glimpse digest and original session fixture. No external code added.
+
+Outline summaries reuse the Glimpse block digest, React and existing CodeMirror integration with original synthetic tests. No new dependencies.

@@ -3,9 +3,11 @@ import type { EditorView } from '@codemirror/view'
 import { digestUpdates, type BlockDigest } from './blockDigest'
 import { displaySummaries, type FileSummaries, type SummaryRow } from './fileSummaries'
 
+export type OutlineListener = (state: EditorState, rows: SummaryRow[], hints: boolean) => void
 type Report = (digest: BlockDigest | null) => void
 
 export function bufferDigest(editor: { current: EditorView | null }, path: string) {
+  let listener: OutlineListener | undefined
   let report: Report | undefined
   let open: FileSummaries | undefined
   let hints = false
@@ -14,7 +16,10 @@ export function bufferDigest(editor: { current: EditorView | null }, path: strin
 
   function display() {
     const view = editor.current
-    if (view) displaySummaries(view, open && latest ? latest.rows : [], activate, hints)
+    if (!view) return
+    const rows = open && latest ? latest.rows : []
+    displaySummaries(view, rows, activate, hints)
+    listener?.(view.state, rows, hints)
   }
 
   const updates = digestUpdates(path, (digest, shared) => {
@@ -38,6 +43,11 @@ export function bufferDigest(editor: { current: EditorView | null }, path: strin
   }
 
   return {
+    observe(next: OutlineListener) {
+      listener = next
+      if (editor.current) next(editor.current.state, open && latest ? latest.rows : [], hints)
+      return () => { listener = undefined }
+    },
     configure(next?: Report, callback?: FileSummaries, showHints = false) {
       const start = !report && !open
       const publish = !report && next
@@ -51,6 +61,7 @@ export function bufferDigest(editor: { current: EditorView | null }, path: strin
       else if (publish && latest) publish(latest.digest)
     },
     changed(state: EditorState) {
+      if (open) listener?.(state, [], hints)
       if (!report && !open) return
       latest = undefined
       updates.refresh(state)
