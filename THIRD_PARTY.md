@@ -687,3 +687,5 @@ The guarded exchange connects existing Glimpse provider and workspace code. No a
 Response recovery uses Glimpse’s existing explanation validator and synthetic clipboard fixtures. No external code or dependency added.
 
 Appearance layout changes use existing Glimpse theme controls and browser CSS. No third-party source or dependency added.
+
+Diagram entry uses React layout effects and the existing Glimpse keyboard controls. No external source or dependency added.
