@@ -679,3 +679,5 @@ Quick Open uses the existing Glimpse picker and browser layout APIs. No external
 The Go transport uses [reqwest 0.13.5](https://github.com/seanmonstar/reqwest) under MIT or Apache-2.0 with native TLS. [Provider notes](docs/PROVIDERS.md) and [Codex connection review](docs/CHATGPT-CONNECTION.md) link to the official API and billing references. No external code was copied.
 
 Call path navigation reuses Glimpse’s Context history and browser focus APIs. No new dependencies or third-party code.
+
+The resize correction uses the existing CodeMirror 6 view plugin interface and ResizeObserver. No new dependency or external source.
