@@ -15,16 +15,20 @@ function declaredName(node: Node, kind: string, name: string) {
     node.prevSibling?.name === '[' && node.nextSibling?.name === ']'
 }
 
-export function workspaceSymbols(path: string, text: string, query: string, filter: SymbolFilter = 'all'): Result | null {
+export function workspaceSymbols(path: string, text: string, query: string,
+  filter: SymbolFilter = 'all', ignoreCase = false): Result | null {
   if (typeof path !== 'string' || !supportsReading(path) || !validQuery(query) || query.includes('\0')) return null
   const matches: Match[] = []
   if (text === '') return { matches, truncated: false }
   const language = readingLanguage(path)
   const parsed = parseSource(text, 'language' in language ? language.language.parser : language.parser)
   if (!parsed || /[\uD800-\uDFFF]/u.test(parsed.source)) return null
+  const pattern = ignoreCase ? new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'iu') : undefined
   let truncated = false
   visitSymbols(parsed.doc, parsed.tree, ({ name, kind }, _from, _to, node) => {
-    if (!matchesSymbolKind(kind, filter) || !name.includes(query) || !declaredName(node, kind, name)) return
+    if (!matchesSymbolKind(kind, filter)) return
+    const matched = pattern ? pattern.test(name) : name.includes(query)
+    if (!matched || !declaredName(node, kind, name)) return
     if (matches.length === 100 || !validQuery(name)) {
       truncated = true
       return

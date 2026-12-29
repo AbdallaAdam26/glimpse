@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Search workspace symbol names with optional Ignore case while preserving exact navigation. Desktop build, 594 editor and browser checks, 187 native workspace tests, formatting and strict Clippy passed.
+
 - [x] Use Go to Bookmark to search the current file and verify a saved anchor against unsaved code. Desktop build and 35 browser checks passed.
 
 - [x] Reject invisible or delimiter-only citations and prose, preserving source offsets and meaningful Unicode content. Verified with 88 offline intelligence checks and 129 native tests, the desktop build, formatting and strict Clippy.

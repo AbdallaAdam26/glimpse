@@ -63,9 +63,20 @@ impl WorkspaceState {
         })
     }
 
-    fn symbols(&self, id: &str, query: &str, path_contains: &str) -> io::Result<Candidates> {
+    fn symbols(
+        &self,
+        id: &str,
+        query: &str,
+        path_contains: &str,
+        ignore_case: Option<bool>,
+    ) -> io::Result<Candidates> {
+        if ignore_case == Some(false) {
+            return Err(io::Error::other(
+                "Pass true or omit disabled search options.",
+            ));
+        }
         self.enumerate(id, |root, current| {
-            symbols::run(root, query, path_contains, current)
+            symbols::run(root, query, path_contains, ignore_case.is_some(), current)
         })
     }
 
@@ -215,9 +226,15 @@ pub async fn workspace_symbol_candidates(
     id: String,
     query: String,
     path_contains: Option<String>,
+    ignore_case: Option<bool>,
 ) -> Result<Candidates, String> {
     run(app, move |workspace, _| {
-        workspace.symbols(&id, &query, path_contains.as_deref().unwrap_or_default())
+        workspace.symbols(
+            &id,
+            &query,
+            path_contains.as_deref().unwrap_or_default(),
+            ignore_case,
+        )
     })
     .await
 }

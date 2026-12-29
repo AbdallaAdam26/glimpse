@@ -26,10 +26,14 @@ pub(super) fn run(
     root: &Root,
     query: &str,
     path_contains: &str,
+    ignore_case: bool,
     current: impl Fn() -> io::Result<()>,
 ) -> io::Result<Candidates> {
     let deadline = search::deadline_for(query)?;
     let include = search::path_filter(path_contains)?;
+    let folded = ignore_case
+        .then(|| search::literal_regex(query, true))
+        .transpose()?;
     let paths = scan::filtered_candidates(root, &current, |path| supported(path) && include(path))?;
     let mut files = Vec::new();
     let mut remaining = MAX_TEXT;
@@ -41,7 +45,11 @@ pub(super) fn run(
         search::MAX_BYTES,
         FILE_LIMIT,
         |file| {
-            if !file.text.contains(query) {
+            let matches = match &folded {
+                Some(pattern) => pattern.is_match(&file.text),
+                None => file.text.contains(query),
+            };
+            if !matches {
                 return true;
             }
             if files.len() == MAX_FILES || file.text.len() > remaining {

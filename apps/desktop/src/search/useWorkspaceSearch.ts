@@ -52,7 +52,7 @@ export function useWorkspaceSearch(id: string | undefined, symbols: boolean) {
     setError('')
     try {
       const response = symbols
-        ? await findSymbols(id, query, path, kind, () => request === sequence.current)
+        ? await findSymbols(id, query, path, kind, options.ignoreCase, () => request === sequence.current)
         : await findText(id, query, options, path, () => request === sequence.current)
       if (request === sequence.current) setResults(response)
     } catch (reason) {

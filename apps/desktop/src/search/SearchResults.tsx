@@ -3,6 +3,7 @@ import type { SearchReport } from './search'
 
 type Props = {
   symbols: boolean
+  ignoreCase?: boolean
   wholeWord?: boolean
   results?: SearchReport
   query: string
@@ -30,7 +31,8 @@ function Preview({ preview, query, wordColumn }: { preview: string; query: strin
   return <code>{preview.slice(0, start)}<mark>{query}</mark>{preview.slice(start + query.length)}</code>
 }
 
-export function SearchResults({ symbols, wholeWord, results, query, index, choose }: Props) {
+export function SearchResults({ symbols, ignoreCase, wholeWord, results, query, index, choose }: Props) {
+  const folded = symbols && ignoreCase && results ? new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'iu') : undefined
   const list = useRef<HTMLUListElement>(null)
   useLayoutEffect(() => {
     list.current?.children[index]?.scrollIntoView({ block: 'nearest' })
@@ -41,7 +43,7 @@ export function SearchResults({ symbols, wholeWord, results, query, index, choos
       <li key={i} role="option" id={'match-' + i} aria-selected={index === i}
         onMouseDown={event => event.preventDefault()} onClick={() => choose(i)}>
         {'name' in match && <div className="declaration">
-          <Preview preview={match.name} query={query} /><span>{match.kind}</span>
+          <Preview preview={match.name} query={folded?.exec(match.name)?.[0] ?? query} /><span>{match.kind}</span>
         </div>}
         <div><bdi>{match.relativePath}</bdi><span>L{match.line} · Col {match.column}</span></div>
         {'preview' in match && <Preview preview={match.preview} query={match.matched ?? query} wordColumn={wholeWord ? match.column : undefined} />}

@@ -491,3 +491,5 @@ Graphite, Ink Blue, Warm Paper and Silver Mist are original Glimpse palettes. Th
 The visible evidence rule uses ECMAScript Unicode property escapes and Glimpse’s existing provider instructions. Regressions use synthetic text. No provider output, credentials or external code were added.
 
 Bookmark navigation reuses the existing Glimpse picker, local note validation and anchor resolution. Browser tests use synthetic files and mocked storage. No third-party code or dependencies were added.
+
+Case-insensitive symbol search reuses the existing Rust regex crate, ECMAScript regular expressions and Glimpse search controls. Tests use synthetic source. No new dependencies or copied code.
