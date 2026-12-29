@@ -12,7 +12,27 @@ export const modes = [
 
 export type Mode = typeof modes[number]['kind']
 
+function callDetails({ items, partial }: BlockDigest) {
+  const declarations = new Map<string, number>()
+  if (!partial) items.forEach(({ line, name }, index) => {
+    const key = line + ':' + name
+    declarations.set(key, declarations.has(key) ? -1 : index)
+  })
+
+  return (name: string, line: number, offset?: number) => {
+    const label = 'Definition L' + line
+    const index = declarations.get(line + ':' + name)
+    if (index === undefined || index < 0) return label
+    const target = items[index]
+    const next = items[index + 1]
+    if (offset !== undefined && (!Number.isSafeInteger(offset) || offset < target.offset ||
+        (next && offset >= next.offset))) return label
+    return target.summary ? label + ' · ' + target.summary : label
+  }
+}
+
 export function blockChoices(result: BlockDigest, mode: Mode, select: Jump): Choice[] {
+  const callDetail = mode === 'calls' && callDetails(result)
   return result.items.flatMap((item): Choice[] => {
     if (mode === 'imports') {
       return item.imports?.map(({ specifier, imported, local, line }, index) => ({
@@ -24,11 +44,11 @@ export function blockChoices(result: BlockDigest, mode: Mode, select: Jump): Cho
         onShiftEnter: () => select(item.line, item.offset),
       })) ?? []
     }
-    if (mode === 'calls') {
+    if (callDetail) {
       return item.calls?.map(({ name, line, offset, targetLine, targetOffset }, index) => ({
         id: [mode, item.offset, index].join(':'),
         title: item.name + ' → ' + name,
-        detail: 'Definition L' + targetLine,
+        detail: callDetail(name, targetLine, targetOffset),
         location: 'Call L' + line,
         run: () => select(line, offset),
         onShiftEnter: () => select(targetLine, targetOffset),

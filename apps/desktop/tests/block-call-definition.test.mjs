@@ -22,6 +22,10 @@ test('search Shift+Enter selects the right same-line definition from folded read
   await mode('Local calls').click()
   await hint.waitFor()
   await input.fill('second')
+  assert.equal(await dialog.getByRole('option').count(), 1)
+  await input.fill('returns 2.')
+  assert.equal(await dialog.getByRole('option').count(), 1)
+  assert.match(await dialog.getByRole('option').innerText(), /run → second/)
   assert.ok(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth))
   await key('Shift+Enter')
   await active.filter({ hasText: 'function second' }).waitFor()
@@ -97,4 +101,22 @@ test('an edit invalidates Shift+Enter before an outdated definition can open', a
   await browse()
   assert.equal(await mode('Local calls').count(), 0)
   assert.deepEqual(errors, [])
+})
+
+test('only complete, unique targets contribute a summary, with identifier offsets inside the declaration', () => {
+  const target = { name: 'work', line: 4, offset: 50, summary: 'Returns true.' }
+  const next = { name: 'other', line: 4, offset: 90, summary: 'Returns false.' }
+  function detail(targetOffset, declarations = [target, next], partial = false) {
+    const calls = [{ name: 'work', line: 2, offset: 18, targetLine: 4, targetOffset }]
+    const items = [{ name: 'run', line: 1, offset: 0, calls }, ...declarations]
+    return blockChoices({ items, partial }, 'calls', () => {})[0].detail
+  }
+  const label = 'Definition L4'
+  for (const offset of [undefined, 50, 59]) assert.equal(detail(offset), label + ' · Returns true.')
+  for (const offset of [49, 90, 95]) assert.equal(detail(offset), label)
+  assert.equal(detail(59, [target], true), label)
+  assert.equal(detail(59, [next]), label)
+  assert.equal(detail(59, [{ ...target, line: 5 }]), label)
+  assert.equal(detail(59, [{ ...target, summary: undefined }]), label)
+  assert.equal(detail(59, [target, { ...next, name: 'work' }]), label)
 })

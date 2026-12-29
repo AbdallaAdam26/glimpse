@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Local calls can be searched by verified target summary. Isolated production build and 27 offline tests passed.
+
 - [x] Call path previews verified local summaries on hover or keyboard focus across two hops. Isolated build and 703 offline checks passed.
 
 - [x] Since last save compares verified local summaries and preserves numeric guard comparisons across edits. Isolated production build and 698 offline checks passed.

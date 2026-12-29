@@ -28,7 +28,7 @@ function BlockPicker({ result, select, close }: Props) {
     result?.partial && 'Partial results · Some blocks or evidence may be missing.',
   ].filter(Boolean).join(' ')
   const empty = available.find(item => item.kind === mode)?.empty
-  const placeholder = mode === 'calls' ? 'Search callers and callees'
+  const placeholder = mode === 'calls' ? 'Search calls and summaries'
     : mode === 'imports' ? 'Search blocks and imports'
     : mode === 'summary' ? 'Search names and summaries' : 'Search names and observations'
 
