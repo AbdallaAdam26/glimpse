@@ -671,3 +671,5 @@ Shell controls use Glimpse theme tokens, browser layout APIs and existing Playwr
 Manual explanation review reuses the existing Glimpse response schema, workspace checks and source insights. No additional dependencies or external code.
 
 Call preview positioning uses existing Glimpse components, theme tokens and browser layout APIs. No new dependency or external code.
+
+Recovery draft layout uses the existing Glimpse preview and browser CSS. No new dependencies or external code.

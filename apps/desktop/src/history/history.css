@@ -47,3 +47,20 @@
 @media (max-width: 380px) {
   .history .checkpoint-info .action { padding-inline: 3px; font-size: 12px }
 }
+.recovery-review { display: flex; flex-direction: column; overflow: auto }
+.recovery-review .checkpoint-diff { flex: 1 1 auto; height: min(38dvh, 400px); min-height: 150px }
+.recovery-review .action:focus-visible { outline-offset: -2px }
+.recovery-review ~ .choices { flex: none }
+.recovery-review ~ .choices .action:enabled:active { background: color-mix(in srgb, var(--ink) 16%, transparent) }
+@media (max-width: 540px) {
+  .shell dialog.history:has(.recovery-review) { max-height: calc(100dvh - 50px) }
+  .recovery-review .checkpoint-diff { height: 30dvh }
+}
+@media (max-width: 380px) {
+  .recovery-review ~ .choices .action { font-size: 12px; padding-inline: 5px }
+}
+@media (max-height: 560px) {
+  .recovery-review .lifetime, .recovery-review ~ .history-hint { font-size: 12px; line-height: 1.4; margin-block: 4px }
+  .recovery-review .disk-legend { padding: 4px 6px; row-gap: 2px }
+  .recovery-review .checkpoint-diff { min-height: 138px }
+}

@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Recovery draft comparisons scroll independently of Restore and Clear. Verified an isolated desktop build and the focused Chromium regression. Before and after screenshots confirm the controls fit at 320px in Chromium and WebKit.
+
 - [x] Call path previews stay outside the graph when following a function. On narrow screens they temporarily cover the bottom of the source pane without moving the code. Verified an isolated production build, Chromium layout regression and before/after screenshots at 320px.
 
 - [x] Workspace readers can inspect a prompt, explicitly copy it, and validate a pasted response against the selected source. This manual workflow makes no provider calls. The isolated production build and 17 Chromium tests passed with synthetic workspace and clipboard fixtures. Reviewed narrow and wide layouts in light and dark themes.
