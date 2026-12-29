@@ -69,14 +69,42 @@ fn prompt_requires_relevant_code_and_absolute_utf16_spans() {
     assert_eq!(fields["to"]["enum"], json!([30]));
 }
 
-#[test]
-fn both_providers_require_visible_claims_and_evidence_without_rewriting_source() {
-    let source = "\u{200b}}\u{200b}\n\u{0007}\t;\n数量 += \"👩‍💻\"";
+fn prepared_bodies(source: &str) -> (Value, Value) {
     let request = prepare(selection(source)).unwrap();
     let chat: Value = serde_json::from_str(request.body()).unwrap();
     let go: Value = serde_json::from_str(&go::prepare_body(&selection(source)).unwrap()).unwrap();
     assert_eq!(chat["input"][0]["content"], source);
     assert_eq!(go["messages"][0]["content"], source);
+    (chat, go)
+}
+
+#[test]
+fn both_providers_request_narrow_evidence_on_multi_statement_lines() {
+    let (chat, go) = prepared_bodies("log('🦀'); count += step; render(count);");
+    let instructions = chat["instructions"].as_str().unwrap();
+    let system = go["system"].as_str().unwrap();
+    assert!(system.starts_with(instructions));
+    for rule in [
+        "smallest nonblank span of relevant code that directly supports the claim",
+        "several statements share a line",
+        "isolate the specific expression or statement",
+        "Do not pad the span to a whole line or include unrelated lines",
+        "Do not repeat or paraphrase the same point",
+        "zero-based UTF-16 code units",
+        "exclusive end",
+    ] {
+        assert!(instructions.contains(rule), "missing evidence rule: {rule}");
+    }
+    let (_, schema) = system.split_once("\nJSON Schema: ").unwrap();
+    let schema: Value = serde_json::from_str(schema).unwrap();
+    assert_eq!(schema, chat["text"]["format"]["schema"]);
+    assert_eq!(schema["properties"]["from"]["enum"], json!([12]));
+    assert_eq!(schema["properties"]["to"]["enum"], json!([52]));
+}
+
+#[test]
+fn both_providers_require_visible_claims_and_evidence_without_rewriting_source() {
+    let (chat, go) = prepared_bodies("\u{200b}}\u{200b}\n\u{0007}\t;\n数量 += \"👩‍💻\"");
     for prompt in [&chat["instructions"], &go["system"]] {
         let prompt = prompt.as_str().unwrap();
         for rule in [
