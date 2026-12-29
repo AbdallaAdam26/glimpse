@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ContextDisclosure } from './ContextDisclosure'
 import type { BlockContext } from '../editor/blockContext'
 import type { blockChanges } from '../editor/blockChanges'
+import { ChangedInsights, ChangedSentence } from './ChangedInsights'
 import { ChangedEvidence } from './ChangedEvidence'
 
 type Props = {
@@ -26,23 +27,17 @@ function Comparison({ path, original, current, block, jump }: Props) {
 
   if (changes === undefined) return <p role="status">Comparing source evidence…</p>
   if (changes === null) return <p role="status">Can’t compare this block with the saved version.</p>
-  const { added, removed, summaries } = changes
-  if (!added.length && !removed.length && !summaries) {
+  const { added, removed, summaries, insights } = changes
+  if (!added.length && !removed.length && !summaries && !insights) {
     return <p role="status">No added or removed source evidence in this block.</p>
   }
   return <>
+    {insights && <ChangedInsights {...insights} jump={jump} />}
     <ChangedEvidence facts={added} jump={jump} />
     <ChangedEvidence facts={removed} />
     {summaries && <div className="changed-summaries">
-      <div>
-        <small>Saved · L{summaries.saved.line}</small>
-        <span>{summaries.saved.text}</span>
-      </div>
-      <button className="action" onClick={() => jump(summaries.current.line)}
-        aria-label={'Current summary · ' + summaries.current.text + ' · line ' + summaries.current.line}>
-        <small>Current · L{summaries.current.line}</small>
-        <span>{summaries.current.text}</span>
-      </button>
+      <ChangedSentence row={summaries.saved} />
+      <ChangedSentence row={summaries.current} jump={jump} />
     </div>}
   </>
 }

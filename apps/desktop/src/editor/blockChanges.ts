@@ -1,4 +1,5 @@
 import { blockContext, type BlockContext } from './blockContext'
+import { difference, insightChanges, type Row } from './blockDifference'
 import { contextBindings } from './contextBindings'
 import { matchesSnapshot } from './contextUpdates'
 import { describe, type Node } from './enclosing'
@@ -13,20 +14,13 @@ import { rustReader } from './rustLanguage'
 
 type Facts = BlockContext['facts']
 type Summary = NonNullable<BlockContext['summary']>
-type Changes = { added: Facts, removed: Facts, summaries?: { saved: Summary, current: Summary } }
-type Parsed = NonNullable<ReturnType<typeof parseSource>>
-
-function unmatched(facts: Facts, other: Facts) {
-  const counts = new Map<string, number>()
-  const key = (fact: Facts[number]) => fact.kind + ':' + fact.label
-  for (const fact of other) counts.set(key(fact), (counts.get(key(fact)) ?? 0) + 1)
-  return facts.filter(fact => {
-    const count = counts.get(key(fact))
-    if (!count) return true
-    counts.set(key(fact), count - 1)
-    return false
-  })
+type Changes = {
+  added: Facts
+  removed: Facts
+  summaries?: { saved: Summary, current: Summary }
+  insights?: { added: Row[], removed: Row[] }
 }
+type Parsed = NonNullable<ReturnType<typeof parseSource>>
 
 function evidence({ doc, tree }: Parsed, fn: Node, stub: boolean) {
   if (fn.name === 'FunctionItem') return rustContext(doc, fn, 0, tree)
@@ -84,7 +78,9 @@ export function blockChanges(path: string, original: string, current: string, bl
     if (!prior) return null
     const old = evidence(before, prior, stub)
     if (!old || !complete(old) || old.kind !== fresh.kind || old.name !== fresh.name) return null
-    const changes: Changes = { added: unmatched(fresh.facts, old.facts), removed: unmatched(old.facts, fresh.facts) }
+    const changes: Changes = difference(old.facts, fresh.facts, fact => fact.kind + ':' + fact.label)
+    const insights = insightChanges(old, before.doc, fresh, now.doc)
+    if (insights) changes.insights = insights
     const saved = citedSummary(old)
     const updated = citedSummary(fresh)
     if (saved && updated && saved.text !== updated.text) changes.summaries = { saved, current: updated }

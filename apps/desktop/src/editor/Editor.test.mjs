@@ -198,8 +198,10 @@ test('desktop editor', async t => {
       import { findExport, findExportTarget } from './exports'
       window.findExport = findExport
       window.findExportTarget = findExportTarget
+      import { insightChanges } from './blockDifference'
       import { blockChanges } from './blockChanges'
       window.blockChanges = blockChanges
+      window.insightChanges = insightChanges
       import { incomingCalls } from './incomingCalls'
       window.incomingCalls = incomingCalls
       import { callPath } from './callPath'
