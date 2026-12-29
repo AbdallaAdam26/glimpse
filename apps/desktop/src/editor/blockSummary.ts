@@ -3,6 +3,7 @@ import { isFunction, type Enclosing, type Node } from './enclosing'
 import type { BranchFlow } from './branchFlow'
 import { conditionalSummary } from './conditionalSummary'
 import { tryCatchSummary } from './tryCatchSummary'
+import { methodChain } from './methodChain'
 import { multiGuardSummary } from './multiGuardSummary'
 import { exitText, guardTest, resultText, simpleName } from './insightSyntax'
 
@@ -102,6 +103,11 @@ function behavior(doc: Text, first: Node, next?: Node) {
   }
 }
 
+function returnedExpression(body: Node, statements: Node[] | null) {
+  if (!statements) return body
+  if (statements.length === 1 && statements[0].name === 'ReturnStatement') return statements[0].getChild('Expression')
+}
+
 type Sentence = { text: string, line: number }
 
 export function blockSummary(doc: Text, block: Enclosing, rangesPartial = false):
@@ -111,8 +117,8 @@ export function blockSummary(doc: Text, block: Enclosing, rangesPartial = false)
   const { body } = block
   const statements = body.name === 'Block' ? body.getChildren('Statement') : null
   if (kind === 'conditional') {
-    if (rangesPartial || statements && (statements.length !== 1 || statements[0].name !== 'ReturnStatement')) return
-    const expression = statements ? statements[0].getChild('Expression') : body
+    if (rangesPartial) return
+    const expression = returnedExpression(body, statements)
     return expression ? conditionalSummary(doc, expression, statements?.[0]) : undefined
   }
   if (statements?.length === 1 && statements[0].name === 'TryStatement') {
@@ -124,7 +130,11 @@ export function blockSummary(doc: Text, block: Enclosing, rangesPartial = false)
   }
   if (statements?.[1]?.name === 'IfStatement' && singleConst(statements[0])) statements.shift()
   if (statements && (!statements.length || statements.length > 2)) return
-  const text = statements ? behavior(doc, statements[0], statements[1]) : expressionText(doc, body, true)
+  let text = statements ? behavior(doc, statements[0], statements[1]) : expressionText(doc, body, true)
+  if (!text && !rangesPartial && !block.fn.getChild('async')) {
+    const returned = returnedExpression(body, statements)
+    if (returned) text = methodChain(doc, returned)
+  }
   if (!text || text.length >= 120 || /[\r\n\u2028\u2029]/.test(text)) return
   return { summary: { text: text + '.', line: doc.lineAt(statements?.[0].from ?? body.from).number } }
 }
