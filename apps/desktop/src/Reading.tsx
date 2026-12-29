@@ -19,7 +19,7 @@ type Props = Omit<ReturnType<typeof useReaderSettings>, 'focus'> & {
   workspaceName?: string
 }
 
-export function Reading({ settings, status, save, localOnly, setLocalOnly, appearance, trigger, workspace, workspaceName }: Props) {
+export function Reading({ settings, status, save, fileSummaries, setFileSummaries, localOnly, setLocalOnly, appearance, trigger, workspace, workspaceName }: Props) {
   const { input, query, setQuery, matches, tabs, count, keydown } = useReadingSearch(!!workspace)
   const [keysOpen, setKeysOpen] = useState(false)
   const [profiles, setProfiles] = useState(false)
@@ -86,6 +86,10 @@ export function Reading({ settings, status, save, localOnly, setLocalOnly, appea
             onChange={event => save({ ...settings, summaryPlacement: event.target.value as Settings['summaryPlacement'] })}>
             {Object.entries(summaryPlacements).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
+        </label>}
+        {matches('File summaries') && <label>File summaries · This session
+          <input type="checkbox" checked={fileSummaries}
+            onChange={event => setFileSummaries(event.target.checked)} />
         </label>}
         {matches('Trade-off hints') && <label>Trade-off hints
           <input type="checkbox" checked={settings.tradeoffHints}

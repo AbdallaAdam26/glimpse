@@ -62,6 +62,7 @@ import { workspaceCallerChecks } from './workspaceCallerChecks.mjs'
 import { importChecks } from './importChecks.mjs'
 import { incomingCallChecks } from './incomingCallChecks.mjs'
 import { insightChecks } from './insightChecks.mjs'
+import { fileSummaryChecks } from './fileSummaryChecks.mjs'
 import { inlineSummaryChecks } from './inlineSummaryChecks.mjs'
 import { summaryChecks } from './summaryChecks.mjs'
 import { branchChecks } from './branchChecks.mjs'
@@ -215,6 +216,11 @@ test('desktop editor', async t => {
         window.withPeek = fn => { peekImport = fn; window.jump() }
         let evidenceLine
         window.setEvidence = line => { evidenceLine = line; window.jump() }
+        let fileSummaries
+        window.fileRows = token => {
+          fileSummaries = token ? (line, offset) => opened.push([token, line, offset]) : undefined
+          window.jump()
+        }
         let inlineSummary
         window.opened = []
         window.inline = (block = contexts.at(-1), token = 1, hints = true) => {
@@ -276,7 +282,7 @@ test('desktop editor', async t => {
             onAnchorChange={enabled ? value => anchors.push(value) : undefined}
             onContextChange={withContext ? value => contexts.push(value) : undefined}
             readingKeys={readingKeys} onBrowseBlocks={onBrowseBlocks}
-            onBlockDigest={digestEnabled ? digest => digests.push(digest) : undefined}
+            fileSummaries={fileSummaries} onBlockDigest={digestEnabled ? digest => digests.push(digest) : undefined}
             onSyntaxIssues={listIssues ? items => issueLists.push(items) : undefined}
             onOutlineChange={withOutline ? items => outlines.push(items) : undefined}
             onChange={text => changes.push(text)} />
@@ -442,6 +448,7 @@ test('desktop editor', async t => {
   await previewLineChecks(t, page, { mount, click, key, selection })
   await readingChecks(t, page, { mount, click, latest, sample, selection, key })
   await contextChecks(t, page, mount)
+  await fileSummaryChecks(t, page, { mount, click, key })
   await inlineSummaryChecks(t, page, { mount, click, selection })
   await summaryChecks(t, page, { mount, click, selection })
   await branchChecks(t, page, { mount, click })

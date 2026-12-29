@@ -21,6 +21,8 @@ export type WorkspaceActions = {
   bookmarks: () => void
   listIssues: () => void
   browseBlocks: () => void
+  fileSummaries: boolean
+  toggleFileSummaries: () => void
   canInspect: boolean
   canExpandSyntax: boolean
   canSelectBlock: boolean
@@ -138,6 +140,8 @@ export function commands(actions: Commands) {
       if (workspace.canSelectBlockMatches) add('Select matches in current block', 'Editor', () => editor('selectBlockMatches'),
         undefined, 'all occurrences literal selection function method')
       add('Toggle block context', 'Panels', () => toggle('context'), 'F8', 'evidence imports')
+      add(workspace.fileSummaries ? 'Hide file summaries' : 'Show file summaries', 'Reading',
+        workspace.toggleFileSummaries, undefined, 'session functions methods')
       add('Browse block summaries', 'Editor', workspace.browseBlocks, readingKey('browseBlocks'), 'search functions methods digest')
     }
     if (workspace.startWalkthrough) add('Start block walkthrough', 'Panels', workspace.startWalkthrough, undefined, 'context steps source order')

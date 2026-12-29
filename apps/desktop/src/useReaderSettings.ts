@@ -4,6 +4,7 @@ import { applyTypography } from './typography'
 import { defaults, readSettings, storedSettings, type Settings } from './readerSettings'
 
 export function useReaderSettings() {
+  const [fileSummaries, setFileSummaries] = useState(false)
   const [localOnly, setLocalOnly] = useState(false)
   const [settings, setSettings] = useState(defaults)
   const [status, setStatus] = useState<'loading' | 'ready' | 'fallback' | 'saving' | 'failed'>(isTauri() ? 'loading' : 'ready')
@@ -53,7 +54,7 @@ export function useReaderSettings() {
     save({ ...settings, focusDimming: settings.focusDimming === 'off' ? strength.current : 'off' })
   }
 
-  return { settings, status, save, localOnly, setLocalOnly, focus: { mode: settings.focusDimming, toggle: toggleFocus } }
+  return { settings, status, save, fileSummaries, setFileSummaries, localOnly, setLocalOnly, focus: { mode: settings.focusDimming, toggle: toggleFocus } }
 }
 
 export const ReaderPreferences = createContext<ReturnType<typeof useReaderSettings> | null>(null)
