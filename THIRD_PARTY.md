@@ -597,3 +597,5 @@ Outline summaries reuse the Glimpse block digest, React and existing CodeMirror 
 The saved placement extends the existing Serde settings enum and React controls. Original tests use temporary settings and browser fixtures. No new dependencies.
 
 Block reveal uses the existing CodeMirror language, state and view packages and React DOM. No new dependencies or external code.
+
+Numeric guard explanations reuse the existing Lezer syntax tree and local binding and guard checks. Sample navigation uses existing React and editor actions. No external code added.

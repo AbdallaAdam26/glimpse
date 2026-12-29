@@ -45,6 +45,18 @@ export default function Sample({ reader, close }: Props) {
     setPanel(panel ? undefined : 'context')
   }
 
+  function historyKeys(event: KeyboardEvent) {
+    if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+        event.defaultPrevented || event.nativeEvent.isComposing) return
+    if (event.target instanceof Element && event.target.closest('input, textarea, select, dialog')) return
+    const { canBack, canForward, editor } = navigation.actions
+    const back = event.key === 'ArrowLeft' && canBack
+    if (!back && !(event.key === 'ArrowRight' && canForward)) return
+    event.preventDefault()
+    event.stopPropagation()
+    if (!event.repeat) editor(back ? 'back' : 'forward')
+  }
+
   function keys(event: KeyboardEvent) {
     if (event.defaultPrevented || event.nativeEvent.isComposing) return
     if (event.metaKey || event.ctrlKey) {
@@ -61,14 +73,11 @@ export default function Sample({ reader, close }: Props) {
       event.preventDefault()
       if (panel) toggle()
       else close()
-    } else if (event.altKey && !event.shiftKey && ['ArrowLeft', 'ArrowRight'].includes(event.key)) {
-      event.preventDefault()
-      navigation.actions.editor(event.key === 'ArrowLeft' ? 'back' : 'forward')
     }
   }
 
   return <ReaderPreferences value={{ ...reader, localOnly: true, settings, save }}>
-    <div className="sample-reader" ref={root} onKeyDown={keys}>
+    <div className="sample-reader" ref={root} onKeyDownCapture={historyKeys} onKeyDown={keys}>
       <header className="filebar sample-bar">
         <strong>Sample · Read-only</strong>
         <button className="action" aria-controls="context" aria-expanded={!!panel} aria-keyshortcuts="F8"

@@ -57,7 +57,8 @@ test('Atlas reading guide leads to middleware, session validation and the cache 
   assert.equal(await peekCount(), 0)
   await session.press('Enter')
   await peek.getByText('src/session.ts', { exact: true }).waitFor()
-  await imported.getByRole('button', { name: /Imported summary .*three guards.*expiry > now.*line 5/ }).press('Enter')
+  const summary = 'Returns true only if session has a numeric expiresAt and expiry > now.'
+  await imported.getByRole('button', { name: 'Imported summary · ' + summary + ' · line 5', exact: true }).press('Enter')
   assert.match(await peek.locator('.peek-line:focus').innerText(), /if \(!session/)
   assert.match(await active.innerText(), /function requireAuth/)
   const behavior = imported.getByText('Behavior', { exact: true })
@@ -91,6 +92,7 @@ test('Atlas reading guide leads to middleware, session validation and the cache 
   await preview.waitFor()
   await key('F8')
   const local = page.getByRole('group', { name: 'Local parser evidence' })
+  await local.getByRole('button', { name: 'Block summary · ' + summary + ' · line 5', exact: true }).waitFor()
   const localBehavior = local.getByText('Behavior (5)', { exact: true })
   await localBehavior.waitFor()
   assert.equal(await local.getByRole('button', { name: /^Behavior ·/ }).count(), 0)

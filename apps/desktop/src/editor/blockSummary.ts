@@ -131,8 +131,8 @@ export function blockSummary(doc: Text, block: Enclosing, rangesPartial = false)
   }
   let branchFlow
   if (!rangesPartial && statements && statements.length >= 3) {
-    const multiple = multiGuardSummary(doc, statements)
-    if (multiple) return { ...multiple, branchFlow: bindingFlow(doc, block.fn, statements) }
+    const multiple = multiGuardSummary(doc, block.fn, statements)
+    if (multiple) return multiple
     if (singleGuardCall(doc, statements)) branchFlow = bindingFlow(doc, block.fn, statements)
   }
   if (statements?.[1]?.name === 'IfStatement' && singleConst(statements[0])) statements.shift()

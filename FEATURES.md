@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] For matched JavaScript and TypeScript guards, show the numeric property and comparison in summaries and Flow. Sample Back and Forward preserve the reading position. Production build and 678 focused offline checks passed.
+
 - [x] Reveal current block and Context declaration navigation unfold the relevant source while retaining unrelated folds. Production build and 695 focused offline checks passed.
 
 - [x] Save Entire file as the summary placement across launches and profiles. Verified with 87 native and 33 browser tests.

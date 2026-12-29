@@ -1,7 +1,9 @@
 import type { Text } from '@codemirror/state'
 import type { Node } from './enclosing'
 import { simpleBranch } from './conditionalSummary'
-import { guardBehavior } from './guardBehavior'
+import { bindingFlow } from './bindingFlow'
+import { numericGuardSummary } from './numericGuardSummary'
+import { guardBehavior, type GuardCheck } from './guardBehavior'
 import { simpleName } from './insightSyntax'
 
 const literals = new Set(['BooleanLiteral', 'null', 'Number', 'String'])
@@ -79,7 +81,7 @@ export function singleGuardCall(doc: Text, statements: Node[]) {
   return call?.name === 'CallExpression' && !!simpleBranch(doc, call)
 }
 
-export function multiGuardSummary(doc: Text, statements: Node[]) {
+export function multiGuardSummary(doc: Text, fn: Node, statements: Node[]) {
   const last = statements.at(-1)
   if (statements.length > 9 || last?.name !== 'ReturnStatement') return
   let result = last.getChild('Expression')
@@ -95,13 +97,17 @@ export function multiGuardSummary(doc: Text, statements: Node[]) {
 
   let literal, line
   const behaviors: { text: string, line: number }[] = []
+  const checks: GuardCheck[] = []
   let guards = 0
   for (const statement of statements.slice(0, -1)) {
     if (statement.name === 'VariableDeclaration' && binding(doc, statement)) continue
     const value = guardLiteral(doc, statement)
     if (!value || guards === 4 || literal && literal !== value) return
-    const behavior = guardBehavior(doc, statement, value)
-    if (behavior && !behaviors.some(row => row.text === behavior.text)) behaviors.push(behavior)
+    const evidence = guardBehavior(doc, statement, value)
+    if (evidence) {
+      checks.push(evidence.check)
+      if (!behaviors.some(row => row.text === evidence.behavior.text)) behaviors.push(evidence.behavior)
+    }
     guards++
     literal = value
     line ??= doc.lineAt(statement.from).number
@@ -110,5 +116,8 @@ export function multiGuardSummary(doc: Text, statements: Node[]) {
   const text = 'Returns ' + literal + ' if any of ' + counts[guards] + ' guards match and otherwise returns ' + expression + '.'
   if (text.length > 120) return
   behaviors.push({ text: 'Returns ' + expression + '.', line: doc.lineAt(result.from).number })
-  return { summary: { text, line }, behaviors }
+  const branchFlow = bindingFlow(doc, fn, statements)
+  const detail = branchFlow && guards === 3 && literal === 'false' && !fn.getChild('async')
+    ? numericGuardSummary(doc, statements, checks, result) : undefined
+  return { summary: { text: detail ?? text, line }, behaviors, branchFlow }
 }
