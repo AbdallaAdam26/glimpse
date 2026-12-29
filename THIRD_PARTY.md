@@ -761,3 +761,5 @@ Reuses the original Glimpse Silver Folio mark and local SVG icon components. No 
 Uses [uuid](https://crates.io/crates/uuid) and [zeroize](https://crates.io/crates/zeroize) under MIT or Apache-2.0. Provider contracts follow [OpenCode Go](https://opencode.ai/docs/console/go/) and [Messages](https://platform.claude.com/docs/en/api/messages/create).
 
 Uses existing Tauri IPC and the [OpenCode Go controls](https://opencode.ai/docs/console/go/#usage-beyond-limits). No new frontend dependencies or assets.
+
+Uses existing CodeMirror geometry and browser ResizeObserver support. No new dependencies or external assets.

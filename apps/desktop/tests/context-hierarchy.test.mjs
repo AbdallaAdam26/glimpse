@@ -178,10 +178,13 @@ test('long documentation stays optional and same-line guard evidence retains bot
   const guard = facts.getByRole('button', { name: 'guard if (!key), line 3' })
   const exit = facts.getByRole('button', { name: 'return false, line 3' })
   assert.equal(await facts.getByText('L3', { exact: true }).count(), 1)
-  for (const width of [320, 1120]) {
+  const handle = panel.getByRole('separator', { name: 'Resize Context' })
+  for (const [width, orientation] of [[320, 'horizontal'], [1120, 'vertical']]) {
     await page.setViewportSize({ width, height: 540 })
+    await handle.and(panel.locator('[aria-orientation=' + orientation + ']')).waitFor()
     assert.ok(await panel.locator('section').evaluate(el => el.scrollWidth <= el.clientWidth))
-    assert.ok(Math.abs((await guard.boundingBox()).y - (await exit.boundingBox()).y) < 2)
+    const [guardY, exitY] = await guard.or(exit).evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().top))
+    assert.ok(Math.abs(guardY - exitY) < 2)
   }
   await guard.focus()
   await key('Tab')

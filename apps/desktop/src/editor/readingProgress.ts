@@ -46,7 +46,16 @@ export function cancelReading(view: EditorView) {
 function overrideReading(command: typeof foldAll) {
   return (view: EditorView) => {
     cancelReading(view)
-    return command(view)
+    if (command !== foldAll) return command(view)
+    const { scrollTop, clientHeight } = view.scrollDOM
+    const top = scrollTop - view.documentPadding.top
+    const caret = view.lineBlockAt(view.state.selection.main.head)
+    const anchor = caret.top >= top && caret.bottom <= top + clientHeight
+      ? caret : view.lineBlockAtHeight(Math.max(0, top))
+    if (!command(view)) return false
+    view.coordsAtPos(anchor.from)
+    view.scrollDOM.scrollTop = scrollTop + view.lineBlockAt(anchor.from).top - anchor.top
+    return true
   }
 }
 

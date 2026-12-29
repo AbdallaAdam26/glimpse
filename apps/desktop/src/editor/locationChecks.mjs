@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
+import { viewportChecks } from './viewportChecks.mjs'
 
 const fixture = new URL('../../../../tests/fixtures/reader/', import.meta.url)
 const expected = JSON.parse(await readFile(new URL('expected.json', fixture), 'utf8'))
@@ -17,6 +18,8 @@ export async function locationChecks(t, page, { mount, key, click, selection, la
   }
   const settle = () => page.evaluate(() => new Promise(resolve =>
     requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve)))))
+
+  await viewportChecks(t, page, { mount, click, key, selection, settle })
 
   await t.test('reader outline history restores exact selections across density changes', async () => {
     await mount(session, expected.file, 610, false, 4)
