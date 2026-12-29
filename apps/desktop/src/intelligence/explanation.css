@@ -47,3 +47,8 @@
   unicode-bidi: isolate;
   tab-size: 2;
 }
+#context .explanation-evidence mark {
+  background: color-mix(in srgb, var(--accent, currentColor) 16%, transparent);
+  color: var(--ink, inherit);
+  border-radius: 2px;
+}

@@ -23,10 +23,10 @@ type Claim = { text: string; from: number; to: number }
 const meaningfulCode = /[^\s{}()\[\],;\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}]/u
 const proseContent = /(?!\p{Default_Ignorable_Code_Point})[\p{L}\p{N}]/u
 
-type Offsets = Map<Explanation['summary'], number>
+type Offsets = Map<Explanation['summary'], { from: number; to: number; anchor: number }>
 const citations = new WeakMap<Explanation, Offsets>()
 
-export function citationOffset(explanation: Explanation, row: Explanation['summary']) {
+export function citationSpan(explanation: Explanation, row: Explanation['summary']) {
   return citations.get(explanation)?.get(row)
 }
 
@@ -103,7 +103,7 @@ export function readExplanation(
     let line = firstLine
     for (let i = 0; i < offset; i++) if (source[i] === '\n') line++
     const row = { text: prose, line }
-    offsets.set(row, offset)
+    offsets.set(row, { from: start, to: to - target.from, anchor: offset })
     return row
   }
 

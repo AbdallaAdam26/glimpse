@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Provider evidence previews highlight the cited span within visible code when unambiguous. Production build and 107 offline intelligence checks passed. No live route enabled.
+
 - [x] Flow traces supported JavaScript and TypeScript JSON.parse return and catch paths with linked source. Production build and 684 offline checks passed.
 
 - [x] Peek highlights a cited row on keyboard focus or pointer hover without moving the primary caret. Production build and 24 offline browser checks passed.

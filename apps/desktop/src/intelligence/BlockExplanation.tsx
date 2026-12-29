@@ -45,9 +45,14 @@ export function BlockExplanation(props: BlockExplanationProps) {
   if (!local && !status && !explanation && !(review && props.resolve)) return review ?? null
   const range = block.sourceRanges?.find(item => item.kind === 'block')
   const key = JSON.stringify([props.path, block.revision, block.line, block.endLine, block.name, range?.from])
+  const mark = evidence?.mark
   const preview = evidence && <div className="explanation-evidence">
     <small>L{evidence.line}</small>
-    <code>{evidence.excerpt}</code>
+    <code>{mark ? <>
+      {evidence.excerpt.slice(0, mark.from)}
+      <mark>{evidence.excerpt.slice(mark.from, mark.to)}</mark>
+      {evidence.excerpt.slice(mark.to)}
+    </> : evidence.excerpt}</code>
   </div>
 
   return <div className="block-explanation" key={key}>
