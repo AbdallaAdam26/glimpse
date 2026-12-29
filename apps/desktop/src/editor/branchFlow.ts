@@ -2,11 +2,12 @@ import type { Text } from '@codemirror/state'
 import { switchFlow } from './switchFlow'
 import { isFunction, type Enclosing, type Node } from './enclosing'
 
-type Exit = { kind: 'return' | 'throw'; label: string; line: number; column?: number }
+type Step = { label: string; line: number; column?: number }
+type Exit = Step & { kind: 'return' | 'throw' }
 export type BranchFlow = {
   form?: 'conditional' | 'switch' | 'match' | 'pythonMatch'
   subject?: string
-  guards: Array<{ condition: string; line: number; column?: number; exit: Exit }>
+  guards: Array<{ condition: string; line: number; column?: number; before?: Step[]; exit: Exit }>
   fallback: Exit
 }
 
@@ -53,6 +54,12 @@ function statements(block: Node) {
   return items
 }
 
+export function flowLabel(doc: Text, node: Node) {
+  if (!simple(doc, node)) return
+  const label = doc.sliceString(node.from, node.to)
+  if (label && !/[\n\u2028\u2029]/.test(label)) return label
+}
+
 function exit(doc: Text, node: Node): Exit | undefined {
   if (node.name === 'Block') {
     const items = statements(node)
@@ -60,11 +67,10 @@ function exit(doc: Text, node: Node): Exit | undefined {
     node = items[0]
   }
   if (node.name !== 'ReturnStatement' && node.name !== 'ThrowStatement') return
-  if (!simple(doc, node)) return
+  const label = flowLabel(doc, node)
+  if (!label) return
   const kind = node.name === 'ReturnStatement' ? 'return' : 'throw'
-  const label = doc.sliceString(node.from, node.to)
   if (kind === 'throw' && !node.getChild('Expression')) return
-  if (/[\n\u2028\u2029]/.test(label)) return
   return { kind, label, ...flowPosition(doc, node) }
 }
 
@@ -73,6 +79,10 @@ export function branchFlow(doc: Text, { fn, body }: Enclosing, rangesPartial = f
   const items = statements(body)
   if (!items?.length) return
   if (!rangesPartial && items.length === 1 && items[0].name === 'SwitchStatement') return switchFlow(doc, items[0], exit)
+  return guardFlow(doc, items)
+}
+
+export function guardFlow(doc: Text, items: Node[]): BranchFlow | undefined {
   const guards: BranchFlow['guards'] = []
   let current = items.shift()
   while (current?.name === 'IfStatement') {

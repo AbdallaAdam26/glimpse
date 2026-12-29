@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] F8 Flow traces declarations between JS and TS guard checks, including the session fixture. Desktop build, 31 flow tests and 641 editor, notes and bookmark tests passed.
+
 - [x] F9 notes can follow the current symbol and combine with search while retaining jump checks. Desktop build and 637 editor, notes and bookmark tests passed.
 
 - [x] Select matches in current block supports bounded literal multi-selection and a single undo after typing. Verified with 640 editor and browser checks.

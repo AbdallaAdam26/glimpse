@@ -12,6 +12,11 @@ export function flowGuide({ form, subject }: BranchFlow) {
   return 'Trace Yes or No. Select a node for details.'
 }
 
+export function bindingText(guard: BranchFlow['guards'][number], index: number) {
+  const next = guard.before?.[index + 1]
+  return next ? `The next declaration is on line ${next.line}.` : `The next condition is on line ${guard.line}.`
+}
+
 export function branchText({ form, subject, guards, fallback }: BranchFlow, index: number) {
   const { condition, line, exit } = guards[index]
   const next = guards[index + 1]
@@ -41,10 +46,11 @@ export function branchText({ form, subject, guards, fallback }: BranchFlow, inde
     explanation: 'Yes selects the first value when the condition is truthy. No selects the second when it is falsy.',
     chosen: 'The value of this expression is returned when the condition is truthy.',
   }
-  const destination = next ? 'the next condition' : 'the fallback'
+  const binding = next?.before?.[0]
+  const destination = binding ? 'the declaration' : next ? 'the next condition' : 'the fallback'
   return {
     test: condition,
-    explanation: `Yes takes the exit on line ${exit.line}. No leads to ${destination} on line ${(next ?? fallback).line}.`,
+    explanation: `Yes takes the exit on line ${exit.line}. No leads to ${destination} on line ${(binding ?? next ?? fallback).line}.`,
     chosen: `The Yes branch from line ${line} leads to this exit.`,
   }
 }

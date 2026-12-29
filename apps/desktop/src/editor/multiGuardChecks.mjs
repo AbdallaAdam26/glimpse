@@ -15,6 +15,17 @@ export async function multiGuardChecks(t, page, { open, current, jump, click }) 
     await jump(6)
     const before = await current()
     check(before, 8, 'false', 'three', 'expiry > now', 12)
+    assert.deepEqual(before.branchFlow, {
+      guards: [
+        { before: [{ label: 'const session = readCache(cache, key)', line: 7 }],
+          condition: '!session || typeof session !== "object"', line: 8,
+          exit: { kind: 'return', label: 'return false', line: 8 } },
+        { condition: '!("expiresAt" in session)', line: 9, exit: { kind: 'return', label: 'return false', line: 9 } },
+        { before: [{ label: 'const expiry = session.expiresAt', line: 10 }],
+          condition: 'typeof expiry !== "number"', line: 11, exit: { kind: 'return', label: 'return false', line: 11 } },
+      ],
+      fallback: { kind: 'return', label: 'return expiry > now', line: 12 },
+    })
     await click('Summary')
     assert.doesNotMatch(await page.locator('.cm-content').innerText(), /expiry > now/)
     assert.deepEqual(await current(), before)
@@ -24,10 +35,19 @@ export async function multiGuardChecks(t, page, { open, current, jump, click }) 
       view.dispatch({ changes: { from: row.from + row.text.indexOf('>') + 1, insert: '=' } })
     })
     check(await current(), 8, 'false', 'three', 'expiry >= now', 12)
+    assert.equal((await current()).branchFlow.fallback.label, 'return expiry >= now')
     assert.equal(await page.evaluate(() => sourceState()[0]), text.replace('expiry > now', 'expiry >= now'))
     await click('Undo')
+    assert.deepEqual((await current()).branchFlow, before.branchFlow)
     check(await current(), 8, 'false', 'three', 'expiry > now', 12)
     assert.equal(await page.evaluate(() => sourceState()[0]), text)
+    await page.evaluate(() => {
+      const row = view.state.doc.line(10)
+      view.dispatch({ changes: { from: row.to, insert: '; log()' } })
+    })
+    assert.equal((await current()).branchFlow, undefined)
+    await click('Undo')
+    assert.deepEqual((await current()).branchFlow, before.branchFlow)
     await jump(15)
     assert.doesNotMatch((await current()).summary.text, /expiry/)
   })
@@ -39,6 +59,7 @@ export async function multiGuardChecks(t, page, { open, current, jump, click }) 
     ].join('\r\n'), 'limit.js')
     await jump(2)
     check(await current(), 3, 'null', 'two', 'n <= b', 7)
+    assert.equal((await current()).branchFlow, undefined)
     for (const literal of ['0', 'true', '"missing"']) {
       await open([
         'const test = (item: Item, max: number) => {', '  const row = get(item)',
@@ -47,6 +68,55 @@ export async function multiGuardChecks(t, page, { open, current, jump, click }) 
         '  if (size < 0) return ' + literal, '  return size === max', '}',
       ].join('\n'), 'limit.tsx')
       check(await current(), 3, literal, 'four', 'size === max', 8)
+    }
+  })
+
+  await t.test('Guard Flow keeps ordered bindings, braced exits and UTF-16 columns after decoys', async () => {
+    const row = '  /* 🌿 const y = x; ' + ' '.repeat(165) + '*/ const x = read(a); const y = x; if (!y) { return 0; }'
+    const source = ['function check(a, b) {', row, '  const z: number = y.size;', '  const max = b;',
+      '  if (!max) return 0;', '  if (z < 0) return 0;', '  if (max < 0) return 0;', '  return z > max;', '}']
+    await open(source.join('\r\n'))
+    const { guards, fallback } = (await current()).branchFlow
+    assert.deepEqual(guards.map(guard => guard.before), [
+      [{ label: 'const x = read(a);', line: 2, column: row.indexOf('const x') },
+        { label: 'const y = x;', line: 2, column: row.lastIndexOf('const y') }],
+      [{ label: 'const z: number = y.size;', line: 3 }, { label: 'const max = b;', line: 4 }],
+      undefined, undefined,
+    ])
+    assert.equal(guards[0].column, row.indexOf('!y'))
+    assert.equal(guards[0].exit.column, row.indexOf('return'))
+    assert.deepEqual(fallback, { kind: 'return', label: 'return z > max;', line: 8 })
+    await open('function pick(a,b) { if (!a) return false; const n = a.size; if (!n) return false; return n > b }', 'pick.js')
+    assert.deepEqual((await current()).branchFlow.guards[1].before, [{ label: 'const n = a.size;', line: 1 }])
+  })
+
+  await t.test('Guard Flow omits unsupported bindings without dropping existing summaries', async () => {
+    const guards = 'if (!a) return false; if (!b) return false;'
+    const result = 'return a > b;'
+    for (const body of [
+      guards + ' const n = a; ' + result,
+      ...['const n =\nread(a);', 'const n = read(a,,b);', 'const n = a; const n = b;', 'const a = b;',
+        'const n = "' + 'x'.repeat(92) + '";', 'const r=1;const s=2;const t=3;const u=4;const v=5;']
+        .map(binding => binding + guards + result),
+    ]) {
+      await open('function f(a,b) { ' + body + ' }')
+      const block = await current()
+      assert.ok(block.summary, body)
+      assert.equal(block.branchFlow, undefined, body)
+    }
+    await open('/** ' + 'x'.repeat(820) + ' */\nfunction f(a,b) { const n=a; ' + guards + result + ' }')
+    await jump(2)
+    assert.equal((await current()).partial, true)
+    assert.equal((await current()).branchFlow, undefined)
+    for (const body of [
+      'const n=a; if (!a) return false; ' + result,
+      'const n=a; if (!a) return false; if (!b) return true; ' + result,
+      'const n=a; ' + guards + ' return n;',
+      ...['let n=a;', 'const n=a, m=b;', 'const n=read(get());', 'const n=a; log();', 'const n=;']
+        .map(binding => binding + guards + result),
+    ]) {
+      await open('function f(a,b) { ' + body + ' }')
+      assert.equal((await current())?.branchFlow, undefined, body)
     }
   })
 

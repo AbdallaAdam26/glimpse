@@ -1,9 +1,9 @@
-import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { Fragment, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { BlockContext } from '../../editor/blockContext'
 import type { ReportLine } from '../useEvidenceLine'
 import { useEvidenceButtons } from '../useEvidenceButtons'
 import { diagramKeys } from './diagramKeys'
-import { branchText, fallbackText, flowGuide } from './branchText'
+import { bindingText, branchText, fallbackText, flowGuide } from './branchText'
 import { BranchDetails } from './BranchDetails'
 import { Route } from './Route'
 
@@ -16,8 +16,6 @@ type Props = {
   jump: (line: number) => void
 }
 
-type Branch = Props['flow']['guards'][number] | Props['flow']['fallback']
-
 export function BranchFlow({ flow, conditions, text, name, jump, onEvidenceLine }: Props) {
   const preview = useEvidenceButtons(onEvidenceLine)
   const { guards, fallback } = flow
@@ -26,7 +24,7 @@ export function BranchFlow({ flow, conditions, text, name, jump, onEvidenceLine 
   const [target, setTarget] = useState(-1)
   const [expanded, expand] = useState(-1)
   const graph = useRef<HTMLElement>(null)
-  const last = guards.length * 2
+  const sequence = [...guards.flatMap(guard => [...(guard.before ?? []), guard, guard.exit]), fallback]
 
   useLayoutEffect(() => {
     const panel = graph.current
@@ -59,11 +57,10 @@ export function BranchFlow({ flow, conditions, text, name, jump, onEvidenceLine 
     setTarget(index === target ? -1 : index)
   }
 
-  function node(index: number, label: string, branch: Branch, explanation: string) {
-    const { line, column } = branch
-    const decision = index < last && index % 2 === 0
+  function node(index: number, kind: 'binding' | 'condition' | 'exit', label: string, explanation: string) {
+    const { line, column } = sequence[index]
     const open = expanded === index
-    return <div className={decision ? 'flow-condition' : 'flow-exit'} data-current={index === target}>
+    return <div key={index} className={'flow-' + kind} data-current={index === target}>
       <button {...preview(line)} id={id + index} className="flow-node" aria-expanded={open}
         aria-controls={open ? details : undefined} aria-describedby={open ? details + '-reason' : undefined}
         aria-label={label + (label.endsWith(':') ? ' line ' : ', line ') + line}
@@ -83,19 +80,23 @@ export function BranchFlow({ flow, conditions, text, name, jump, onEvidenceLine 
     <p>{flowGuide(flow)}</p>
     <div className="flow-tree">
       {guards.map((guard, i) => {
-        const { exit } = guard
-        const step = i * 2
+        const { exit, before = [] } = guard
+        const step = sequence.indexOf(guard)
         const { test, explanation, chosen } = branchText(flow, i)
-        return <div className="flow-step" key={i} role="group" aria-label={'Condition ' + (i + 1)}>
-          {node(step, conditions[i], guard, explanation)}
-          <Route answer="No" condition={test} destination={(guards[i + 1] ?? fallback).line} targetId={id + (step + 2)}
-            taken={target >= step + 2} trace={() => trace(step + 2)} />
-          <Route answer="Yes" condition={test} destination={exit.line} targetId={id + (step + 1)}
-            taken={target === step + 1} trace={() => trace(step + 1)} />
-          {node(step + 1, exit.label, exit, chosen)}
-        </div>
+        return <Fragment key={i}>
+          {before.map((binding, index) => node(step - before.length + index, 'binding', binding.label,
+            bindingText(guard, index)))}
+          <div className="flow-step" role="group" aria-label={'Condition ' + (i + 1)}>
+            {node(step, 'condition', conditions[i], explanation)}
+            <Route answer="No" condition={test} destination={sequence[step + 2].line} targetId={id + (step + 2)}
+              taken={target >= step + 2} trace={() => trace(step + 2)} />
+            <Route answer="Yes" condition={test} destination={exit.line} targetId={id + (step + 1)}
+              taken={target === step + 1} trace={() => trace(step + 1)} />
+            {node(step + 1, 'exit', exit.label, chosen)}
+          </div>
+        </Fragment>
       })}
-      {node(last, fallback.label, fallback, fallbackText(flow))}
+      {node(sequence.length - 1, 'exit', fallback.label, fallbackText(flow))}
     </div>
   </section>
 }

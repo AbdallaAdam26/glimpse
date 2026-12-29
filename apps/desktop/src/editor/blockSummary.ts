@@ -4,6 +4,7 @@ import type { BranchFlow } from './branchFlow'
 import { conditionalSummary } from './conditionalSummary'
 import { tryCatchSummary } from './tryCatchSummary'
 import { methodChain } from './methodChain'
+import { bindingFlow } from './bindingFlow'
 import { multiGuardSummary } from './multiGuardSummary'
 import { exitText, guardTest, resultText, simpleName } from './insightSyntax'
 
@@ -126,7 +127,7 @@ export function blockSummary(doc: Text, block: Enclosing, rangesPartial = false)
   }
   if (!rangesPartial && statements && statements.length >= 3) {
     const multiple = multiGuardSummary(doc, statements)
-    if (multiple) return multiple
+    if (multiple) return { ...multiple, branchFlow: bindingFlow(doc, block.fn, statements) }
   }
   if (statements?.[1]?.name === 'IfStatement' && singleConst(statements[0])) statements.shift()
   if (statements && (!statements.length || statements.length > 2)) return
