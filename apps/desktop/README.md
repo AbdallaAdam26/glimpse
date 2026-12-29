@@ -16,6 +16,8 @@ The local CLI merges `dev.config.json` to start Vite on `http://localhost:1420`.
 
 Open a local file with **⌘O** on macOS or **Ctrl+O** elsewhere. Edit and save with **⌘S** or **Ctrl+S**. Opening another file or closing the window prompts before discarding unsaved changes. Canceling the picker keeps the current buffer. For optional local drafts, see [Recovery drafts](#recovery-drafts).
 
+The file bar keeps **Context** (F8) beside the filename and path or symbol breadcrumbs. Hover over an icon or Tab to it for its name and available shortcut. The icons open **Outline**, **Notes** (F9), **History**, **Folder**, **Reading** and **Commands**. A dot on Notes marks a draft or a save in progress.
+
 ## Explore sample
 
 Choose **Explore sample** on the start screen to read the bundled [session.ts](../../tests/fixtures/reader/session.ts) in Preview. The sample opens at `validateSession` with file summaries on. Press **F8** to inspect the guards, or select a summary to open that function’s Context. Use **Shift+Enter** or **Shift+click** on a summary to reveal its source directly. With trade-off hints enabled, activate the marked `readCache` summary to inspect the JSON parsing risk. Choose **Diagram → Flow** to trace the branches and **Show source** to reveal the cited line.

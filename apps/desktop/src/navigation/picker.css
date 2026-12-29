@@ -72,7 +72,6 @@
   .filebar .command-entry { padding-inline: 5px }
 }
 @media (max-width: 760px) {
-  .filebar > .command-entry[aria-haspopup] { order: 0 }
   .picker li:not([title]) small { display: none }
 }
 @media (min-width: 541px) and (max-width: 760px) {

@@ -67,7 +67,8 @@ export function Navigation(props: Props) {
   return <>
     <button type="button" className="command-entry" aria-label="Commands" aria-haspopup="dialog"
       onMouseDown={event => { if (inReference()) event.preventDefault() }}
-      aria-keyshortcuts="Control+K Meta+K" title={'Commands (' + modifier + 'K)'} disabled={disabled} onClick={palette}>
+      aria-keyshortcuts="Control+K Meta+K" data-hint={props.workspace ? 'Commands · ' + modifier + 'K' : undefined}
+      title={props.workspace ? undefined : 'Commands (' + modifier + 'K)'} disabled={disabled} onClick={palette}>
       <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor"
         strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M3 5l5 5-5 5m7 0h7" />

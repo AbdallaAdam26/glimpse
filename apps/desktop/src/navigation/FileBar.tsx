@@ -1,8 +1,11 @@
 import type { KeyboardEvent, ReactNode } from 'react'
 import type { OutlineItem } from '../editor/outline'
+import { FileIcon } from './FileIcon'
+import { useFileHint } from './useFileHint'
 import { SymbolTrail } from './SymbolTrail'
 import type { NoteStatus } from '../notes/model'
 import type { Panel, WorkspaceActions } from './commands'
+import './fileBar.css'
 
 type Props = WorkspaceActions & {
   trail?: OutlineItem[]
@@ -16,25 +19,28 @@ type Props = WorkspaceActions & {
 
 export function FileBar({ trail, jump, panel, panelKey, busy, noteStatus, actions, ...workspace }: Props) {
   const { path, history, toggle, distractionFree } = workspace
+  const { hint, events } = useFileHint()
+  const noteHint = noteStatus === 'draft' ? 'Unsaved draft' : noteStatus === 'saving' ? 'Saving' : undefined
   const name = path.split(/[\\/]/).pop() ?? path
 
   return (
-    <header className="filebar" data-quiet={distractionFree || undefined} data-breadcrumbs={trail ? true : undefined} onKeyDown={panelKey}>
+    <header {...events} className="filebar" data-quiet={distractionFree || undefined} onKeyDown={panelKey}>
+      {hint}
       <div className="filepath" title={path}>
         {!distractionFree && !trail?.length && <span dir="rtl"><bdi>{path.slice(0, -name.length)}</bdi></span>}
         <strong>{name}</strong>
         {!!trail?.length && <SymbolTrail items={trail} jump={jump} />}
       </div>
       {!distractionFree && <>
-        <button className="action" aria-controls="outline" aria-expanded={panel === 'outline'}
-          onClick={() => toggle('outline')}>Outline</button>
+        <button className="action file-tool" aria-label="Outline" data-hint="Outline" aria-controls="outline" aria-expanded={panel === 'outline'}
+          onClick={() => toggle('outline')}><FileIcon name="outline" /></button>
         {workspace.canInspect && <button className="action" aria-controls="context" aria-expanded={panel === 'context'}
-          aria-keyshortcuts="F8" title="Block context (F8)" onClick={() => toggle('context')}>Context</button>}
-        <button className="action notes-toggle" aria-controls="notes" aria-expanded={panel === 'notes'}
-          aria-keyshortcuts="F9" title="Local notes (F9)" data-status={noteStatus}
-          onClick={() => toggle('notes')}>Notes</button>
-        <button className="action" disabled={!!busy} aria-haspopup="dialog"
-          onClick={history}>History</button>
+          aria-keyshortcuts="F8" data-hint="Context · F8" onClick={() => toggle('context')}>Context</button>}
+        <button className="action file-tool notes-toggle" aria-label="Notes" aria-description={noteHint} aria-controls="notes" aria-expanded={panel === 'notes'}
+          aria-keyshortcuts="F9" data-hint={noteHint ? 'Notes · F9 · ' + noteHint : 'Notes · F9'} data-status={noteStatus}
+          onClick={() => toggle('notes')}><FileIcon name="notes" /></button>
+        <button className="action file-tool" aria-label="History" data-hint="History" disabled={!!busy} aria-haspopup="dialog"
+          onClick={history}><FileIcon name="history" /></button>
       </>}
       {actions(workspace)}
       {distractionFree && <button className="action exit-reading" aria-label="Exit distraction-free mode"
