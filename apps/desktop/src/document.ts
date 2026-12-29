@@ -1,4 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
+import type { Level } from './editor/reading'
+import type { TextTarget } from './editor/textTarget'
 import type { SearchHit } from './search/search'
 
 type DiskFile = { path: string; text: string }
@@ -10,7 +12,7 @@ export type BufferState = DiskFile & Partial<WorkspaceSource> & {
   initialText: string
   original: string
   startEditing?: true
-  peekPosition?: Pick<SearchHit, 'line' | 'column'>
+  peekPosition?: TextTarget & { level?: Level }
 }
 
 async function openWorkspace({ workspaceId: id, relativePath, caller }: WorkspaceSource & { caller?: CallerReview }) {
@@ -27,7 +29,7 @@ async function resolvePeek({ path, text }: DiskFile, relativePath: string, impor
   try {
     const { findExportTarget } = await import('./editor/exports')
     const target = findExportTarget(text, relativePath, imported)
-    if (target) return { line: target.line, column: target.column }
+    return target ?? undefined
   } catch {
     return undefined
   }

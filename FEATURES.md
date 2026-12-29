@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Following a verified function from Peek opens fresh Context at the destination without a second F8. Build and 15 isolated offline browser checks passed.
+
 - [x] Reading → Evidence rows → On demand collapses the source list until requested and preserves keyboard jumps. Production build, 19 browser and 87 native settings checks passed.
 
 - [x] Equivalent validated parses of the active block retain the explanation lifecycle. Isolated production build and 105 offline intelligence tests passed. Live inference remains disabled.
