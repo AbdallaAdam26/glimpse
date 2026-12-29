@@ -693,3 +693,5 @@ Diagram entry uses React layout effects and the existing Glimpse keyboard contro
 Provider access documentation cites the [OpenCode inference API](https://opencode.ai/docs/console/api/inference/) and [Go routing documentation](https://opencode.ai/docs/console/harnesses/). No external source code added.
 
 Flow overview uses existing Glimpse branch analysis and browser layout APIs. No new dependency or external code.
+
+The AI access layout uses existing Glimpse review controls and theme tokens. No new dependencies or third-party code.

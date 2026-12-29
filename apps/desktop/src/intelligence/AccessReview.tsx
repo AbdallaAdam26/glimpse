@@ -8,6 +8,7 @@ import { ManualHandoff } from './ManualHandoff'
 import { ExcludedRanges } from './ExcludedRanges'
 import { OpenCodeGoDetails } from './OpenCodeGoDetails'
 import { SourceReview } from './SourceReview'
+import './accessReview.css'
 
 export type { AccessWorkspace } from './accessWorkspace'
 type ReviewProps = {
@@ -35,28 +36,30 @@ function ReviewBody({ id, relativePath, ...review }: AccessWorkspace & ReviewPro
   }, [id, path, relativePath])
 
   const warnings = selection.warnings()
+  const manual = providers && !warnings.length
   const bytes = useMemo(() => new TextEncoder().encode(selection.source).length, [selection.source])
   return <>
+    <div role="status">
+      {providers === undefined ? 'Checking local policy…' : providers === null ? 'Unable to verify AI access.' : 'Direct AI unavailable'}
+    </div>
     <div>Local only · No source shared</div>
     <div>L{selection.line}{selection.line !== block.endLine && '–' + block.endLine} · {bytes} UTF-8 bytes (LF)</div>
     {warnings.length > 0 && <div className="selection-warning">Possible sensitive text. Provider explanations blocked.</div>}
-    <ContextDisclosure block={block} text={text} className="source-review" label="Review source" region="Source review">
-      <SourceReview warnings={warnings} source={selection.source} line={selection.line}
-        bytes={bytes} dirty={dirty} jump={jump} />
-      <ExcludedRanges selection={selection} block={block} path={path} text={text} jump={jump} />
-      {providers && !warnings.length && <ManualHandoff selection={selection} jump={jump}
-        workspace={{ id, path, relativePath }} />}
-    </ContextDisclosure>
-    <div className="provider-policy">
-      <div role="status">
-        {providers === undefined ? 'Checking local policy…' : providers === null ? 'Unable to verify AI access.' : <>
-          <div>Direct subscriptions in this build</div>
-          <dl>{providers.map(({ name, status }) =>
-            <div key={name}><dt>{name}</dt><dd>{status}</dd></div>)}</dl>
-        </>}
-      </div>
-      {providers && <OpenCodeGoDetails />}
+    <div className="review-route" role="group" aria-label={manual ? 'Manual handoff' : 'Source inspection'}>
+      <ContextDisclosure block={block} text={text} className="source-review" label="Review source" region="Source review">
+        <SourceReview warnings={warnings} source={selection.source} line={selection.line}
+          bytes={bytes} dirty={dirty} jump={jump} />
+        <ExcludedRanges selection={selection} block={block} path={path} text={text} jump={jump} />
+        {manual && <ManualHandoff selection={selection} jump={jump}
+          workspace={{ id, path, relativePath }} />}
+      </ContextDisclosure>
+      {manual && <span>for manual handoff</span>}
     </div>
+    {providers && <div className="provider-policy">
+      <dl aria-label="Direct subscriptions in this build">{providers.map(({ name, status }) =>
+        <div key={name}><dt>{name}</dt><dd>{status}</dd></div>)}</dl>
+      <OpenCodeGoDetails />
+    </div>}
     <div>This check grants no permissions.</div>
   </>
 }
