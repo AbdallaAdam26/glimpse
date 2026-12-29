@@ -10,6 +10,7 @@
 #context [data-insight="behavior"] { color: var(--explanation, var(--ink)) }
 #context [data-insight="strength"] { color: var(--strength, var(--ink)) }
 #context [data-insight="tradeoff"] { color: var(--tradeoff, var(--ink)) }
+#context .source-link:focus-visible { outline-offset: -3px }
 #context .source-link small { color: var(--accent) }
 #context .insights summary, #context .callers summary {
   padding: 5px 6px;

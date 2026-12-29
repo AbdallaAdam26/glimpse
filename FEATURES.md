@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Source links draw the focus outline inside their bounds. Returning from Context measures the jump before focusing the editor so the first line stays visible. Verified an isolated build, 727 tests and a synthetic Chromium walkthrough at 320 and 1120 px in both themes. All 68 focus and visibility checkpoints passed, including the full outline and caret row.
+
 - [x] Review compares clean buffers with the last saved baseline after workspace preflight. It shares pending disk checks with recovery, refreshes on refocus and drops obsolete replies on selection or file changes. Unsaved text stays local. An isolated production build and 39 offline browser tests passed, including same-path reopens and delayed checks. No provider calls were enabled.
 
 - [x] Appearance keeps the edited field and validation feedback within reach on small screens. Undo, redo, failed Apply and dismissal restore usable keyboard focus. The design guide records the signed-in blank editor walkthrough. Verified an isolated production build and four focused Chromium tests. The WebKit keyboard regression passed with extra time for initial navigation only.

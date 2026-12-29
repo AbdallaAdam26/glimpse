@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readFile } from 'node:fs/promises'
+import { start } from './fixture.mjs'
 import { focused, sample } from './sampleFixture.mjs'
 import { openReader } from './readerFixture.mjs'
 
@@ -61,5 +63,46 @@ test('a complete JSON summary covers its same-line behavior and leaves the fallb
   assert.match(await active.innerText(), /return null/)
   await page.getByRole('list', { name: 'Source evidence' }).getByRole('button', { name: 'call JSON.parse, line 3' }).click()
   assert.match(await active.innerText(), /return JSON.parse/)
+  assert.deepEqual(errors, [])
+})
+
+test('the focused guard keeps its entire outline above the recovery notice', async t => {
+  const text = await readFile(new URL('../../../tests/fixtures/reader/session.ts', import.meta.url), 'utf8')
+  const { page, key, editor, errors } = await start(t, text, 320, { defaultLevel: 3, fontSize: 14 },
+    { mode: 'dark', dark: {}, light: {} })
+  await page.evaluate(() => {
+    const invoke = window.__TAURI_INTERNALS__.invoke
+    window.__TAURI_INTERNALS__.invoke = (cmd, args) => cmd === 'load_recovery'
+      ? Promise.resolve({ revision: 'prior', text: 'const prior = true', savedAt: 1700000000000 })
+      : invoke(cmd, args)
+  })
+  await key('Control+o')
+  await editor.waitFor({ timeout: 15000 })
+  await page.getByRole('button', { name: 'Dismiss', exact: true }).waitFor()
+  await key('F8')
+  const panel = page.getByRole('complementary', { name: 'Context' })
+  await panel.getByRole('button', { name: 'Browse block summaries' }).press('Enter')
+  const picker = page.getByRole('dialog', { name: 'Block summaries' })
+  await picker.getByRole('combobox').fill('expiresAt')
+  await picker.getByRole('option').first().waitFor()
+  await key('Enter')
+  await panel.getByText('Behavior (5)', { exact: true }).press('Space')
+  for (let i = 0; i < 3; i++) await key('Tab')
+  const guard = panel.getByRole('button', { name: /Behavior .*lacks the expiresAt property/ })
+  assert.ok(await focused(guard))
+  const visible = await guard.evaluate(el => {
+    const style = getComputedStyle(el)
+    const width = parseFloat(style.outlineWidth)
+    const outer = width + parseFloat(style.outlineOffset)
+    const rect = el.getBoundingClientRect()
+    const frame = el.closest('section').getBoundingClientRect()
+    return width > 0 && rect.top - outer >= frame.top && rect.bottom + outer <= frame.bottom
+  })
+  assert.ok(visible)
+  await key('Escape')
+  assert.ok(await focused(guard))
+  await panel.getByRole('button', { name: 'Back', exact: true }).press('Enter')
+  await panel.getByRole('button', { name: 'Show requireAuth at line 1' }).waitFor()
+  assert.ok(await focused(editor))
   assert.deepEqual(errors, [])
 })

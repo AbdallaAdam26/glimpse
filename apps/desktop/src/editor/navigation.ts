@@ -22,7 +22,9 @@ export function jumpToLine(view: EditorView, line: number, offset?: number) {
   const row = doc.line(line)
   if (offset !== undefined && (!Number.isInteger(offset) || offset < row.from || offset > row.to ||
       (offset > row.from && offset < row.to && /[\uD800-\uDBFF][\uDC00-\uDFFF]/.test(doc.sliceString(offset - 1, offset + 1))))) return
-  revealPosition(view, offset ?? row.from)
+  const target = offset ?? row.from
+  revealPosition(view, target)
+  view.coordsAtPos(target)
   view.focus()
 }
 
