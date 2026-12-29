@@ -33,7 +33,7 @@ const { outputFiles } = await build({
     window.render = patch => {
       props = { ...props, ...patch }
       const Panel = props.walkthrough ? BlockWalkthrough : BlockExplanation
-      const key = props.walkthrough && props.block ? props.block.line + '-' + props.block.name : undefined
+      const key = props.walkthrough && props.block ? JSON.stringify([props.block.line, props.block.name, props.command]) : undefined
       flushSync(() => root.render(<Panel key={key} {...props} jump={line => jumps.push(line)} />))
     }
     window.select = ({ text, path = 'sample.ts', line = 2, revision = 0, enabled, expandTradeoffs, walkthrough, resume }) => {

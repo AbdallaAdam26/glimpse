@@ -17,6 +17,7 @@ import { BlockSummary } from './context/BlockSummary'
 import { tradeoffHint } from './editor/tradeoffHint'
 import { ContextPanel } from './ContextPanel'
 import { diagramViews } from './context/flow/diagramViews'
+import { useWalkthroughCommand } from './context/useWalkthroughCommand'
 import { useEvidenceLine } from './context/useEvidenceLine'
 import { useBlockContext } from './useBlockContext'
 import type { SearchHit, WorkspaceFile } from './search/search'
@@ -74,7 +75,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
   const diagram = view === 'diagram' || view === 'directDiagram'
   const [expandedAt, setExpandedAt] = useState<string>()
   const panel = diagram ? 'context' : view
-  const [checkingDiagram, checkDiagram] = useState(false)
+  const [checkingBlock, checkBlockCommands] = useState(false)
   const expanded = panel === 'outline'
   const inspecting = panel === 'context'
   const annotating = panel === 'notes'
@@ -114,8 +115,12 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
 
   const { canInspect } = reader.actions
   const showSummary = canInspect && blockSummaries && !inspecting
-  const context = useBlockContext(inspecting || showSummary || (canInspect && checkingDiagram), jump)
-  const views = (inspecting || checkingDiagram) && context.block
+  const context = useBlockContext(inspecting || showSummary || (canInspect && checkingBlock), jump)
+  const walkthrough = useWalkthroughCommand(checkingBlock, path, text, context.block, () => {
+    if (!inspecting) context.reset()
+    setPanel('context')
+  })
+  const views = (inspecting || checkingBlock) && context.block
     ? diagramViews(path, context.block, !!workspaceFile, view === 'directDiagram') : undefined
   const diagramKey = [jumpTo?.requestId, searchHit?.requestId, reader.props.command?.requestId,
     reference.request?.requestId, workspaceFile?.id].join(':')
@@ -186,7 +191,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
   return <>
     <FileBar listIssues={syntax.listIssues} browseBlocks={blocks.browseBlocks}
       distractionFree={distractionFree} toggleDistractionFree={toggleDistractionFree}
-      checkDiagram={checkDiagram} openDiagram={views?.direct ? openDiagram : undefined}
+      checkBlockCommands={checkBlockCommands} startWalkthrough={walkthrough.start} openDiagram={views?.direct ? openDiagram : undefined}
       path={path} trail={distractionFree ? undefined : trail.items} jump={jump} panel={panel} panelKey={panelKey} toggle={toggle} actions={actions}
       localCompletions={localCompletions} busy={!!busy} noteStatus={notes.status} history={history.show}
       relatedTo={relatedTo}
@@ -218,7 +223,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
         reference.open(destination)
         if (narrow()) setPanel(null)
       }}>
-        {inspecting ? <ContextPanel evidence={evidence.handlers} expandTradeoffs={context.expandTradeoffs}
+        {inspecting ? <ContextPanel walkthrough={walkthrough.request} evidence={evidence.handlers} expandTradeoffs={context.expandTradeoffs}
           steps={{ items: reader.items, position: trail.position, move: action => {
             context.reset()
             reader.actions.editor(action)
