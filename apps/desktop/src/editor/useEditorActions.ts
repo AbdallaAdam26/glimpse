@@ -4,6 +4,7 @@ import type { EditorView } from '@codemirror/view'
 import { commands, levels, type EditorAction } from './editorActions'
 import { completeSymbol } from './localCompletions'
 import { editLines, isLineEdit } from './lineEdits'
+import { expandSyntaxSelection } from './expandSyntaxSelection'
 import { selectBlockMatches, selectCurrentBlock } from './selectCurrentBlock'
 import { copySelection } from './copySelection'
 import { jumpToIssue } from './syntaxIssues'
@@ -11,6 +12,8 @@ import { blockNavigation } from './blockNavigation'
 import type { PreviewLines } from './preview'
 import { changeLevel, finishReading, type Level } from './reading'
 import { jumpToLine, restoreLocation } from './navigation'
+
+const selections = { selectCurrentBlock, selectBlockMatches, expandSyntaxSelection }
 
 type Command = (view: EditorView) => void
 
@@ -59,10 +62,9 @@ export function useEditorActions(editor: RefObject<EditorView | null>, supported
       if (!view.state.readOnly) run(view => editLines(view, action), 'jump')
       return
     }
-    if (action === 'selectCurrentBlock' || action === 'selectBlockMatches') {
-      if (view.composing) return
-      const prepare = action === 'selectCurrentBlock' ? selectCurrentBlock : selectBlockMatches
-      const select = prepare(view.state, path)
+    if (action === 'selectCurrentBlock' || action === 'selectBlockMatches' || action === 'expandSyntaxSelection') {
+      if (view.compositionStarted) return
+      const select = selections[action](view.state, path)
       if (select) run(select, 'resume')
       return
     }

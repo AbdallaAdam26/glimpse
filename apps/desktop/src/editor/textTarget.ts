@@ -1,5 +1,6 @@
-import { EditorSelection, Transaction, type Annotation, type Text } from '@codemirror/state'
+import { EditorSelection, Transaction, type Annotation, type EditorState, type Text } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
+import { recordJump } from './locationHistory'
 
 export type TextTarget = { line: number, column: number, query: string }
 type MatchTarget = TextTarget & { wholeWord?: boolean }
@@ -28,6 +29,13 @@ export function matchTarget(doc: Text, { line, column, query, wholeWord }: Match
   if (end > row.length || !row.text.startsWith(query, start)) return stale
   if (wholeWord && touchesWord(row.text, start, end)) return stale
   return EditorSelection.single(row.from + start, row.from + end)
+}
+
+export function prepareSelection({ doc, selection }: EditorState, target: EditorSelection) {
+  return (view: EditorView) => {
+    if (view.compositionStarted || view.state.doc !== doc || !selection.eq(view.state.selection)) return
+    selectTarget(view, target, recordJump(view, target))
+  }
 }
 
 export function selectTarget(view: EditorView, selection: EditorSelection, jump?: Annotation<unknown>) {
