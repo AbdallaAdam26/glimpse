@@ -1,5 +1,5 @@
 import { Compartment, EditorState, Transaction, type Extension, type Text } from '@codemirror/state'
-import { EditorView, highlightActiveLine, highlightActiveLineGutter, highlightTrailingWhitespace, highlightWhitespace, lineNumbers } from '@codemirror/view'
+import { EditorView, ViewPlugin, highlightActiveLine, highlightActiveLineGutter, highlightTrailingWhitespace, highlightWhitespace, lineNumbers } from '@codemirror/view'
 import { cursorStyles } from './cursorStyle'
 import { isPython, isRust } from './languages'
 import { sourceExtension } from './modulePaths'
@@ -24,6 +24,18 @@ const whitespace = { off: [], trailing: highlightTrailingWhitespace(), all: high
 const active = [highlightActiveLine(), highlightActiveLineGutter()]
 const disabled: Extension = []
 const wrapping = new Compartment()
+const measureWrappedRows = ViewPlugin.define(view => {
+  let width = 0
+  const observer = new ResizeObserver(([entry]) => {
+    if (entry.contentRect.width === width) return
+    width = entry.contentRect.width
+    view.requestMeasure()
+    view.lineBlockAtHeight(view.scrollDOM.scrollTop)
+  })
+  observer.observe(view.scrollDOM)
+  return { destroy: () => observer.disconnect() }
+})
+const wrapped = [EditorView.lineWrapping, measureWrappedRows]
 const caret = new Compartment()
 const viewport = new Compartment()
 const gutter = new Compartment()
@@ -60,7 +72,7 @@ function settings(path: string, display: ReaderDisplay): [Compartment, Extension
     [tabs, widths[width]],
     [caret, display.cursorStyle ? cursorStyles[display.cursorStyle] : disabled],
     [viewport, display.readingWidth ? limits[display.readingWidth] : disabled],
-    [wrapping, display.wrap ? EditorView.lineWrapping : disabled],
+    [wrapping, display.wrap ? wrapped : disabled],
     [gutter, numbers[display.lineNumbers]],
     [highlight, display.activeLine ? active : disabled],
     [spaces, whitespace[display.whitespace]],
@@ -80,7 +92,7 @@ const unwrapped = new WeakMap<EditorView, {
 
 function displayScroll(view: EditorView, wrap: boolean) {
   const snapshot = view.scrollSnapshot()
-  if (wrap === (wrapping.get(view.state) === EditorView.lineWrapping)) return snapshot
+  if (wrap === (wrapping.get(view.state) === wrapped)) return snapshot
   const { scrollTop, scrollLeft } = view.scrollDOM
   const block = view.lineBlockAtHeight(scrollTop)
   const top = block.from

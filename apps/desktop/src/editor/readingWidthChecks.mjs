@@ -75,6 +75,36 @@ export async function readingWidthChecks(t, page, { mount, sample, key, settle }
     assert.equal(await page.evaluate(() => changes.at(-1)), text)
   })
 
+  await t.test('wrapped gutter rows follow rapid pane resizes while code stays folded', async () => {
+    await mount(text, 'wrap.ts', 8693, false, 2, false, false, { ...defaults, wrap: true })
+    await display(undefined, true)
+    for (const widths of [[320, 1040], [1040, 320], [360, 960]]) {
+      const rows = await page.evaluate(async widths => {
+        const panes = Array.from(document.querySelectorAll('.glimpse-editor, .glimpse-reference'))
+        await new Promise(requestAnimationFrame)
+        panes.forEach((pane, i) => { pane.style.width = widths[i] + 'px' })
+        await new Promise(requestAnimationFrame)
+        return panes.map(pane => {
+          const lines = Array.from(pane.querySelectorAll('.cm-line'))
+          const numbers = Array.from(pane.querySelectorAll('.cm-lineNumbers .cm-gutterElement'))
+            .filter(el => getComputedStyle(el).visibility === 'visible')
+          return {
+            labels: numbers.map(el => el.textContent),
+            drift: lines.map((el, i) => Math.abs(el.getBoundingClientRect().top - numbers[i].getBoundingClientRect().top)),
+            folds: pane.querySelectorAll('.glimpse-fold').length,
+          }
+        })
+      }, widths)
+      assert.equal(rows.length, 2)
+      for (const row of rows) {
+        assert.deepEqual(row.labels, ['1', '2', '9'])
+        assert.equal(row.folds, 1)
+        assert.equal(row.drift.length, 3)
+        assert.ok(row.drift.every(delta => delta < 0.5), JSON.stringify(row))
+      }
+    }
+  })
+
   await t.test('reading width reflows wrapped lines without changing wrap or constraining Find', async () => {
     await mount(text, 'wrap.ts', 8692, false, 2, false, false, { ...defaults, readingWidth: 80, wrap: true })
     await display(80, true)

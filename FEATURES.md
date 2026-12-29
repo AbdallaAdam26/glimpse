@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Wrapped editors remeasure on width changes to keep folded lines and gutters aligned during resizing. Verified with an isolated production build, 708 editor tests and before/after frame captures. Visible WKWebView checks covered zoom, folds and resizing.
+
 - [x] Following a call and choosing Back in Context restores the original Call path node and scroll position. Editor history shortcuts remain separate. Verified an isolated production build, 13 Chromium tests and narrow before/after captures.
 
 - [x] A native client accepts only the prepared Go request and limits response size, redirects and retries. Live dispatch stays disabled. Isolated formatting checks and 525 offline Rust tests passed with synthetic responses. Offline resolution selected tracing-attributes 0.1.31 in place of 0.1.32.
