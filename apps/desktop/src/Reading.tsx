@@ -17,7 +17,7 @@ type Props = Omit<ReturnType<typeof useReaderSettings>, 'focus'> & {
   workspaceName?: string
 }
 
-export function Reading({ settings, status, save, appearance, trigger, workspace, workspaceName }: Props) {
+export function Reading({ settings, status, save, localOnly, setLocalOnly, appearance, trigger, workspace, workspaceName }: Props) {
   const { input, query, setQuery, matches, tabs, count, keydown } = useReadingSearch(!!workspace)
   const [profiles, setProfiles] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
@@ -93,6 +93,13 @@ export function Reading({ settings, status, save, appearance, trigger, workspace
             {evidenceCounts.map(count => <option key={count} value={count}>{count} rows</option>)}
           </select>
         </label>}
+        {matches('Local explanations only') && <>
+          <label>Local explanations only
+            <input type="checkbox" checked={localOnly} aria-describedby="local-only-hint"
+              onChange={event => setLocalOnly(event.target.checked)} />
+          </label>
+          <p id="local-only-hint">Hides Review AI access across files until the app reloads.</p>
+        </>}
         {matches('Peek insights') && <label>Peek insights
           <input type="checkbox" checked={settings.peekInsights}
             onChange={event => save({ ...settings, peekInsights: event.target.checked })} />

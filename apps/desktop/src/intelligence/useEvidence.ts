@@ -5,7 +5,7 @@ import { useReportedLine } from './useReportedLine'
 
 type Evidence = { scope: symbol; owner: 'local' | 'provider'; line: number; excerpt: string }
 
-export function useEvidence({ path, text, block, workspace, resolve, onEvidenceLine }: BlockExplanationProps) {
+export function useEvidence({ path, text, block, workspace, onEvidenceLine }: BlockExplanationProps, hasProvider: boolean) {
   const [current, setEvidence] = useState<Evidence>()
 
   const handlers = useMemo(() => {
@@ -21,13 +21,13 @@ export function useEvidence({ path, text, block, workspace, resolve, onEvidenceL
       }
     }
     return { scope, local: handler('local'), provider: handler('provider') }
-  }, [path, text, block, block?.revision, workspace?.id, workspace?.relativePath, resolve])
+  }, [path, text, block, block?.revision, workspace?.id, workspace?.relativePath])
 
+  const evidence = current?.scope === handlers.scope && (current.owner === 'local' || hasProvider) ? current : undefined
   useLayoutEffect(() => {
-    setEvidence(undefined)
-  }, [handlers])
+    if (current && !evidence) setEvidence(undefined)
+  }, [current, evidence])
 
-  const evidence = current?.scope === handlers.scope ? current : undefined
   useReportedLine(evidence?.line, onEvidenceLine)
   return { evidence, handlers }
 }
