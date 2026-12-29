@@ -237,6 +237,7 @@ fn macos_temporary_aliases_preserve_scope_and_reject_additional_links() {
     }
 }
 
+mod atlas_api;
 mod attachment;
 mod glimpseignore;
 mod imports;

@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Atlas API reading path covers folder overview, cross-file imports and the cache parse warning. Desktop build, 23 browser checks with mocked IPC, 369 native binary tests, formatting and strict Clippy passed.
+
 - [x] F8 explains supported property and type guards with source links. Desktop build and 647 editor and reader checks passed.
 
 - [x] F8 Flow traces guarded calls such as readCache through both return paths. Desktop build and 660 editor and Flow checks passed.

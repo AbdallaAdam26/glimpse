@@ -592,7 +592,9 @@ A same-name folder such as `src/helpers/` makes the lookup ambiguous, even when 
 
 A leading `./` or `../` is required. Parent steps may not cross the root, even temporarily. Links and ignored directories cannot be used as shortcuts through `..`. Bare packages, absolute paths, URL schemes, encoded paths, queries and fragments are rejected.
 
-Explicit files use `.js`, `.jsx`, `.mjs`, `.cjs`, `.ts`, `.tsx`, `.mts` or `.cts` without extension substitution. For an extensionless name, the resolver checks those eight suffixes on the name and on an optional directory’s `index`. A trailing slash requests only index candidates. No directory scan occurs. More than one match rejects the request, including a file alongside a matching directory index. Only the unique target’s contents are read.
+Explicit files use `.js`, `.jsx`, `.mjs`, `.cjs`, `.ts`, `.tsx`, `.mts` or `.cts` without extension substitution. Extensionless imports check those eight suffixes. A bare file, a link, multiple matching files or a directory alongside a matching file blocks implicit resolution. A permitted directory alone can resolve through a unique `index` candidate. A trailing slash requests only index candidates. No directory scan occurs. Only the unique target’s contents are read.
+
+A final stem such as `./cache` can resolve to an eligible `cache.ts` when no bare `cache` entry exists. This exception covers only the generated directory names listed in `generated_directory_stem` in [the import resolver](src/workspace/imports.rs). It never permits traversal of an excluded directory, including through `..`. Each actual candidate must still satisfy workspace path, link and ignore checks.
 
 #### Named re-exports through one or two modules
 

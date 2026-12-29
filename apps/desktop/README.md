@@ -188,6 +188,13 @@ The filter stays focused while the guide loads. Type to hide the guide and filte
 
 The separate [local overview scan](src-tauri/README.md#folder-overview) checks up to 1,024 eligible workspace paths and can read one root README up to 64 KiB. **Partial guide** indicates scan limits or skipped entries. Subfolders still list one directory at a time. If the guide is unavailable, browsing continues.
 
+### Try the Atlas API reading path
+
+1. Open [tests/fixtures/atlas-api](tests/fixtures/atlas-api) as a folder. In **Reading guide**, choose `src/middleware.ts`.
+2. In **Preview**, place the caret on `requireAuth`, press **F8** and choose **Peek validateSession**. Activate the imported summary to highlight the first guard in `src/session.ts`.
+3. Press Escape and use **Quick Open** to open `src/session.ts`. Place the caret on `validateSession`, press **F8** and follow the missing `expiresAt` explanation.
+4. Choose **Peek readCache**. A missing entry returns `null`. Expand **Trade-offs** and activate the warning to highlight the `JSON.parse` call that can throw on malformed input. The caret stays in `session.ts`.
+
 ## Reading controls
 
 Choose **Reading** on the startup screen or in the file bar. **Default level** applies the next time you open a supported file. **Text size** updates the editor immediately from 12 to 24 px. Changes save automatically. Choose **Done** to close the popover.

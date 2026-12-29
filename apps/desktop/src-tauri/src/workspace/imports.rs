@@ -39,6 +39,22 @@ pub(super) fn supported(path: &str) -> bool {
         .is_some_and(|(_, ext)| EXTENSIONS.iter().any(|e| ext.eq_ignore_ascii_case(e)))
 }
 
+fn generated_directory_stem(name: &str) -> bool {
+    matches!(
+        name.to_ascii_lowercase().as_str(),
+        "build"
+            | "cache"
+            | "coverage"
+            | "dist"
+            | "out"
+            | "target"
+            | "tmp"
+            | "logs"
+            | "deriveddata"
+            | "__pycache__"
+    )
+}
+
 fn resolve(root: &Root, source: &str, specifier: &str) -> io::Result<String> {
     if !(specifier.starts_with("./") || specifier.starts_with("../"))
         || specifier.len() > 4096
@@ -64,6 +80,7 @@ fn resolve(root: &Root, source: &str, specifier: &str) -> io::Result<String> {
                 parts.pop();
             }
             name if policy::allowed(name) => parts.push(name),
+            name if segments.peek().is_none() && generated_directory_stem(name) => parts.push(name),
             _ => return Err(denied()),
         }
     }
@@ -80,9 +97,17 @@ fn resolve(root: &Root, source: &str, specifier: &str) -> io::Result<String> {
             return Ok(parts.join("/"));
         }
         let dir = root.resolve(&parts.join("/"))?;
+        let directory = match is_directory(&dir, name)? {
+            None => false,
+            Some(true) if policy::allowed(name) => true,
+            Some(_) => return Err(denied()),
+        };
         find_candidate(&dir, name, &mut found)?;
+        if directory && found.is_some() {
+            return Err(ambiguous());
+        }
         parts.push(name);
-        is_directory(&dir, name)? == Some(true)
+        directory
     };
     if check_index {
         let dir = root.resolve(&parts.join("/"))?;
@@ -98,6 +123,10 @@ fn is_directory(dir: &Directory, name: &str) -> io::Result<Option<bool>> {
     }
 }
 
+fn ambiguous() -> Error {
+    Error::other("Ambiguous import. Specify the exact module path.")
+}
+
 fn find_candidate(dir: &Directory, stem: &str, found: &mut Option<String>) -> io::Result<()> {
     for ext in EXTENSIONS {
         let name = format!("{stem}.{ext}");
@@ -110,9 +139,7 @@ fn find_candidate(dir: &Directory, stem: &str, found: &mut Option<String>) -> io
             return Err(denied());
         }
         if found.is_some() {
-            return Err(Error::other(
-                "Ambiguous import. Specify the exact module path.",
-            ));
+            return Err(ambiguous());
         }
         *found = Some(relative);
     }
