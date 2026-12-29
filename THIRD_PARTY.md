@@ -567,3 +567,5 @@ Native evidence validation uses the existing Glimpse explanation contract, share
 Recent file navigation uses Glimpse workspace history and original synthetic browser tests.
 
 Rust test navigation uses original path matching and synthetic fixtures. No new dependencies or external code.
+
+File summaries reuse the existing CodeMirror 6 decorations, state and folding APIs with the local block digest. Original integration and synthetic tests, no new dependencies.

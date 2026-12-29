@@ -16,6 +16,7 @@ const terms = {
   'Wrap long lines': 'word wrapping text soft wrap',
   'Highlight active line': 'current row cursor caret',
   'Symbol breadcrumbs': 'trail path nested scope navigation file bar class function method',
+  'File summaries': 'session all declarations functions methods inline',
   'Block summaries': 'summary function descriptions',
   'Summary placement': 'block summaries inline above declaration bottom line position',
   'Trade-off hints': 'tradeoff tradeoffs trade-offs concern indicator triangle summary evidence f8',

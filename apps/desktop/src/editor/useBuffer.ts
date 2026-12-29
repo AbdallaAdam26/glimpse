@@ -13,7 +13,9 @@ import { completionExtension, updateCompletions } from './localCompletions'
 import { pairExtension, updatePairs } from './smartPairs'
 import { sourceAccess, updateAccess } from './sourceAccess'
 import { plainTextMetrics, syntaxColors } from './syntaxColors'
-import { digestUpdates, type BlockDigest } from './blockDigest'
+import type { BlockDigest } from './blockDigest'
+import { bufferDigest } from './bufferDigest'
+import { fileSummaryExtension, type FileSummaries } from './fileSummaries'
 import type { BlockContext } from './blockContext'
 import { inlineSummaries, summaryField, type InlineSummary } from './inlineSummary'
 import { evidenceField, updateEvidence } from './evidenceLine'
@@ -61,13 +63,14 @@ export type BufferProps = {
   peekImport?: PeekImport
   openImport?: OpenImport
   inlineSummary?: InlineSummary
+  fileSummaries?: FileSummaries
   evidenceLine?: number
   onContextChange?: (context: BlockContext | null) => void
 }
 
 export function useBuffer({
   initialText, path, display, blockTreatment, focusDimming, readOnly = false, smartPairs = false, onChange, onLocationChange, onOutlineChange,
-  onBlockDigest, onSyntaxIssues, localCompletions = false, onSymbolTrailChange, peekImport, openImport, inlineSummary, evidenceLine,
+  onBlockDigest, onSyntaxIssues, localCompletions = false, onSymbolTrailChange, peekImport, openImport, inlineSummary, fileSummaries, evidenceLine,
   onContextChange, onAnchorChange, initialLevel = 3, previewLines, initialPosition, startEditing,
 }: BufferProps) {
   const host = useRef<HTMLDivElement>(null)
@@ -77,8 +80,7 @@ export function useBuffer({
   const notify = useRef(onChange)
   const trail = useRef(onSymbolTrailChange)
   const [breadcrumbs] = useState(() => symbolTrailUpdates(items => trail.current?.(items)))
-  const digestReport = useRef(onBlockDigest)
-  const [digest] = useState(() => digestUpdates(path, value => digestReport.current?.(value)))
+  const [digest] = useState(() => bufferDigest(editor, path))
   const issueList = useRef(onSyntaxIssues)
   const publish = useRef(onOutlineChange)
   const [updates] = useState(() => outlineUpdates(items => publish.current?.(items)))
@@ -101,12 +103,11 @@ export function useBuffer({
     location.current = onLocationChange
     notify.current = onChange
     trail.current = onSymbolTrailChange
-    digestReport.current = onBlockDigest
     issueList.current = onSyntaxIssues
     publish.current = onOutlineChange
     caret.current = onAnchorChange
     report.current = onContextChange
-  }, [onChange, onLocationChange, onBlockDigest, onSyntaxIssues, onSymbolTrailChange, onOutlineChange, onContextChange, onAnchorChange])
+  }, [onChange, onLocationChange, onSyntaxIssues, onSymbolTrailChange, onOutlineChange, onContextChange, onAnchorChange])
 
   useLayoutEffect(() => {
     const state = EditorState.create({
@@ -117,7 +118,7 @@ export function useBuffer({
         supported ? [
           readingLanguage(path), focusExtension(focusDimming), blockExtension(blockTreatment),
           /\.(?:pyi|d\.[cm]?ts)$/i.test(path) ? [] : [referenceHighlights, peek.extension],
-          syntaxColors, bracketMatching(), folding, foldGutter(), summaryField,
+          syntaxColors, bracketMatching(), folding, foldGutter(), summaryField, fileSummaryExtension,
         ] : plainTextMetrics,
         completionExtension(complete), pairExtension(path, smartPairs), search({ top: true }), replacementReview, commandFeedback,
         keymap.of([...searchKeymap, ...historyKeymap, ...readingKeymap, ...editingKeymap(path), indentWithTab]),
@@ -139,10 +140,7 @@ export function useBuffer({
           if (update.docChanged) {
             if (contextSupported) context.changed()
             notify.current(serialize(update.state))
-            if (digestReport.current) {
-              digestReport.current(null)
-              digest.refresh(update.state)
-            }
+            digest.changed(update.state)
             issueList.current?.(syntaxIssues(update.state, supported))
             if (supported && publish.current) updates.refresh(update.state)
           }
@@ -227,9 +225,9 @@ export function useBuffer({
 
   useLayoutEffect(() => {
     if (!supported) return
-    summaries.update(contextEnabled ? inlineSummary : undefined)
+    summaries.update(contextEnabled && !fileSummaries ? inlineSummary : undefined)
     if (!contextEnabled) summaries.track(null)
-  }, [supported, contextEnabled, inlineSummary, summaries])
+  }, [supported, contextEnabled, inlineSummary, fileSummaries, summaries])
 
   const trailEnabled = !!onSymbolTrailChange
   useLayoutEffect(() => {
@@ -239,12 +237,10 @@ export function useBuffer({
     return breadcrumbs.cancel
   }, [trailEnabled, supported, breadcrumbs])
 
-  const digestEnabled = !!onBlockDigest
   useLayoutEffect(() => {
-    if (!digestEnabled) return
-    digest.refresh(editor.current!.state)
-    return digest.cancel
-  }, [digestEnabled, digest])
+    digest.configure(onBlockDigest, supported ? fileSummaries : undefined)
+  }, [digest, onBlockDigest, supported, fileSummaries])
+  useLayoutEffect(() => digest.cancel, [digest])
 
   const issuesEnabled = !!onSyntaxIssues
   useLayoutEffect(() => {

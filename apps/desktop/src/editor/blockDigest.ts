@@ -47,7 +47,7 @@ function reader(doc: Text, tree: Tree, path: string) {
   }
 }
 
-function* collect(state: EditorState, path: string): Generator<void, BlockDigest | null> {
+function* collect(state: EditorState, path: string, shared: Set<number>): Generator<void, BlockDigest | null> {
   const { doc } = state
   if (!supportsContext(path) || doc.length > maxBlockLength) return null
   const tree = ensureSyntaxTree(state, doc.length, 12)
@@ -55,7 +55,11 @@ function* collect(state: EditorState, path: string): Generator<void, BlockDigest
   yield
   const digest: BlockDigest = { items: [], partial: false }
   const names: Node[] = []
-  visitSymbols(doc, tree, ({ kind, name, line }, offset, _end, identifier) => {
+  const boundaries = new Set<number>()
+  visitSymbols(doc, tree, ({ kind, name, line, endLine }, offset, _end, identifier) => {
+    if (boundaries.has(line)) shared.add(line)
+    boundaries.add(line)
+    boundaries.add(endLine)
     if (kind !== 'function' && kind !== 'method') return
     if (names.length >= 100 || name.length > 128 || /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(name)) {
       digest.partial = true
@@ -96,7 +100,7 @@ function* collect(state: EditorState, path: string): Generator<void, BlockDigest
   return digest
 }
 
-export function digestUpdates(path: string, publish: (digest: BlockDigest | null) => void) {
+export function digestUpdates(path: string, publish: (digest: BlockDigest | null, shared: ReadonlySet<number>) => void) {
   let timer: ReturnType<typeof setTimeout> | undefined
   function cancel() {
     clearTimeout(timer)
@@ -104,12 +108,13 @@ export function digestUpdates(path: string, publish: (digest: BlockDigest | null
 
   function refresh(state: EditorState) {
     cancel()
-    const work = collect(state, path)
+    const shared = new Set<number>()
+    const work = collect(state, path, shared)
     function batch() {
       const until = performance.now() + 6
       do {
         const result = work.next()
-        if (result.done) return publish(result.value)
+        if (result.done) return publish(result.value, shared)
       } while (performance.now() < until)
       timer = setTimeout(batch, 0)
     }

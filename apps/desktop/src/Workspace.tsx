@@ -65,7 +65,7 @@ type Props = {
 }
 
 export default function Workspace({ pins, visit, readOnly, workspaceFile, workspaceLevel, searchHit, path, initialText, startEditing, text, original, onNoteStatus, onChange, busy, actions }: Props) {
-  const { settings } = useReaderPreferences()
+  const { settings, fileSummaries, setFileSummaries } = useReaderPreferences()
   const { defaultLevel, display, blockSummaries, summaryPlacement, focusDimming } = settings
   const [initialPosition] = useState(() => searchHit ? undefined : visit?.read() ?? pins.active?.read())
   const [initialLevel] = useState(startEditing ? 4 : workspaceLevel ?? defaultLevel)
@@ -127,7 +127,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
 
   const { canInspect } = reader.actions
   const { checkingBlock, checkBlockCommands, canSelect } = useBlockCommandCheck(workspace, path, canInspect)
-  const showSummary = canInspect && blockSummaries && !inspecting
+  const showSummary = canInspect && blockSummaries && !fileSummaries && !inspecting
   const context = useBlockContext(inspecting || showSummary || checkingBlock, jump)
   const walkthrough = useWalkthroughCommand(checkingBlock, path, text, context.block, () => {
     if (!inspecting) context.reset()
@@ -173,6 +173,12 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
     workspace.current?.querySelector<HTMLButtonElement>('#' + target + ' button:enabled:not(.block-steps button)')?.focus()
   }
 
+  function openFileSummary(line: number, offset: number) {
+    context.reset()
+    jump(line, offset)
+    setPanel('context')
+  }
+
   function openDiagram() {
     if (inspecting) focusPanel('context')
     else context.reset()
@@ -206,6 +212,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
 
   return <>
     <FileBar browseJumps={jumps.open} bookmarks={bookmarks.open} readingKeys={settings.readingKeys}
+      fileSummaries={fileSummaries} toggleFileSummaries={() => setFileSummaries(value => !value)}
       listIssues={syntax.listIssues} browseBlocks={blocks.browseBlocks}
       distractionFree={distractionFree} toggleDistractionFree={toggleDistractionFree}
       checkBlockCommands={checkBlockCommands} {...canSelect(text, context.block)}
@@ -224,6 +231,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
             localCompletions={localCompletions} initialPosition={initialPosition} {...trail.props}
             searchHit={searchHit} onSearchHitResult={onSearchHitResult}
             onJumpHistory={jumps.onJumpHistory} onSyntaxIssues={syntax.onSyntaxIssues} onBlockDigest={blocks.onBlockDigest}
+            fileSummaries={canInspect && fileSummaries ? openFileSummary : undefined}
             onBrowseBlocks={canInspect ? browseFromControls : undefined}
             onAnchorChange={anchor.onAnchorChange}
             onContextChange={context.onContextChange} evidenceLine={evidence.line} inlineSummary={inlineSummary}
