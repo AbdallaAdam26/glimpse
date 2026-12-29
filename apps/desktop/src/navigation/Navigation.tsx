@@ -13,6 +13,7 @@ import { QuickOpen } from './QuickOpen'
 
 type Props = {
   steps: FileSteps
+  pinnedPaths: readonly string[]
   pin?: PinCommand
   managePins?: () => void
   source: SourceMode
@@ -52,6 +53,11 @@ export function Navigation(props: Props) {
   const fileHistory = () => { if (!disabled && props.steps.history) setMode('history') }
   const relatedTo = props.workspace?.relatedTo
   const related = () => { if (!disabled && location && relatedTo) setMode('related') }
+  const history = props.steps.history
+  const quickHistory = history && props.pinnedPaths.length ? {
+    ...history,
+    open: (path: string) => history.open(path, props.pinnedPaths.includes(path)),
+  } : history
   const quick = () => { if (!disabled) setMode('files') }
   const search = () => { if (!disabled) setMode('search') }
   const workspaceSymbols = () => { if (!disabled) setMode('symbols') }
@@ -73,10 +79,10 @@ export function Navigation(props: Props) {
         inReference: mode === 'referenceCommands', quick, fileHistory, related, search, workspaceSymbols, save: props.dirty ? save : undefined })} />}
     {(mode === 'search' || mode === 'symbols') && <FindInFiles symbols={mode === 'symbols'} key={mode + location?.id}
       location={location} navigate={navigate} openMatch={props.openMatch} close={close} />}
-    {mode === 'history' && props.steps.history && <FilePicker key={location?.id} {...props.steps.history}
+    {mode === 'history' && props.steps.history && <FilePicker key={location?.id} files={props.steps.history.files} open={props.steps.history.open}
       title="Workspace file history" placeholder="Search workspace file history" close={close} />}
     {mode === 'related' && location && relatedTo && <QuickOpen key={location.id} relatedTo={relatedTo}
       location={location} navigate={navigate} openFile={openFile} close={close} />}
-    {mode === 'files' && <QuickOpen location={location} navigate={navigate} openFile={openFile} close={close} />}
+    {mode === 'files' && <QuickOpen history={quickHistory} location={location} navigate={navigate} openFile={openFile} close={close} />}
   </>
 }

@@ -65,6 +65,8 @@ Feedback reports the selected lines and how many folds were omitted. An empty se
 
 Press **⌘P** or **Ctrl+P** for **Quick Open**. If no folder is selected, choose one in the native picker. Each opening requests one bounded list of relative paths. Typing searches that list locally. Exact filenames and paths rank first, followed by prefixes, substrings, words and letters in order. **Partial results** means the scan hit a limit. Use **Folder** to browse a specific directory. There is no background index. See [native Quick Open limits](src-tauri/README.md#quick-open).
 
+With an empty search, **Quick Open** lists up to five previous files from this workspace session first, nearest back first. Only paths in the fresh listing qualify. Choosing one of these shortcuts restores its reading position where possible and keeps **Next workspace file** available. Typing uses the normal filename ranking and opens a file as a new visit.
+
 For a JavaScript, TypeScript or Python (`.py`) workspace file, choose **Commands → Find related tests or source**. The picker suggests filenames from the same bounded listing as Quick Open. It matches colocated or mirrored names such as `price.ts` and `price.test.ts`, or `calc.py` and `test_calc.py`, in either direction. It never runs tests or reads file contents to find matches. Select a file to open it, even when there’s only one suggestion.
 
 In these pickers, use ↑ and ↓ to move, Home and End to reach the first and last result, and Enter to select. Escape returns focus to the previous control. Opening a result checks for unsaved source and note drafts. Canceling the discard prompt or encountering an unreadable file preserves your work and search. Close and reopen Quick Open for a fresh listing.
