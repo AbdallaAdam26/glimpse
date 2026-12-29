@@ -471,3 +471,5 @@ Returned method chain summaries use the existing Lezer syntax tree and Glimpse s
 Context omission review uses existing Glimpse preview controls and synthetic clipboard fixtures. No new dependencies or external code were introduced.
 
 Delayed import review uses React functional state updates and the existing mock clipboard. Both race regressions use synthetic source.
+
+The excluded range list reuses the Glimpse context manifest and disclosure components. Tests use synthetic source and mocked IPC. No external code or dependencies added.

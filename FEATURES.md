@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Inspect excluded same-file ranges by kind and jump to their lines in Review source. Desktop build and 92 offline browser checks passed.
+
 - [x] Review changed context before copying if a range or attachment update cleared omissions. Desktop build and 38 browser checks passed with a mocked clipboard, including omissions changed while an imported definition loads.
 
 - [x] Read local summaries for simple returned JavaScript and TypeScript method chains. The desktop build and 550 editor and block browser checks passed.

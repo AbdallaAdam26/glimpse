@@ -373,6 +373,8 @@ The four rows show this build’s policy. **ChatGPT** and **OpenCode Go** are di
 
 Expand **Review source** to see the exact block measured locally, including folded lines and unsaved edits. The review shows file line numbers and the file’s saved state. It normalizes line endings to LF for display and the UTF-8 byte count. The source is unredacted. Local checks flag up to ten possible private key headers or quoted credentials by line and category. They can miss sensitive text.
 
+Expand the list of excluded same-file ranges to see each supporting range’s kind and source line. Press Enter on a range to jump to it in the editor. The supporting text stays outside the reviewed block and the local access check. After an edit, reopen the review for updated line numbers.
+
 This review is separate from **Preview context**. It never copies or sends source, contacts a provider, checks account credentials or quotas, or changes permissions. Dismissing the review, editing the source or changing blocks, files or workspaces clears it.
 
 For JavaScript, TypeScript, Python and Rust, **Callers in this file** lists direct call sites the parser can resolve to this declaration. Select a caller to reveal the call, then choose **Back** to return to the declaration. Larger lists start collapsed. Use [Find workspace callers](#find-workspace-callers) to check supported imports in other files.
