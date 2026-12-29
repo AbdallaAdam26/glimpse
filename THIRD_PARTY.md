@@ -723,3 +723,5 @@ Disk verification reuses Glimpse’s existing snapshot reader and same-file hand
 Toolbar layout uses CSS flex wrapping and the existing Glimpse reading controls. No external code or assets added.
 
 Manual handoff uses existing Glimpse validation, browser disclosure controls and a simulated clipboard for tests. No new external dependencies.
+
+OpenCode Go details use existing Glimpse styles and the billing references in [the Go integration notes](docs/OPENCODE-GO.md). No copied UI or new dependencies.

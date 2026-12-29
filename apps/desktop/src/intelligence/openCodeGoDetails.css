@@ -1,0 +1,12 @@
+#context .provider-policy .go-details .go-limit {
+  color: var(--ink);
+}
+#context .go-details .go-billing {
+  border-top: 1px solid var(--line);
+  padding-top: 7px;
+}
+#context .go-details .go-model {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}

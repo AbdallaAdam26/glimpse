@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] The access review leads with the subscription billing limitation and distinguishes copy and paste from connected inference. Consent and privacy details remain available. Verified an isolated production build and 22 browser tests, including disabled and unverified policy states. No live requests.
+
 - [x] A successful copy folds the prompt for review and brings the response field into view. Ctrl+Enter or Command+Enter checks pasted JSON. Escape returns focus and cancels pending clipboard data. Verified the isolated production build and 13 synthetic handoff tests. This workflow is manual and does not enable connected inference.
 
 - [x] At narrow widths, Fold all and Find wrap together, as do Undo and Redo. Reading levels retain their focus outlines and active label. Verified the isolated production build and 734 editor and sample tests, including large text in editable and read-only views.
