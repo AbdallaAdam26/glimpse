@@ -85,7 +85,7 @@ export function blockContext(doc: Text, block: Enclosing, bindings: Bindings, re
   const complete = !partial && !bindings.invalid
   const ranges = contextRanges(doc, block, label, comment, bindings, references)
   const insights = evidence.partial ? [] : sourceInsights(doc, block, bindings, evidence.calls, complete && !ranges.rangesPartial)
-  const description = complete ? blockSummary(doc, block, ranges.rangesPartial) : undefined
+  const description = complete ? blockSummary(doc, block, bindings, ranges.rangesPartial) : undefined
   const flow = description?.branchFlow ?? (complete && branchFlow(doc, block, ranges.rangesPartial))
   const switchDetails = flow ? switchExplanation(doc, block, flow) : undefined
   const summary = description?.summary ?? switchDetails?.summary

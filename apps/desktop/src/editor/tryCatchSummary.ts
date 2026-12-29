@@ -1,4 +1,6 @@
 import type { Text } from '@codemirror/state'
+import type { Bindings } from './contextBindings'
+import { simpleName } from './insightSyntax'
 import type { Node } from './enclosing'
 import { simpleBranch } from './conditionalSummary'
 
@@ -11,7 +13,17 @@ function returned(doc: Text, clause: Node) {
   return { value, line: doc.lineAt(statement.from).number }
 }
 
-export function tryCatchSummary(doc: Text, statement: Node) {
+function jsonInput(doc: Text, call: Node, bindings: Bindings) {
+  const callee = call.firstChild
+  if (!callee || simpleName(doc, callee) !== 'JSON.parse' || !bindings.isGlobal('JSON', call)) return
+  const args = callee.nextSibling
+  const input = args?.firstChild?.nextSibling
+  if (args?.name === 'ArgList' && input?.name === 'VariableName' && input.nextSibling?.name === ')') {
+    return simpleName(doc, input)
+  }
+}
+
+export function tryCatchSummary(doc: Text, statement: Node, bindings?: Bindings) {
   const handler = statement.getChild('CatchClause')
   if (!handler || statement.getChild('FinallyClause')) return
   if (handler.getChild('(') && !handler.getChild('VariableDefinition')) return
@@ -24,9 +36,15 @@ export function tryCatchSummary(doc: Text, statement: Node) {
   const expression = simpleBranch(doc, call)
   const literal = simpleBranch(doc, fallback.value)
   if (!expression || !literal) return
-  const text = awaited
-    ? 'Returns the awaited result of ' + expression + ', or ' + literal + ' on a throw or rejection.'
+  const input = !awaited && bindings && jsonInput(doc, call, bindings)
+  const text = input ? 'Parses ' + input + ' as JSON and returns ' + literal + ' if parsing throws.'
+    : awaited ? 'Returns the awaited result of ' + expression + ', or ' + literal + ' on a throw or rejection.'
     : 'Returns ' + expression + ', or ' + literal + ' on a synchronous throw.'
   if (text.length > 120 || /[\r\n\u2028\u2029]/.test(text)) return
-  return { summary: { text, line: result.line } }
+  const summary = { text, line: result.line }
+  if (!input || fallback.value.name !== 'null') return { summary }
+  return { summary, insight: {
+    kind: 'tradeoff' as const, line: fallback.line,
+    text: 'The null fallback is indistinguishable from a valid JSON null result.',
+  } }
 }
