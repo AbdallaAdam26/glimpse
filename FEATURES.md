@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] The desktop quickstart walks through Flow, Call path, temporary edits and reset. Verified the sequence in Chromium and checked relative links.
+
 - [x] Context search opens the selected local strength or trade-off on arrival. Isolated production build and 37 offline checks passed.
 
 - [x] F8 Evidence offers behavior search from the active function. Isolated build and 35 browser checks passed.

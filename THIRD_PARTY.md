@@ -653,3 +653,5 @@ Summary placement uses existing CodeMirror measurement APIs and CSS sticky posit
 Context search reuses the existing picker, focus hint and local block digest with an original SVG icon. No external assets or dependencies added.
 
 Observation navigation reuses the local block digest, source ranges and React disclosures. No external assets or dependencies added.
+
+docs/desktop-preview.png is an original Chromium capture of Glimpse using tests/fixtures/reader/session.ts. No external artwork or third-party code added.
