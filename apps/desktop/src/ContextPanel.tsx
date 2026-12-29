@@ -101,23 +101,23 @@ export function ContextPanel({ workspaceFile: workspace, original, path, text, e
         </button>
         <BlockExplanation localOnly={localOnly} onEvidenceLine={evidence.claim} block={block} path={path} text={text} dirty={dirty} jump={jump} expandTradeoffs={expandTradeoffs}
           workspace={workspace && { id: workspace.id, relativePath: workspace.relativePath }} />
-        {dirty && supportsContext(path) && <SinceLastSave path={path} original={original} current={text} block={block} jump={jump} />}
         <div className="block-tools">
+          <BlockWalkthrough key={'walkthrough:' + walkthrough.id} start={walkthrough.block === block}
+            onEvidenceLine={evidence.walkthrough} block={block} path={path} text={text} jump={jump} resume={resume}
+            workspace={workspace && { id: workspace.id, relativePath: workspace.relativePath }} />
           <BlockIsolation path={path} text={text} block={block} jump={jump} />
           <ContextPreview key={[block.revision, navigationId, workspace?.id].join(':')} block={block} text={text}
             workspace={workspace && { id: workspace.id, path, current: workspace.relativePath }}
             filename={path.split(/[\\/]/).at(-1) ?? ''} />
         </div>
         {block.documentation && <p className="documentation">{block.documentation}</p>}
+        {dirty && supportsContext(path) && <SinceLastSave path={path} original={original} current={text} block={block} jump={jump} />}
         {block.partial && <p className="partial" role="status">Partial context · Some details may be missing.</p>}
         <Callers block={block} follow={follow} />
         {workspace && !dirty && block.kind === 'function' && callerTarget(path, block.signature) &&
           <WorkspaceCallers key={'callers:' + navigationId} {...workspace} path={path} text={text} block={block} />}
         {workspace && block.imports?.length ? <ImportPeek key={'peek:' + workspace.id} items={block.imports}
           workspace={workspace} path={path} /> : null}
-        <BlockWalkthrough key={'walkthrough:' + walkthrough.id} start={walkthrough.block === block}
-          onEvidenceLine={evidence.walkthrough} block={block} path={path} text={text} jump={jump} resume={resume}
-          workspace={workspace && { id: workspace.id, relativePath: workspace.relativePath }} />
         <SourceEvidence key={['evidence', block.revision, block.sourceRanges?.find(range => range.kind === 'block')?.from].join(':')}
           onEvidenceLine={evidence.row} facts={block.facts} language={language} jump={jump} follow={follow} />
       </section>}

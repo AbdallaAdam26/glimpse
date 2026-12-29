@@ -32,7 +32,7 @@ export function SourceEvidence({ facts, language, jump, follow, onEvidenceLine }
     <ol id={id} aria-label="Source evidence">
       {visible.map(({ kind, label, line, targetLine, targetOffset }, index) => {
         const prefix = python && kind === 'throw' ? 'raise' : kind
-        const keyword = (python && (prefix === 'raise' || prefix === 'await')) || ((python || rust) && prefix === 'return')
+        const keyword = kind === 'return' || kind === 'throw' || (kind === 'await' && !rust)
         const code = keyword && label.startsWith(prefix + ' ') ? label.slice(prefix.length + 1) : label
         const showKind = kind !== 'import' && !(rust && kind === 'await') && !(keyword && label === prefix)
         return <li key={index}>

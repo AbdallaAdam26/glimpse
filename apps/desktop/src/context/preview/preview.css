@@ -3,7 +3,6 @@
 .context-preview [role=region] {
   margin: 4px 6px;
   padding-block: 6px 10px;
-  border-block: 1px solid var(--line);
 }
 .preview-file, .preview-total, .preview-range small, .context-preview [role=status] { color: var(--dim) }
 .preview-file { margin-bottom: 6px }
