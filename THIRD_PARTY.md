@@ -729,3 +729,5 @@ OpenCode Go details use existing Glimpse styles and the billing references in [t
 The compact toolbar is original Glimpse UI. [Design notes](docs/DESIGN-SYSTEM.md) cite Cursor and Dia references and distinguish observed behavior from design choices. No external product screenshots, icons or code included.
 
 Symbol trail navigation and focus styling use existing Glimpse components and browser APIs. No new assets or dependencies.
+
+The Find and Replace presentation styles the existing CodeMirror search panel. [CodeMirror search](https://github.com/codemirror/search) is MIT licensed. No third-party code or assets copied.

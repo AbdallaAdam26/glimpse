@@ -1,0 +1,45 @@
+.glimpse-buffer .cm-editor .cm-panel.cm-search {
+  padding: 5px 32px 5px 10px;
+}
+.glimpse-buffer .cm-panel.cm-search :is(.cm-textfield, .cm-button, label) {
+  vertical-align: middle;
+  margin: 2px 6px 2px 0;
+  max-width: calc(100% - 6px);
+}
+.glimpse-buffer .cm-panel.cm-search .cm-textfield {
+  width: clamp(7.5em, 100% - 8em - 56px, 16em);
+  min-width: 0;
+}
+.glimpse-buffer .cm-panel.cm-search .cm-button { padding-inline: 6px; }
+.glimpse-buffer .cm-panel.cm-search label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 26px;
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.glimpse-buffer .cm-panel.cm-search input[type=checkbox] {
+  margin: 0;
+  flex: none;
+  width: max(14px, 1em);
+  height: max(14px, 1em);
+  cursor: pointer;
+}
+.glimpse-buffer .cm-editor .cm-panel.cm-search [name=close] {
+  top: 6px;
+  right: 5px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border-radius: 4px;
+}
+.glimpse-buffer .cm-panel.cm-search button:hover {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.glimpse-buffer .cm-panel.cm-search button:active {
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}
