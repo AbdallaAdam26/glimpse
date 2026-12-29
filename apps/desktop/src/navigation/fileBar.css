@@ -18,8 +18,8 @@
 }
 .filebar:not(.sample-bar, [data-quiet]) { gap: 2px }
 .filebar .filepath { flex: 1; position: relative; padding-right: 72px }
-.filebar .filepath strong { max-width: calc(100% - 20px) }
-.filebar .filepath:has(.symbol-trail) strong { max-width: calc(50% - 10px) }
+.filebar .filepath > strong, .path-trigger { max-width: calc(100% - 20px) }
+.filebar .filepath:has(.symbol-trail) .path-trigger { max-width: calc(50% - 10px) }
 .filebar .filepath .file-mark {
   display: grid;
   place-items: center;
@@ -45,16 +45,37 @@
   height: 1px;
   clip-path: inset(50%);
 }
-.filepath strong:hover + .file-mark[data-dirty] ~ .status:not([aria-hidden]),
+.filepath :is(strong,.path-trigger):hover ~ .file-mark[data-dirty] ~ .status:not([aria-hidden]),
 .file-mark[data-dirty]:hover ~ .status:not([aria-hidden]) {
   width: auto;
   height: auto;
   clip-path: none;
 }
-@media (min-width: 721px) {
-  .filebar:not([data-quiet]) > .command-entry { margin-right: 8px }
+.filebar:not(.sample-bar, [data-quiet]) > .action kbd { display: none }
+.filebar > button[aria-keyshortcuts="Meta+S Control+S"]:enabled {
+  background: color-mix(in srgb, var(--accent) 14%, var(--bg));
+  color: var(--accent);
 }
-.filebar:not([data-quiet]) .folder-toggle { margin-left: 8px }
+.filebar > button[aria-keyshortcuts="Meta+S Control+S"]:enabled:hover {
+  background: color-mix(in srgb, var(--accent) 21%, var(--bg));
+}
+.filebar > button[aria-keyshortcuts="Meta+S Control+S"]:enabled:active {
+  background: color-mix(in srgb, var(--accent) 30%, var(--bg));
+}
+@media (min-width: 461px) {
+  .filebar:not([data-quiet]) :is([aria-label="History"], .reading-toggle, .command-entry + .action) {
+    position: relative;
+    margin-left: 14px;
+  }
+  .filebar:not([data-quiet]) :is([aria-label="History"], .reading-toggle, .command-entry + .action)::before {
+    content: '';
+    position: absolute;
+    left: -8px;
+    width: 1px;
+    height: 16px;
+    background: var(--edge);
+  }
+}
 .filebar .symbol-trail button { min-height: 26px }
 .filebar .symbol-trail button:not(:last-child) { min-width: 24px }
 .filebar .symbol-trail button:not(:first-child):last-child {
@@ -64,23 +85,25 @@
 
 @media (max-width: 960px) {
   .filebar:not(.sample-bar, [data-quiet]) { padding-inline: 12px }
-  .filebar:not(.sample-bar) > .action kbd { display: none }
   .filebar:not(.sample-bar, [data-quiet]) > .action, .file-extra .file-tool { padding-inline: 6px }
   .filebar .file-tool, .filebar .command-entry { width: 32px }
+}
+@media (461px <= width <= 720px) {
+  .filebar:not(.sample-bar, [data-quiet]) > .command-entry + .action { margin-left: auto }
+  .filebar:not(.sample-bar) > .command-entry + .action::before { display: none }
 }
 @media (max-width: 720px) {
   .filebar:not(.sample-bar, [data-quiet]) {
     flex-wrap: wrap;
     padding: 6px 10px;
     column-gap: 0;
-    justify-content: space-between;
+    justify-content: start;
   }
-  .filebar:not([data-quiet]) .folder-toggle { margin-left: 0 }
   .filebar:not(.sample-bar, [data-quiet])::after { content: ''; flex-basis: 100%; order: 1 }
   .filebar:not(.sample-bar, [data-quiet]) > button, .file-extra .file-tool { order: 2 }
 }
-@media (max-width: 420px) {
-  .filebar:not(.sample-bar, [data-quiet]) { padding-inline: 7px; font-size: 12px }
+@media (max-width: 460px) {
+  .filebar:not(.sample-bar, [data-quiet]) { justify-content: space-between; padding-inline: 7px; font-size: 12px }
   .filebar .file-tool, .filebar .command-entry { width: 30px }
   .filebar:not(.sample-bar, [data-quiet]) > .action, .file-extra .file-tool { padding-inline: 5px }
 }

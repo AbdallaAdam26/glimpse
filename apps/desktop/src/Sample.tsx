@@ -6,6 +6,7 @@ import { ContextPanel } from './ContextPanel'
 import { diagramViews } from './context/flow/diagramViews'
 import { useEvidenceLine } from './context/useEvidenceLine'
 import { showDeclaration } from './navigation/useBlockCommandCheck'
+import { FileIcon } from './navigation/FileIcon'
 import { useBlockPicker } from './navigation/useBlockPicker'
 import { useReaderNavigation } from './navigation/useReaderNavigation'
 import { useSymbolTrail } from './navigation/useSymbolTrail'
@@ -102,10 +103,10 @@ function SampleReader({ reader, close, reset, confirmDiscard, setSampleDirty }: 
             setEditing(true)
             if (enlarged) setPanel('diagram')
             navigation.actions.editor('source')
-          }}>Edit copy</button>}
+          }}><FileIcon name="edit" />Edit copy</button>}
         <button className="action" aria-controls="context" aria-expanded={!!panel} aria-keyshortcuts="F8"
           onClick={toggle}>Context <kbd>F8</kbd></button>
-        <button className="action" aria-label="Close sample" onClick={() => leave('close')}>Close<span> sample</span></button>
+        <button className="action" aria-label="Close sample" onClick={() => leave('close')}><FileIcon name="close" />Close<span> sample</span></button>
       </header>
       <main className="workspace">
         <div className="source-pane" id="primary-source" inert={enlarged}>

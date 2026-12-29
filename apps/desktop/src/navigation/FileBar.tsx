@@ -1,5 +1,6 @@
 import type { KeyboardEvent, ReactNode } from 'react'
 import type { OutlineItem } from '../editor/outline'
+import { FilePath } from './FilePath'
 import { FileStatus } from './FileStatus'
 import { FileIcon } from './FileIcon'
 import { useFileHint } from './useFileHint'
@@ -25,16 +26,18 @@ export function FileBar({ trail, jump, panel, panelKey, busy, noteStatus, folder
   const { hint, events } = useFileHint()
   const overflow = useFileOverflow(busy || distractionFree)
   const noteHint = noteStatus === 'draft' ? 'Unsaved draft' : noteStatus === 'saving' ? 'Saving' : undefined
-  const name = path.split(/[\\/]/).pop() ?? path
+  const parts = path.split(/[\\/]/)
+  const name = parts.pop() || path
+  const parent = parts.pop()
 
   return (
     <header {...events} className="filebar" data-quiet={distractionFree || undefined} onKeyDown={event => { overflow.keyDown(event); panelKey(event) }}>
       {hint}
       <div className="filepath" title={path}>
-        {!distractionFree && !trail?.length && <span dir="rtl"><bdi>{path.slice(0, -name.length)}</bdi></span>}
-        <strong>{name}</strong>
+        {distractionFree ? <strong>{name}</strong> : <FilePath key={path} path={path} name={name} />}
         <FileStatus>
-          {!!trail?.length && <SymbolTrail items={trail} jump={jump} />}
+          {trail?.length ? <SymbolTrail items={trail} jump={jump} />
+            : !distractionFree && parent && <small className="path-parent">in <bdi>{parent}</bdi></small>}
         </FileStatus>
       </div>
       {!distractionFree && <>

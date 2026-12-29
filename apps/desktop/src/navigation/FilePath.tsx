@@ -1,0 +1,37 @@
+import { Fragment, useId, useRef, useState } from 'react'
+import { FileIcon } from './FileIcon'
+import './filePath.css'
+
+function focusPath(node: HTMLDivElement | null) {
+  node?.focus({ preventScroll: true })
+}
+
+export function FilePath({ path, name }: { path: string, name: string }) {
+  const id = useId()
+  const trigger = useRef<HTMLButtonElement>(null)
+  const [open, setOpen] = useState(false)
+
+  return <>
+    <button ref={trigger} className="path-trigger" aria-label={'Full path for ' + name}
+      aria-expanded={open} aria-controls={open ? id : undefined}
+      onMouseDown={event => { if (open) event.preventDefault() }}
+      onClick={event => {
+        if (open) event.currentTarget.focus()
+        else setOpen(true)
+      }}>
+      <FileIcon name="file" /><strong>{name}</strong>
+    </button>
+    {open && <div className="path-detail" id={id} role="region" aria-label="Full file path"
+      tabIndex={0} ref={focusPath}
+      onBlur={() => setOpen(false)}
+      onKeyDown={event => {
+        if (event.key !== 'Escape') return
+        event.preventDefault()
+        event.stopPropagation()
+        trigger.current?.focus()
+      }}>
+      <bdi>{path.split(/(?<=[\\/])/).map((part, index) =>
+        <Fragment key={index}>{index > 0 && <wbr />}{part}</Fragment>)}</bdi>
+    </div>}
+  </>
+}

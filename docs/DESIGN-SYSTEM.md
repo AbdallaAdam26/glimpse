@@ -43,11 +43,22 @@ These official images document the depicted versions only. The right column reco
 
 Launch offered two opening actions and a sample. Source had two tool rows, a persistent Saved label and a lower explanation line. At 320 px status sat opposite the filename. F8 repeated some source evidence. The file status pass removed the idle label and anchored changes beside the filename. Keep captures and comparison sheets local and outside the repository.
 
+### Silver Folio · phase 3 acceptance
+
+| Surface | Before | Required result |
+| --- | --- | --- |
+| Launch | Two equally filled opening buttons, a bright sample link and a separate centered mark | Pair the approved 64 px folio with a 36 px wordmark. Align four 42 px rows on one icon axis. Only Open file uses inverse ink. Keep folder, Commands, optional lock and sample reachable in short windows by scrolling. Keep Reading separate. |
+| File identity | The entire directory preceded the filename | Start with the basename. Follow the change marker with the immediate parent above 420 px, or the symbol trail when active. Click, Enter or Space reveals selectable text with breaks at directory boundaries. Preserve punctuation, Windows separators and long segments. Escape returns to the name. Outside focus dismisses without moving the editor. |
+| Actions | Adjacent icons, persistent desktop shortcut labels and equal spacing across the compact row | Separate source tools, history and folder, reading and commands, then Open and Save. Add hairlines from 461 px. Reveal shortcuts on hover or keyboard focus. Keep Save fixed and tint it only when enabled. Keep More through 336 px and direct History and Folder above it. |
+| Dimensions | The command list cut through its last visible shortcut at 320 × 540 | Fit six complete initial command rows at this size. Keep the file bar within 80 px through 720 px and 52 px above it. Keep Read-only beside Open. At 320 px the ordinary header stays 67 px tall. No horizontal page overflow or displaced code when opening a path or More. |
+
+Chromium and WebKit comparisons used synthetic production builds in both themes at 320 × 540 and 1280 × 800, with intermediate resizes. The 421 px locked case exposed a third toolbar row during iteration. Moving the divider breakpoint restored two rows. A custom palette sweep covered 23 widths per engine with normal motion. The paired captures used reduced motion. Local evidence uses `before-` and `after-` for matched frames and `boundary-` and `verified-` for the locked comparison. Recheck with `tests/phase3-design.test.mjs`, `file-bar.test.mjs`, `file-toolbar-overflow.test.mjs` and `file-status-design.test.mjs` under `apps/desktop`.
+
 ## Working surfaces
 
 | Always visible in normal reading | On demand | Only when relevant |
 | --- | --- | --- |
-| Filename, available parent path, line numbers by default, current representation, code, Context, Commands, Open and Save or read-only control | Folder, outline, symbol jumps, notes, history, settings, search, diagrams and assistance through named triggers or Commands | Modified mark, pending operation, draft protection, stale source, permission boundary, actionable error |
+| Filename, immediate parent when space permits, line numbers by default, current representation, code, Context, Commands, Open and Save or read-only control | Full path, folder, outline, symbol jumps, notes, history, settings, search, diagrams and assistance through named triggers or Commands | Modified mark, pending operation, draft protection, stale source, permission boundary, actionable error |
 
 - **File status.** Reserve 20 px immediately after the basename for one 8 px ink dot. Its presence means the buffer differs from the saved baseline. Hover the name or dot to reveal Unsaved in the 72 px progress space. Keep the status text in an atomic polite live region. A clean editable file says Saved there only. Save stays in place, disabled when unavailable. If disabling a focused Save drops focus, return it to the editor without scrolling. Respect any intervening focus change or open dialog. Keep ⌘/Ctrl+S and keyboard focus feedback.
 - **Persistence.** Keep the dot during an outstanding write. Clear it when the buffer matches the baseline, including undo. A later edit survives confirmation of the earlier snapshot. Name pending work in the reserved space. Copy progress belongs to recovery. A copy never marks the original saved. Preserve dirty state under a session lock. Keep sample and temporary copy labels explicit.
@@ -60,7 +71,7 @@ Launch offered two opening actions and a sample. Source had two tool rows, a per
 
 | Element | Rule |
 | --- | --- |
-| Type | System UI sans, 14/21 body, 13/19.5 tools, 12/18 secondary, 16/22 section titles. Use 400 for prose, 500 for actions and 600 for names and titles. Reserve 32 px for launch. Code defaults to ui-monospace, Menlo, monospace at 14 px with 1.65 leading. Respect reading settings. |
+| Type | System UI sans, 14/21 body, 13/19.5 tools, 12/18 secondary, 16/22 section titles. Use 400 for prose, 500 for actions and 600 for names and titles. Reserve 36 px for launch. Code defaults to ui-monospace, Menlo, monospace at 14 px with 1.65 leading. Respect reading settings. |
 | Color | Use theme roles bg, panel, ink, dim, line, accent, warning and danger. Default to graphite and silver or paper and charcoal. Keep syntax independent. Aim for at least 4.5:1 text and 3:1 essential marks and focus against adjacent surfaces. Pair color with shape or words. Check both palettes and warn on low-contrast overrides. |
 | Icons and targets | Extend the existing FileIcon outline family. Use a 20-unit grid, 18 px drawing, 1.5-unit round strokes and currentColor. Label the control and hide decorative SVG. Aim for 32–34 px targets, 24 px minimum. Keep uncommon actions named. |
 | Rhythm and depth | Use 2–4 px inside tool groups, 8–12 between groups, 16–24 around sections. Use 5–6 px control corners and 12 px dialogs. Flat code canvas, one hairline between regions, a fine edge and short soft shadow for floating surfaces. |
@@ -74,7 +85,7 @@ Launch offered two opening actions and a sample. Source had two tool rows, a per
 
 | Priority | Screen | Next review and acceptance check |
 | --- | --- | --- |
-| P1 | File toolbar | The compact trial groups History and Folder under More through 336 px. At 320 px the two-row header stayed 67 px high and opening a second file still took one shortcut. Keep Open, Save, Context and Commands direct. Verify that keyboard users discover More and can return to the active panel. |
+| P1 | File toolbar | Validate discovery of the filename disclosure and More with keyboard and screen reader users. Keep Open, Save, Context and Commands direct. Check localized labels and enlarged type at the two-row boundary. |
 | P1 | Find in file | At 320 px in both themes, Find exposed Replace immediately and moved line one down about 101 px. Trial a single search row with Replace and advanced options on demand. Preserve keyboard access, match visibility and focus return. Escape from More must leave Find open. Escape from Find should restore editor focus. |
 | P1 | Navigation and menus | Group split and comparison beside the active file. Keep symbol jumps in the trail. Keep a named keyboard route in Commands. Show selected state and shortcut together. Verify Escape returns to the trigger and no hidden control remains in the tab order. Test a long basename and nested trail at 320 and 768 px. |
 | P1 | Reading and Appearance | Keep search, Profiles and the existing Typography and Display groups. Test search-to-setting in one keyboard flow. Show the effective scope and reset beside overrides. Return from Appearance to the same setting and retain the editor selection. |

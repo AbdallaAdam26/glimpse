@@ -22,12 +22,61 @@ body { margin: 0 }
 .start {
   flex: 1;
   display: grid;
-  justify-items: center;
-  align-content: center;
-  padding-bottom: 8vh;
+  grid-template-columns: 76px minmax(0, 212px);
+  align-items: center;
+  justify-content: center;
+  align-content: safe center;
+  padding: 58px 18px max(40px, 12vh);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
 }
-.start h1 { margin: 10px 0 32px; font-size: 32px; letter-spacing: -.04em; font-weight: 550 }
-
+.start > img { width: 64px; height: 64px }
+.start h1 { margin: 0; font-size: 36px; letter-spacing: -.05em; font-weight: 600 }
+.shell main.start > :is(.action:not(.reading-toggle), .command-entry) {
+  grid-column: 1 / -1;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 42px;
+  justify-content: start;
+  gap: 12px;
+  margin: 6px 0 0;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.shell main.start > button kbd { margin-left: auto; font: inherit; font-size: 12px; border: 0; padding: 0 }
+.shell main.start > h1 + .action:not(.reading-toggle) {
+  margin-top: 28px;
+  background: var(--ink);
+  color: var(--bg);
+}
+.start h1 + .action kbd { color: inherit }
+.shell main.start .folder-toggle { background: var(--panel); box-shadow: inset 0 0 0 1px var(--edge) }
+.shell main.start .explore-sample { color: var(--dim) }
+.shell main.start > button:not(.reading-toggle):enabled:hover { background: var(--hover); color: var(--ink) }
+.shell main.start > h1 + button.action:enabled:hover { background: color-mix(in srgb, var(--ink) 88%, var(--bg)); color: var(--bg) }
+.shell main.start > button:not(.reading-toggle):enabled:active { box-shadow: inset 0 0 0 2px currentColor }
+.start > :is(h1 + button, .folder-toggle, .explore-sample, .action[aria-label]:not(.reading-toggle))::before {
+  content: '';
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  mask: var(--icon) center / contain no-repeat;
+}
+.start > h1 + button {
+  --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M11.5 2.5H5A1.5 1.5 0 0 0 3.5 4v12A1.5 1.5 0 0 0 5 17.5h10a1.5 1.5 0 0 0 1.5-1.5V7.5ZM11.5 2.5v5h5'/></svg>");
+}
+.start > .folder-toggle {
+  --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M2 6V4.5A1.5 1.5 0 0 1 3.5 3H8l2 2h6.5A1.5 1.5 0 0 1 18 6.5v8A1.5 1.5 0 0 1 16.5 16h-13A1.5 1.5 0 0 1 2 14.5ZM2 8h16'/></svg>");
+}
+.start > .action[aria-label]:not(.reading-toggle) {
+  --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><rect x='3.5' y='8' width='13' height='9.5' rx='2'/><path d='M6.5 8V6a3.5 3.5 0 1 1 7 0v2M10 12v1.5'/></svg>");
+}
+.start > .explore-sample {
+  --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M10 5Q6 2 2 4v12q4-2 8 1 4-3 8-1V4q-4-2-8 1v12'/></svg>");
+}
 .action {
   display: inline-flex;
   align-items: center;
@@ -43,7 +92,6 @@ body { margin: 0 }
   white-space: nowrap;
 }
 .action kbd { color: var(--dim); font: inherit; font-size: 12px }
-.start > .action:not(.reading-toggle) { padding: 10px 16px; gap: 44px; background: var(--line) }
 .action:hover:enabled { background: var(--hover) }
 .action:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
 .action:disabled { cursor: default; opacity: .48 }
@@ -79,14 +127,10 @@ body { margin: 0 }
   .filebar > .action kbd, .filepath span { display: none }
   .sample-bar .action { padding-inline: 6px }
 }
-.shell .start > .action.explore-sample:not(.reading-toggle) {
-  width: auto;
-  padding: 6px 10px;
-  background: transparent;
-  color: var(--accent);
-  font-size: 13px;
-}
-.shell .start > .action.explore-sample:hover:enabled { background: var(--hover) }
+.sample-bar .action { gap: 6px }
+.filebar.sample-bar > button[aria-label="Close sample"]:enabled { color: var(--dim) }
+.filebar.sample-bar > button[aria-label="Close sample"]:enabled:hover { color: var(--ink) }
+@media (max-width: 420px) { .sample-bar .action svg { display: none } }
 .sample-reader { display: flex; flex-direction: column; flex: 1; min-height: 0 }
 .sample-reader .glimpse-tools > button:disabled { display: none }
 .sample-bar strong { margin-right: auto; font-weight: 550 }
