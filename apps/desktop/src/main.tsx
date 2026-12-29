@@ -29,7 +29,7 @@ function App() {
   const source = useSourceMode()
   const [location, setLocation] = useState<Location>()
   const workspaceLevel = useWorkspaceLevel(location?.id)
-  const { file, visit, steps, recovery, reload, reloadBlocked, disk, busy, dirty, pendingNotes, setNoteStatus, open, create, openWorkspaceFile, openMatch, openCaller, openPeek, save, change, error, dismiss, prompt } = useFile(source.readOnly, workspaceLevel)
+  const { sampleGuard, file, visit, steps, recovery, reload, reloadBlocked, disk, busy, dirty, pendingNotes, setNoteStatus, open, create, openWorkspaceFile, openMatch, openCaller, openPeek, save, change, error, dismiss, prompt } = useFile(source.readOnly, workspaceLevel)
   const workspaceFile = location && file?.workspaceId === location.id && file.relativePath
     ? { id: location.id, relativePath: file.relativePath, openCaller, openPeek } : undefined
   const pins = useWorkspacePins(location?.id, visit, openWorkspaceFile, !!busy || pendingNotes)
@@ -92,7 +92,7 @@ function App() {
         />
       </ReaderPreferences>
     </Suspense> : start === 'sample' ? <Suspense fallback={<span role="status">Loading sample…</span>}>
-      <Sample reader={reader} close={() => setStart('returned')} />
+      <Sample {...sampleGuard} reader={reader} close={() => setStart('returned')} />
     </Suspense> : <main className="start">
       <img src={folio} width="84" height="84" alt="" />
       <h1>Glimpse</h1>

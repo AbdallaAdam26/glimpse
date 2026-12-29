@@ -645,3 +645,5 @@ Toolbar layout reuses existing CSS container queries. No external code or depend
 Promise.allSettled observations use existing local syntax and binding checks. No external code or dependencies added.
 
 Observation comparison reuses local syntax analysis, citation checks and the existing disclosure. No external code or dependencies added.
+
+Sample editing reuses the bundled session fixture, CodeMirror, comparison and discard components. No external code or dependencies added.

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
-import text from '../../../tests/fixtures/reader/session.ts?raw'
+import original from '../../../tests/fixtures/reader/session.ts?raw'
 import Editor from './editor/Editor'
 import { workspaceSymbols } from './editor/workspaceSymbols'
 import { ContextPanel } from './ContextPanel'
@@ -8,18 +8,30 @@ import { useEvidenceLine } from './context/useEvidenceLine'
 import { showDeclaration } from './navigation/useBlockCommandCheck'
 import { useReaderNavigation } from './navigation/useReaderNavigation'
 import { useSymbolTrail } from './navigation/useSymbolTrail'
-import { isFileShortcut } from './shortcuts'
+import { sampleInput } from './sampleInput'
 import { useBlockContext } from './useBlockContext'
 import { ReaderPreferences, type useReaderSettings } from './useReaderSettings'
 import './workspace.css'
 
 const path = 'session.ts'
-const start = workspaceSymbols(path, text, 'validateSession', 'callable', false, true)?.matches[0]
+const start = workspaceSymbols(path, original, 'validateSession', 'callable', false, true)?.matches[0]
 const initialPosition = start && { line: start.line, column: start.column, level: 3 as const }
 
-type Props = { reader: ReturnType<typeof useReaderSettings>; close: () => void }
+type Props = {
+  reader: ReturnType<typeof useReaderSettings>
+  close: () => void
+  setSampleDirty: (dirty: boolean) => void
+  confirmDiscard: (action: string) => Promise<boolean>
+}
 
-export default function Sample({ reader, close }: Props) {
+export default function Sample(props: Props) {
+  const [session, restart] = useState(0)
+  return <SampleReader key={session} {...props} reset={() => restart(session + 1)} />
+}
+
+function SampleReader({ reader, close, reset, confirmDiscard, setSampleDirty }: Props & { reset: () => void }) {
+  const [editing, setEditing] = useState(false)
+  const [text, setText] = useState(original)
   const [settings, save] = useState(reader.settings)
   const [panel, setPanel] = useState<'context' | 'diagram' | 'expanded'>()
   const [jumpTo, setJump] = useState<{ line: number; offset?: number; requestId: number }>()
@@ -35,6 +47,22 @@ export default function Sample({ reader, close }: Props) {
     if (!panel) root.current?.querySelector<HTMLElement>('[data-level="1"][aria-pressed=true], #primary-source .cm-content')?.focus()
   }, [panel])
 
+  useLayoutEffect(() => {
+    if (editing) root.current?.querySelector<HTMLElement>('#primary-source .cm-content')?.focus()
+  }, [editing])
+
+  function change(next: string) {
+    setText(next)
+    setSampleDirty(next !== original)
+  }
+
+  async function leave(action: 'reset' | 'close') {
+    if (!await confirmDiscard(action === 'reset' ? 'Discard and reset' : 'Discard and close')) return
+    setSampleDirty(false)
+    if (action === 'reset') reset()
+    else close()
+  }
+
   function jump(line: number, offset?: number) {
     setJump(last => ({ line, offset, requestId: (last?.requestId ?? 0) + 1 }))
     if (enlarged) setPanel('diagram')
@@ -45,24 +73,9 @@ export default function Sample({ reader, close }: Props) {
     setPanel(panel ? undefined : 'context')
   }
 
-  function historyKeys(event: KeyboardEvent) {
-    if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
-        event.defaultPrevented || event.nativeEvent.isComposing) return
-    if (event.target instanceof Element && event.target.closest('input, textarea, select, dialog')) return
-    const { canBack, canForward, editor } = navigation.actions
-    const back = event.key === 'ArrowLeft' && canBack
-    if (!back && !(event.key === 'ArrowRight' && canForward)) return
-    event.preventDefault()
-    event.stopPropagation()
-    if (!event.repeat) editor(back ? 'back' : 'forward')
-  }
-
   function keys(event: KeyboardEvent) {
     if (event.defaultPrevented || event.nativeEvent.isComposing) return
-    if (event.metaKey || event.ctrlKey) {
-      if (isFileShortcut(event.key, event.shiftKey)) event.preventDefault()
-      return
-    }
+    if (event.metaKey || event.ctrlKey) return
     if (event.target instanceof Element && event.target.closest('dialog')) return
     if (event.repeat && (event.key === 'F8' || event.key === 'Escape')) return
     if (event.key === 'F8') {
@@ -72,21 +85,27 @@ export default function Sample({ reader, close }: Props) {
     } else if (event.key === 'Escape') {
       event.preventDefault()
       if (panel) toggle()
-      else close()
+      else void leave('close')
     }
   }
 
-  return <ReaderPreferences value={{ ...reader, localOnly: true, settings, save }}>
-    <div className="sample-reader" ref={root} onKeyDownCapture={historyKeys} onKeyDown={keys}>
+  return <ReaderPreferences value={{ ...reader, sample: true, localOnly: true, settings, save }}>
+    <div className="sample-reader" ref={root} {...sampleInput(navigation.actions)} onKeyDown={keys}>
       <header className="filebar sample-bar">
-        <strong>Sample · Read-only</strong>
+        <strong role="status">{editing ? (text === original ? 'Temporary copy' : 'Temporary · Unsaved') : 'Sample · Read-only'}</strong>
+        {editing ? <button className="action" onClick={() => leave('reset')}>Reset</button>
+          : <button className="action" title="Edit a temporary copy without saving" onClick={() => {
+            setEditing(true)
+            if (enlarged) setPanel('diagram')
+            navigation.actions.editor('source')
+          }}>Edit copy</button>}
         <button className="action" aria-controls="context" aria-expanded={!!panel} aria-keyshortcuts="F8"
           onClick={toggle}>Context <kbd>F8</kbd></button>
-        <button className="action" onClick={close}>Close sample</button>
+        <button className="action" aria-label="Close sample" onClick={() => leave('close')}>Close<span> sample</span></button>
       </header>
       <main className="workspace">
         <div className="source-pane" id="primary-source" inert={enlarged}>
-          <Editor path={path} initialText={text} readOnly onChange={() => {}} initialLevel={3} initialPosition={initialPosition}
+          <Editor path={path} initialText={original} readOnly={!editing} onChange={change} initialLevel={3} initialPosition={initialPosition}
             {...navigation.props} {...trail.props} jumpTo={jumpTo} onContextChange={context.onContextChange}
             readingKeys={settings.readingKeys} display={settings.display} previewLines={settings.previewLines}
             focusDimming={settings.focusDimming} blockTreatment={settings.blockTreatment} evidenceLine={evidence.line}
@@ -96,7 +115,7 @@ export default function Sample({ reader, close }: Props) {
               setPanel('context')
             }} />
         </div>
-        {panel ? <ContextPanel path={path} original={text} text={text} block={context.block} evidence={evidence.handlers}
+        {panel ? <ContextPanel path={path} original={original} text={text} block={context.block} evidence={evidence.handlers}
           walkthrough={{ id: 0 }} expandTradeoffs={context.expandTradeoffs} navigationId={navigation.travels + (jumpTo?.requestId ?? 0)}
           steps={{ items: navigation.items, position: trail.position, move: action => {
             context.reset()
