@@ -29,6 +29,20 @@ export function citationOffset(explanation: Explanation, row: Explanation['summa
   return citations.get(explanation)?.get(row)
 }
 
+const responseKeys = ['requestId', 'revision', 'from', 'to', 'behavior', 'strengths', 'tradeoffs']
+const claimKeys = ['text', 'from', 'to']
+
+function propertyCount(json: string) {
+  let count = 0
+  let quoted = false
+  for (let i = 0; i < json.length; i++) {
+    if (quoted && json[i] === '\\') i++
+    else if (json[i] === '"') quoted = !quoted
+    else if (!quoted && json[i] === ':') count++
+  }
+  return count
+}
+
 function fields(value: unknown, keys: string[]): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value) &&
     Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key))
@@ -54,18 +68,22 @@ export function readExplanation(
   } catch {
     return
   }
-  if (!fields(value, ['requestId', 'revision', 'from', 'to', 'behavior', 'strengths', 'tradeoffs']) ||
+  if (!fields(value, responseKeys) ||
       typeof value.requestId !== 'string' || !value.requestId.trim() ||
       typeof value.revision !== 'number' || !Number.isSafeInteger(value.revision) || value.revision < 0 ||
       typeof value.from !== 'number' || !Number.isSafeInteger(value.from) || value.from < 0 ||
       typeof value.to !== 'number' || !Number.isSafeInteger(value.to) || value.to <= value.from) return
+  const { behavior, strengths, tradeoffs } = value
+  if (!Array.isArray(strengths) || strengths.length > 3 || !Array.isArray(tradeoffs) || tradeoffs.length > 3) return
+  const claims = [behavior, ...strengths, ...tradeoffs]
+  if (!claims.every(item => fields(item, claimKeys)) ||
+      propertyCount(json) !== responseKeys.length + claims.length * claimKeys.length) return
   if (value.requestId !== target.requestId || value.revision !== target.revision ||
       value.from !== target.from || value.to !== target.to) return 'stale'
 
   const offsets: Offsets = new Map()
   const seen = new Set<string>()
-  function claim(item: unknown) {
-    if (!fields(item, ['text', 'from', 'to'])) return
+  function claim(item: Record<string, unknown>) {
     const { text, from, to } = item
     if (typeof text !== 'string' || text.length > 240 || !meaningful.test(text) ||
         /[\p{Cc}\p{Cs}\p{Bidi_Control}\u2028\u2029]/u.test(text) ||
@@ -88,12 +106,10 @@ export function readExplanation(
     return row
   }
 
-  const summary = claim(value.behavior)
+  const summary = claim(claims[0])
   if (!summary) return
   const insights: Explanation['insights'] = []
-  for (const kind of ['strength', 'tradeoff'] as const) {
-    const items = value[kind + 's']
-    if (!Array.isArray(items) || items.length > 3) return
+  for (const [kind, items] of [['strength', strengths], ['tradeoff', tradeoffs]] as const) {
     for (const item of items) {
       const row = claim(item)
       if (!row) return

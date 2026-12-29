@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { validateExplanation } from '../src/intelligence/explanation.ts'
+import { readExplanation, validateExplanation } from '../src/intelligence/explanation.ts'
 import selection from '../src-tauri/tests/fixtures/selection.json' with { type: 'json' }
 
 const source = 'function key() {\n  return "🌿"\n}'
@@ -9,6 +9,37 @@ const from = target.from + source.indexOf('return')
 const behavior = { from, to: from + 6, text: 'Returns a leaf.' }
 const response = { ...target, behavior, strengths: [], tradeoffs: [] }
 const validate = value => validateExplanation(JSON.stringify(value), target, source, 4)
+
+const withInsights = {
+  ...response,
+  strengths: [{ ...behavior, text: 'Uses "text": with a backslash \\ and braces {}.' }],
+  tradeoffs: [{ ...behavior, text: 'Fixed value: 🌿' }],
+}
+
+test('duplicate envelope and claim fields are invalid even for stale targets', () => {
+  const raw = JSON.stringify(withInsights)
+  for (const [key, duplicate] of [
+    ['"revision":', '"revision":0,"revision":'],
+    ['"requestId":', '"request\\u0049d":"old","requestId":'],
+    ['"behavior":', '"behavior":null,"behavior":'],
+    ['"behavior":{', '"behavior":{"from":0,'],
+    ['"strengths":[{', '"strengths":[{"t\\u0065xt":"other",'],
+    ['"tradeoffs":[{', '"tradeoffs":[{"to":0,'],
+  ]) {
+    const input = raw.replace(key, duplicate)
+    assert.deepEqual(JSON.parse(input), withInsights)
+    assert.equal(readExplanation(input, target, source, 4), undefined)
+    assert.equal(readExplanation(input, { ...target, revision: 1 }, source, 4), undefined)
+  }
+})
+
+test('escaped field names, punctuation in prose and repeated fields in separate claims are valid', () => {
+  const raw = JSON.stringify(withInsights, null, 2)
+    .replace('"revision"', '"r\\u0065vision"').replaceAll('"text"', '"t\\u0065xt"')
+  const result = readExplanation(raw, target, source, 4)
+  assert.deepEqual(result?.insights.map(item => item.text), [withInsights.strengths[0].text, withInsights.tradeoffs[0].text])
+  assert.equal(readExplanation(raw, { ...target, revision: 1 }, source, 4), 'stale')
+})
 
 test('shared native selection maps UTF-16 citations to document lines and rejects stale answers', () => {
   const { source, firstLine, answer } = selection
