@@ -2,23 +2,24 @@ mod authorization;
 mod availability;
 
 use super::*;
+use crate::reviewed_selection::fixtures::{check_evidence, fixture, selection};
 use serde_json::Value;
 
-fn fixture() -> Value {
-    serde_json::from_str(include_str!("../../../tests/fixtures/selection.json")).unwrap()
-}
-
-fn selection(fixture: &Value) -> Selection<'_> {
-    let answer = &fixture["answer"];
-    Selection {
-        request_id: answer["requestId"].as_str().unwrap(),
-        revision: answer["revision"].as_u64().unwrap(),
-        from: answer["from"].as_u64().unwrap(),
-        to: answer["to"].as_u64().unwrap(),
-        first_line: fixture["firstLine"].as_u64().unwrap(),
-        complete: true,
-        source: fixture["source"].as_str().unwrap(),
-    }
+#[test]
+fn rejects_invalid_evidence_with_matching_target() {
+    let fixture = fixture();
+    let mut consent = Consent::default();
+    grant(&mut consent, scope(WORKSPACE).unwrap());
+    let account = account();
+    check_evidence(&fixture["answer"], Error::WrongCandidate, |answer| {
+        start(&fixture, &consent, &account).accept(
+            current(&consent, &account),
+            selection(&fixture),
+            NOW,
+            200,
+            &message(answer),
+        )
+    });
 }
 
 fn message(answer: &Value) -> Vec<u8> {

@@ -561,3 +561,5 @@ Split assignment checks use existing Glimpse source guards and original syntheti
 Object guard explanations reuse Glimpse parser helpers and original synthetic cases including the Atlas fixture.
 
 Syntax expansion uses selectParentSyntax and defaultKeymap from [@codemirror/commands 6.11.2](https://www.npmjs.com/package/@codemirror/commands/v/6.11.2) (MIT) and existing Glimpse navigation helpers.
+
+Native evidence validation uses the existing Glimpse explanation contract, shared synthetic selection fixture and installed regex and serde_json libraries.
