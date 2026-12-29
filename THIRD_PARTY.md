@@ -477,3 +477,5 @@ The excluded range list reuses the Glimpse context manifest and disclosure compo
 Python chain summaries reuse Glimpse parser helpers and the existing Lezer tree. Fixtures are synthetic. No new dependencies or copied external code.
 
 Loop steps reuse the existing Lezer syntax tree and Glimpse walkthrough. Synthetic fixtures include comment-like text to check parser exclusions. No external code or new dependencies.
+
+Two-hop definition navigation extends Glimpse’s existing Rust import resolver, Lezer export checks and reference view. All new fixtures are synthetic. No new dependencies or copied external code.

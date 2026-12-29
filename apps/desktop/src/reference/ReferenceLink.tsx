@@ -35,7 +35,7 @@ export function useReference(workspace: WorkspaceFile | undefined, path: string)
         if (stale()) return
         pending.current = undefined
         setRequest({ requestId, initial, destination: {
-          kind: 'definition', relativePath: result.relativePath, modulePath: result.modulePath, imported, specifier,
+          kind: 'definition', relativePath: result.relativePath, modulePath: result.modulePath, viaPath: result.viaPath, imported, specifier,
         } })
       } catch {
         return

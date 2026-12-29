@@ -57,7 +57,7 @@ export function DefinitionPeek({ item, workspace, path, expected }: Scope & {
       </div>)}
     </div>}
     {excerpt && relativePath && definition && <ReferenceLink destination={{
-      kind: 'definition', relativePath, modulePath: definition.modulePath, specifier: item.specifier, imported: item.imported,
+      kind: 'definition', relativePath, modulePath: definition.modulePath, viaPath: definition.viaPath, specifier: item.specifier, imported: item.imported,
     }} />}
   </div>
 }

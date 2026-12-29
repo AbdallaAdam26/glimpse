@@ -413,7 +413,7 @@ These native commands are independent of the single-file picker. The frontend mu
 | `invoke("read_workspace_reference", { id, path, relativePath })` | Returns `{ relativePath: string, text: string }` for a different eligible workspace file up to 512 KiB (524,288 bytes). |
 | `invoke("read_context_attachment", { id, path, relativePath })` | Returns `{ relativePath: string, text: string }` for another eligible workspace file up to 128 KiB (131,072 bytes). |
 | `invoke("read_import_attachment", { id, path, specifier })` | Returns `{ relativePath: string, text: string }` for a different eligible imported module up to 128 KiB (131,072 bytes). |
-| `invoke("peek_workspace_import", { id, fromPath, specifier, reexport? })` | Looks up a relative JS/TS import or a Python or Rust sibling module from the active document. Returns `{ relativePath: string, text: string }` with the matched workspace-relative path and the complete disk text, subject to the same 512 KiB peek limit. |
+| `invoke("peek_workspace_import", { id, fromPath, specifier, reexport? })` | Looks up a relative JS/TS import or a Python or Rust sibling module from the active document. Returns `{ relativePath: string, text: string }` with the matched workspace-relative path and complete disk text (512 KiB maximum). Only a two-hop named re-export also returns `via: { relativePath: string, text: string }`. |
 | `invoke("resolve_workspace_imports", { id, fromPath, specifiers })` | Returns an array of strings or `null` values in input order. Each entry is a verified workspace-relative module path or `null`. |
 | `invoke("verify_workspace_import", { id, path, relativePath, specifier })` | Returns a boolean indicating whether the candidate importer’s relative specifier uniquely resolves to the active document in this workspace. |
 
@@ -574,13 +574,17 @@ A leading `./` or `../` is required. Parent steps may not cross the root, even t
 
 Explicit files use `.js`, `.jsx`, `.mjs`, `.cjs`, `.ts`, `.tsx`, `.mts` or `.cts` without extension substitution. For an extensionless name, the resolver checks those eight suffixes on the name and on an optional directory’s `index`. A trailing slash requests only index candidates. No directory scan occurs. More than one match rejects the request, including a file alongside a matching directory index. Only the unique target’s contents are read.
 
-#### One named re-export hop
+#### Named re-exports through one or two modules
 
-Omit `reexport` or pass `null` to read the immediate module. Pass the imported name in `invoke("peek_workspace_import", { id, fromPath, specifier, reexport: "validateSession" })` to check one JS/TS forwarding module such as `export { validateSession } from './session';`. The whole module must be that one statement, with a simple ASCII name, a plain quoted relative path and optional semicolon. The second path resolves from the forwarding module. Both reads use the 512 KiB limit, current workspace rules and unique resolution. The helper rechecks both paths and identities and rereads the forwarding statement after reading the candidate. It rejects aliases, wildcard exports, packages, links, cycles and additional hops.
+Omit `reexport` or pass `null` to read the immediate module. Pass the imported name in `invoke("peek_workspace_import", { id, fromPath, specifier, reexport: "validateSession" })` to follow one or two consecutive JS/TS forwarding modules. Each entire forwarding file must be a single statement such as `export { validateSession } from './session';`, with the same simple ASCII name, a plain quoted relative path and optional semicolon. Each path resolves relative to its own forwarding file. Aliases, wildcard exports, packages, links, exclusions, cycles, ambiguous routes and a third forward are rejected.
+
+Direct and one-hop replies contain only `{ relativePath, text }`. With two hops those fields describe the final direct declaration candidate. The additional `via` object contains only the second forwarding file’s workspace-relative path and exact text, including whitespace and line endings. The first forwarding file and the final candidate each retain the 512 KiB limit. The second file is initially read under that limit because it could be a direct candidate. It can only be followed as a second forward if its entire text fits in 4,096 UTF-8 bytes.
+
+After reading the final candidate, native code rechecks the active file, all route resolutions, file identities and workspace rules, and rereads each forwarding file for an exact text match. This is a snapshot. In-place edits to the direct candidate or changes after verification can still go undetected.
 
 The candidate must begin with a matching direct function, class or variable export and have no second standalone `export` word. This conservative text filter can reject valid modules, including ones with leading comments. The editor must still verify the unique declaration with its syntax parser.
 
-Named lookup requires the active file to have been opened under the current workspace grant. Success returns the same `{ relativePath, text }` shape for the declaration candidate. An empty or mismatched name or unsupported module rejects the request without falling back to a direct lookup. Repeat the named lookup on reference refresh and check the returned declaration path. Diagram dependencies still describe the immediate module. Caller and attachment commands are unchanged.
+Named lookup requires the active file to have been opened under the current workspace grant. An empty or mismatched name or unsupported module rejects the request without falling back to a direct lookup. Repeat the named lookup on reference refresh and check the returned declaration path. Diagram dependencies still describe the immediate module. Caller and attachment commands are unchanged.
 
 Run `cargo test --locked --offline --bin glimpse reexport` for isolated fixtures.
 

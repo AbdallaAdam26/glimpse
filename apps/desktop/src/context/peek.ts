@@ -45,6 +45,11 @@ export function validTarget(path: string, current: string, specifier: string, ta
   return sourceExtension.test(path) && sourceExtension.test(target)
 }
 
+function checkHop(from: string, specifier: string, target: string, visited: string[]) {
+  if (!validTarget(from, from, specifier, target) || !matchesScriptPath(from, specifier, target) ||
+      visited.some(path => path === target || matchesScriptPath(from, specifier, path))) throw new ChangedTarget()
+}
+
 export async function readDefinition(workspace: Pick<WorkspaceFile, 'id' | 'relativePath'>, fromPath: string,
   item: Pick<SymbolImport, 'specifier' | 'imported'>, signal: AbortSignal, expected?: string) {
   signal.throwIfAborted()
@@ -54,6 +59,7 @@ export async function readDefinition(workspace: Pick<WorkspaceFile, 'id' | 'rela
   const args = { id, fromPath, specifier }
   const file = await invoke<Target>('peek_workspace_import', args)
   signal.throwIfAborted()
+  if (!file || typeof file !== 'object' || 'via' in file || typeof file.text !== 'string') throw new ChangedTarget()
   const modulePath = file.relativePath
   if ((expected !== undefined && modulePath !== expected) || !validTarget(fromPath, current, specifier, modulePath)) {
     throw new ChangedTarget()
@@ -61,34 +67,47 @@ export async function readDefinition(workspace: Pick<WorkspaceFile, 'id' | 'rela
   const { findExport, namedForward } = await import('../editor/exports')
   signal.throwIfAborted()
   const next = sourceExtension.test(fromPath) && namedForward(file.text, modulePath, imported)
-  if (!next) return { ...file, modulePath, range: findExport(file.text, modulePath, imported) }
+  if (!next) {
+    const range = findExport(file.text, modulePath, imported)
+    return { relativePath: modulePath, text: file.text, modulePath, viaPath: undefined, range }
+  }
 
   if (modulePath === current || !matchesScriptPath(current, specifier, modulePath) || !relativeSource(modulePath, next) ||
       matchesScriptPath(modulePath, next, current) || matchesScriptPath(modulePath, next, modulePath)) {
     throw new ChangedTarget()
   }
-  const target = await invoke<Target>('peek_workspace_import', { ...args, reexport: imported })
+  const target = await invoke<Target & { via?: Target }>('peek_workspace_import', { ...args, reexport: imported })
   signal.throwIfAborted()
-  const { relativePath, text } = target
-  if (relativePath === current || relativePath === modulePath || !validTarget(modulePath, modulePath, next, relativePath) ||
-      !matchesScriptPath(modulePath, next, relativePath)) throw new ChangedTarget()
+  if (!target || typeof target !== 'object' || typeof target.text !== 'string') throw new ChangedTarget()
+  const { relativePath, text, via } = target
+  const visited = [current, modulePath]
+  if ('via' in target) {
+    if (!via || typeof via !== 'object' || Object.keys(via).length !== 2 || typeof via.text !== 'string' ||
+        via.text.length > 4096 || new TextEncoder().encode(via.text).length > 4096) throw new ChangedTarget()
+    checkHop(modulePath, next, via.relativePath, visited)
+    const final = namedForward(via.text, via.relativePath, imported)
+    if (!final || !relativeSource(via.relativePath, final)) throw new ChangedTarget()
+    checkHop(via.relativePath, final, relativePath, [...visited, via.relativePath])
+  } else {
+    checkHop(modulePath, next, relativePath, visited)
+  }
   const range = findExport(text, relativePath, imported)
   if (!range) throw new ChangedTarget()
-  return { relativePath, modulePath, range, text }
+  return { relativePath, modulePath, viaPath: via?.relativePath, range, text }
 }
 
 const maxLines = 24
 const maxColumns = 240
 
 export async function readPanelDefinition(...args: Parameters<typeof readDefinition>) {
-  const { relativePath, modulePath, range, text } = await readDefinition(...args)
-  if (!range) return { relativePath, modulePath }
+  const { relativePath, modulePath, viaPath, range, text } = await readDefinition(...args)
+  if (!range) return { relativePath, modulePath, viaPath }
 
   const { line, endLine } = range
   const lines = text.split(/\r\n?|\n/).slice(line - 1, Math.min(endLine, line - 1 + maxLines))
   const shortened = new Set(lines.flatMap((row, i) => row.length > maxColumns ? [line + i] : []))
   return {
-    relativePath, modulePath,
+    relativePath, modulePath, viaPath,
     excerpt: {
       text, line, shortened, omitted: endLine - line + 1 - lines.length,
       rows: lines.map(row => row.length <= maxColumns ? row :

@@ -5,7 +5,7 @@ mod rust;
 mod verify;
 
 use super::{
-    PEEK_LIMIT, Workspace, denied, platform, policy,
+    PEEK_LIMIT, Peek, Workspace, denied, platform, policy,
     scope::{Directory, Root},
 };
 use crate::files::Session;
@@ -13,6 +13,20 @@ pub(super) use candidate::caller_filter;
 use std::io::{self, Error, ErrorKind};
 
 const EXTENSIONS: [&str; 8] = ["js", "jsx", "mjs", "cjs", "ts", "tsx", "mts", "cts"];
+
+#[derive(serde::Serialize)]
+pub struct ImportPeek {
+    #[serde(flatten)]
+    target: Peek,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    via: Option<Peek>,
+}
+
+impl From<Peek> for ImportPeek {
+    fn from(target: Peek) -> Self {
+        Self { target, via: None }
+    }
+}
 
 fn ascii_identifier(name: &str) -> bool {
     let mut bytes = name.bytes();

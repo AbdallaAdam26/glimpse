@@ -1,4 +1,7 @@
 use super::*;
+use crate::workspace::imports::ImportPeek;
+
+mod two_hops;
 
 const EXPORT: &str = "export { value } from '../lib/impl';\r\n";
 const DIRECT: &str = "export function value() { return '🌱' }\r\n";
@@ -11,7 +14,7 @@ fn project() -> Project {
     p
 }
 
-fn named(p: &Project, name: &str) -> io::Result<Peek> {
+fn named(p: &Project, name: &str) -> io::Result<ImportPeek> {
     p.workspace
         .peek_import_target(&p.id, &p.source, "./helper", name, &p.session)
 }
@@ -20,7 +23,7 @@ fn named(p: &Project, name: &str) -> io::Result<Peek> {
 fn follows_one_named_hop_only_when_requested_and_preserves_the_grant() {
     let mut p = project();
     assert_eq!(
-        serde_json::to_value(p.peek("./helper").unwrap()).unwrap(),
+        serde_json::to_value(ImportPeek::from(p.peek("./helper").unwrap())).unwrap(),
         json!({"relativePath": "src/helper.ts", "text": EXPORT})
     );
     assert_eq!(

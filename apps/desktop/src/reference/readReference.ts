@@ -4,7 +4,7 @@ import { callerCandidate } from '../context/workspace/callerPaths'
 
 type File = { relativePath: string; text: string }
 type Selection = { line: number; column: number; query: string }
-type Definition = { kind: 'definition'; modulePath: string; specifier: string; imported: string }
+type Definition = { kind: 'definition'; modulePath: string; viaPath?: string; specifier: string; imported: string }
 type CallerSite = { relativePath: string; specifier: string; exported: string; local: string; line: number; column: number }
 export type Destination = { relativePath: string } & ({ kind: 'file' } | Definition | (CallerSite & { kind: 'caller' }))
 export type Request = { requestId: number; destination: Destination; initial?: Snapshot }
@@ -51,7 +51,7 @@ export async function readReference(id: string, path: string, current: string,
   if (destination.kind === 'definition') {
     const file = await readDefinition({ id, relativePath: current }, path, destination, signal, destination.modulePath)
     signal.throwIfAborted()
-    if (file.relativePath !== relativePath || !file.range) throw new ChangedTarget()
+    if (file.relativePath !== relativePath || file.viaPath !== destination.viaPath || !file.range) throw new ChangedTarget()
     return definitionSnapshot(file, destination.imported, requestId, signal)
   }
   if (destination.kind === 'file') return { text: await readWorkspaceText(id, path, relativePath, signal) }

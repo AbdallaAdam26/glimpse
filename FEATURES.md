@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Follow up to two explicit same-name JavaScript or TypeScript re-exports in Peek and Go to Definition. Verified the desktop build, 57 browser checks, 184 native workspace tests, Rust formatting and strict Clippy.
+
 - [x] Walk through for and while headers in JavaScript, TypeScript and Python. Desktop build and 575 focused checks passed.
 
 - [x] Read source-linked summaries of simple two-call returns in Python. Desktop build and 558 editor and focused context checks passed.
@@ -116,7 +118,7 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 - [x] [Expand diagram](apps/desktop/tests/diagram-expand.test.mjs) preserves traced branches, editor selection and undo. Verified narrow layout and restore behavior.
 
-- [x] [Named re-export lookup](apps/desktop/src-tauri/src/workspace/imports/lookup/reexport.rs) checks one hop internally. 56 workspace import tests passed.
+- [x] [Named re-export lookup](apps/desktop/src-tauri/src/workspace/imports/lookup/reexport.rs) checks the first forwarding module internally. 56 workspace import tests passed.
 
 - [x] [Go session binding](docs/PROVIDERS.md#account-and-authorization-binding) rejects mixed or revoked evidence. Four binding regressions passed.
 
@@ -387,7 +389,7 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 - [x] Verified insight text, caller navigation, Back and a cross-file preview in an isolated macOS instance. Both disposable source files were unchanged.
 - [x] [Peek at imported definitions](apps/desktop/tests/peek.test.mjs) from Context for supported relative workspace imports. Reads are on demand and limited to 512 KiB. Export parsing has a separate 256,000 character limit. The excerpt discloses skipped lines and shortened rows.
 - [x] [Find workspace callers](apps/desktop/README.md#find-workspace-callers) checks direct named exports against local JS and TS imports on demand. Results link to verified call sites in disk snapshots. All 182 desktop checks and 106 native tests passed separately with mocked IPC and disposable files.
-- [ ] Package aliases, wildcard and multi-hop re-exports, persistent cross-file caller indexing and dynamic dispatch remain unresolved.
+- [ ] Package aliases, wildcard re-exports and chains beyond two hops, persistent cross-file caller indexing and dynamic dispatch remain unresolved.
 - [x] **Reading → Appearance** supports Midnight, Porcelain and system appearance, separate light and dark overrides, searchable color controls, preview, reset, undo, redo and contrast warnings. [Browser checks](apps/desktop/tests/appearance.test.mjs) exercise the studio. [Native storage](apps/desktop/src-tauri/src/settings/appearance.rs) validates the 22 supported color keys before writing.
 - [x] A disposable macOS app retained Light appearance after restart. The native color picker remains unverified and contrast warnings cover common combinations only.
 - [x] **F9** opens [local notes, questions and bookmarks](apps/desktop/tests/notes.test.mjs). Search and navigate by source line, relocate an unresolved note manually and keep drafts through failed saves. [Native storage](apps/desktop/src-tauri/README.md#anchored-notes) uses plaintext notes and excerpts tied to the file path.
