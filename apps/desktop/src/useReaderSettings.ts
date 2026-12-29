@@ -58,7 +58,7 @@ export function useReaderSettings() {
   return { settings, status, save, fileSummaries, setFileSummaries, localOnly, setLocalOnly, focus: { mode: settings.focusDimming, toggle: toggleFocus } }
 }
 
-export const ReaderPreferences = createContext<ReturnType<typeof useReaderSettings> | null>(null)
+export const ReaderPreferences = createContext<(ReturnType<typeof useReaderSettings> & { sample?: boolean }) | null>(null)
 
 export function useReaderPreferences() {
   const reader = useContext(ReaderPreferences)

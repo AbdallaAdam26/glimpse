@@ -87,3 +87,8 @@ body { margin: 0 }
 .sample-bar strong { margin-right: auto; font-weight: 550 }
 .filebar.sample-bar::after { display: none }
 .filebar.sample-bar > [aria-expanded] { order: 0 }
+.sample-bar > [aria-label="Close sample"] { gap: .25em }
+@media (max-width: 420px) {
+  .filebar.sample-bar { padding-inline: 5px; font-size: 12px }
+  .sample-bar > [aria-label="Close sample"] span { display: none }
+}

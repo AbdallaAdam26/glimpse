@@ -1,3 +1,4 @@
+import { useReaderPreferences } from '../useReaderSettings'
 import { useEffect, useState } from 'react'
 import { ContextDisclosure } from './ContextDisclosure'
 import type { BlockContext } from '../editor/blockContext'
@@ -14,6 +15,7 @@ type Props = {
 }
 
 function Comparison({ path, original, current, block, jump }: Props) {
+  const { sample } = useReaderPreferences()
   const [changes, setChanges] = useState<ReturnType<typeof blockChanges>>()
   useEffect(() => {
     let active = true
@@ -26,7 +28,7 @@ function Comparison({ path, original, current, block, jump }: Props) {
   }, [path, original, current, block])
 
   if (changes === undefined) return <p role="status">Comparing source evidence…</p>
-  if (changes === null) return <p role="status">Can’t compare this block with the saved version.</p>
+  if (changes === null) return <p role="status">Can’t compare this block with the {sample ? 'original sample' : 'saved version'}.</p>
   const { added, removed, summaries, insights } = changes
   if (!added.length && !removed.length && !summaries && !insights) {
     return <p role="status">No added or removed source evidence in this block.</p>
@@ -43,8 +45,9 @@ function Comparison({ path, original, current, block, jump }: Props) {
 }
 
 export function SinceLastSave(props: Props) {
+  const label = useReaderPreferences().sample ? 'Changes from original' : 'Since last save'
   return <ContextDisclosure className="block-changes" block={props.block} text={props.current} original={props.original}
-    label="Since last save" region="Since last save">
+    label={label} region={label}>
     <Comparison {...props} />
   </ContextDisclosure>
 }

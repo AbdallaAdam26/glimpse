@@ -24,8 +24,9 @@ export function useFile(readOnly: boolean, workspaceLevel?: Pick<WorkspaceLevel,
   const [noteStatus, setNoteStatus] = useState<NoteStatus>('clean')
   const pendingNotes = noteStatus === 'saving'
   const dirty = file !== null && file.text !== file.original
-  const unsaved = dirty || noteStatus !== 'clean'
-  const name = file?.path.split(/[\\/]/).pop() ?? ''
+  const [sampleDirty, setSampleDirty] = useState(false)
+  const unsaved = sampleDirty || dirty || noteStatus !== 'clean'
+  const name = sampleDirty ? 'the temporary sample' : file?.path.split(/[\\/]/).pop() ?? ''
   const { prompt, confirmDiscard } = useDiscardDialog(name, unsaved, !!busy || pendingNotes, noteStatus === 'draft')
   const fileId = file?.id
   const change = useCallback((text: string) => {
@@ -183,6 +184,7 @@ export function useFile(readOnly: boolean, workspaceLevel?: Pick<WorkspaceLevel,
   }, [unsaved])
 
   return {
+    sampleGuard: { setSampleDirty, confirmDiscard },
     visit: history.active, steps: history.steps, openPeek: busy || pendingNotes ? undefined : openPeek,
     file, recovery, reload, reloadBlocked, disk, busy, dirty, pendingNotes, setNoteStatus, openWorkspaceFile, openMatch, openCaller, save, change,
     open: () => pick('open'), create: () => pick('new'), error, dismiss: () => setError(''), prompt,

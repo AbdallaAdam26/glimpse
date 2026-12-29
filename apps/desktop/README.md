@@ -22,7 +22,9 @@ The file bar keeps **Context** (F8) beside the filename and path or symbol bread
 
 Choose **Explore sample** on the start screen to read the bundled [session.ts](../../tests/fixtures/reader/session.ts) in Preview. The sample opens at `validateSession` with file summaries on. Press **F8** to inspect the guards, or select a summary to open that function’s Context. Use **Shift+Enter** or **Shift+click** on a summary to reveal its source directly. With trade-off hints enabled, activate the marked `readCache` summary to inspect the JSON parsing risk. Choose **Diagram → Flow** to trace the branches and **Show source** to reveal the cited line.
 
-The sample is read-only. It uses the local reader without opening a file on disk, loading notes or recovery data, or saving preferences. **Close sample** returns focus to the start screen. Escape dismisses the active tool or Context first.
+The sample starts read-only. Choose **Edit copy** to work in memory at Source level. In `validateSession`, change `return expiry > now` to `return expiry >= now`. The file summary updates immediately. Press **F8** and open **Changes from original** to compare the current evidence with the bundled sample. Follow the current summary to its guard, press **Alt+←** to go back, then inspect **Diagram → Flow** for the updated final comparison. Use **Undo** to reverse the edit.
+
+**Reset** discards the copy and its undo history and returns to the original read-only Preview. **Close sample** returns focus to the start screen. Escape dismisses the active tool or Context first. Reset and close ask for confirmation when the copy differs from the original. The sample cannot be saved. You can copy source in either mode and cut or paste in the editable copy. **F8 → Preview context → Copy selected context** copies the preview only when you choose it. It opens no disk file, loads no notes or recovery data and saves no preferences.
 
 ## New File
 
