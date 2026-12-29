@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
+import { densitySelectionChecks } from './densitySelectionChecks.mjs'
 
 export async function readingChecks(t, page, { mount, click, latest, sample, selection, key }) {
+  await densitySelectionChecks(t, page, { mount, selection, key, click })
   const body = page.locator('.cm-content')
   const level = () => page.locator('.glimpse-editor').getAttribute('data-reading-level')
   const open = (text, path, initialLevel) => mount(text, path, 1, false, initialLevel)

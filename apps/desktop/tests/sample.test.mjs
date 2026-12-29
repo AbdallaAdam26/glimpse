@@ -160,7 +160,7 @@ test('Shift+click reveals marked read-only sample source while an ordinary click
   const folds = editor.locator('.glimpse-fold')
   const before = await folds.allTextContents()
   assert.equal(before.length, 3)
-  await editor.getByText('validateSession', { exact: true }).click()
+  assert.equal((await settledCaret(editor)).line, 6)
   assert.match(await active.innerText(), /function validateSession/)
   const cache = summaries.last()
   assert.match(await cache.getAttribute('title'), /Trade-off on line 18.*Shift\+Enter or Shift\+click/)
@@ -181,3 +181,58 @@ test('Shift+click reveals marked read-only sample source while an ordinary click
   assert.deepEqual(await requests(), [])
   assert.deepEqual(errors, [])
 })
+
+async function settledCaret(editor) {
+  return editor.evaluate(async node => {
+    const url = performance.getEntriesByType('resource').find(entry => entry.name.includes('@codemirror_view.js')).name
+    const { EditorView } = await import(url)
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    const view = EditorView.findFromDOM(node)
+    const { doc, selection } = view.state
+    const native = getSelection()
+    const endpoints = [
+      view.posAtDOM(native.anchorNode, native.anchorOffset),
+      view.posAtDOM(native.focusNode, native.focusOffset),
+    ]
+    return { line: doc.lineAt(selection.main.head).number, ranges: selection.toJSON().ranges, endpoints }
+  })
+}
+
+for (const width of [320, 1050]) {
+  for (const method of ['F6 then 2', 'toolbar click']) {
+    test('sample Summary keeps the initial caret after ' + method + ' at ' + width + 'px', async t => {
+      const { page, editor, active, summaries, key, requests, errors } = await sample(t, width)
+      const summary = page.getByRole('button', { name: 'Summary', exact: true })
+      const offset = source.indexOf('validateSession(key:')
+      const initial = await settledCaret(editor)
+      assert.deepEqual(initial, { line: 6, ranges: [{ anchor: offset, head: offset }], endpoints: [offset, offset] })
+      if (method === 'toolbar click') await summary.click()
+      else {
+        await key('F6')
+        await key('2')
+      }
+      await page.locator('.glimpse-editor[data-reading-level="2"]').waitFor()
+      assert.deepEqual(await settledCaret(editor), initial)
+      assert.match(await active.innerText(), /function validateSession/)
+      assert.equal(await editor.locator('.glimpse-fold').count(), 3)
+      assert.ok(await focused(summary))
+      await key('Escape')
+      assert.ok(await focused(editor))
+      assert.deepEqual(await settledCaret(editor), initial)
+      await summaries.last().press('Shift+Enter')
+      const cache = await settledCaret(editor)
+      assert.equal(cache.line, 15)
+      assert.match(await active.innerText(), /function readCache/)
+      await key('Alt+ArrowLeft')
+      assert.deepEqual(await settledCaret(editor), initial)
+      assert.match(await active.innerText(), /function validateSession/)
+      assert.ok(await focused(editor))
+      await key('Alt+ArrowRight')
+      assert.deepEqual(await settledCaret(editor), cache)
+      assert.match(await active.innerText(), /function readCache/)
+      assert.ok(await focused(editor))
+      assert.deepEqual(await requests(), [])
+      assert.deepEqual(errors, [])
+    })
+  }
+}

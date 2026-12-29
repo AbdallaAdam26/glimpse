@@ -71,6 +71,27 @@ export function changeLevel(view: EditorView, level: Level, limit: PreviewLines,
   applyFolds(view, readingLevel(view.state, level, keepCaret ? reveal : undefined, limit))
 }
 
+function detachFoldSelection(view: EditorView) {
+  if (!view.state.readOnly || view.hasFocus) return
+  const dom = view.contentDOM
+  const selection = dom.ownerDocument.getSelection()
+  if (!selection || selection.rangeCount !== 1) return
+  const { anchorNode, focusNode } = selection
+  if (!anchorNode || !focusNode || !dom.contains(anchorNode) || !dom.contains(focusNode)) return
+  const { anchor, head } = view.state.selection.main
+  if (view.posAtDOM(anchorNode, selection.anchorOffset) !== anchor ||
+      view.posAtDOM(focusNode, selection.focusOffset) !== head) return
+  selection.removeAllRanges()
+  return () => {
+    if (selection.rangeCount || view.hasFocus) return
+    const start = view.domAtPos(anchor)
+    const end = view.domAtPos(head)
+    if (view.posAtDOM(start.node, start.offset) === anchor && view.posAtDOM(end.node, end.offset) === head) {
+      selection.setBaseAndExtent(start.node, start.offset, end.node, end.offset)
+    }
+  }
+}
+
 function applyFolds(view: EditorView, transaction: Transaction) {
   const { head } = view.state.selection.main
   const coords = view.coordsAtPos(view.lineBlockAt(head).from)
@@ -81,7 +102,9 @@ function applyFolds(view: EditorView, transaction: Transaction) {
     foldedRanges(transaction.state).between(head, head, from => { anchor = Math.min(anchor, from) })
     scroll = EditorView.scrollIntoView(view.state.doc.lineAt(anchor).from, { y: 'start', yMargin: row })
   }
+  const restore = foldedRanges(view.state) !== foldedRanges(transaction.state) ? detachFoldSelection(view) : undefined
   view.dispatch([transaction, transaction.state.update({ effects: scroll })])
+  restore?.()
 }
 
 export function finishReading(view: EditorView, level: Level, limit: PreviewLines) {
