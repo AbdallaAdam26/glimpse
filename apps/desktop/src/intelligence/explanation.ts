@@ -20,7 +20,8 @@ export type ExplanationResponse = ExplanationTarget & {
 
 type Claim = { text: string; from: number; to: number }
 
-const meaningful = /[^\s{}()\[\],;\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}]/u
+const meaningfulCode = /[^\s{}()\[\],;\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}]/u
+const proseContent = /(?!\p{Default_Ignorable_Code_Point})[\p{L}\p{N}]/u
 
 type Offsets = Map<Explanation['summary'], number>
 const citations = new WeakMap<Explanation, Offsets>()
@@ -85,14 +86,14 @@ export function readExplanation(
   const seen = new Set<string>()
   function claim(item: Record<string, unknown>) {
     const { text, from, to } = item
-    if (typeof text !== 'string' || text.length > 240 || !meaningful.test(text) ||
+    if (typeof text !== 'string' || text.length > 240 || !proseContent.test(text) ||
         /[\p{Cc}\p{Cs}\p{Bidi_Control}\u2028\u2029]/u.test(text) ||
         typeof from !== 'number' || typeof to !== 'number' ||
         !Number.isSafeInteger(from) || !Number.isSafeInteger(to) ||
         from < target.from || to > target.to || from >= to) return
     const start = from - target.from
     const excerpt = source.slice(start, to - target.from)
-    const firstMeaningful = excerpt.search(meaningful)
+    const firstMeaningful = excerpt.search(meaningfulCode)
     if (firstMeaningful < 0 || /[\uD800-\uDFFF]/u.test(excerpt)) return
     const prose = text.trim()
     const key = prose.replace(/\s+/gu, ' ').replace(/ ?\.$/u, '')

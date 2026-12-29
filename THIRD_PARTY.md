@@ -583,3 +583,5 @@ Default expression summaries use the existing Lezer syntax tree with original ru
 Explore sample bundles the original Glimpse session.ts reader fixture as text and uses the existing CodeMirror reader. No external code or new dependencies.
 
 The local behavior disclosure uses the existing Glimpse insight component and native HTML details. No third-party code added.
+
+Explanation prose validation uses the existing Rust regex dependency and JavaScript Unicode properties with original synthetic cases. No external code added.

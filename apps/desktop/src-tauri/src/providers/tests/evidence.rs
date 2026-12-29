@@ -124,9 +124,37 @@ fn requires_visible_spans_and_prose_without_stripping_joiners() {
 }
 
 #[test]
+fn every_claim_requires_a_non_ignorable_unicode_letter_or_number() {
+    let (source, mut answer) = fixture();
+    for path in ["/behavior/text", "/strengths/0/text", "/tradeoffs/0/text"] {
+        for text in [
+            "...",
+            "??",
+            "—",
+            "±",
+            "+=",
+            "👩‍💻",
+            "\u{3164}!",
+            "\u{115f}…",
+            "\u{200b}",
+            "\u{301}",
+        ] {
+            *answer.pointer_mut(path).unwrap() = json!(text);
+            assert!(!valid(&answer, &source), "{path} {text:?}");
+        }
+        for text in ["茶", "مرحبا", "Δ", "한글", "𐐀", "३", "Ⅷ", "²", "👩‍💻 + x"]
+        {
+            *answer.pointer_mut(path).unwrap() = json!(text);
+            assert!(valid(&answer, &source), "{path} {text:?}");
+        }
+        answer = fixture().1;
+    }
+}
+
+#[test]
 fn limits_raw_prose_and_rejects_controls_and_normalized_repetition() {
     let (source, mut answer) = fixture();
-    let exact = "🌱".repeat(120);
+    let exact = "𐐀".repeat(120);
     answer["behavior"]["text"] = json!(exact);
     assert!(valid(&answer, &source));
     answer["behavior"]["text"] = json!(exact + " ");

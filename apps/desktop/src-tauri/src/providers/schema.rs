@@ -8,7 +8,8 @@ pub(super) const INSTRUCTIONS: &str = "Explain only the selected code in the use
     For each claim, cite the smallest nonblank span of relevant code that directly supports the claim inside the selection. \
     When several statements share a line, isolate the specific expression or statement that provides the evidence. \
     Do not pad the span to a whole line or include unrelated lines. \
-    Write visible prose for every claim. Anchor the citation on the first line in the span with meaningful visible code. \
+    Write visible prose with at least one non-ignorable Unicode letter or number per claim. \
+    Anchor the citation on the first line in the span with meaningful visible code. \
     Never cite a closing brace or other delimiters alone, even with zero-width spaces. \
     Any mix of whitespace, structural delimiters, control characters and Unicode default ignorable characters \
     alone is insufficient for either evidence or claim text. Preserve multilingual identifiers, operators and emoji sequences. \

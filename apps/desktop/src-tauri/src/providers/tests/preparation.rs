@@ -111,6 +111,7 @@ fn both_providers_require_visible_claims_and_evidence_without_rewriting_source()
         let prompt = prompt.as_str().unwrap();
         for rule in [
             "visible prose",
+            "at least one non-ignorable Unicode letter or number per claim",
             "first line in the span with meaningful visible code",
             "whitespace, structural delimiters, control characters",
             "Unicode default ignorable characters",
