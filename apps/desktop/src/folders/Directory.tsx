@@ -34,6 +34,8 @@ export function Directory({ id, relativePath, activate, back }: Props) {
     })
   }, [id, relativePath])
 
+  const count = listing?.entries.length ?? 0
+  const height = count ? Math.min(10, Math.max(3, count)) * 36 : undefined
   const query = filter.toLowerCase()
   const visible = listing?.entries.filter(entry => entry.name.toLowerCase().includes(query)) ?? []
 
@@ -56,15 +58,25 @@ export function Directory({ id, relativePath, activate, back }: Props) {
   }
 
   return <div className="directory">
-    <input ref={input} onKeyDown={move} aria-describedby="folder-keys" type="search" aria-label="Filter listed entries" placeholder="Filter this folder"
+    <input ref={input} onKeyDown={move} aria-describedby={visible.length ? 'folder-keys' : undefined}
+      type="search" aria-label="Filter listed entries" placeholder="Filter this folder"
       value={filter} autoComplete="off" spellCheck={false} onChange={event => setFilter(event.target.value)} />
     {error ? <p role="alert">{error}</p> : !listing ? <p role="status">Loading folder…</p> : <>
       {!relativePath && <ReadingGuide id={id} hidden={!!filter} activate={activate} />}
       {listing.truncated && <p className="truncated" role="status">
         Partial listing · Filtering covers only the entries shown.
       </p>}
-      <div className="folder-results" style={{ height: Math.min(10, Math.max(3, listing.entries.length)) * 36 }}>
-        {!visible.length ? <p role="status">{filter ? 'No matches in this listing.' : 'No visible entries.'}</p>
+      <div className="folder-results" style={{ height }}>
+        {!count ? <p role="status">No visible entries. {relativePath
+          ? 'Use Back or Alt ↑ for the parent folder.'
+          : 'Refresh or choose another folder.'}</p>
+          : !visible.length ? <div className="folder-no-match">
+            <p role="status">No matches in this listing.</p>
+            <button type="button" className="action" onClick={() => {
+              setFilter('')
+              input.current?.focus()
+            }}>Clear filter</button>
+          </div>
           : <ul ref={list} onKeyDown={move} aria-label="Folder contents">
             {visible.map(entry => <li key={entry.relativePath}>
               <button className="action" title={entry.name} onClick={() => activate(entry)}
@@ -77,6 +89,8 @@ export function Directory({ id, relativePath, activate, back }: Props) {
           </ul>}
       </div>
     </>}
-    <footer id="folder-keys"><span>↑ ↓ Navigate</span><span>Enter Open</span><span>Alt ↑ Parent</span></footer>
+    {count > 0 && <footer id="folder-keys" aria-hidden={!visible.length}>
+      <span>↑ ↓ Navigate</span><span>Enter Open</span>{relativePath && <span>Alt ↑ Parent</span>}
+    </footer>}
   </div>
 }

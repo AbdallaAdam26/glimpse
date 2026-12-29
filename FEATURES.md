@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] The folder browser offers relevant next steps when a directory is empty. Clearing an unmatched filter restores keyboard focus without another directory request. Verified an isolated production build and 15 folder tests, including pointer and keyboard paths at 320, 768 and 1160 px.
+
 - [x] F8 groups repeated local outcomes while keeping each condition linked to its own line. Source review shows scope and sharing status once. Verified an isolated production build and 35 browser tests, including warning navigation and synthetic manual handoff. No live provider calls.
 
 - [x] Saving from the keyboard restores editor focus when the disabled Save button loses focus. A subsequent user choice or open dialog takes precedence. Updated the read-only reload check to verify lock state and both blocked save shortcuts. An isolated build and 12 Chromium tests passed. WebKit reproduction also passed in both themes and widths.
