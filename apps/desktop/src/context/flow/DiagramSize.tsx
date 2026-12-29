@@ -1,8 +1,29 @@
+import { useLayoutEffect, useRef } from 'react'
+
 type Props = { enlarged: boolean; toggle: () => void }
 
 export function DiagramSize({ enlarged, toggle }: Props) {
+  const button = useRef<HTMLButtonElement>(null)
+  useLayoutEffect(() => {
+    const panel = button.current?.closest('#context')
+    if (!panel) return
+    const observer = new ResizeObserver(() => {
+      const focused = document.activeElement
+      if (!focused || !panel.contains(focused)) return
+      const viewport = focused.closest(panel.hasAttribute('data-short') ? '.context-views' : '.context-views > *')
+      if (!viewport) return
+      const bounds = viewport.getBoundingClientRect()
+      const rect = focused.getBoundingClientRect()
+      if (rect.top < bounds.top || rect.bottom > bounds.bottom) {
+        focused.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      }
+    })
+    observer.observe(panel)
+    return () => observer.disconnect()
+  }, [])
+
   const label = enlarged ? 'Restore diagram size' : 'Expand diagram'
-  return <button type="button" className="action diagram-size" aria-label={label} title={label}
+  return <button ref={button} type="button" className="action diagram-size" aria-label={label} title={label}
     onClick={event => {
       event.currentTarget.focus({ preventScroll: true })
       toggle()

@@ -1,3 +1,4 @@
+#context[data-short] .context-views { scroll-padding-block: 6px }
 .relationships-with-callers { overflow: auto; flex: 1; background: var(--diagram-bg) }
 #context .relationships-with-callers .block-diagram { padding-bottom: 0 }
 #context .relationships-with-callers .callers { margin: 0 10px 12px }
