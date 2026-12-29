@@ -10,6 +10,7 @@ import type { EvidenceHandlers } from './context/useEvidenceLine'
 import { SourceEvidence } from './context/SourceEvidence'
 import type { BlockContext } from './editor/blockContext'
 import type { diagramViews } from './context/flow/diagramViews'
+import { useCallPathReturn, type Origin } from './context/flow/useCallPathReturn'
 import { ContextDiagram } from './context/flow/ContextDiagram'
 import { BlockIsolation } from './context/BlockIsolation'
 import { ContextPreview } from './context/preview/ContextPreview'
@@ -44,8 +45,8 @@ type Props = {
   close: () => void
   showDeclaration: (block: BlockContext) => void
   jump: (line: number) => void
-  follow: (target: number, origin: number, offset?: number) => void
-  back?: () => void
+  follow: (target: number, origin: number | Origin, offset?: number) => void
+  back?: () => Origin
 }
 
 type WalkthroughOrigin = {
@@ -74,13 +75,16 @@ export function ContextPanel({ autoFocus = true, browseBlocks, workspaceFile: wo
     steps.move(action)
   }
 
+  const scope = JSON.stringify([workspace?.id, path, block?.revision, block?.line, block?.endLine, block?.name,
+    block?.sourceRanges?.find(range => range.kind === 'block')?.from])
+  const trail = useCallPathReturn(scope, diagram, back)
   const dirty = text !== original
   const analysis = supportsAnalysis(path)
   const language = isPython(path) ? 'Python' : analysis ? 'JavaScript or TypeScript' : 'Rust'
   return <ContextFrame language={language} close={close} restore={enlarged ? toggleSize : undefined}>
     <header>
       <h2 id="context-title">Context</h2>
-      {back && <button className="action context-back" onClick={back}>Back</button>}
+      {back && <button className="action context-back" onClick={trail.back}>Back</button>}
       {!enlarged && <BlockSteps {...steps} move={move} browse={block && !(views && diagram) ? browseBlocks : undefined} />}
       {views && <button className="action" onClick={toggleDiagram}>
         {diagram ? 'Evidence' : 'Diagram'}
@@ -97,9 +101,10 @@ export function ContextPanel({ autoFocus = true, browseBlocks, workspaceFile: wo
         }}>Browse block summaries</button>}
     </p>
       : views && diagram ? <div className="context-views"
-          key={[workspace?.id, path, block.revision, block.line, block.endLine, block.name].join(':')}>
-          <ContextDiagram evidence={enlarged ? undefined : evidence} views={views} workspace={workspace}
-            block={block} path={path} text={text} jump={jump} follow={follow} />
+          key={scope} ref={trail.panel} onClickCapture={trail.capture}>
+          <ContextDiagram resumeCallPath={trail.resume} evidence={enlarged ? undefined : evidence} views={views} workspace={workspace}
+            block={block} path={path} text={text} jump={jump}
+            follow={(line, origin, offset) => follow(line, trail.origin(origin), offset)} />
         </div>
       : <section ref={section} key={block.line + '-' + block.name} aria-label={block.name}>
         <Declaration path={path} block={block} show={showDeclaration} />
