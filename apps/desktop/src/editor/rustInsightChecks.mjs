@@ -23,6 +23,48 @@ export async function rustInsightChecks(t, page, { mount, click }) {
 
   await rustFallbackChecks(t, page, { mountRust, current, open, omitted, click })
 
+  await t.test('Rust single returns cite the source expression through folds, edits and undo', async () => {
+    const source = 'fn count() -> usize {\r\n    current_count()\r\n}'
+    await mountRust(source, 2)
+    const before = await current()
+    assert.deepEqual(before.summary, { line: 2, text: 'Returns the result of current_count.' })
+    assert.equal(before.insights, undefined)
+    assert.ok(await page.evaluate(() => foldCount() > 0))
+    await click('Source')
+    await page.evaluate(() => {
+      const row = view.state.doc.line(2)
+      view.dispatch({ changes: { from: row.to, insert: ';' } })
+    })
+    omitted(await current())
+    await click('Undo')
+    assert.deepEqual((await current()).summary, before.summary)
+    assert.deepEqual(await page.evaluate(() => sourceState()), [source, 0, 1])
+    assert.deepEqual((await open('fn limit() -> usize { 42 }')).summary, { line: 1, text: 'Returns 42.' })
+    for (const [body, expected] of [
+      ['true', 'Returns true.'], ['return false;', 'Returns false.'],
+      ['return flag', 'Returns flag.'], ['return café(flag);', 'Returns the result of café.'],
+      ['return\n        ready_now();', 'Returns the result of ready_now.'],
+    ]) {
+      const block = await open('fn ready(flag: bool) -> bool {\n\n    ' + body + '\n}')
+      assert.deepEqual(block.summary, { line: body.includes('\n') ? 4 : 3, text: expected })
+      assert.equal(block.insights, undefined)
+    }
+  })
+
+  await t.test('Rust single returns omit unsafe literals, discarded values and indirect or incomplete expressions', async () => {
+    for (const body of [
+      'true;', 'ready();', 'return;', 'log(); true', 'let value = ready(); value', 'return true; false',
+      'ready!()', 'return ready!();', '|| true', 'return { return false; };', 'return outer(inner());',
+      'return (return false);', 'outer(|| true)', 'value.ready()', 'a && b', 'run("fixture")',
+      '"fixture"', 'return r#"fixture"#;', "return 'x';", 'return 12345678901234567890;',
+      'a'.repeat(57) + '()', '#[cfg(test)] true',
+    ]) omitted(await open('fn check() -> bool { ' + body + ' }'))
+    await mountRust('fn check() -> bool { return ready( ; }')
+    assert.equal(await current(), null)
+    await mountRust('fn check() -> bool { true')
+    assert.equal(await current(), null)
+  })
+
   await t.test('Rust guard summary and strength point to the condition and skipped call in a folded method', async () => {
     const text = [
       'impl Client {', '    fn get(&self, clé: &str) -> usize {',
