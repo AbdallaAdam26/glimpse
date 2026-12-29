@@ -126,6 +126,8 @@ test('desktop editor', async t => {
       import Editor from './Editor'
       import { blockAvailability } from './blockNavigation'
       window.blockAvailability = blockAvailability
+      import { digestImports } from './digestImports'
+      window.digestImports = digestImports
       import { digestCalls } from './digestCalls'
       window.digestCalls = digestCalls
       import { digestInsights } from './digestInsights'

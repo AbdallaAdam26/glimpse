@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Browse block summaries includes an Imports view for supported JavaScript, TypeScript, Python and Rust bindings. Verified with 669 editor and browser checks.
+
 - [x] F8 Flow traces Python literal match cases and the wildcard exit. Verified with 640 combined editor, diagram and Python context checks.
 
 - [x] Local review and both offline provider gates flag quoted authorization and API header literals. Verified with 46 frontend checks and 132 Rust tests.

@@ -1,8 +1,9 @@
 import { ensureSyntaxTree } from '@codemirror/language'
 import type { EditorState, Text } from '@codemirror/state'
-import { blockContext } from './blockContext'
+import { blockContext, type BlockContext } from './blockContext'
 import { completeBlock, maxBlockLength } from './completeBlock'
 import { digestCalls, type DigestCall } from './digestCalls'
+import { digestImports } from './digestImports'
 import { digestInsights, type DigestInsight } from './digestInsights'
 import { contextBindings } from './contextBindings'
 import { enclosing, type Node, type Tree } from './enclosing'
@@ -21,6 +22,7 @@ export type BlockDigest = {
     summary?: string
     insights?: DigestInsight[]
     calls?: DigestCall[]
+    imports?: BlockContext['imports']
   }>
   partial: boolean
 }
@@ -74,6 +76,11 @@ function* collect(state: EditorState, path: string): Generator<void, BlockDigest
     if (block.partial || block.rangesPartial) {
       digest.partial = true
       continue
+    }
+    if (block.imports?.length) {
+      const { imports, partial } = digestImports(doc, block, item.offset)
+      if (imports.length) item.imports = imports
+      digest.partial ||= partial
     }
     if (block.facts.length) {
       const { calls, partial } = digestCalls(doc, block, item.offset)
