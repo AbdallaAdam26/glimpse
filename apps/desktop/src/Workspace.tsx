@@ -130,12 +130,12 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
 
   const bookmarks = useBookmarkPicker(path, text, jump)
   const syntax = useSyntaxPicker(jump)
-  const blocks = useBlockPicker(jump, (line, offset) => {
+  const blocks = useBlockPicker(jump, (line, offset, observation) => {
     const state = primaryView(workspace.current)?.state
     if (!state || !inspecting) return
     const { head } = state.selection.main
     setPanel('context')
-    context.follow(line, state.doc.lineAt(head).number, offset, head)
+    context.follow(line, state.doc.lineAt(head).number, offset, head, observation)
   })
   function browseFromControls() {
     focusEditor(workspace.current)
@@ -145,7 +145,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
   const { canInspect } = reader.actions
   const { checkingBlock, checkBlockCommands, canSelect } = useBlockCommandCheck(workspace, path, canInspect)
   const showSummary = canInspect && blockSummaries && summaryPlacement !== 'file' && !fileSummaries && !inspecting
-  const context = useBlockContext(inspecting || showSummary || checkingBlock || checkingPeek, jump)
+  const context = useBlockContext(inspecting || showSummary || checkingBlock || checkingPeek, jump, reader.travels + jumps.restored)
   useLayoutEffect(() => {
     if (!checkingPeek) return
     const { position } = trail
@@ -279,7 +279,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
         reference.open(destination)
         if (narrow()) setPanel(null)
       }}>
-        {inspecting ? <ContextPanel autoFocus={view !== 'peekContext'} walkthrough={walkthrough.request} evidence={evidence.handlers} expandTradeoffs={context.expandTradeoffs}
+        {inspecting ? <ContextPanel autoFocus={view !== 'peekContext'} walkthrough={walkthrough.request} evidence={evidence.handlers} expandStrengths={context.expandStrengths} expandTradeoffs={context.expandTradeoffs}
           browseBlocks={canInspect ? blocks.browseFromContext : undefined}
           steps={{ items: reader.items, position: trail.position, move: action => {
             context.reset()

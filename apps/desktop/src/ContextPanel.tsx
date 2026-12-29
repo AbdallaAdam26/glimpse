@@ -34,6 +34,7 @@ type Props = {
   walkthrough: { id: number; block?: BlockContext }
   navigationId: number
   block: BlockContext | null
+  expandStrengths?: boolean
   expandTradeoffs: boolean
   views: ReturnType<typeof diagramViews>
   diagram: boolean
@@ -55,7 +56,7 @@ type WalkthroughOrigin = {
   relativePath?: string
 }
 
-export function ContextPanel({ autoFocus = true, browseBlocks, workspaceFile: workspace, original, path, text, evidence, steps, walkthrough, navigationId, block, expandTradeoffs,
+export function ContextPanel({ autoFocus = true, browseBlocks, workspaceFile: workspace, original, path, text, evidence, steps, walkthrough, navigationId, block, expandStrengths, expandTradeoffs,
   views, diagram, toggleDiagram, enlarged, toggleSize, close, showDeclaration, jump, follow, back }: Props) {
   const { localOnly } = useReaderPreferences()
   const section = useRef<HTMLElement>(null)
@@ -102,7 +103,8 @@ export function ContextPanel({ autoFocus = true, browseBlocks, workspaceFile: wo
         </div>
       : <section ref={section} key={block.line + '-' + block.name} aria-label={block.name}>
         <Declaration path={path} block={block} show={showDeclaration} />
-        <BlockExplanation localOnly={localOnly} onEvidenceLine={evidence.claim} block={block} path={path} text={text} dirty={dirty} jump={jump} expandTradeoffs={expandTradeoffs}
+        <BlockExplanation localOnly={localOnly} onEvidenceLine={evidence.claim} block={block} path={path} text={text} dirty={dirty} jump={jump}
+          expandStrengths={expandStrengths} expandTradeoffs={expandTradeoffs}
           workspace={workspace && { id: workspace.id, relativePath: workspace.relativePath }} />
         <div className="block-tools">
           <BlockWalkthrough key={'walkthrough:' + walkthrough.id} start={walkthrough.block === block}

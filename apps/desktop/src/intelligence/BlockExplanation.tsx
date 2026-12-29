@@ -12,6 +12,7 @@ export type BlockExplanationProps = {
   text: string
   jump: (line: number) => void
   onEvidenceLine?: (line: number | undefined) => void
+  expandStrengths?: boolean
   expandTradeoffs?: boolean
   dirty?: boolean
   workspace?: AccessWorkspace
@@ -27,7 +28,7 @@ const messages = {
 }
 
 export function BlockExplanation(props: BlockExplanationProps) {
-  const { block, jump, expandTradeoffs, workspace } = props
+  const { block, jump, expandStrengths, expandTradeoffs, workspace } = props
   const { snapshot, explanation, status, action } = useExplanation(props)
   const { evidence, handlers } = useEvidence(props, explanation)
   if (!block) return null
@@ -58,7 +59,8 @@ export function BlockExplanation(props: BlockExplanationProps) {
   return <div className="block-explanation" key={key}>
     {!!local && <div role="group" aria-label="Local parser evidence">
       <small>Local parser evidence{block.partial || block.rangesPartial ? ' · Partial' : ''}</small>
-      <SourceInsights local={true} summary={summary} insights={insights} jump={jump} expandTradeoffs={expandTradeoffs}
+      <SourceInsights local={true} summary={summary} insights={insights} jump={jump}
+        expandStrengths={expandStrengths} expandTradeoffs={expandTradeoffs}
         onEvidence={range && !block.partial && !block.rangesPartial ? handlers.local : undefined} />
       <div aria-live="polite" aria-atomic="true">{evidence?.owner === 'local' && preview}</div>
     </div>}

@@ -10,6 +10,13 @@ export const modes = [
   { kind: 'imports', label: 'Imports', empty: 'No imports found.' },
 ] as const
 
+export type Observation = {
+  name: string
+  line: number
+  offset: number
+  hint: { kind: 'strength' | 'tradeoff'; text: string; line: number }
+}
+
 export type Mode = typeof modes[number]['kind']
 
 function callDetails({ items, partial }: BlockDigest) {
@@ -31,7 +38,7 @@ function callDetails({ items, partial }: BlockDigest) {
   }
 }
 
-export function blockChoices(result: BlockDigest, mode: Mode, select: Jump): Choice[] {
+export function blockChoices(result: BlockDigest, mode: Mode, select: Jump<Observation>): Choice[] {
   const callDetail = mode === 'calls' && callDetails(result)
   return result.items.flatMap((item): Choice[] => {
     if (mode === 'imports') {
@@ -60,7 +67,9 @@ export function blockChoices(result: BlockDigest, mode: Mode, select: Jump): Cho
       title: item.name,
       detail: text,
       location: 'L' + line,
-      run: () => select(line, offset),
+      run: () => select(line, offset, !result.partial && text && (mode === 'strength' || mode === 'tradeoff')
+        ? { name: item.name, line: item.line, offset: item.offset, hint: { kind: mode, text, line } }
+        : undefined),
     }))
   })
 }

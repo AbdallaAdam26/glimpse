@@ -1,4 +1,4 @@
-import { useEffect, useRef, type PointerEvent, type SyntheticEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, type PointerEvent, type SyntheticEvent } from 'react'
 import { useEvidenceButtons } from './useEvidenceButtons'
 import type { BlockContext } from '../editor/blockContext'
 
@@ -7,6 +7,7 @@ type EvidenceRow = { text: string; line: number }
 type Props = {
   local?: boolean
   imported?: boolean
+  expandStrengths?: boolean
   expandTradeoffs?: boolean
   summary?: BlockContext['summary']
   insights?: BlockContext['insights']
@@ -63,7 +64,12 @@ function useEvidenceHandlers(evidence: Props['onEvidence']) {
   }
 }
 
-export function SourceInsights({ insights = [], summary, jump, local, imported, expandTradeoffs, onEvidence }: Props) {
+export function SourceInsights({ insights = [], summary, jump, local, imported, expandStrengths, expandTradeoffs, onEvidence }: Props) {
+  const expanded = useRef<HTMLDetailsElement>(null)
+  useLayoutEffect(() => {
+    if (local && (expandStrengths || expandTradeoffs)) expanded.current?.scrollIntoView({ block: 'nearest' })
+  }, [local, expandStrengths, expandTradeoffs])
+
   const handlers = useEvidenceHandlers(imported ? undefined : onEvidence)
   const peekButton = useEvidenceButtons(imported ? onEvidence : undefined)
   function link(label: string, row: EvidenceRow, kind: keyof typeof labels = 'behavior') {
@@ -104,11 +110,11 @@ export function SourceInsights({ insights = [], summary, jump, local, imported, 
       <summary>Behavior{groupBehavior && ' (' + behavior.length + ')'}</summary>
       {behavior}
     </details> : behavior}
-    {strengths.length > 0 && <details onToggle={onToggle}>
+    {strengths.length > 0 && <details ref={expandStrengths ? expanded : undefined} open={expandStrengths} onToggle={onToggle}>
       <summary>Strengths</summary>
       {strengths}
     </details>}
-    {tradeoffs.length > 0 && <details open={expandTradeoffs} onToggle={onToggle}>
+    {tradeoffs.length > 0 && <details ref={expandTradeoffs ? expanded : undefined} open={expandTradeoffs} onToggle={onToggle}>
       <summary>Trade-offs</summary>
       {tradeoffs}
     </details>}

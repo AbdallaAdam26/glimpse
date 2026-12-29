@@ -2,10 +2,10 @@ import { useState } from 'react'
 import type { BlockDigest } from '../editor/blockDigest'
 import { useBufferPicker, type Jump } from './useBufferPicker'
 import { Picker } from './Picker'
-import { blockChoices, modes, type Mode } from './blockChoices'
+import { blockChoices, modes, type Mode, type Observation } from './blockChoices'
 import './blockPicker.css'
 
-type Props = { result?: BlockDigest | null; select: Jump; close: () => void }
+type Props = { result?: BlockDigest | null; select: Jump<Observation>; close: () => void }
 
 function BlockPicker({ result, select, close }: Props) {
   const [mode, setMode] = useState<Mode>('summary')
@@ -39,9 +39,10 @@ function BlockPicker({ result, select, close }: Props) {
     empty={result?.partial ? 'No matches in the available results.' : empty} />
 }
 
-export function useBlockPicker(jump: Jump, follow: Jump) {
+export function useBlockPicker(jump: Jump, follow: Jump<Observation>) {
   const [fromContext, setFromContext] = useState(false)
-  const { open, close, select, report, result } = useBufferPicker<BlockDigest>(fromContext ? follow : jump)
+  const { open, close, select, report, result } = useBufferPicker<BlockDigest, Observation>(
+    fromContext ? follow : (line, offset) => jump(line, offset))
   return {
     browseBlocks: () => { setFromContext(false); open() },
     browseFromContext: () => { setFromContext(true); open() },
