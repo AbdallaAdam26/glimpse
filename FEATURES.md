@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Local review and both offline provider gates flag quoted authorization and API header literals. Verified with 46 frontend checks and 132 Rust tests.
+
 - [x] F8 Flow traces simple Rust tail matches and explains the wildcard result. Verified with 630 editor, diagram and Rust context checks.
 
 - [x] Flow uses parser positions to identify guard and conditional evidence on long lines. Verified with 619 editor and diagram checks.

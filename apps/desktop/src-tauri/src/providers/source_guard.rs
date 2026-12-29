@@ -6,7 +6,10 @@ static PRIVATE_KEY: LazyLock<Regex> = LazyLock::new(|| {
 });
 
 static ASSIGNMENT: LazyLock<Regex> = LazyLock::new(|| {
-    let key = r"(?:password|api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret)";
+    let key = concat!(
+        r"(?:password|api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret",
+        r"|authorization|proxy-authorization|x-api-key)"
+    );
     Regex::new(&format!(
         r#"(?i)(?:^|[^\p{{ID_Continue}}$-])(?:{key}|"{key}"|'{key}')[ \t]*(?::[ \t]*(?:string|&?str)[ \t]*)?[:=][ \t]*["'\x60]"#
     )).unwrap()

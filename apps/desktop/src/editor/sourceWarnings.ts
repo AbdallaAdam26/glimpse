@@ -5,7 +5,7 @@ const privateKey = /-----BEGIN (?:(?:RSA|DSA|EC|OPENSSH|ENCRYPTED) )?PRIVATE KEY
 const reference = /^\$(?:[\w.]+|\{[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*\})$/
 
 function hasCredential(line: string) {
-  const assignment = /(?<![\p{ID_Continue}$-])(["']?)(?:password|api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret)\1[ \t]*(?::[ \t]*(?:string|&?str)[ \t]*)?[:=][ \t]*(["'\x60])/giu
+  const assignment = /(?<![\p{ID_Continue}$-])(["']?)(?:password|api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|authorization|proxy-authorization|x-api-key)\1[ \t]*(?::[ \t]*(?:string|&?str)[ \t]*)?[:=][ \t]*(["'\x60])/giu
   for (let match; (match = assignment.exec(line));) {
     const start = assignment.lastIndex
     let end = start

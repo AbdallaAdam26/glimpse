@@ -322,6 +322,54 @@ fn both_providers_refuse_quoted_credentials_even_after_empty_values() {
 }
 
 #[test]
+fn both_providers_refuse_literal_and_prefixed_header_values() {
+    for assignment in [
+        "headers.aUtHoRiZaTiOn = ",
+        "'PROXY-authorization': ",
+        "\"x-Api-KEY\": ",
+    ] {
+        for quote in ['\'', '"', '`'] {
+            for value in [
+                "fixture",
+                "Bearer fixture",
+                "Basic fixture",
+                "Bearer ${settings.value}",
+                "Basic $NAME",
+            ] {
+                blocked_by_both(&format!("{assignment}{quote}{value}{quote}"));
+            }
+        }
+    }
+}
+
+#[test]
+fn both_providers_preserve_header_exemptions_and_exact_name_boundaries() {
+    for key in ["Authorization", "Proxy-Authorization", "X-API-Key"] {
+        for value in ["''", "\"  \"", "'$NAME'", "`${settings.value}`"] {
+            prepared_bodies(&format!("'{key}': {value}"));
+        }
+        for other in [
+            format!("é{key}"),
+            format!("${key}"),
+            format!("pre-{key}"),
+            format!("{key}Hint"),
+        ] {
+            prepared_bodies(&format!("{other} = 'fixture'"));
+        }
+    }
+    for other in [
+        "ProxyAuthorization",
+        "Proxy_Authorization",
+        "XApiKey",
+        "X_API_KEY",
+        "X-API_Key",
+        "X-ApiKey",
+    ] {
+        prepared_bodies(&format!("'{other}': 'fixture'"));
+    }
+}
+
+#[test]
 fn both_providers_refuse_unclosed_values_even_for_empty_or_indirect_edits() {
     for name in [
         "password",
@@ -329,6 +377,9 @@ fn both_providers_refuse_unclosed_values_even_for_empty_or_indirect_edits() {
         "accessToken",
         "refresh_token",
         "client-secret",
+        "Authorization",
+        "Proxy-Authorization",
+        "X-API-Key",
     ] {
         for quote in ['\'', '"', '`'] {
             for value in ["", "fixture", "$NAME", "${settings.value}", "fixture\\"] {
