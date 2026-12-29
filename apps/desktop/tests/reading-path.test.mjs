@@ -65,12 +65,16 @@ test('Atlas reading guide leads to middleware, session validation and the cache 
   await behavior.waitFor()
   assert.equal(await observations.count(), 0)
   await behavior.press('Space')
+  const firstGuard = 'Returns false if session is falsy or its type is not object.'
+  const firstCheck = 'if (!session || typeof session !== "object") return false'
   for (const [line, text, code] of [
+    [5, firstGuard, firstCheck],
     [6, 'Returns false if session lacks the expiresAt property.', 'if (!("expiresAt" in session)) return false'],
     [8, 'Returns false if expiry is not a number.', 'if (typeof expiry !== "number") return false'],
     [9, 'Returns expiry > now.', 'return expiry > now'],
   ]) {
     await imported.getByRole('button', { name: 'Imported Behavior · ' + text + ' · line ' + line, exact: true }).press('Enter')
+    assert.equal(await peek.locator('.peek-line:focus small').textContent(), String(line))
     assert.equal(await peek.locator('.peek-line:focus code').textContent(), '  ' + code)
     assert.match(await active.innerText(), /function requireAuth/)
   }
@@ -86,6 +90,10 @@ test('Atlas reading guide leads to middleware, session validation and the cache 
   await editor.getByText('validateSession', { exact: true }).click()
   await preview.waitFor()
   await key('F8')
+  await page.getByRole('button', { name: 'Behavior · ' + firstGuard + ' · line 5', exact: true }).press('Enter')
+  const fold = await active.locator('.glimpse-fold').textContent()
+  assert.match(fold, /lines 6–8/)
+  assert.equal(await active.textContent(), '  ' + firstCheck + fold)
   await page.getByRole('button', { name: /Behavior .*lacks the expiresAt property.*line 6/ }).press('Enter')
   assert.match(await active.innerText(), /"expiresAt" in session/)
   assert.equal(await peekCount(), 1)

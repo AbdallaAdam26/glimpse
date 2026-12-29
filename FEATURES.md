@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] F8 explains matching JS and TS truthiness and object guards in local and imported functions. Desktop build and 665 checks passed.
+
 - [x] Review and offline request preparation recognize split credential assignments. Copy omissions include the value opening line. Desktop build, 42 frontend and 135 native tests passed.
 
 - [x] F8 Peek offers additional imported behavior evidence, including the Atlas validation guards. Desktop build and 36 browser checks passed.

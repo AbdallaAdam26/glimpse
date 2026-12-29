@@ -7,6 +7,19 @@ function quotedName(doc: Text, node: Node) {
   return /^(['"])([A-Za-z_$][\w$]*)\1$/.exec(doc.sliceString(node.from, node.to))?.[2]
 }
 
+function typeMismatch(doc: Text, test: Node) {
+  const left = test.firstChild
+  const op = left?.nextSibling
+  const right = op?.nextSibling
+  if (test.name !== 'BinaryExpression' || left?.name !== 'UnaryExpression' || left.firstChild?.name !== 'typeof' ||
+      op?.name !== 'CompareOp' || doc.sliceString(op.from, op.to) !== '!==' || !right || right.nextSibling) return
+  const target = left.firstChild.nextSibling
+  if (target?.name !== 'VariableName' || target.nextSibling) return
+  const name = simpleName(doc, target)
+  const type = quotedName(doc, right)
+  if (name && type) return { name, type }
+}
+
 function explanation(doc: Text, test: Node) {
   const first = test.firstChild
   const next = first?.nextSibling
@@ -22,14 +35,22 @@ function explanation(doc: Text, test: Node) {
     const name = simpleName(doc, target)
     if (property && name) return name + ' lacks the ' + property + ' property'
   }
-  if (test.name === 'BinaryExpression' && first.name === 'UnaryExpression' && first.firstChild?.name === 'typeof' &&
-      next.name === 'CompareOp' && doc.sliceString(next.from, next.to) === '!==') {
-    const target = first.firstChild.nextSibling
+  if (test.name !== 'BinaryExpression') return
+  if (next.name === 'LogicOp' && doc.sliceString(next.from, next.to) === '||') {
+    const negation = first.firstChild
+    const target = negation?.nextSibling
     const right = next.nextSibling
-    if (target?.name !== 'VariableName' || !right) return
-    const name = simpleName(doc, target)
-    const type = quotedName(doc, right)
-    if (name && type && ['number', 'boolean', 'string'].includes(type)) return name + ' is not a ' + type
+    if (first.name !== 'UnaryExpression' || !negation || doc.sliceString(negation.from, negation.to) !== '!' ||
+        target?.name !== 'VariableName' || target.nextSibling || !right || right.nextSibling) return
+    const mismatch = typeMismatch(doc, right)
+    if (mismatch?.type === 'object' && mismatch.name === simpleName(doc, target)) {
+      return mismatch.name + ' is falsy or its type is not object'
+    }
+    return
+  }
+  const mismatch = typeMismatch(doc, test)
+  if (mismatch && ['number', 'boolean', 'string'].includes(mismatch.type)) {
+    return mismatch.name + ' is not a ' + mismatch.type
   }
 }
 

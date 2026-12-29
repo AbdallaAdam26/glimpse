@@ -17,6 +17,7 @@ export async function multiGuardChecks(t, page, { open, current, jump, click }) 
     check(before, 8, 'false', 'three', 'expiry > now', 12)
     assert.deepEqual(before.insights.filter(row => row.kind === 'behavior'), [
       { kind: 'behavior', line: 7, text: 'Calls readCache.' },
+      { kind: 'behavior', line: 8, text: 'Returns false if session is falsy or its type is not object.' },
       { kind: 'behavior', line: 9, text: 'Returns false if session lacks the expiresAt property.' },
       { kind: 'behavior', line: 11, text: 'Returns false if expiry is not a number.' },
       { kind: 'behavior', line: 12, text: 'Returns expiry > now.' },
@@ -106,6 +107,37 @@ export async function multiGuardChecks(t, page, { open, current, jump, click }) 
       assert.deepEqual(block.summary, before.summary)
       await click('Undo')
       assert.deepEqual((await current()).insights, before.insights)
+    }
+  })
+
+  await t.test('Guard behavior requires the same negated identifier and strict object test after edits', async () => {
+    const source = condition => [
+      'function check(row, other) {', '  if (' + condition + ') { return "skip" }',
+      '  if (!("ready" in row)) return "skip"', '  return row === other', '}',
+    ].join('\n')
+    await open(source("!row || typeof row !== 'object'"), 'check.js')
+    const before = await current()
+    assert.deepEqual(before.insights[0], {
+      kind: 'behavior', line: 2, text: 'Returns "skip" if row is falsy or its type is not object.',
+    })
+    await page.evaluate(() => {
+      const row = view.state.doc.line(2)
+      const from = row.from + row.text.lastIndexOf('row')
+      view.dispatch({ changes: { from, to: from + 3, insert: 'other' } })
+    })
+    const edited = await current()
+    assert.deepEqual(edited.insights, before.insights.slice(1))
+    assert.deepEqual(edited.summary, before.summary)
+    await click('Undo')
+    assert.deepEqual((await current()).insights, before.insights)
+    for (const test of [
+      '!row && typeof row !== "object"', '!row || typeof row != "object"', '!row || typeof row === "object"',
+      'row || typeof row !== "object"', '!!row || typeof row !== "object"', '!row || typeof row !== "string"',
+      '!row || typeof row !== "ob\\x6aect"', '!row || typeof row !== "object" || other',
+      '!row.id || typeof row.id !== "object"', '!row || typeof row !== "object" && other',
+    ]) {
+      await open(source(test))
+      assert.ok(!(await current())?.insights?.some(row => row.text.includes('or its type')), test)
     }
   })
 

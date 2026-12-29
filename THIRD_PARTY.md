@@ -557,3 +557,5 @@ Opening imports from Peek reuses Glimpse workspace navigation and original synth
 Imported behavior uses existing Glimpse parser observations and original synthetic browser fixtures.
 
 Split assignment checks use existing Glimpse source guards and original synthetic placeholders in offline tests.
+
+Object guard explanations reuse Glimpse parser helpers and original synthetic cases including the Atlas fixture.
