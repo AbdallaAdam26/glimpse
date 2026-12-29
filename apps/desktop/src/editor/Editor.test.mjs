@@ -130,7 +130,9 @@ test('desktop editor', async t => {
       window.blockAvailability = blockAvailability
       import { expandSyntaxSelection } from './expandSyntaxSelection'
       window.expandSyntaxSelection = expandSyntaxSelection
-      import { selectBlockMatches } from './selectCurrentBlock'
+      import { canRevealCurrentBlock, revealCurrentBlock, selectBlockMatches } from './selectCurrentBlock'
+      window.canRevealCurrentBlock = canRevealCurrentBlock
+      window.revealCurrentBlock = revealCurrentBlock
       window.selectBlockMatches = selectBlockMatches
       import { digestImports } from './digestImports'
       window.digestImports = digestImports

@@ -5,7 +5,7 @@ import { commands, levels, type EditorAction } from './editorActions'
 import { completeSymbol } from './localCompletions'
 import { editLines, isLineEdit } from './lineEdits'
 import { expandSyntaxSelection } from './expandSyntaxSelection'
-import { selectBlockMatches, selectCurrentBlock } from './selectCurrentBlock'
+import { revealCurrentBlock, selectBlockMatches, selectCurrentBlock } from './selectCurrentBlock'
 import { copySelection } from './copySelection'
 import { jumpToIssue } from './syntaxIssues'
 import { blockNavigation } from './blockNavigation'
@@ -13,7 +13,7 @@ import type { PreviewLines } from './preview'
 import { changeLevel, finishReading, type Level } from './reading'
 import { jumpToLine, restoreLocation } from './navigation'
 
-const selections = { selectCurrentBlock, selectBlockMatches, expandSyntaxSelection }
+const rangeActions = { revealCurrentBlock, selectCurrentBlock, selectBlockMatches, expandSyntaxSelection }
 
 type Command = (view: EditorView) => void
 
@@ -62,10 +62,11 @@ export function useEditorActions(editor: RefObject<EditorView | null>, supported
       if (!view.state.readOnly) run(view => editLines(view, action), 'jump')
       return
     }
-    if (action === 'selectCurrentBlock' || action === 'selectBlockMatches' || action === 'expandSyntaxSelection') {
+    if (action === 'revealCurrentBlock' || action === 'selectCurrentBlock' ||
+        action === 'selectBlockMatches' || action === 'expandSyntaxSelection') {
       if (view.compositionStarted) return
-      const select = selections[action](view.state, path)
-      if (select) run(select, 'resume')
+      const apply = rangeActions[action](view.state, path)
+      if (apply) run(apply, 'resume')
       return
     }
     if (action === 'selectNextOccurrence') return run(commands[action], 'jump')

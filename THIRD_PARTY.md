@@ -595,3 +595,5 @@ File summary hints reuse the existing CodeMirror decorations, Glimpse digest and
 Outline summaries reuse the Glimpse block digest, React and existing CodeMirror integration with original synthetic tests. No new dependencies.
 
 The saved placement extends the existing Serde settings enum and React controls. Original tests use temporary settings and browser fixtures. No new dependencies.
+
+Block reveal uses the existing CodeMirror language, state and view packages and React DOM. No new dependencies or external code.

@@ -17,7 +17,7 @@ import { useSymbolTrail } from './navigation/useSymbolTrail'
 import { useReaderNavigation } from './navigation/useReaderNavigation'
 import { useImportPeek } from './context/useImportPeek'
 import { BlockSummary } from './context/BlockSummary'
-import { useBlockCommandCheck } from './navigation/useBlockCommandCheck'
+import { showDeclaration, useBlockCommandCheck } from './navigation/useBlockCommandCheck'
 import { tradeoffHint } from './editor/tradeoffHint'
 import { ContextPanel } from './ContextPanel'
 import { diagramViews } from './context/flow/diagramViews'
@@ -264,6 +264,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
           views={views} diagram={diagram} toggleDiagram={() => setPanel(diagram ? 'context' : 'diagram')}
           workspaceFile={workspaceFile} original={original} path={path} text={text} block={context.block}
           navigationId={reader.travels + jumps.restored + (searchHit?.requestId ?? 0) + (jumpTo?.requestId ?? 0)} close={() => toggle('context')}
+          showDeclaration={block => showDeclaration(workspace.current, path, block, reader.actions.editor, jump)}
           jump={context.evidence} follow={context.follow} back={context.back} /> : <aside id="context" hidden />}
       </OpenReference>
       {annotating ? <Suspense fallback={<span role="status">Loading notes…</span>}>

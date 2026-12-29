@@ -1,5 +1,7 @@
-import { ensureSyntaxTree } from '@codemirror/language'
-import { EditorSelection, type EditorState } from '@codemirror/state'
+import { ensureSyntaxTree, foldedRanges } from '@codemirror/language'
+import { EditorSelection, type EditorState, Transaction } from '@codemirror/state'
+import { EditorView } from '@codemirror/view'
+import { unfoldIntersecting } from './folds'
 import { blockContext } from './blockContext'
 import { completeBlock, maxBlockLength } from './completeBlock'
 import { contextBindings } from './contextBindings'
@@ -41,7 +43,40 @@ function blockRange(state: EditorState, path: string) {
   if (main.from < from && (!main.empty || doc.lineAt(main.from).to < from || doc.sliceString(main.from, from).trim())) return
   const source = doc.sliceString(from, to)
   if (/[\0\uD800-\uDFFF]/u.test(source)) return
-  return { from, to, source }
+  return { from, to, source, partial: block?.partial || block?.rangesPartial }
+}
+
+function hiddenBlock(state: EditorState, path: string) {
+  const folds = foldedRanges(state)
+  if (!folds.size) return
+  const range = blockRange(state, path)
+  if (!range || range.partial) return
+  let hidden = false
+  folds.between(range.from, range.to, (from, to) => {
+    if (from < range.to && to > range.from) {
+      hidden = true
+      return false
+    }
+  })
+  if (hidden) return range
+}
+
+export function canRevealCurrentBlock(state: EditorState, path: string): boolean {
+  return !!hiddenBlock(state, path)
+}
+
+export function revealCurrentBlock(state: EditorState, path: string) {
+  const range = hiddenBlock(state, path)
+  if (!range) return
+  return (view: EditorView) => {
+    if (view.compositionStarted || view.state.doc !== state.doc || !view.state.selection.eq(state.selection)) return
+    const effects = unfoldIntersecting(view.state, [range])
+    if (!effects.length) return
+    view.dispatch({
+      effects: [...effects, EditorView.scrollIntoView(state.selection.main.head, { y: 'nearest' })],
+      annotations: Transaction.addToHistory.of(false),
+    })
+  }
 }
 
 export function selectCurrentBlock(state: EditorState, path: string) {

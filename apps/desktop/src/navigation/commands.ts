@@ -25,6 +25,7 @@ export type WorkspaceActions = {
   toggleFileSummaries: () => void
   canInspect: boolean
   canExpandSyntax: boolean
+  canRevealBlock: boolean
   canSelectBlock: boolean
   canSelectBlockMatches: boolean
   checkBlockCommands: (open: boolean) => void
@@ -135,6 +136,8 @@ export function commands(actions: Commands) {
     if (workspace.canExpandSyntax) add('Expand syntax selection', 'Editor', () => editor('expandSyntaxSelection'),
       modifier + 'I', 'select parent grow expression enclosing syntax')
     if (workspace.canInspect) {
+      if (workspace.canRevealBlock) add('Reveal current block', 'Editor', () => editor('revealCurrentBlock'),
+        undefined, 'unfold show full function method source')
       if (workspace.canSelectBlock) add('Select current block', 'Editor', () => editor('selectCurrentBlock'),
         undefined, 'whole function method folded source')
       if (workspace.canSelectBlockMatches) add('Select matches in current block', 'Editor', () => editor('selectBlockMatches'),
