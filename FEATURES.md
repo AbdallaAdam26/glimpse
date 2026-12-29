@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Quick Open keeps the top-level folder beside the path suffix and brings the active row back into view on resize. Very long folder names can still truncate. Verified an isolated production build, nine Chromium tests and before/after screenshots at 320px.
+
 - [x] Recovery draft comparisons scroll independently of Restore and Clear. Verified an isolated desktop build and the focused Chromium regression. Before and after screenshots confirm the controls fit at 320px in Chromium and WebKit.
 
 - [x] Call path previews stay outside the graph when following a function. On narrow screens they temporarily cover the bottom of the source pane without moving the code. Verified an isolated production build, Chromium layout regression and before/after screenshots at 320px.

@@ -8,6 +8,7 @@ type Props = {
   hint?: string
   filter?: ReactNode
   stacked?: boolean
+  renderFolder?: (folder: string) => ReactNode
   choices: Choice[]
   rank?: typeof ranked
   empty?: string
@@ -19,7 +20,7 @@ type Props = {
   close: () => void
 }
 
-export function Picker({ title, placeholder, hint, filter, stacked, choices, rank = ranked, empty, busy, closeOnSelect, locked, error, truncated, close }: Props) {
+export function Picker({ title, placeholder, hint, filter, stacked, renderFolder, choices, rank = ranked, empty, busy, closeOnSelect, locked, error, truncated, close }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLUListElement>(null)
@@ -42,8 +43,12 @@ export function Picker({ title, placeholder, hint, filter, stacked, choices, ran
   }, [locked])
 
   useLayoutEffect(() => {
-    list.current?.children[active]?.scrollIntoView({ block: 'nearest' })
-  }, [active, query])
+    const reveal = () => list.current?.children[active]?.scrollIntoView({ block: 'nearest' })
+    reveal()
+    if (!renderFolder) return
+    window.addEventListener('resize', reveal)
+    return () => window.removeEventListener('resize', reveal)
+  }, [active, query, renderFolder])
 
   function dismiss() {
     if (locked) return
@@ -116,7 +121,8 @@ export function Picker({ title, placeholder, hint, filter, stacked, choices, ran
           aria-posinset={i + 1} aria-setsize={results.length}
           onMouseDown={event => event.preventDefault()} onClick={() => choose(choice)}>
           <bdi>{choice.title}</bdi>
-          {choice.detail && <small dir={choice.path ? 'rtl' : 'ltr'}><bdi>{choice.detail}</bdi></small>}
+          {choice.detail && (renderFolder && choice.path ? renderFolder(choice.detail) :
+            <small dir={choice.path ? 'rtl' : 'ltr'}><bdi>{choice.detail}</bdi></small>)}
           {choice.location && <span className="symbol-location">{choice.location}</span>}
           {choice.shortcut && <kbd>{choice.shortcut}</kbd>}
         </li>)}
