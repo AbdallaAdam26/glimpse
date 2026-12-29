@@ -3,13 +3,13 @@ import type { SymbolFilter } from '../editor/symbolFilter'
 import { pathFilterError } from '../editor/searchPath'
 import { findText } from './findText'
 import { findSymbols } from './findSymbols'
-import { queryError, type SearchOptions, type SearchReport } from './search'
+import { queryError, type MatchFilters, type SearchReport } from './search'
 
 export function useWorkspaceSearch(id: string | undefined, symbols: boolean) {
   const [query, setQuery] = useState('')
   const [path, setPath] = useState('')
   const [kind, setKind] = useState<SymbolFilter>('all')
-  const [options, setOptions] = useState<SearchOptions>({})
+  const [options, setOptions] = useState<MatchFilters>({})
   const [results, setResults] = useState<SearchReport>()
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
@@ -33,7 +33,7 @@ export function useWorkspaceSearch(id: string | undefined, symbols: boolean) {
     edit(query)
   }
 
-  function toggle(key: keyof SearchOptions) {
+  function toggle(key: keyof MatchFilters) {
     const next = { ...options }
     if (next[key]) delete next[key]
     else next[key] = true
@@ -51,9 +51,10 @@ export function useWorkspaceSearch(id: string | undefined, symbols: boolean) {
     setIndex(0)
     setError('')
     try {
+      const { exactName, ...textOptions } = options
       const response = symbols
-        ? await findSymbols(id, query, path, kind, options.ignoreCase, () => request === sequence.current)
-        : await findText(id, query, options, path, () => request === sequence.current)
+        ? await findSymbols(id, query, path, kind, options, () => request === sequence.current)
+        : await findText(id, query, textOptions, path, () => request === sequence.current)
       if (request === sequence.current) setResults(response)
     } catch (reason) {
       if (request === sequence.current) setError('Couldn’t search this folder. ' + String(reason))

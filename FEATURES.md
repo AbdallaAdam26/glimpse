@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Workspace symbols can match an exact declaration name before the result cap. Desktop build and 25 browser search checks passed.
+
 - [x] Reading guides label verified root package.json exports, main and module targets. Conditional resolution is excluded. Verified with 19 guide and 191 native workspace checks.
 
 - [x] Browse jump history searches the current buffer by excerpt or location and restores multi-step selections, preserving intermediate destinations.

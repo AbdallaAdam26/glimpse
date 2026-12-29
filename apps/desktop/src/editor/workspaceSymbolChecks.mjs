@@ -9,8 +9,8 @@ export async function workspaceSymbolChecks(t, page, mount) {
     bundle: true, write: false, globalName: 'symbolSearch',
   })
   await page.addScriptTag({ content: outputFiles[0].text })
-  const search = (text, query, path = 'src/read.ts', filter, ignoreCase) =>
-    page.evaluate(args => symbolSearch.workspaceSymbols(...args), [path, text, query, filter, ignoreCase])
+  const search = (text, query, path = 'src/read.ts', filter, ignoreCase, exactName) =>
+    page.evaluate(args => symbolSearch.workspaceSymbols(...args), [path, text, query, filter, ignoreCase, exactName])
   const hit = (name, kind, line, column) => ({ name, kind, line, column })
   const none = { matches: [], truncated: false }
   await symbolCaseChecks(t, page, mount, search, hit)

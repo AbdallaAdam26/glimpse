@@ -1,7 +1,7 @@
 import { matchesSearchPath } from '../editor/searchPath'
 import type { SymbolFilter } from '../editor/symbolFilter'
 import { workspaceScan } from '../folders/workspaceScan'
-import type { SearchReport, SymbolMatch } from './search'
+import type { MatchFilters, SearchReport, SymbolMatch } from './search'
 
 type Candidates = {
   files: { relativePath: string; text: string }[]
@@ -12,7 +12,7 @@ type Candidates = {
 const limit = 100
 
 export async function findSymbols(
-  id: string, query: string, pathContains: string, kind: SymbolFilter, ignoreCase: boolean | undefined, current: () => boolean,
+  id: string, query: string, pathContains: string, kind: SymbolFilter, { ignoreCase, exactName }: MatchFilters, current: () => boolean,
 ): Promise<SearchReport | undefined> {
   const args = { id, query, ...(ignoreCase && { ignoreCase }), ...(pathContains !== '' && { pathContains }) }
   const { files, truncated, skipped } = await workspaceScan<Candidates>('workspace_symbol_candidates', args, current)
@@ -29,7 +29,7 @@ export async function findSymbols(
     const { relativePath, text } = file
     let parsed
     try {
-      parsed = workspaceSymbols(relativePath, text, query, kind, ignoreCase)
+      parsed = workspaceSymbols(relativePath, text, query, kind, ignoreCase, exactName)
     } catch {
       parsed = null
     }
