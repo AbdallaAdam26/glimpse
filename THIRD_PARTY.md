@@ -755,3 +755,5 @@ OpenCode Go integration follows the [usage and billing controls](https://opencod
 Uses the existing [CodeMirror view and fold APIs](https://codemirror.net/docs/ref/) and local synthetic fixtures. No new dependencies or assets.
 
 Uses existing Glimpse evidence, native disclosure controls and local test fixtures. No new dependencies or assets.
+
+Reuses the original Glimpse Silver Folio mark and local SVG icon components. No third-party artwork or new dependencies.

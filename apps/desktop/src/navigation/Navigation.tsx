@@ -7,6 +7,7 @@ import { modifier, useFileShortcuts } from '../shortcuts'
 import { commands, type FocusCommand, type WorkspaceActions } from './commands'
 import { FindInFiles } from '../search/FindInFiles'
 import type { OpenMatch } from '../search/search'
+import { FileIcon } from './FileIcon'
 import { Picker } from './Picker'
 import { FilePicker } from './FilePicker'
 import { QuickOpen } from './QuickOpen'
@@ -69,10 +70,7 @@ export function Navigation(props: Props) {
       onMouseDown={event => { if (inReference()) event.preventDefault() }}
       aria-keyshortcuts="Control+K Meta+K" data-hint={props.workspace ? 'Commands · ' + modifier + 'K' : undefined}
       title={props.workspace ? undefined : 'Commands (' + modifier + 'K)'} disabled={disabled} onClick={palette}>
-      <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor"
-        strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M3 5l5 5-5 5m7 0h7" />
-      </svg>
+      <FileIcon name="command" />
       <span>Commands</span><kbd>{modifier}K</kbd>
     </button>
     {(mode === 'commands' || mode === 'referenceCommands') && <Picker title="Command palette" placeholder="Search commands"

@@ -94,7 +94,13 @@ function App() {
     </>
   }
 
-  return <div className="shell" style={style} inert={busy === 'Creating'}>
+  return <div className="shell" style={style} inert={busy === 'Creating'}
+    onClickCapture={event => {
+      const reading = trigger.current
+      if (event.detail && event.target instanceof Node && reading?.contains(event.target)) {
+        reading.focus({ preventScroll: true })
+      }
+    }}>
     {!file && start !== 'sample' && <PinRow pins={pins} focus={() => trigger.current?.focus()} />}
     {file ? <Suspense fallback={<span role="status">Loading editor…</span>}>
       <ReaderPreferences value={reader}>

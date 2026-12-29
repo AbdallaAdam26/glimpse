@@ -10,7 +10,6 @@
   padding: 7px;
   cursor: pointer;
 }
-.start .command-entry { margin-top: 12px; font-size: 13px }
 .filebar .command-entry span, .filebar .command-entry kbd { display: none }
 .command-entry:disabled { cursor: default; opacity: .48 }
 .command-entry:hover:enabled { color: var(--ink); background: var(--hover) }
@@ -56,8 +55,7 @@
 }
 .picker input:focus { outline: 0; border-color: var(--accent) }
 .picker input::placeholder { color: var(--dim) }
-.picker ul { margin: 0; padding: 0 6px; max-height: 46dvh; overflow-y: auto; scroll-padding: 5px }
-.picker ul:has(li[aria-label]) { max-height: round(down, 46dvh, 1lh + 16px) }
+.picker ul { margin: 0; padding: 0 6px; max-height: 46dvh; max-height: round(down, 46dvh, 1lh + 16px); overflow-y: auto; scroll-padding: 5px }
 .picker li { padding: 8px 10px; border-radius: 6px; cursor: pointer; min-width: 0 }
 .picker li[aria-disabled=false]:hover { background: var(--hover) }
 .picker li[aria-selected=true] { background: var(--selection); box-shadow: inset 3px 0 var(--accent) }
@@ -66,7 +64,7 @@
 .picker li > bdi { overflow-wrap: anywhere }
 .picker li small { min-width: 0; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; color: var(--dim) }
 .picker li[aria-selected=true] :is(small, kbd) { color: inherit }
-.picker kbd { margin-left: auto }
+.picker kbd { margin-left: auto; line-height: 16px }
 .picker p { margin: 5px 16px; font-size: 13px; color: var(--warning); overflow-wrap: anywhere }
 .picker #picker-hint { color: var(--dim); font-size: 12px }
 .picker-footer { padding: 10px 16px; border-top: 1px solid var(--line); margin-top: 6px; font-size: 12px; color: var(--dim); flex-wrap: wrap }
