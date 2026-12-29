@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Skim local explanations and trade-off hints directly in level 1 Outline. Verified with 674 editor and browser checks.
+
 - [x] Follow a trade-off from a file summary directly to its source evidence. Verified with 676 editor and browser checks.
 
 - [x] Read local guard explanations alongside branch paths in Flow. Verified with 51 browser checks offline.

@@ -62,6 +62,7 @@ import { workspaceCallerChecks } from './workspaceCallerChecks.mjs'
 import { importChecks } from './importChecks.mjs'
 import { incomingCallChecks } from './incomingCallChecks.mjs'
 import { insightChecks } from './insightChecks.mjs'
+import { outlineSummaryChecks } from './outlineSummaryChecks.mjs'
 import { fileSummaryChecks } from './fileSummaryChecks.mjs'
 import { inlineSummaryChecks } from './inlineSummaryChecks.mjs'
 import { summaryChecks } from './summaryChecks.mjs'
@@ -450,6 +451,7 @@ test('desktop editor', async t => {
   await previewLineChecks(t, page, { mount, click, key, selection })
   await readingChecks(t, page, { mount, click, latest, sample, selection, key })
   await contextChecks(t, page, mount)
+  await outlineSummaryChecks(t, page, { mount, key })
   await fileSummaryChecks(t, page, { mount, click, key })
   await inlineSummaryChecks(t, page, { mount, click, selection })
   await summaryChecks(t, page, { mount, click, selection })

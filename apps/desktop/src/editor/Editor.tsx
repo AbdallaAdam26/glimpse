@@ -36,7 +36,7 @@ function BufferView(props: Props) {
   const onBrowseBlocks = supportsContext(props.path) ? props.onBrowseBlocks : undefined
   const previewLines = previewLimit(props.previewLines)
   const initialLevel = props.startEditing ? 4 : initialPosition?.level ?? props.initialLevel ?? 3
-  const { host, editor, review, supported, positions, refreshHistory } = useBuffer({ ...props, initialPosition, initialLevel, previewLines })
+  const { host, editor, review, supported, positions, refreshHistory, observe } = useBuffer({ ...props, initialPosition, initialLevel, previewLines })
   const { level, controls, act, open, jump, navigate, exit, selected, showSource, resume } =
     useEditorActions(editor, supported, initialLevel, previewLines, props.path)
   useJumpHistory(editor, refreshHistory, resume, props.onJumpHistory)
@@ -84,7 +84,7 @@ function BufferView(props: Props) {
       data-distraction-free={props.distractionFree && !enteringTools || undefined}>
       <Toolbar readOnly={props.readOnly} controls={controls} level={supported ? level : null} {...navigation} />
       {review && level !== 1 && <div className="glimpse-review">{reviewMessage}</div>}
-      {level === 1 && <SymbolList editor={editor} {...navigation} selected={selected} open={open} />}
+      {level === 1 && <SymbolList editor={editor} observe={observe} {...navigation} selected={selected} open={open} />}
       <div className="glimpse-buffer" ref={host} inert={level === 1}
         onKeyDownCapture={event => {
           if (event.nativeEvent.isComposing || event.keyCode === 229 || editor.current?.composing) return

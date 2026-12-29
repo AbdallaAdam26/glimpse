@@ -1,8 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { useLayoutEffect, useRef, type KeyboardEvent, type RefObject } from 'react'
 import { levelActions, levels, type EditorAction } from './editorActions'
 import type { EditorView } from '@codemirror/view'
-import { outlineUpdates } from './outlineUpdates'
-import type { OutlineItem } from './outline'
+import type { OutlineListener } from './bufferDigest'
+import { useOutlineRows } from './useOutlineRows'
 import type { ReadingKeys } from './readingKeys'
 import type { Level } from './reading'
 
@@ -85,37 +85,39 @@ export function Toolbar(props: Tools) {
 
 type ListProps = Navigation & {
   editor: RefObject<EditorView | null>
+  observe: (listener: OutlineListener) => () => void
   open: (line: number) => void
   selected?: number
 }
 
 export function SymbolList(props: ListProps) {
   const { editor, open, selected } = props
-  const [items, setItems] = useState<OutlineItem[] | null>(null)
+  const { items, list, describe } = useOutlineRows(props.observe)
   const active = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
-    const updates = outlineUpdates(setItems)
-    updates.refresh(editor.current!.state)
-    return updates.cancel
-  }, [editor])
+  const ready = !!items?.length
   useLayoutEffect(() => {
     if (selected !== undefined) active.current?.focus({ preventScroll: true })
     active.current?.scrollIntoView({ block: 'nearest' })
-  }, [items, selected])
+  }, [ready, selected])
   const state = editor.current?.state
   const line = state?.doc.lineAt(state.selection.main.head).number ?? 1
   const current = selected !== undefined ? items?.[selected] : items?.filter(item => item.line <= line && item.endLine >= line).at(-1)
   return (
     <div role="group" aria-label="Symbols and line ranges" aria-description={navigationHint(props)}
-      className="glimpse-symbols" onKeyDown={event => readingKey(event, props)}>
+      ref={list} className="glimpse-symbols" onKeyDown={event => readingKey(event, props)}>
       {items?.length === 0 && <p>No named symbols. Choose Source to read the file.</p>}
-      {items?.map((item, index) => (
-        <button type="button" key={index} onClick={() => open(item.line)}
-          ref={current === item ? active : null} aria-current={current === item}>
-          <small>{item.kind}</small><span>{item.name}</span>
-          <small>{item.line === item.endLine ? item.line : `${item.line}–${item.endLine}`}</small>
-        </button>
-      ))}
+      {items?.map((item, index) => {
+        const detail = describe(item, state?.doc)
+        return (
+          <button type="button" key={index} onClick={() => open(item.line)}
+            ref={current === item ? active : null} aria-current={current === item} aria-description={detail?.title}>
+            <small>{item.kind}</small><span>{item.name}</span>
+            <small>{item.line === item.endLine ? item.line : `${item.line}–${item.endLine}`}</small>
+            {detail && <span className="glimpse-outline-summary" aria-hidden="true"
+              data-tradeoff={detail.marked || undefined} title={detail.title}>{detail.text}</span>}
+          </button>
+        )
+      })}
     </div>
   )
 }

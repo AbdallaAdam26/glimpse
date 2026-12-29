@@ -256,5 +256,5 @@ export function useBuffer({
     return updates.cancel
   }, [outlineEnabled, supported, updates])
 
-  return { editor, host, review, supported, positions, refreshHistory }
+  return { editor, host, review, supported, positions, refreshHistory, observe: digest.observe }
 }
