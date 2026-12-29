@@ -611,3 +611,7 @@ JSON fallback explanations use the existing parser bindings and syntax helpers. 
 Imported source highlights reuse the existing React evidence handlers and local excerpt mapping. No new dependencies or external code.
 
 JSON parsing diagrams reuse existing Lezer syntax helpers and React Flow view components maintained in this repository. No external code added.
+
+Provider excerpt highlights use React text rendering, HTML mark and existing local excerpt helpers. No external code added.
+
+Citation clipping now shares the existing local caller excerpt helper. No new dependencies or external code.
