@@ -70,6 +70,7 @@ test('same-name edits, undo and reopen replace stale insights and callers', asyn
   await key('Control+o')
   await click('Discard and open…')
   await click('Context')
+  await click('Show signature')
   await panel.getByText('function read()').waitFor()
   assert.equal(await panel.locator('details').count(), 0)
   assert.doesNotMatch(await panel.textContent(), /lookup|render/)

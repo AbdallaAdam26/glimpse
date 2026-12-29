@@ -3,6 +3,7 @@ import { isPython, supportsAnalysis, supportsContext } from './editor/languages'
 import { callerTarget } from './context/workspace/callerPaths'
 import { SinceLastSave } from './context/SinceLastSave'
 import { BlockSteps, type Steps } from './context/BlockSteps'
+import { Declaration } from './context/Declaration'
 import { ContextFrame } from './context/ContextFrame'
 import { DiagramSize } from './context/flow/DiagramSize'
 import type { EvidenceHandlers } from './context/useEvidenceLine'
@@ -44,10 +45,6 @@ type Props = {
   jump: (line: number) => void
   follow: (target: number, origin: number, offset?: number) => void
   back?: () => void
-}
-
-function range(start: number, end: number) {
-  return start === end ? 'L' + start : 'L' + start + '–' + end
 }
 
 type WalkthroughOrigin = {
@@ -104,11 +101,7 @@ export function ContextPanel({ autoFocus = true, browseBlocks, workspaceFile: wo
             block={block} path={path} text={text} jump={jump} follow={follow} />
         </div>
       : <section ref={section} key={block.line + '-' + block.name} aria-label={block.name}>
-        <button className="action declaration" onClick={() => showDeclaration(block)}
-          aria-label={'Show ' + block.name + ' at line ' + block.line}>
-          <span>{block.kind}</span><span>{range(block.line, block.endLine)}</span>
-          <code>{block.signature || block.name}</code>
-        </button>
+        <Declaration path={path} block={block} show={showDeclaration} />
         <BlockExplanation localOnly={localOnly} onEvidenceLine={evidence.claim} block={block} path={path} text={text} dirty={dirty} jump={jump} expandTradeoffs={expandTradeoffs}
           workspace={workspace && { id: workspace.id, relativePath: workspace.relativePath }} />
         <div className="block-tools">

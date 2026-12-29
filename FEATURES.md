@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Context now keeps the declaration compact with optional signature disclosure. Isolated build and 31 offline checks passed.
+
 - [x] Local filter and map summaries identify named callbacks and direct property reads. Isolated production build and 696 offline tests passed.
 
 - [x] Local calls can be searched by verified target summary. Isolated production build and 27 offline tests passed.
