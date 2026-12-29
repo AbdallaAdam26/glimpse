@@ -1,0 +1,150 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { a, focused, setup } from './pinFixture.mjs'
+
+const target = 'src/lib.ts'
+const source = "import { helper } from './lib'\nexport function run() { return helper() }"
+
+async function workspace(t, width = 1080) {
+  const app = await setup(t, width)
+  const { page, quick, key, editor, click } = app
+  await page.evaluate(({ a, target, source }) => {
+    window.files[a] = source
+    window.files[target] = 'const n = 1\nexport function helper() { return n }'
+    window.modulePath = target
+    const invoke = window.__TAURI_INTERNALS__.invoke
+    window.__TAURI_INTERNALS__.invoke = async (cmd, args) => {
+      if (cmd === 'resolve_workspace_imports') return [target]
+      if (cmd !== 'peek_workspace_import') return invoke(cmd, args)
+      window.calls.push([cmd, args])
+      const relativePath = args.reexport ? 'src/implementation.ts' : window.modulePath
+      const result = { relativePath, text: window.files[args.reexport ? relativePath : target] }
+      if (window.hold) await new Promise(resolve => { window.release = resolve })
+      return result
+    }
+  }, { a, target, source })
+  await quick(a)
+  await editor.getByText('run', { exact: true }).click()
+  const peek = page.getByRole('region', { name: 'Imported source' })
+  const open = peek.getByRole('button', { name: /^Open file ·/ })
+  async function show() {
+    await key('F8')
+    await click('Peek helper')
+  }
+  async function command(name) {
+    await key('Control+k')
+    await page.getByRole('combobox', { name: 'Search commands' }).fill(name)
+    await page.getByRole('option').getByText(name, { exact: true }).waitFor()
+    await key('Enter')
+  }
+  return { ...app, peek, open, show, command }
+}
+
+test('Peek opens only on request, reads fresh source without jumping and preserves read-only workspace history', async t => {
+  const { page, command, key, editor, show, peek, open, opens, errors } = await workspace(t, 320)
+  await command('Enable read-only mode')
+  await page.getByRole('button', { name: 'Read-only · Enable editing' }).waitFor()
+  await show()
+  await peek.getByText('export function helper() { return n }').waitFor()
+  assert.equal((await opens()).length, 1)
+  assert.equal(await open.getAttribute('aria-label'), 'Open file · ' + target)
+  assert.ok(await peek.evaluate(el => el.scrollWidth <= el.clientWidth && document.body.scrollWidth <= innerWidth))
+  await peek.getByRole('button', { name: /Open in reference/ }).focus()
+  await key('Tab')
+  assert.ok(await focused(open))
+  await page.evaluate(path => { window.files[path] = 'const fresh = 2\nconst next = 3' }, target)
+  await key('Enter')
+  await editor.getByText('fresh', { exact: true }).waitFor()
+  assert.equal(await editor.locator('.cm-activeLine').innerText(), 'const fresh = 2')
+  assert.equal(await editor.getAttribute('contenteditable'), 'false')
+  assert.ok(await focused(editor))
+  await command('Previous workspace file')
+  await editor.getByText('run', { exact: true }).waitFor()
+  assert.match(await editor.locator('.cm-activeLine').innerText(), /function run/)
+  assert.deepEqual((await opens()).map(([, args]) => args), [a, target, a].map(relativePath => ({ id: 'project', relativePath })))
+  assert.deepEqual(errors, [])
+})
+
+test('cancel and a rejected stale path retain edits, note draft and the resolved Peek', async t => {
+  const { page, key, editor, click, status, show, open, opens, errors } = await workspace(t)
+  await key('End')
+  await page.keyboard.insertText(' // unsaved')
+  await status('Unsaved')
+  await editor.getByText('run', { exact: true }).click()
+  await key('F9')
+  await click('New · L2')
+  const draft = page.getByLabel('Note text')
+  await draft.fill('Keep the draft')
+  await key('Escape')
+  await show()
+  await open.press('Enter')
+  await page.getByText(/unsaved note draft/).waitFor()
+  await click('Cancel')
+  assert.equal((await opens()).length, 1)
+  assert.ok(await focused(open))
+  await page.evaluate(() => { window.delay = true; window.failure = 'Path excluded' })
+  await open.press('Enter')
+  await click('Discard and open…')
+  await page.waitForFunction(() => !!window.finish)
+  assert.ok(await page.locator('.peek-links button[aria-label^="Open file"]').isDisabled())
+  await key('Control+o')
+  await page.evaluate(() => window.finish())
+  await page.getByRole('alert').getByText(/src\/lib.ts.*Path excluded/).waitFor()
+  assert.ok(await open.isEnabled())
+  assert.ok(await focused(open))
+  assert.equal((await opens()).length, 2)
+  assert.equal(await editor.innerText(), source + ' // unsaved')
+  await status('Unsaved')
+  await click('Notes')
+  assert.equal(await draft.inputValue(), 'Keep the draft')
+  assert.deepEqual(errors, [])
+})
+
+test('missing, same-file and superseded Peek results cannot open a file', async t => {
+  const { page, editor, click, key, show, peek, open, opens, errors } = await workspace(t)
+  await page.evaluate(path => { window.files[path] = 'export const other = 2' }, target)
+  await show()
+  await peek.getByText(/No matching definition/).waitFor()
+  assert.equal(await open.count(), 0)
+  await click('Peek helper')
+  await page.evaluate(({ a, target }) => {
+    window.files[target] = 'export function helper() {}'
+    window.modulePath = a
+  }, { a, target })
+  await click('Peek helper')
+  await peek.getByText('export function helper() {}').waitFor()
+  assert.equal(await open.count(), 0)
+  await click('Peek helper')
+  await page.evaluate(path => { window.modulePath = path; window.hold = true }, target)
+  await click('Peek helper')
+  await page.waitForFunction(() => !!window.release)
+  await editor.focus()
+  await key('ControlOrMeta+Home')
+  await peek.waitFor({ state: 'hidden' })
+  await page.evaluate(() => window.release())
+  await page.getByText(/Place the caret in/).waitFor()
+  assert.equal(await open.count(), 0)
+  assert.equal((await opens()).length, 1)
+  assert.deepEqual(errors, [])
+})
+
+test('Dependencies opens the displayed re-export destination rather than the forwarding module', async t => {
+  const { page, key, click, open, opens, editor, errors } = await workspace(t)
+  await page.evaluate(path => {
+    window.files[path] = "export { helper } from './implementation'"
+    window.files['src/implementation.ts'] = 'export function helper() { return 42 }'
+  }, target)
+  await key('F8')
+  await click('Diagram')
+  await click('Dependencies')
+  await page.getByRole('region', { name: 'Dependencies for run' }).getByRole('button', { name: /helper/ }).press('Enter')
+  await click('Peek')
+  await open.waitFor()
+  assert.equal(await open.getAttribute('aria-label'), 'Open file · src/implementation.ts')
+  assert.equal((await opens()).length, 1)
+  await open.press('Enter')
+  await page.getByLabel('/project/src/implementation.ts', { exact: true }).waitFor()
+  assert.equal(await editor.innerText(), 'export function helper() { return 42 }')
+  assert.deepEqual((await opens()).at(-1)[1], { id: 'project', relativePath: 'src/implementation.ts' })
+  assert.deepEqual(errors, [])
+})

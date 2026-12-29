@@ -56,9 +56,13 @@ export function DefinitionPeek({ item, workspace, path, expected }: Scope & {
         <small>{excerpt.line + i}</small><code>{row}</code>
       </div>)}
     </div>}
-    {excerpt && relativePath && definition && <ReferenceLink destination={{
-      kind: 'definition', relativePath, modulePath: definition.modulePath, viaPath: definition.viaPath, specifier: item.specifier, imported: item.imported,
-    }} />}
+    {excerpt && relativePath && definition && <div className="peek-links">
+      <ReferenceLink destination={{
+        kind: 'definition', relativePath, modulePath: definition.modulePath, viaPath: definition.viaPath, specifier: item.specifier, imported: item.imported,
+      }} />
+      {relativePath !== current && <button className="action" aria-label={'Open file · ' + relativePath}
+        disabled={!workspace.openPeek} onClick={() => workspace.openPeek?.(relativePath)}>Open file</button>}
+    </div>}
   </div>
 }
 

@@ -26,9 +26,9 @@ function App() {
   const source = useSourceMode()
   const [location, setLocation] = useState<Location>()
   const workspaceLevel = useWorkspaceLevel(location?.id)
-  const { file, visit, steps, recovery, reload, reloadBlocked, disk, busy, dirty, pendingNotes, setNoteStatus, open, create, openWorkspaceFile, openMatch, openCaller, save, change, error, dismiss, prompt } = useFile(source.readOnly, workspaceLevel)
+  const { file, visit, steps, recovery, reload, reloadBlocked, disk, busy, dirty, pendingNotes, setNoteStatus, open, create, openWorkspaceFile, openMatch, openCaller, openPeek, save, change, error, dismiss, prompt } = useFile(source.readOnly, workspaceLevel)
   const workspaceFile = location && file?.workspaceId === location.id && file.relativePath
-    ? { id: location.id, relativePath: file.relativePath, openCaller } : undefined
+    ? { id: location.id, relativePath: file.relativePath, openCaller, openPeek } : undefined
   const pins = useWorkspacePins(location?.id, visit, openWorkspaceFile, !!busy || pendingNotes)
   const [browsing, setBrowsing] = useState(false)
   function browse() {

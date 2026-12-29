@@ -12,7 +12,12 @@ export type SearchReport = Results<SearchMatch> & { unparsed?: number; limited?:
 export type OpenMatch = (id: string, match: SearchMatch, query: string, wholeWord?: boolean) => boolean | Promise<boolean>
 
 export type OpenCaller = (site: Site, reviewed: string, signal: AbortSignal) => Promise<boolean>
-export type WorkspaceFile = { id: string; relativePath: string; openCaller: OpenCaller }
+export type WorkspaceFile = {
+  id: string
+  relativePath: string
+  openCaller: OpenCaller
+  openPeek?: (relativePath: string) => void
+}
 
 export function queryError(query: string) {
   if (!query) return 'Enter text to search for.'

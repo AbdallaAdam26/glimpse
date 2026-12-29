@@ -20,10 +20,9 @@ async function atlas(page) {
     window.guide = { paths, readme: { relativePath: 'README.md', text: files.get('README.md') }, skipped: 0, truncated: false }
     const invoke = window.__TAURI_INTERNALS__.invoke
     window.__TAURI_INTERNALS__.invoke = async (cmd, args) => {
-      if (!['workspace_files', 'open_workspace_file', 'peek_workspace_import'].includes(cmd)) return invoke(cmd, args)
+      if (!['open_workspace_file', 'peek_workspace_import'].includes(cmd)) return invoke(cmd, args)
       window.calls.push([cmd, args])
       if (args.id !== window.root.id) throw Error('Unknown workspace')
-      if (cmd === 'workspace_files') return { files: paths, truncated: false }
       if (cmd === 'open_workspace_file' && files.has(args.relativePath)) {
         return { path: '/atlas-api/' + args.relativePath, text: files.get(args.relativePath) }
       }
@@ -61,13 +60,14 @@ test('Atlas reading guide leads to middleware, session validation and the cache 
   await imported.getByRole('button', { name: /Imported summary .*three guards.*expiry > now.*line 5/ }).press('Enter')
   assert.match(await peek.locator('.peek-line:focus').innerText(), /if \(!session/)
   assert.match(await active.innerText(), /function requireAuth/)
-  await key('Escape')
-  await key('Control+p')
-  const picker = page.getByRole('dialog', { name: 'Quick Open' })
-  await picker.getByRole('combobox').fill('session.ts')
-  await picker.getByRole('option').filter({ hasText: 'session.ts' }).waitFor()
+  const open = peek.getByRole('button', { name: 'Open file · src/session.ts', exact: true })
+  await open.focus()
+  assert.deepEqual((await calls()).filter(([cmd]) => cmd === 'open_workspace_file').map(([, args]) => args.relativePath),
+    ['src/middleware.ts'])
   await key('Enter')
   await editor.getByText('requireAuth', { exact: true }).waitFor({ state: 'hidden' })
+  await editor.getByText('validateSession', { exact: true }).waitFor()
+  assert.match(await active.innerText(), /import .*readCache/)
   await editor.getByText('validateSession', { exact: true }).click()
   await preview.waitFor()
   await key('F8')
@@ -83,11 +83,12 @@ test('Atlas reading guide leads to middleware, session validation and the cache 
   assert.match(await active.innerText(), /"expiresAt" in session/)
   await status('Saved')
   const id = 'opaque-42'
-  assert.deepEqual((await calls()).filter(([cmd]) => !['open_workspace', 'list_workspace'].includes(cmd)), [
+  assert.deepEqual(await calls(), [
+    ['open_workspace', {}],
+    ['list_workspace', { id, relativePath: '' }],
     ['workspace_overview', { id }],
     ['open_workspace_file', { id, relativePath: 'src/middleware.ts' }],
     ['peek_workspace_import', { id, fromPath: '/atlas-api/src/middleware.ts', specifier: './session' }],
-    ['workspace_files', { id }],
     ['open_workspace_file', { id, relativePath: 'src/session.ts' }],
     ['peek_workspace_import', { id, fromPath: '/atlas-api/src/session.ts', specifier: './cache' }],
   ])

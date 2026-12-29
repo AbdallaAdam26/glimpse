@@ -551,3 +551,5 @@ Single-guard diagrams reuse Glimpse parser helpers, the session fixture and orig
 Guard behavior uses existing Lezer syntax helpers and original synthetic cases including the Glimpse session fixture.
 
 Atlas API is original demonstration code adapted from the Glimpse session fixture. Native resolution and browser checks use existing project helpers.
+
+Opening imports from Peek reuses Glimpse workspace navigation and original synthetic fixtures. No external code added.

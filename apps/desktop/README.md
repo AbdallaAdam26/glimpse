@@ -192,7 +192,7 @@ The separate [local overview scan](src-tauri/README.md#folder-overview) checks u
 
 1. Open [tests/fixtures/atlas-api](tests/fixtures/atlas-api) as a folder. In **Reading guide**, choose `src/middleware.ts`.
 2. In **Preview**, place the caret on `requireAuth`, press **F8** and choose **Peek validateSession**. Activate the imported summary to highlight the first guard in `src/session.ts`.
-3. Press Escape and use **Quick Open** to open `src/session.ts`. Place the caret on `validateSession`, press **F8** and follow the missing `expiresAt` explanation.
+3. In the Peek, choose **Open file** to read the current `src/session.ts` from disk. Place the caret on `validateSession`, press **F8** and follow the missing `expiresAt` explanation.
 4. Choose **Peek readCache**. A missing entry returns `null`. Expand **Trade-offs** and activate the warning to highlight the `JSON.parse` call that can throw on malformed input. The caret stays in `session.ts`.
 
 ## Reading controls
