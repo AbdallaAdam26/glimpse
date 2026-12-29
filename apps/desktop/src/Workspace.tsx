@@ -106,6 +106,11 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
 
   const syntax = useSyntaxPicker(jump)
   const blocks = useBlockPicker(jump)
+  function browseFromControls() {
+    focusEditor(workspace.current)
+    blocks.browseBlocks()
+  }
+
   const { canInspect } = reader.actions
   const showSummary = canInspect && blockSummaries && !inspecting
   const context = useBlockContext(inspecting || showSummary || (canInspect && checkingDiagram), jump)
@@ -190,6 +195,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
             localCompletions={localCompletions} initialPosition={initialPosition} {...trail.props}
             searchHit={searchHit} onSearchHitResult={onSearchHitResult}
             onSyntaxIssues={syntax.onSyntaxIssues} onBlockDigest={blocks.onBlockDigest}
+            onBrowseBlocks={canInspect ? browseFromControls : undefined}
             onAnchorChange={anchor.onAnchorChange}
             onContextChange={context.onContextChange} evidenceLine={evidence.line} inlineSummary={inlineSummary}
             peekImport={peekImport} openImport={reference.openImport}

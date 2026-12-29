@@ -122,7 +122,7 @@ export function commands(actions: Commands) {
     add('Go to Symbol', 'Editor', symbols, modifier === '⌘' ? '⇧⌘P' : 'Ctrl+Shift+P', 'declarations in file')
     if (workspace.canInspect) {
       add('Toggle block context', 'Panels', () => toggle('context'), 'F8', 'evidence imports')
-      add('Browse block summaries', 'Editor', workspace.browseBlocks, undefined, 'search functions methods digest')
+      add('Browse block summaries', 'Editor', workspace.browseBlocks, 'F6 B', 'search functions methods digest')
     }
     if (workspace.openDiagram) add('Open block diagram', 'Panels', workspace.openDiagram, undefined, 'context relationships flow callers')
     add('Toggle outline sidebar', 'Panels', () => toggle('outline'), undefined, 'symbols')
