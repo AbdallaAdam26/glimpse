@@ -549,3 +549,5 @@ Walkthrough observations use existing Glimpse parser insights, the session fixtu
 Single-guard diagrams reuse Glimpse parser helpers, the session fixture and original synthetic regression cases.
 
 Guard behavior uses existing Lezer syntax helpers and original synthetic cases including the Glimpse session fixture.
+
+Atlas API is original demonstration code adapted from the Glimpse session fixture. Native resolution and browser checks use existing project helpers.

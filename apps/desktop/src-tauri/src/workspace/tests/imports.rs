@@ -255,4 +255,5 @@ mod batch;
 mod python;
 mod reexport;
 mod rust;
+mod stems;
 mod verify;

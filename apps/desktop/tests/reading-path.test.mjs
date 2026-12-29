@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import test from 'node:test'
+import { start } from './fixture.mjs'
+import { folders } from './folderFixture.mjs'
+
+const root = new URL('./fixtures/atlas-api/', import.meta.url)
+
+async function atlas(page) {
+  const files = new Map()
+  for (const path of ['README.md', ...['index', 'middleware', 'session', 'cache'].map(name => 'src/' + name + '.ts')]) {
+    files.set(path, await readFile(new URL(path, root), 'utf8'))
+  }
+  const browser = await folders(page)
+  await page.evaluate(entries => {
+    const files = new Map(entries)
+    const paths = [...files.keys()]
+    window.root.name = 'atlas-api'
+    window.listings[''].truncated = false
+    window.guide = { paths, readme: { relativePath: 'README.md', text: files.get('README.md') }, skipped: 0, truncated: false }
+    const invoke = window.__TAURI_INTERNALS__.invoke
+    window.__TAURI_INTERNALS__.invoke = async (cmd, args) => {
+      if (!['workspace_files', 'open_workspace_file', 'peek_workspace_import'].includes(cmd)) return invoke(cmd, args)
+      window.calls.push([cmd, args])
+      if (args.id !== window.root.id) throw Error('Unknown workspace')
+      if (cmd === 'workspace_files') return { files: paths, truncated: false }
+      if (cmd === 'open_workspace_file' && files.has(args.relativePath)) {
+        return { path: '/atlas-api/' + args.relativePath, text: files.get(args.relativePath) }
+      }
+      const relativePath = 'src/' + args.specifier?.slice(2) + '.ts'
+      if (cmd === 'peek_workspace_import' && files.has(relativePath)) return { relativePath, text: files.get(relativePath) }
+      throw Error('Unknown fixture path')
+    }
+  }, [...files])
+  return browser.getByRole('region', { name: 'Reading guide' })
+}
+
+test('Atlas reading guide leads to middleware, session validation and the cache parse warning', async t => {
+  const { page, editor, key, calls, errors, status } = await start(t, '', 1280)
+  await page.setViewportSize({ width: 1280, height: 900 })
+  const guide = await atlas(page)
+  const peek = page.getByRole('region', { name: 'Imported source' })
+  const imported = peek.getByRole('group', { name: 'Imported function', exact: true })
+  const active = editor.locator('.cm-activeLine')
+  const preview = page.getByRole('button', { name: 'Preview', exact: true, pressed: true })
+  const peekCount = async () => (await calls()).filter(([cmd]) => cmd === 'peek_workspace_import').length
+  await key('Control+Shift+o')
+  await guide.getByText(/Atlas API checks a session cookie/).waitFor()
+  assert.match(await guide.innerText(), /From README.md/)
+  assert.deepEqual(await guide.locator('li bdi').allTextContents(), ['README.md', 'src/index.ts', 'src/middleware.ts'])
+  await guide.getByRole('button', { name: /src\/middleware.ts/ }).press('Enter')
+  await editor.getByText('requireAuth', { exact: true }).click()
+  await preview.waitFor()
+  assert.match(await editor.innerText(), /validateSession\(cookie, cache, now\)/)
+  await key('F8')
+  const session = page.getByRole('button', { name: 'Peek validateSession' })
+  await session.waitFor()
+  assert.equal(await peekCount(), 0)
+  await session.press('Enter')
+  await peek.getByText('src/session.ts', { exact: true }).waitFor()
+  await imported.getByRole('button', { name: /Imported summary .*three guards.*expiry > now.*line 5/ }).press('Enter')
+  assert.match(await peek.locator('.peek-line:focus').innerText(), /if \(!session/)
+  assert.match(await active.innerText(), /function requireAuth/)
+  await key('Escape')
+  await key('Control+p')
+  const picker = page.getByRole('dialog', { name: 'Quick Open' })
+  await picker.getByRole('combobox').fill('session.ts')
+  await picker.getByRole('option').filter({ hasText: 'session.ts' }).waitFor()
+  await key('Enter')
+  await editor.getByText('requireAuth', { exact: true }).waitFor({ state: 'hidden' })
+  await editor.getByText('validateSession', { exact: true }).click()
+  await preview.waitFor()
+  await key('F8')
+  await page.getByRole('button', { name: /Behavior .*lacks the expiresAt property.*line 6/ }).press('Enter')
+  assert.match(await active.innerText(), /"expiresAt" in session/)
+  assert.equal(await peekCount(), 1)
+  await page.getByRole('button', { name: 'Peek readCache' }).press('Enter')
+  await peek.getByText('src/cache.ts', { exact: true }).waitFor()
+  assert.match(await peek.innerText(), /if \(entry === undefined\) return null/)
+  await imported.getByText('Trade-offs', { exact: true }).press('Space')
+  await imported.getByRole('button', { name: /Malformed input can make JSON[.]parse throw a SyntaxError.*line 4/ }).press('Enter')
+  assert.equal(await peek.locator('.peek-line:focus code').textContent(), '  return JSON.parse(entry)')
+  assert.match(await active.innerText(), /"expiresAt" in session/)
+  await status('Saved')
+  const id = 'opaque-42'
+  assert.deepEqual((await calls()).filter(([cmd]) => !['open_workspace', 'list_workspace'].includes(cmd)), [
+    ['workspace_overview', { id }],
+    ['open_workspace_file', { id, relativePath: 'src/middleware.ts' }],
+    ['peek_workspace_import', { id, fromPath: '/atlas-api/src/middleware.ts', specifier: './session' }],
+    ['workspace_files', { id }],
+    ['open_workspace_file', { id, relativePath: 'src/session.ts' }],
+    ['peek_workspace_import', { id, fromPath: '/atlas-api/src/session.ts', specifier: './cache' }],
+  ])
+  assert.deepEqual(errors, [])
+})
