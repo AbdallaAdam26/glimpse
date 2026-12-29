@@ -231,3 +231,31 @@ test('empty and invalid pin lists never replace the session or issue automatic w
   assert.equal((await opens()).length, 1)
   assert.deepEqual(errors, [])
 })
+
+for (const pinned of [false, true]) {
+  test('Quick Open keeps Next workspace file after returning to a ' + (pinned ? 'saved pin' : 'regular visit'), async t => {
+    const { page, editor, quick, key, click, manage, opens, errors } = await snapshots(t)
+    await quick(a)
+    await key('ArrowDown')
+    if (pinned) {
+      await manage()
+      await click('Restore pins')
+      await click('Replace session pins')
+      await click('Close')
+    }
+    await quick(b)
+    await key('Control+p')
+    await page.getByRole('option', { name: a, selected: true }).waitFor()
+    await key('Enter')
+    await page.getByLabel('/project/' + a, { exact: true }).waitFor()
+    await page.locator('.glimpse-editor[data-reading-level="' + (pinned ? 3 : 4) + '"]').waitFor()
+    assert.match(await editor.locator('.cm-activeLine').innerText(), pinned ? /const end/ : /Moon/)
+    await key('Control+k')
+    await page.getByLabel('Search commands').fill('Next workspace file')
+    await page.getByRole('option').getByText('Next workspace file', { exact: true }).waitFor()
+    await key('Enter')
+    await page.getByLabel('/project/' + b, { exact: true }).waitFor()
+    assert.deepEqual((await opens()).map(([, args]) => args.relativePath), [a, b, a, b])
+    assert.deepEqual(errors, [])
+  })
+}
