@@ -29,6 +29,11 @@ test('validateSession guard links reveal folded checks and track the expiry boun
       name: 'Block summary · Returns false if any of three guards match and otherwise returns ' + comparison + '. · line 8',
       exact: true,
     }).waitFor()
+    const disclosure = insights.getByText('Behavior (5)', { exact: true })
+    await disclosure.waitFor()
+    assert.equal(await behavior.count(), 0)
+    await disclosure.press('Space')
+    assert.ok(await disclosure.evaluate(node => node === document.activeElement))
     const labels = await behavior.evaluateAll(rows => rows.map(row => row.getAttribute('aria-label')))
     assert.deepEqual(labels, ['Behavior · Calls readCache. · line 7', ...labelsFor(operator)])
   }
@@ -89,6 +94,10 @@ test('a JavaScript guard uses the actual identifier and return literal and drops
   const guard = insights.getByRole('button', {
     name: 'Behavior · Returns null if record is falsy or its type is not object. · line 2', exact: true,
   })
+  const disclosure = insights.getByText('Behavior (4)', { exact: true })
+  await disclosure.waitFor()
+  assert.equal(await guard.count(), 0)
+  await disclosure.click()
   await guard.press('Enter')
   assert.equal(await active.textContent(), text.split('\n')[1])
   await key('ControlOrMeta+a')
@@ -97,8 +106,13 @@ test('a JavaScript guard uses the actual identifier and return literal and drops
   await guard.waitFor({ state: 'hidden' })
   await insights.getByRole('button', { name: 'Behavior · Returns count > 0. · line 6' }).waitFor()
   assert.doesNotMatch(await insights.innerText(), /falsy or/)
+  assert.equal(await insights.locator('summary').filter({ hasText: 'Behavior' }).count(), 0)
+  assert.equal(await insights.getByRole('button', { name: /^Behavior ·/ }).count(), 3)
   await key('ControlOrMeta+z')
   await status('Saved')
+  await disclosure.waitFor()
+  assert.equal(await guard.count(), 0)
+  await disclosure.press('Enter')
   await guard.waitFor()
   assert.equal(await editor.innerText(), text)
   assert.deepEqual(await calls(), [['open_file', {}]])

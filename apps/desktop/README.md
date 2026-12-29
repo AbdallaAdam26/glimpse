@@ -204,7 +204,7 @@ The separate [local overview scan](src-tauri/README.md#folder-overview) checks u
 
 1. Open [tests/fixtures/atlas-api](tests/fixtures/atlas-api) as a folder. In **Reading guide**, choose `src/middleware.ts`.
 2. In **Preview**, place the caret on `requireAuth`, press **F8** and choose **Peek validateSession**. Activate the imported summary to highlight the first guard in `src/session.ts`. Expand **Behavior** to inspect the property check, numeric check and expiry comparison without leaving `middleware.ts`.
-3. In the Peek, choose **Open file** to read the current `src/session.ts` from disk. The caret lands on `validateSession`. Press **F8** and follow the missing `expiresAt` explanation.
+3. In the Peek, choose **Open file** to read the current `src/session.ts` from disk. The caret lands on `validateSession`. Press **F8**, expand **Behavior** and follow the missing `expiresAt` explanation.
 4. Choose **Peek readCache**. A missing entry returns `null`. Expand **Trade-offs** and activate the warning to highlight the `JSON.parse` call that can throw on malformed input. The caret stays in `session.ts`.
 
 ## Reading controls
@@ -391,9 +391,9 @@ Place the caret in a JavaScript, TypeScript, Python or Rust function or method a
 
 Use **Previous block** and **Next block** (the up and down chevrons in Context) to skim declarations in the editor’s block order. Press Enter or Space repeatedly to keep stepping. The controls stop at the ends of the file and work in read-only mode. A declaration without block evidence shows the empty state. Escape closes Context and returns focus to the current position. Restore an enlarged diagram before stepping.
 
-**Local parser evidence** appears below the signature when the current buffer supports a summary or observations. It follows unsaved edits and uses no external service. **Partial** flags incomplete block evidence or supporting source ranges. Expand **Strengths** or **Trade-offs** to inspect additional observations.
+**Local parser evidence** appears below the signature when the current buffer supports a summary or observations. It follows unsaved edits and uses no external service. **Partial** flags incomplete block evidence or supporting source ranges. When a summary has four or more additional behavior links, **Behavior** shows their count. Click it or press Enter or Space to expand the list, then Tab to a link and press Enter to reveal its source. Shorter lists stay visible. Expand **Strengths** or **Trade-offs** to inspect additional observations.
 
-For complete JavaScript and TypeScript functions with supported early returns and a final comparison, **F8** links simple checks such as `!("expiresAt" in session)` and `typeof expiry !== "number"` to their source. In the reader fixture’s `validateSession`, press Enter on the missing `expiresAt` explanation to reveal line 9 or the numeric check to reveal line 11. The last behavior row links to `expiry > now`. Changing `>` to `>=` updates the summary, comparison and **Flow** before saving.
+For complete JavaScript and TypeScript functions with supported early returns and a final comparison, **F8** links simple checks such as `!("expiresAt" in session)` and `typeof expiry !== "number"` to their source. In the reader fixture’s `validateSession`, expand **Behavior** and press Enter on the missing `expiresAt` explanation to reveal line 9 or the numeric check to reveal line 11. The last behavior row links to `expiry > now`. Changing `>` to `>=` updates the summary, comparison and **Flow** before saving.
 
 In a complete async function, Glimpse recognizes a direct JavaScript or TypeScript `for…of` loop or a Python or Rust `for` loop whose body only awaits a simple call on the loop variable, such as `await work(item)` or Rust’s `work(item).await;`. The loop waits before advancing, so those awaits don’t overlap. Wait times can add up. In **F8** and **Browse block summaries**, **Strengths** and **Trade-offs** link to the `await` line, even when Rust’s `.await` is on a separate line. The parser makes no prediction about iteration count or whether parallel calls would be safe.
 

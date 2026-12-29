@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Expand Behavior to see longer lists of source-linked details below a local summary.
+
 - [x] Explore a bundled read-only session example from startup with real file summaries, Context, interactive flow and source jumps.
 
 - [x] Read the difference between ?? and || in simple fallback returns, with a source-linked explanation of zero and false.
