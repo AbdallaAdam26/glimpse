@@ -89,7 +89,7 @@ test('read-only reference isolates shortcuts and preserves unsaved source, undo,
   for (const palette of [() => key('Control+k'), () => click('Commands')]) {
     await palette()
     await page.getByRole('dialog', { name: 'Command palette' }).waitFor()
-    assert.equal(await page.getByRole('option', { name: /New File|Save file|Undo|Redo|Go to Symbol|Move line|Copy line|Indent|Toggle comment|Select next occurrence|Select current block|syntax issue|Copy visible|Copy exact/ }).count(), 0)
+    assert.equal(await page.getByRole('option', { name: /New File|Save file|Undo|Redo|Go to Symbol|Move line|Copy line|Indent|Toggle comment|Select next occurrence|Select current block|Select matches in current block|syntax issue|Copy visible|Copy exact/ }).count(), 0)
     await key('Escape')
     assert.ok(await focused(reference))
   }

@@ -23,6 +23,7 @@ export type WorkspaceActions = {
   browseBlocks: () => void
   canInspect: boolean
   canSelectBlock: boolean
+  canSelectBlockMatches: boolean
   checkBlockCommands: (open: boolean) => void
   startWalkthrough?: () => void
   openDiagram?: () => void
@@ -131,6 +132,8 @@ export function commands(actions: Commands) {
     if (workspace.canInspect) {
       if (workspace.canSelectBlock) add('Select current block', 'Editor', () => editor('selectCurrentBlock'),
         undefined, 'whole function method folded source')
+      if (workspace.canSelectBlockMatches) add('Select matches in current block', 'Editor', () => editor('selectBlockMatches'),
+        undefined, 'all occurrences literal selection function method')
       add('Toggle block context', 'Panels', () => toggle('context'), 'F8', 'evidence imports')
       add('Browse block summaries', 'Editor', workspace.browseBlocks, readingKey('browseBlocks'), 'search functions methods digest')
     }

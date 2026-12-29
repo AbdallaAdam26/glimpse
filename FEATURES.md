@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Select matches in current block supports bounded literal multi-selection and a single undo after typing. Verified with 640 editor and browser checks.
+
 - [x] Reading settings and portable profiles support a separate explanation size. Verified with 52 browser checks and 87 native settings tests.
 
 - [x] Select current block supports JS, TS, Python and Rust in editable and read-only buffers. Verified folded source, history, unsaved changes and palette eligibility.

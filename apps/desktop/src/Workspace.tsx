@@ -154,6 +154,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
     bookmarks.close()
     syntax.close()
     blocks.close()
+    if (checkingBlock) checkBlockCommands(false)
     reader.invalidate()
     reference.invalidate()
     context.invalidate()
@@ -207,7 +208,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
     <FileBar browseJumps={jumps.open} bookmarks={bookmarks.open} readingKeys={settings.readingKeys}
       listIssues={syntax.listIssues} browseBlocks={blocks.browseBlocks}
       distractionFree={distractionFree} toggleDistractionFree={toggleDistractionFree}
-      checkBlockCommands={checkBlockCommands} canSelectBlock={canSelect(text, context.block)}
+      checkBlockCommands={checkBlockCommands} {...canSelect(text, context.block)}
       startWalkthrough={walkthrough.start} openDiagram={views?.direct ? openDiagram : undefined}
       path={path} trail={distractionFree ? undefined : trail.items} jump={jump} panel={panel} panelKey={panelKey} toggle={toggle} actions={actions}
       localCompletions={localCompletions} busy={!!busy} noteStatus={notes.status} history={history.show}
