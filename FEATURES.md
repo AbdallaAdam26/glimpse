@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Arrow keys, Home and End navigate the symbol trail. Escape restores the editor selection. Long names reveal the symbol and line on focus or hover. Verified the isolated production build and eight focused tests, including resizing with the compact file actions.
+
 - [x] At 336 px and below, More groups History and Folder while keeping Save, Open, Commands and Context visible. Escape dismisses More without closing Context. The design guide records window-specific observations and their limits. Verified an isolated production build and 15 toolbar, breadcrumb, save and folder tests.
 
 - [x] The access review leads with the subscription billing limitation and distinguishes copy and paste from connected inference. Consent and privacy details remain available. Verified an isolated production build and 22 browser tests, including disabled and unverified policy states. No live requests.
