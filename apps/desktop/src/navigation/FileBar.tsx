@@ -1,5 +1,6 @@
 import type { KeyboardEvent, ReactNode } from 'react'
 import type { OutlineItem } from '../editor/outline'
+import { FileStatus } from './FileStatus'
 import { FileIcon } from './FileIcon'
 import { useFileHint } from './useFileHint'
 import { SymbolTrail } from './SymbolTrail'
@@ -29,7 +30,9 @@ export function FileBar({ trail, jump, panel, panelKey, busy, noteStatus, action
       <div className="filepath" title={path}>
         {!distractionFree && !trail?.length && <span dir="rtl"><bdi>{path.slice(0, -name.length)}</bdi></span>}
         <strong>{name}</strong>
-        {!!trail?.length && <SymbolTrail items={trail} jump={jump} />}
+        <FileStatus>
+          {!!trail?.length && <SymbolTrail items={trail} jump={jump} />}
+        </FileStatus>
       </div>
       {!distractionFree && <>
         <button className="action file-tool" aria-label="Outline" data-hint="Outline" aria-controls="outline" aria-expanded={panel === 'outline'}
