@@ -18,13 +18,15 @@ After the existing selection and size checks, both offline request builders run 
 
 The same assignment rules cover `Authorization`, `Proxy-Authorization` and `X-API-Key` in any letter case. These header names require the exact hyphens shown. A quoted `Bearer` or `Basic` prefix makes the value a literal even when the rest is a variable reference. A standalone reference remains exempt.
 
+After the final `:` or `=`, the guard skips only spaces, tabs and line breaks before the opening quote. It can cross blank lines but stops at comments or code. The guard recognizes LF, CRLF and lone CR. Both request builders still require LF-normalized selections.
+
 As in the [editor warnings](../apps/desktop/src/editor/sourceWarnings.ts), single quotes, double quotes and backticks must close on the opening line. An unfinished edit or a backtick template that continues onto another line blocks preparation, even if the value so far looks empty or indirect. Only closed values qualify for the empty, whitespace-only or simple reference exemptions.
 
 Core needs no additional call. For a flagged selection, `ResponsesRequirements::prepare` returns `Err(PreparationError::InvalidSelection)` after model validation. `go::prepare_body` returns `None`, which `go_gate::prepare` maps to `Error::InvalidSelection` after eligibility checks. These errors contain no source or matched value.
 
 After trimming whitespace, the check allows a single braced reference such as `${name}` or `${settings.token}`. Each dot-separated segment must start with an ASCII letter or underscore and continue with ASCII letters, digits or underscores. Unbraced references such as `$NAME` and `$settings.token` remain allowed. Mixed values such as `fixture-${suffix}`, adjacent placeholders, malformed paths and expressions inside braces block preparation.
 
-Review the selection before sharing it. Examples in comments and legitimate template expressions can trigger this check. The check scans one line at a time, so an assignment with its opening quote on a later line can pass. Generic `token` and `secret` fields, other unrecognized names and indirect assignments can also pass. Accepted source stays unchanged.
+Review the selection before sharing it. Examples in comments and legitimate template expressions can trigger this check. A comment between the assignment operator and the quote can prevent detection. Generic `token` and `secret` fields, other unrecognized names and indirect assignments can also pass. Accepted source stays unchanged.
 
 ## Visible evidence for both providers
 

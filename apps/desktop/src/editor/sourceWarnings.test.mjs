@@ -125,3 +125,37 @@ test('header names require literal hyphens and existing key boundaries', () => {
   }
   assert.deepEqual(sourceWarnings('Authorization: settings.value\r"Proxy-Authorization": "${settings.value}"\n"X-API-Key": "$NAME"'), [])
 })
+
+test('split assignments cite the key before warnings on the value line across mixed endings', () => {
+  const source = 'first\r\n  password: string = \t\n \t\r\n  "fixture"\r' +
+    "'X-API-Key':\r  '" + header('') + "'; refreshToken =\r\n\t`fixture`"
+  assert.deepEqual(sourceWarnings(source), [credential(2), credential(5), key(6), credential(6)])
+  for (const ending of ['\n', '\r\n', '\r']) {
+    const split = 'let clientSecret: &str =\t' + ending + ' \t' + ending + '  '
+    for (const quote of ["'", '"', '`']) {
+      for (const value of ['', '   ', '$NAME', '${settings.token}']) {
+        assert.deepEqual(sourceWarnings(split + quote + value + quote), [])
+        assert.deepEqual(sourceWarnings(split + quote + value + ending + quote), [credential(1)])
+      }
+      assert.deepEqual(sourceWarnings(split + quote + 'fixture-' + '${name}' + quote), [credential(1)])
+      assert.deepEqual(sourceWarnings(split + quote + 'fixture\\' + ending + quote), [credential(1)])
+    }
+  }
+})
+
+test('split assignments stop at intervening code, comments and unsupported separators', () => {
+  for (const gap of ['// fixture\n', '/* fixture */ ', '# fixture\r', 'value\n', 'get(', '+ ', ';\n', '\u00a0']) {
+    assert.deepEqual(sourceWarnings('authorization:\n\t' + gap + '"fixture"'), [], gap)
+  }
+  assert.deepEqual(sourceWarnings('password =\n\t\r\n'), [])
+  assert.deepEqual(sourceWarnings('apiKey =\npassword =\n "fixture"'), [credential(2)])
+  assert.deepEqual(sourceWarnings('password =\n "$NAME"; accessToken = "fixture"'), [credential(2)])
+  assert.deepEqual(sourceWarnings('my_password =\n "fixture"'), [])
+})
+
+test('long whitespace runs and repeated split assignments preserve the ten warning limit', () => {
+  const padding = ' \t\r\n'.repeat(12000)
+  assert.deepEqual(sourceWarnings('apiKey =' + padding + '"fixture"'), [credential(1)])
+  assert.deepEqual(sourceWarnings('accessToken:\r\n \n "fixture"\r'.repeat(12)),
+    Array.from({ length: 10 }, (_, index) => credential(1 + index * 3)))
+})

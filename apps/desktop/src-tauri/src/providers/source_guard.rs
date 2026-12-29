@@ -11,7 +11,7 @@ static ASSIGNMENT: LazyLock<Regex> = LazyLock::new(|| {
         r"|authorization|proxy-authorization|x-api-key)"
     );
     Regex::new(&format!(
-        r#"(?i)(?:^|[^\p{{ID_Continue}}$-])(?:{key}|"{key}"|'{key}')[ \t]*(?::[ \t]*(?:string|&?str)[ \t]*)?[:=][ \t]*["'\x60]"#
+        r#"(?i)(?:^|[^\p{{ID_Continue}}$-])(?:{key}|"{key}"|'{key}')[ \t]*(?::[ \t]*(?:string|&?str)[ \t]*)?[:=][ \t\r\n]*["'\x60]"#
     )).unwrap()
 });
 
@@ -21,27 +21,30 @@ static REFERENCE: LazyLock<Regex> = LazyLock::new(|| {
 });
 
 pub(super) fn flagged(source: &str) -> bool {
-    PRIVATE_KEY.is_match(source) || source.lines().any(has_literal)
+    PRIVATE_KEY.is_match(source) || has_literal(source)
 }
 
-fn has_literal(mut line: &str) -> bool {
-    while let Some(found) = ASSIGNMENT.find(line) {
-        let quote = line.as_bytes()[found.end() - 1];
-        line = &line[found.end()..];
-        let Some(end) = closing_quote(line, quote) else {
+fn has_literal(mut remaining: &str) -> bool {
+    while let Some(found) = ASSIGNMENT.find(remaining) {
+        let quote = remaining.as_bytes()[found.end() - 1];
+        remaining = &remaining[found.end()..];
+        let Some(end) = closing_quote(remaining, quote) else {
             return true;
         };
-        let value = line[..end].trim();
+        let value = remaining[..end].trim();
         if !value.is_empty() && !REFERENCE.is_match(value) {
             return true;
         }
-        line = &line[end + 1..];
+        remaining = &remaining[end + 1..];
     }
     false
 }
 
 fn closing_quote(line: &str, quote: u8) -> Option<usize> {
-    let mut bytes = line.bytes().enumerate();
+    let mut bytes = line
+        .bytes()
+        .take_while(|b| !matches!(b, b'\r' | b'\n'))
+        .enumerate();
     while let Some((index, byte)) = bytes.next() {
         if byte == quote {
             return Some(index);

@@ -252,3 +252,30 @@ test('reviewing a range change while an import is pending cannot approve the lat
   await blocked(app)
   assert.deepEqual(errors, [])
 })
+
+test('omitting a credential key also masks its later quoted value without consuming blank lines', async t => {
+  const before = 'function read() {\r\n  const label = "keep 🌙"\n'
+  const gap = '\r\n\r\n\n'
+  const after = '\r  return label\n}'
+  const original = before + '  const password =' + gap + '    "synthetic-only"' + after
+  const expected = before + '[omitted]' + gap + '[omitted]' + after
+  const { page, preview, source, copy, copies, editor, click, status, calls, errors } = await setup(t, {
+    direct: true, source: original, symbol: 'read',
+  })
+  assert.equal(await source.textContent(), original)
+  const key = omit(preview, 3)
+  await key.press('Space')
+  assert.ok(await key.isChecked())
+  const displayed = await source.textContent()
+  assert.deepEqual(await page.evaluate(() => window.attempts), [])
+  await copy.press('Enter')
+  await preview.getByText('Selected source copied.').waitFor()
+  assert.deepEqual({ displayed, copies: await copies() }, { displayed: expected, copies: [expected] })
+  await key.uncheck()
+  assert.equal(await source.textContent(), original)
+  await click('Close preview')
+  await status('Saved')
+  assert.deepEqual(await editor.locator('.cm-line').allTextContents(), original.split(/\r\n?|\n/))
+  assert.deepEqual(await calls(), [['open_file', {}]])
+  assert.deepEqual(errors, [])
+})

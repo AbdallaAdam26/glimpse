@@ -56,3 +56,56 @@ test('only lines reported within the detector limit can be omitted', () => {
   })
   assert.equal(contextOmissions(source, new Set([1, 11])), null)
 })
+
+test('split assignments omit the key and opening line only, preserving gaps and separators', () => {
+  for (const eol of ['\r', '\n', '\r\n']) {
+    const source = ['start', 'password: string =', ' \t', '', '  "fixture"', 'end'].join(eol)
+    const expected = ['start', '[omitted]', ' \t', '', '[omitted]', 'end'].join(eol)
+    assert.deepEqual(contextOmissions(source, new Set([2])), { source: expected, lines: [2] })
+    assert.equal(contextOmissions(source, new Set([5])), null)
+  }
+  const draft = 'apiKey =\r\n \r `fixture\nremaining draft'
+  assert.deepEqual(contextOmissions(draft, new Set([1])), {
+    source: '[omitted]\r\n \r[omitted]\nremaining draft', lines: [1],
+  })
+})
+
+test('split attachment warnings respect combined line numbers and independent choices', () => {
+  const text = 'skip\rAuthorization:\r\n\t\n "fixture"\rkeep'
+  const item = { request: { relativePath: 'a.txt' }, text, range: attachmentRange(text, 2, 5) }
+  const source = contextSource('🌿\npassword =\n "fixture"', [item])
+  const lines = [2, 5]
+  assert.deepEqual(contextOmissions(source, new Set([5])), {
+    lines, source: '🌿\npassword =\n "fixture"\n\n[omitted]\r\n\t\n[omitted]\rkeep',
+  })
+  assert.deepEqual(contextOmissions(source, new Set([5, 2])), {
+    lines, source: '🌿\n[omitted]\n[omitted]\n\n[omitted]\r\n\t\n[omitted]\rkeep',
+  })
+})
+
+test('omissions follow chained assignments even after another warning on the key line or the cap', () => {
+  const source = 'password = "fixture"; apiKey =\n "fixture"; clientSecret:\r\n\t\r "fixture"'
+  const selected = new Set([1])
+  assert.deepEqual(contextOmissions(source, selected), {
+    lines: [1, 2], source: '[omitted]\n[omitted]\r\n\t\r[omitted]',
+  })
+  assert.deepEqual([...selected], [1])
+  assert.deepEqual(contextOmissions(source, new Set([2])), {
+    lines: [1, 2], source: 'password = "fixture"; apiKey =\n[omitted]\r\n\t\r[omitted]',
+  })
+  const chain = 'apiKey =\n' + '"fixture"; password =\n'.repeat(12) + '"fixture"\nkeep'
+  assert.deepEqual(contextOmissions(chain, selected), {
+    lines: Array.from({ length: 10 }, (_, i) => i + 1), source: '[omitted]\n'.repeat(14) + 'keep',
+  })
+  assert.equal(contextOmissions(chain, new Set([1, 11])), null)
+})
+
+test('stale, indirect and exempt values never extend omissions', () => {
+  for (const value of ['""', '"$NAME"', "'${settings.token}'", 'lookup("fixture")', '// gap\n"fixture"']) {
+    const split = 'password =\n  ' + value
+    assert.equal(contextOmissions(split, new Set([1])), null)
+    assert.deepEqual(contextOmissions('apiKey = "fixture"; ' + split, new Set([1])), {
+      lines: [1], source: '[omitted]\n  ' + value,
+    })
+  }
+})
