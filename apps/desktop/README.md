@@ -67,7 +67,9 @@ Press **⌘P** or **Ctrl+P** for **Quick Open**. If no folder is selected, choos
 
 With an empty search, **Quick Open** lists up to five previous files from this workspace session first, nearest back first. Only paths in the fresh listing qualify. Choosing one of these shortcuts restores its reading position where possible and keeps **Next workspace file** available. Typing uses the normal filename ranking and opens a file as a new visit.
 
-For a JavaScript, TypeScript or Python (`.py`) workspace file, choose **Commands → Find related tests or source**. The picker suggests filenames from the same bounded listing as Quick Open. It matches colocated or mirrored names such as `price.ts` and `price.test.ts`, or `calc.py` and `test_calc.py`, in either direction. It never runs tests or reads file contents to find matches. Select a file to open it, even when there’s only one suggestion.
+For a JavaScript, TypeScript, Python (`.py`) or Rust (`.rs`) workspace file, choose **Commands → Find related tests or source**. The picker suggests filenames from the same bounded listing as Quick Open. It matches colocated or mirrored names such as `price.ts` and `price.test.ts`, or `calc.py` and `test_calc.py`, in either direction. It never runs tests or reads file contents to find matches. Select a file to open it, even when there’s only one suggestion.
+
+For Rust, `src/auth/session.rs` or `src/auth/session/mod.rs` suggests `src/auth/session/tests.rs` first, then `tests/auth/session.rs`. Either test file can lead back to the source. The full module path and the prefix before `src/` or `tests/` must match, so suggestions under `crates/one/` stay in that directory. These are filename hints only. Glimpse does not read Cargo manifests or resolve modules.
 
 In these pickers, use ↑ and ↓ to move, Home and End to reach the first and last result, and Enter to select. Escape returns focus to the previous control. Opening a result checks for unsaved source and note drafts. Canceling the discard prompt or encountering an unreadable file preserves your work and search. Close and reopen Quick Open for a fresh listing.
 

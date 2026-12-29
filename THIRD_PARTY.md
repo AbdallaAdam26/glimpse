@@ -565,3 +565,5 @@ Syntax expansion uses selectParentSyntax and defaultKeymap from [@codemirror/com
 Native evidence validation uses the existing Glimpse explanation contract, shared synthetic selection fixture and installed regex and serde_json libraries.
 
 Recent file navigation uses Glimpse workspace history and original synthetic browser tests.
+
+Rust test navigation uses original path matching and synthetic fixtures. No new dependencies or external code.

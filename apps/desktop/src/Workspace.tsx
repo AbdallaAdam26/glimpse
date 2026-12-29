@@ -70,7 +70,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
   const [initialPosition] = useState(() => searchHit ? undefined : visit?.read() ?? pins.active?.read())
   const [initialLevel] = useState(startEditing ? 4 : workspaceLevel ?? defaultLevel)
   const relative = workspaceFile?.relativePath
-  const relatedTo = relative && (sourceExtension.test(relative) || /\.py$/i.test(relative)) ? relative : undefined
+  const relatedTo = relative && (sourceExtension.test(relative) || /\.py$/i.test(relative) || relative.endsWith('.rs')) ? relative : undefined
   const reference = useReference(workspaceFile, path)
   const peekImport = useImportPeek(workspaceFile, path)
   const [distractionFree, setDistractionFree] = useState(false)

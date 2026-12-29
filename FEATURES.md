@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Navigate between Rust modules and likely test files within the same crate prefix.
+
 - [x] Quick Open prioritizes recent eligible files on empty queries. Desktop build and 16 browser checks passed.
 
 - [x] Native ChatGPT and OpenCode Go gates reject invalid evidence before handing off candidate text. Passed 142 Rust tests and 17 frontend checks offline.
