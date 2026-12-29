@@ -18,7 +18,7 @@ export function accessPolicy(reply: unknown) {
   for (const [index, expected] of providers.entries()) {
     const item = reply.providers[index]
     if (!record(item, ['id', 'status']) || item.id !== expected.id || item.status !== expected.status) return null
-    rows.push({ name: expected.name, status: labels[expected.status] })
+    rows.push({ name: expected.name, status: expected.id === 'opencode-go' ? 'Manual approval required' : labels[expected.status] })
   }
   return rows
 }

@@ -1,12 +1,94 @@
-#context .provider-policy .go-details .go-limit {
+#context .provider-policy .go-details > summary {
+  padding-block: 5px;
+  scroll-margin-top: 6px;
+}
+#context .go-automatic { margin-top: 6px; color: var(--ink); font-weight: 550 }
+#context .go-session {
+  padding: 3px 0 6px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#context .go-session :is(a, .action:not(.source-link)) { color: var(--accent) }
+#context .go-session .action:not(.source-link) {
+  font-size: inherit;
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  white-space: normal;
+}
+#context .go-session .action:enabled:not(.source-link):hover { background: var(--hover) }
+#context .go-session .action:enabled:not(.source-link):active { background: var(--selection) }
+#context .go-session .action:disabled { color: var(--dim); opacity: .68; cursor: default }
+#context .go-session :is(input, textarea, button, a):focus-visible,
+#context .go-session [tabindex="-1"]:focus,
+#context .go-details > summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+#context .go-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-bottom: 5px;
+}
+#context .go-actions [role=status] { margin-right: auto; color: var(--ink); scroll-margin-block: 8px }
+#context .go-actions .action:not(.source-link) { padding-inline: 6px }
+#context .go-session [tabindex="-1"] { border-radius: 3px }
+#context .go-session [role=group][tabindex] { margin-block: 10px }
+#context .go-session .go-send { margin-top: 8px }
+#context .go-session [role=alert] { color: var(--warning); margin: 6px 0 }
+#context .go-key {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px;
+  margin-top: 8px;
   color: var(--ink);
 }
-#context .go-details .go-billing {
-  border-top: 1px solid var(--line);
-  padding-top: 7px;
+#context .go-key span { color: var(--dim) }
+#context .go-key input {
+  box-sizing: border-box;
+  grid-column: 1 / -1;
+  min-width: 0;
+  width: 100%;
+  padding: 5px 8px;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: var(--bg);
+  font: inherit;
+  scroll-margin-block: 40px 80px;
 }
-#context .go-details .go-model {
-  display: inline-block;
-  max-width: 100%;
+#context .go-consent {
+  display: flex;
+  gap: 7px;
+  color: var(--ink);
+  cursor: pointer;
+  align-items: start;
+  margin: 8px 0;
+}
+#context .go-consent input {
+  flex: none;
+  margin: 3px 0 0;
+  accent-color: var(--accent);
+  scroll-margin-block: 42px 100px;
+}
+#context .go-session [data-next] { scroll-margin-block: 8px }
+#context .go-session .review-lines { margin: 6px 0 }
+#context .go-session .go-model { display: inline-block; max-width: 100% }
+#context .go-billing-url {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 4px;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 4px;
+  resize: none;
+  background: var(--bg);
+  color: var(--dim);
+  font: 12px/1.4 var(--glimpse-code-font, monospace);
   overflow-wrap: anywhere;
+  user-select: text;
 }

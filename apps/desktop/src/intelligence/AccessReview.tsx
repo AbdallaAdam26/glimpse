@@ -65,11 +65,11 @@ function ReviewBody({ id, relativePath, ...review }: AccessWorkspace & ReviewPro
   const bytes = useMemo(() => new TextEncoder().encode(selection.source).length, [selection.source])
   return <>
     <div role="status">
-      {providers === undefined ? 'Checking local policy…' : providers === null ? 'Unable to verify AI access.' : 'Direct AI unavailable'}
+      {providers === undefined ? 'Checking local policy…' : providers === null ? 'Unable to verify AI access.' : 'Selection review'}
     </div>
     <div id={summary} className="review-summary">
-      <div aria-live="polite">Local only{dirty && ' · Unsaved changes'}
-        {dirty === false && providers && <ReviewDiskStatus path={path} />} · <span>No source shared</span>
+      <div aria-live="polite">No automatic sharing{dirty && ' · Unsaved changes'}
+        {dirty === false && providers && <ReviewDiskStatus path={path} />}
       </div>
       <div>L{selection.line}{count > 1 && '–' + block.endLine} · <span>{bytes} UTF-8 bytes (LF)</span>
         {' · '}<span>{count} {count === 1 ? 'line' : 'lines'}</span>
@@ -86,9 +86,10 @@ function ReviewBody({ id, relativePath, ...review }: AccessWorkspace & ReviewPro
       {manual && <span>for manual handoff</span>}
     </div>
     {providers && <div className="provider-policy">
-      <dl aria-label="Direct subscriptions in this build">{providers.map(({ name, status }) =>
+      <OpenCodeGoDetails workspace={{ id, path, relativePath }} selection={selection} dirty={dirty} jump={jump} />
+      <div className="go-automatic">Automatic access</div>
+      <dl aria-label="Automatic access in this build">{providers.map(({ name, status }) =>
         <div key={name}><dt>{name}</dt><dd>{status}</dd></div>)}</dl>
-      <OpenCodeGoDetails />
     </div>}
     <div>This check grants no permissions.</div>
   </>

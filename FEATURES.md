@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Connect a session-only Console key, review a saved selection and explicitly approve each send. The UI supports cancellation, retry, disconnect and line-linked explanations. OpenCode controls billing and Use balance can incur charges. The isolated production build and 53 focused tests passed. Four synthetic Chromium walkthroughs confirmed accurate sharing text after reopening review. No live inference was performed.
+
 - [x] Native commands now check OpenCode Go access, reserve cancellable operations, verify the saved selection and require explicit sharing and privacy approvals. Disconnect invalidates the in-memory session. OpenCode controls billing, including Use balance. All 570 native tests passed offline. Live inference and the frontend are separate.
 
 - [x] The launch screen pairs Silver Folio with a single primary Open file action. File headers prioritize the filename and reveal the full path on demand. Reading returns focus after Escape and toolbar hints clear when focus moves. An isolated build and all 16 focused tests passed. Integrated design review remains open.

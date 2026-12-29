@@ -8,12 +8,12 @@ const acp = { id: 'opencode', status: 'unsupported' }
 const go = { id: 'opencode-go', status: 'disabled' }
 const providers = [chat, claude, acp, go]
 
-test('offline policy distinguishes OpenCode ACP from disabled OpenCode Go', () => {
+test('offline policy distinguishes OpenCode ACP from approval-only OpenCode Go', () => {
   assert.deepEqual(accessPolicy({ providers }), [
     { name: 'ChatGPT', status: 'Disabled' },
     { name: 'Claude', status: 'Unsupported' },
     { name: 'OpenCode ACP', status: 'Unsupported' },
-    { name: 'OpenCode Go', status: 'Disabled' },
+    { name: 'OpenCode Go', status: 'Manual approval required' },
   ])
 })
 

@@ -17,6 +17,7 @@ async function openReview(t, mode = 'ready', text = 'function read() { return 42
     assert.deepEqual(errors, [])
     const expected = ['explanation_preflight']
     if (mode !== 'denied') expected.push(['check_active_disk', { path: '/project/' + a }])
+    if (mode === 'session') expected.push('go_status')
     assert.deepEqual(await page.evaluate(() => actions), expected)
   })
   const { page, quick, key, errors } = await setup(t, 320)
@@ -30,6 +31,10 @@ async function openReview(t, mode = 'ready', text = 'function read() { return 42
     window.files[a] = mode === 'warning' ? 'function read() { const password = "fixture" }' : text
     const invoke = window.__TAURI_INTERNALS__.invoke
     window.__TAURI_INTERNALS__.invoke = async (command, args) => {
+      if (command === 'go_status') {
+        actions.push(command)
+        return { connected: false, sessionId: null }
+      }
       if (command === 'check_active_disk') {
         actions.push([command, args])
         return 'unchanged'
@@ -49,14 +54,14 @@ async function openReview(t, mode = 'ready', text = 'function read() { return 42
   await trigger.press('Enter')
   const access = page.getByRole('region', { name: 'AI access', exact: true })
   const source = access.getByRole('button', { name: 'Review source' })
-  await access.getByText(mode === 'denied' ? 'Unable to verify AI access.' : 'Direct AI unavailable').waitFor()
+  await access.getByText(mode === 'denied' ? 'Unable to verify AI access.' : 'Selection review').waitFor()
   return { page, access, source, key, trigger }
 }
 
 test('narrow F8 review shows direct status and the manual route before any source or billing details', async t => {
-  const { page, access, source, key, trigger } = await openReview(t)
+  const { page, access, source, key, trigger } = await openReview(t, 'session')
   const hint = access.getByText('for manual handoff')
-  for (const item of [access.getByText('Direct AI unavailable'), source, hint]) {
+  for (const item of [access.getByText('Selection review'), source, hint]) {
     assert.ok(await inView(item))
   }
   assert.equal(await access.locator('pre, textarea, input').count(), 0)
@@ -71,10 +76,11 @@ test('narrow F8 review shows direct status and the manual route before any sourc
   await key('Escape')
   assert.ok(await focused(source))
   await key('Tab')
-  const summary = access.locator('.go-details summary')
+  const summary = access.locator('.go-details > summary')
   assert.ok(await focused(summary))
   await key('Enter')
-  assert.match(await access.innerText(), /paid overflow/)
+  await access.getByText('Not connected').waitFor()
+  assert.match(await access.innerText(), /Use balance/)
   for (const width of [1440, 320]) {
     await page.setViewportSize({ width, height: 600 })
     await page.waitForFunction(el => el.clientWidth > 240, await access.elementHandle())
@@ -103,7 +109,7 @@ test('Tab reaches the manual route without scrolling through a long source revie
     '  return item0', '}'].join('\n')
   const { access, source, key } = await openReview(t, 'ready', text)
   await source.press('Enter')
-  assert.ok(await inView(access.getByText('Local only · Disk matches save · No source shared')))
+  assert.ok(await inView(access.getByText('No automatic sharing · Disk matches save')))
   await key('Tab')
   assert.ok(await focused(access.getByLabel('Reviewed source')))
   await key('Tab')

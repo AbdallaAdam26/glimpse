@@ -8,13 +8,18 @@ const policy = { providers: [
 ] }
 
 async function review(t, reply) {
-  t.after(async () => assert.deepEqual(await page.evaluate(() => [commands, requests.length]), [['explanation_preflight'], 0]))
+  t.after(async () => {
+    const expected = ['explanation_preflight']
+    if (reply === policy) expected.push('go_status', 'go_status')
+    assert.deepEqual(await page.evaluate(() => [commands, requests.length]), [expected, 0])
+  })
   const page = await mount(t)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.evaluate(({ source, reply }) => {
     window.commands = []
     window.__TAURI_INTERNALS__ = { invoke: async command => {
       commands.push(command)
+      if (command === 'go_status') return { connected: false, sessionId: null }
       return reply
     } }
     select({ text: source, path: '/project/sample.ts' })
@@ -24,18 +29,32 @@ async function review(t, reply) {
   return page
 }
 
-test('Go explains the billing blocker before technical details without activating a route', async t => {
+test('Go explains provider-managed billing before connecting and only checks local status', async t => {
   const page = await review(t, policy)
   const details = page.locator('.go-details')
   const summary = details.locator('summary')
   await summary.waitFor()
   assert.doesNotMatch(await details.innerText(), /extra charges|opencode.ai/)
   await summary.click()
+  await details.getByText('Not connected').waitFor()
   const text = await details.innerText()
-  assert.match(text, /extra charges.*subscription-only/)
-  assert.match(text, /manual handoff.*copy and paste.*never enables Go/)
-  assert.ok(text.indexOf('extra charges') < text.indexOf('Use balance'))
-  assert.doesNotMatch(text, /sign in|connected|account/i)
+  assert.match(text, /OpenCode manages billing.*Use balance.*charge beyond your subscription/)
+  assert.match(text, /extra charges may apply/)
+  assert.doesNotMatch(text, /sign in|account|subscription-only/i)
+  const link = details.getByRole('link')
+  const url = details.getByRole('textbox', { name: 'Billing controls URL' })
+  const expected = 'https://opencode.ai/docs/console/go/#usage-beyond-limits'
+  assert.equal(await link.getAttribute('href'), expected)
+  assert.equal(await url.inputValue(), expected)
+  const selected = () => url.evaluate(el => el.readOnly && el === document.activeElement &&
+    el.selectionStart === 0 && el.selectionEnd === el.value.length)
+  await link.press('Tab')
+  await page.waitForFunction(el => el.selectionEnd === el.value.length, await url.elementHandle())
+  assert.ok(await selected())
+  await link.focus()
+  await url.click()
+  assert.ok(await selected())
+  assert.ok(await details.getByRole('button', { name: 'Connect', exact: true }).isDisabled())
   for (const width of [320, 1200, 320]) {
     await page.setViewportSize({ width, height: 480 })
     assert.ok(await details.evaluate(el => el.open && el.scrollWidth <= el.clientWidth))
