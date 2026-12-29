@@ -60,8 +60,7 @@ export function BranchFlow({ flow, conditions, text, name, jump, onEvidenceLine 
   }
 
   function node(index: number, label: string, branch: Branch, explanation: string) {
-    const { line } = branch
-    const anchor = flow.form === 'switch' ? branch.column : 'condition' in branch ? branch.condition : branch.label
+    const { line, column } = branch
     const decision = index < last && index % 2 === 0
     const open = expanded === index
     return <div className={decision ? 'flow-condition' : 'flow-exit'} data-current={index === target}>
@@ -74,7 +73,7 @@ export function BranchFlow({ flow, conditions, text, name, jump, onEvidenceLine 
         }}>
         <span dir="auto">{label}</span><small>L{line}</small>
       </button>
-      {open && <BranchDetails id={details} text={text} line={line} anchor={anchor} explanation={explanation} jump={jump} />}
+      {open && <BranchDetails id={details} text={text} line={line} column={column} explanation={explanation} jump={jump} />}
     </div>
   }
 

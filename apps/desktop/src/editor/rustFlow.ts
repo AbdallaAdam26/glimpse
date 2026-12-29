@@ -1,5 +1,5 @@
 import type { Text } from '@codemirror/state'
-import type { BranchFlow } from './branchFlow'
+import { flowPosition, type BranchFlow } from './branchFlow'
 import type { Node } from './enclosing'
 
 const simple = new Set([
@@ -46,7 +46,7 @@ function exit(doc: Text, item: Node, allowTail: boolean): BranchFlow['fallback']
     if (head.nextSibling && (head.nextSibling.name !== ';' || head.nextSibling.nextSibling)) return
   } else if (!allowTail || head.nextSibling || !expression(head)) return
   const text = label(doc, item)
-  if (text) return { kind: 'return', label: text, line: doc.lineAt(item.from).number }
+  if (text) return { kind: 'return', label: text, ...flowPosition(doc, item) }
 }
 
 export function rustFlow(doc: Text, body: Node): BranchFlow | undefined {
@@ -67,7 +67,7 @@ export function rustFlow(doc: Text, body: Node): BranchFlow | undefined {
     if (!condition || inner?.length !== 1) return
     const result = exit(doc, inner[0], false)
     if (!result) return
-    guards.push({ condition, line: line.number, exit: result })
+    guards.push({ condition, ...flowPosition(doc, branch, test), exit: result })
   }
   const fallback = exit(doc, items[items.length - 1], true)
   if (fallback) return { guards, fallback }

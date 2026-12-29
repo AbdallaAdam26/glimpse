@@ -10,13 +10,19 @@ export type BranchFlow = {
   fallback: Exit
 }
 
+export function flowPosition(doc: Text, node: Node, condition = node) {
+  const line = doc.lineAt(node.from)
+  if (line.length <= 160) return { line: line.number }
+  const from = condition.from < line.to ? condition.from : node.from
+  return { line: line.number, column: from - line.from }
+}
+
 export function conditionalFlow(doc: Text, test: Node, yes: Node, no: Node): BranchFlow {
   const source = (node: Node) => doc.sliceString(node.from, node.to)
-  const line = (node: Node) => doc.lineAt(node.from).number
-  const result = (node: Node): Exit => ({ kind: 'return', label: source(node), line: line(node) })
+  const result = (node: Node): Exit => ({ kind: 'return', label: source(node), ...flowPosition(doc, node) })
   return {
     form: 'conditional',
-    guards: [{ condition: source(test), line: line(test), exit: result(yes) }],
+    guards: [{ condition: source(test), ...flowPosition(doc, test), exit: result(yes) }],
     fallback: result(no),
   }
 }
@@ -59,7 +65,7 @@ function exit(doc: Text, node: Node): Exit | undefined {
   const label = doc.sliceString(node.from, node.to)
   if (kind === 'throw' && !node.getChild('Expression')) return
   if (/[\n\u2028\u2029]/.test(label)) return
-  return { kind, label, line: doc.lineAt(node.from).number }
+  return { kind, label, ...flowPosition(doc, node) }
 }
 
 export function branchFlow(doc: Text, { fn, body }: Enclosing, rangesPartial = false): BranchFlow | undefined {
@@ -77,7 +83,8 @@ export function branchFlow(doc: Text, { fn, body }: Enclosing, rangesPartial = f
     const condition = doc.sliceString(predicate.from + 1, predicate.to - 1).trim()
     const result = exit(doc, yes)
     if (!result || !condition || /[\n\u2028\u2029]/.test(condition)) return
-    guards.push({ condition, line: doc.lineAt(current.from).number, exit: result })
+    const test = predicate.getChild('Expression')
+    guards.push({ condition, ...flowPosition(doc, current, test ?? current), exit: result })
     if (no && no.name !== 'IfStatement') {
       const fallback = exit(doc, no)
       if (fallback && !items.length) return { guards, fallback }

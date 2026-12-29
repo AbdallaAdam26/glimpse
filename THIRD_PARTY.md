@@ -519,3 +519,5 @@ Case excerpt anchoring uses existing Lezer keyword positions and an original syn
 Panel placement uses the existing Glimpse split handle and Serde settings patterns. Browser and native fixtures are original.
 
 Switch summaries reuse Glimpse Flow and Lezer syntax. Explanations and synthetic fixtures are original.
+
+Flow preview positions use existing Lezer nodes and CodeMirror line offsets. Decoy strings and boundary regressions are original synthetic fixtures.
