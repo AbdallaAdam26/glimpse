@@ -64,10 +64,11 @@ type Props = {
   onNoteStatus: (status: NoteStatus) => void
   onChange: (text: string) => void
   busy: 'Creating' | 'Opening' | 'Reloading' | 'Saving' | 'Copying' | null
+  folder: ReactNode
   actions: (workspace: WorkspaceActions) => ReactNode
 }
 
-export default function Workspace({ pins, visit, readOnly, workspaceFile, workspaceLevel, searchHit, peekPosition, path, initialText, startEditing, text, original, onNoteStatus, onChange, busy, actions }: Props) {
+export default function Workspace({ pins, visit, readOnly, workspaceFile, workspaceLevel, searchHit, peekPosition, path, initialText, startEditing, text, original, onNoteStatus, onChange, busy, folder, actions }: Props) {
   const { settings, save, fileSummaries, setFileSummaries } = useReaderPreferences()
   const { defaultLevel, display, blockSummaries, summaryPlacement, focusDimming } = settings
   const [initialLevel] = useState(startEditing ? 4 : workspaceLevel ?? defaultLevel)
@@ -240,7 +241,7 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
       distractionFree={distractionFree} toggleDistractionFree={toggleDistractionFree}
       checkBlockCommands={checkBlockCommands} {...canSelect(text, context.block)}
       startWalkthrough={walkthrough.start} openDiagram={views?.direct ? openDiagram : undefined}
-      path={path} trail={distractionFree ? undefined : trail.items} jump={jump} panel={panel} panelKey={panelKey} toggle={toggle} actions={actions}
+      path={path} trail={distractionFree ? undefined : trail.items} jump={jump} panel={panel} panelKey={panelKey} toggle={toggle} folder={folder} actions={actions}
       localCompletions={localCompletions} busy={!!busy} noteStatus={notes.status} history={history.show}
       relatedTo={relatedTo}
       reference={workspaceFile ? () => reference.choose(true) : undefined} {...reader.actions} />

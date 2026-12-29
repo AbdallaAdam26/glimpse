@@ -6,6 +6,7 @@ import { useFileHint } from './useFileHint'
 import { SymbolTrail } from './SymbolTrail'
 import type { NoteStatus } from '../notes/model'
 import type { Panel, WorkspaceActions } from './commands'
+import { useFileOverflow } from './FileOverflow'
 import './fileBar.css'
 
 type Props = WorkspaceActions & {
@@ -15,17 +16,19 @@ type Props = WorkspaceActions & {
   panelKey: (event: KeyboardEvent<HTMLElement>) => void
   busy: boolean
   noteStatus: NoteStatus
+  folder: ReactNode
   actions: (workspace: WorkspaceActions) => ReactNode
 }
 
-export function FileBar({ trail, jump, panel, panelKey, busy, noteStatus, actions, ...workspace }: Props) {
+export function FileBar({ trail, jump, panel, panelKey, busy, noteStatus, folder, actions, ...workspace }: Props) {
   const { path, history, toggle, distractionFree } = workspace
   const { hint, events } = useFileHint()
+  const overflow = useFileOverflow(busy || distractionFree)
   const noteHint = noteStatus === 'draft' ? 'Unsaved draft' : noteStatus === 'saving' ? 'Saving' : undefined
   const name = path.split(/[\\/]/).pop() ?? path
 
   return (
-    <header {...events} className="filebar" data-quiet={distractionFree || undefined} onKeyDown={panelKey}>
+    <header {...events} className="filebar" data-quiet={distractionFree || undefined} onKeyDown={event => { overflow.keyDown(event); panelKey(event) }}>
       {hint}
       <div className="filepath" title={path}>
         {!distractionFree && !trail?.length && <span dir="rtl"><bdi>{path.slice(0, -name.length)}</bdi></span>}
@@ -35,6 +38,7 @@ export function FileBar({ trail, jump, panel, panelKey, busy, noteStatus, action
         </FileStatus>
       </div>
       {!distractionFree && <>
+        {overflow.more}
         <button className="action file-tool" aria-label="Outline" data-hint="Outline" aria-controls="outline" aria-expanded={panel === 'outline'}
           onClick={() => toggle('outline')}><FileIcon name="outline" /></button>
         {workspace.canInspect && <button className="action" aria-controls="context" aria-expanded={panel === 'context'}
@@ -42,8 +46,11 @@ export function FileBar({ trail, jump, panel, panelKey, busy, noteStatus, action
         <button className="action file-tool notes-toggle" aria-label="Notes" aria-description={noteHint} aria-controls="notes" aria-expanded={panel === 'notes'}
           aria-keyshortcuts="F9" data-hint={noteHint ? 'Notes · F9 · ' + noteHint : 'Notes · F9'} data-status={noteStatus}
           onClick={() => toggle('notes')}><FileIcon name="notes" /></button>
-        <button className="action file-tool" aria-label="History" data-hint="History" disabled={!!busy} aria-haspopup="dialog"
-          onClick={history}><FileIcon name="history" /></button>
+        <div {...overflow.group}>
+          <button className="action file-tool" aria-label="History" data-hint="History" disabled={!!busy} aria-haspopup="dialog"
+            onClick={history}><FileIcon name="history" /></button>
+          {folder}
+        </div>
       </>}
       {actions(workspace)}
       {distractionFree && <button className="action exit-reading" aria-label="Exit distraction-free mode"
