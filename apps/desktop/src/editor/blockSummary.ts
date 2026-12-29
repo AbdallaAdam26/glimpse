@@ -5,6 +5,7 @@ import type { BranchFlow } from './branchFlow'
 import { defaultExpression, defaultSummary } from './defaultSummary'
 import { conditionalSummary } from './conditionalSummary'
 import { tryCatchSummary } from './tryCatchSummary'
+import { objectReturn } from './objectReturn'
 import { filterMap, methodChain } from './methodChain'
 import { bindingFlow } from './bindingFlow'
 import { multiGuardSummary, singleGuardCall } from './multiGuardSummary'
@@ -127,6 +128,8 @@ export function blockSummary(doc: Text, block: Enclosing, bindings: Bindings, ra
   const statements = body.name === 'Block' ? body.getChildren('Statement') : null
   const returned = returnedExpression(body, statements)
   if (!rangesPartial && returned && !block.fn.getChild('async')) {
+    const summary = objectReturn(doc, returned, statements?.[0])
+    if (summary) return { summary }
     const chain = filterMap(doc, returned)
     if (chain && chain.length < 120) {
       return { summary: { text: chain + '.', line: doc.lineAt(statements?.[0].from ?? body.from).number } }
