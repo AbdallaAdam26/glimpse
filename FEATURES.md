@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Appearance keeps the edited field and validation feedback within reach on small screens. Undo, redo, failed Apply and dismissal restore usable keyboard focus. The design guide records the signed-in blank editor walkthrough. Verified an isolated production build and four focused Chromium tests. The WebKit keyboard regression passed with extra time for initial navigation only.
+
 - [x] When the Context panel changes shape, reveal clipped targets in Call path, Relationships and Callers. Leave already visible controls at their saved offsets. Verified an isolated production build, four Back navigation tests and two final viewport regressions covering all three views.
 
 - [x] Search options have larger pointer targets and a visible keyboard outline. At 320 × 420 px the panel leaves 33 more pixels for code in the editable fixture. Verified an isolated production build and 726 editor and search tests, including read-only and enlarged controls.

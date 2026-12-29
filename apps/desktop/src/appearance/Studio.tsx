@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { flushSync } from 'react-dom'
 import { isTauri } from '@tauri-apps/api/core'
 import { useThemeFiles } from './useThemeFiles'
 import { Fields } from './Fields'
@@ -19,6 +20,9 @@ type Props = {
 
 export function Studio({ saved, status, sample, close, apply }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const undo = useRef<HTMLButtonElement>(null)
+  const redo = useRef<HTMLButtonElement>(null)
+  const applyButton = useRef<HTMLButtonElement>(null)
   const [query, setQuery] = useState('')
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -42,9 +46,25 @@ export function Studio({ saved, status, sample, close, apply }: Props) {
 
   useLayoutEffect(() => { dialog.current!.showModal() }, [])
 
+  function history(action: 'undo' | 'redo') {
+    const active = document.activeElement
+    const field = active?.closest('.color-field')?.querySelector<HTMLInputElement>('input[type=text]')
+    flushSync(draft[action])
+    if (active?.isConnected && !active.matches(':disabled')) return
+    if (field?.isConnected) field.focus()
+    else (action === 'undo' ? redo : undo).current?.focus()
+  }
+
+  useLayoutEffect(() => {
+    if (failed && document.activeElement === document.body) applyButton.current?.focus()
+  }, [failed])
+
   function dismiss() {
     dialog.current?.close()
-    close()
+    flushSync(close)
+    if (document.activeElement === document.body && !document.querySelector('dialog[open]')) {
+      document.querySelector<HTMLButtonElement>('button[aria-controls="reading"]')?.focus({ preventScroll: true })
+    }
   }
 
   async function save() {
@@ -69,8 +89,7 @@ export function Studio({ saved, status, sample, close, apply }: Props) {
       if (key !== 'z' && key !== 'y') return
       event.preventDefault()
       if (busy) return
-      if (event.shiftKey || key === 'y') draft.redo()
-      else draft.undo()
+      history(event.shiftKey || key === 'y' ? 'redo' : 'undo')
     }}>
     {sample && <Sample />}
     <div className="studio" style={variables(palettes[theme]) as CSSProperties}>
@@ -81,8 +100,8 @@ export function Studio({ saved, status, sample, close, apply }: Props) {
           onClick={() => setComparing(!comparing)}>
           {comparing ? 'Show draft' : 'Compare'}
         </button>
-        <button disabled={busy || !draft.canUndo} onClick={draft.undo}>Undo</button>
-        <button disabled={busy || !draft.canRedo} onClick={draft.redo}>Redo</button>
+        <button ref={undo} disabled={busy || !draft.canUndo} onClick={() => history('undo')}>Undo</button>
+        <button ref={redo} disabled={busy || !draft.canRedo} onClick={() => history('redo')}>Redo</button>
       </header>
       <div className="studio-mode" role="group" aria-label="Color mode">
         {(['dark', 'light', 'system'] as const).map(mode =>
@@ -133,7 +152,7 @@ export function Studio({ saved, status, sample, close, apply }: Props) {
             onClick={event => files.run('export', event.currentTarget)}>Export theme</button>
         </div>}
         <button disabled={locked} onClick={dismiss}>Cancel</button>
-        <button className="apply" disabled={busy || !!invalid.length} onClick={save}>Apply</button>
+        <button ref={applyButton} className="apply" disabled={busy || !!invalid.length} onClick={save}>Apply</button>
       </footer>
     </div>
   </dialog>
