@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Appearance temporarily hides background notices and the summary strip in narrow windows. Closing the dialog restores them. Verified an isolated build, two focused Chromium regressions and before/after preview captures.
+
 - [x] Manual review accepts one plain or JSON-fenced response, rejects commentary and preserves the previous text on oversized input. Source and citation checks still apply. Verified an isolated production build and nine Chromium handoff tests.
 
 - [x] The native gate retains the exact prepared body and rechecks selection and consent around dispatch. Live client construction and renderer access remain disabled. Verified formatting and 526 offline native tests against the same Rust tree using synthetic responses.
