@@ -35,12 +35,12 @@
 #context .peek-insights { margin-block: 6px; font-size: 12px }
 #context .peek-insights .insights { margin-block: 0 }
 #context .peek-insights .source-link { color: var(--ink); font-size: inherit }
-#context .peek-line:focus {
+#context .peek-line[data-evidence], #context .peek-line:focus {
   background: color-mix(in srgb, var(--accent) 12%, transparent);
-  outline: 1px solid var(--accent);
   border-radius: 3px;
 }
-#context .peek-line:focus small { color: var(--accent) }
+#context .peek-line:focus { outline: 1px solid var(--accent) }
+#context .peek-line[data-evidence] small, #context .peek-line:focus small { color: var(--accent) }
 #context .peek-links {
   display: flex;
   flex-wrap: wrap;

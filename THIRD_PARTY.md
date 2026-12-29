@@ -607,3 +607,5 @@ On-demand evidence reuses existing React controls and Serde settings serializati
 Peek continuation reuses the existing local export resolver and React reader state. No new dependencies or external code.
 
 JSON fallback explanations use the existing parser bindings and syntax helpers. No new dependencies or external code.
+
+Imported source highlights reuse the existing React evidence handlers and local excerpt mapping. No new dependencies or external code.

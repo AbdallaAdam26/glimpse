@@ -1,4 +1,5 @@
 import { useEffect, useRef, type PointerEvent, type SyntheticEvent } from 'react'
+import { useEvidenceButtons } from './useEvidenceButtons'
 import type { BlockContext } from '../editor/blockContext'
 
 type EvidenceRow = { text: string; line: number }
@@ -64,13 +65,20 @@ function useEvidenceHandlers(evidence: Props['onEvidence']) {
 
 export function SourceInsights({ insights = [], summary, jump, local, imported, expandTradeoffs, onEvidence }: Props) {
   const handlers = useEvidenceHandlers(imported ? undefined : onEvidence)
+  const peekButton = useEvidenceButtons(imported ? onEvidence : undefined)
   function link(label: string, row: EvidenceRow, kind: keyof typeof labels = 'behavior') {
     const { text, line } = row
-    return <button key={label + line + text} className="action source-link" {...handlers(row)} onClick={() => jump(line)}
+    const activate = () => jump(line)
+    const events = imported ? peekButton(line, activate) : { ...handlers(row), onClick: activate }
+    return <button key={label + line + text} className="action source-link" {...events}
       aria-label={(imported ? 'Imported ' : '') + label + ' · ' + text + ' · line ' + line}>
       <span data-insight={kind}>{text}</span><small>L{line}</small>
     </button>
   }
+
+  const onToggle = imported ? (event: SyntheticEvent<HTMLDetailsElement>) => {
+    if (!event.currentTarget.open) onEvidence?.(undefined)
+  } : undefined
 
   const sentence = summary && link(imported ? 'summary' : 'Block summary', summary)
   if (!insights.length) return sentence ?? null
@@ -92,15 +100,15 @@ export function SourceInsights({ insights = [], summary, jump, local, imported, 
 
   return <div className="insights" role="group" aria-label={imported ? 'Imported source insights' : 'Source insights'}>
     {sentence}
-    {imported || groupBehavior ? behavior.length > 0 && <details>
+    {imported || groupBehavior ? behavior.length > 0 && <details onToggle={onToggle}>
       <summary>Behavior{groupBehavior && ' (' + behavior.length + ')'}</summary>
       {behavior}
     </details> : behavior}
-    {strengths.length > 0 && <details>
+    {strengths.length > 0 && <details onToggle={onToggle}>
       <summary>Strengths</summary>
       {strengths}
     </details>}
-    {tradeoffs.length > 0 && <details open={expandTradeoffs}>
+    {tradeoffs.length > 0 && <details open={expandTradeoffs} onToggle={onToggle}>
       <summary>Trade-offs</summary>
       {tradeoffs}
     </details>}

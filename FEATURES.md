@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Peek highlights a cited row on keyboard focus or pointer hover without moving the primary caret. Production build and 24 offline browser checks passed.
+
 - [x] Explain direct JSON parsing with a literal fallback and cite the ambiguity of returning null for malformed input. Production build and 670 editor checks passed.
 
 - [x] Following a verified function from Peek opens fresh Context at the destination without a second F8. Build and 15 isolated offline browser checks passed.

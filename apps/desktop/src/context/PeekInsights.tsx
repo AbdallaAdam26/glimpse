@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { importInsights } from '../editor/importInsights'
 import type { readPanelDefinition } from './peek'
+import type { ReportLine } from './useEvidenceLine'
 import { SourceInsights } from './SourceInsights'
 
 type Props = {
@@ -30,15 +31,16 @@ function explain({ excerpt, relativePath, imported }: Props) {
   }
 }
 
-export default function PeekInsights({ excerpt, relativePath, imported, highlight }: Props & {
-  highlight: (line: number) => void
+export default function PeekInsights({ excerpt, relativePath, imported, reveal, onEvidenceLine }: Props & {
+  onEvidenceLine: ReportLine
+  reveal: (line: number) => void
 }) {
   const info = useMemo(() => explain({ excerpt, relativePath, imported }), [excerpt, relativePath, imported])
   if (!info) return null
 
   return <div className="peek-insights" role="group" aria-label="Imported function">
     <div>Imported function · {imported}</div>
-    <SourceInsights imported summary={info.summary} insights={info.insights} jump={highlight} />
+    <SourceInsights imported summary={info.summary} insights={info.insights} jump={reveal} onEvidence={onEvidenceLine} />
     {info.partial && <div>Partial insights</div>}
     {info.omitted && <div>Some insights omitted · Evidence outside the visible excerpt.</div>}
   </div>
