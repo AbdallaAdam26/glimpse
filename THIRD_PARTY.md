@@ -669,3 +669,5 @@ OpenCode Go budget analysis references [Console budgets](https://opencode.ai/doc
 Shell controls use Glimpse theme tokens, browser layout APIs and existing Playwright fixtures. No new dependencies or third-party code.
 
 Manual explanation review reuses the existing Glimpse response schema, workspace checks and source insights. No additional dependencies or external code.
+
+Call preview positioning uses existing Glimpse components, theme tokens and browser layout APIs. No new dependency or external code.

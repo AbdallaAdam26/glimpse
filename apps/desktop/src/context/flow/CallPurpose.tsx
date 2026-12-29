@@ -49,20 +49,49 @@ export function CallPurpose({ button, purpose }: Target) {
   useLayoutEffect(() => {
     const node = tip.current
     const panel = button.closest('.call-path')
-    if (!node || !panel) return
-    function place() {
-      if (!node || !panel) return
+    const tree = button.closest('.call-tree')
+    const context = button.closest('#context')
+    if (!node || !panel || !tree || !context) return
+    const place = () => {
       const box = button.getBoundingClientRect()
-      const bounds = panel.getBoundingClientRect()
-      node.hidden = box.bottom <= bounds.top || box.top >= bounds.bottom
-      node.style.left = Math.max(8, Math.min(box.left, innerWidth - node.offsetWidth - 8)) + 'px'
-      node.style.top = (box.bottom + node.offsetHeight + 12 <= innerHeight
-        ? box.bottom + 6 : Math.max(4, box.top - node.offsetHeight - 6)) + 'px'
+      const viewport = context.hasAttribute('data-short') ? panel.parentElement : panel
+      const bounds = (viewport ?? panel).getBoundingClientRect()
+      const graph = tree.getBoundingClientRect()
+      const pane = context.getBoundingClientRect()
+      node.hidden = box.bottom <= Math.max(0, bounds.top, pane.top) ||
+        box.top >= Math.min(innerHeight, bounds.bottom, pane.bottom)
+      if (node.hidden) return
+
+      const gap = 8
+      const stacked = Math.round(pane.width) === innerWidth && !context.hasAttribute('data-expanded')
+      node.toggleAttribute('data-docked', stacked)
+      node.style.setProperty('--tree-width', graph.width + 'px')
+      const { width, height } = node.getBoundingClientRect()
+      if (stacked) {
+        node.style.left = '0px'
+        node.style.top = Math.max(0, pane.top - height) + 'px'
+        return
+      }
+
+      let left = Math.min(box.left, graph.right - width)
+      let top = graph.bottom + gap
+      if (top + height + gap > Math.min(bounds.bottom, innerHeight)) {
+        const space = width + 2 * gap
+        if (pane.left >= space || innerWidth - pane.right >= space) {
+          left = pane.left >= space ? pane.left - width - gap : pane.right + gap
+          top = Math.min(box.top, innerHeight - height - gap)
+        } else {
+          top = Math.max(bounds.top, graph.top) - height - gap
+        }
+      }
+      node.style.left = Math.max(gap, Math.min(left, innerWidth - width - gap)) + 'px'
+      node.style.top = Math.max(gap, top) + 'px'
     }
     place()
     const observer = new ResizeObserver(place)
     observer.observe(panel)
-    observer.observe(node)
+    observer.observe(tree)
+    observer.observe(context)
     window.addEventListener('scroll', place, true)
     window.addEventListener('resize', place)
     return () => {
