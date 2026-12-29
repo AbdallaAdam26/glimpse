@@ -178,7 +178,8 @@ test('desktop editor', async t => {
       window.explanationSource = explanationSource
       import { sliceSource } from './sourceRanges'
       window.sliceSource = sliceSource
-      import { resolveAnchor } from './noteAnchor'
+      import { resolveAnchor, sameNoteScope } from './noteAnchor'
+      window.sameNoteScope = sameNoteScope
       import { pythonReader } from './pythonStructure'
       window.pythonParser = pythonReader.parser
       import { rustReader } from './rustLanguage'

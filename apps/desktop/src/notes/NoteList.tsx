@@ -1,10 +1,13 @@
-import { useEffect, useMemo, useState } from 'react'
-import { resolveAnchor } from '../editor/noteAnchor'
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { resolveAnchor, sameNoteScope, type NoteAnchor } from '../editor/noteAnchor'
 import { kinds, type Note } from './model'
 import type { useNotes } from './useNotes'
 
 type Props = {
   store: ReturnType<typeof useNotes>
+  symbol: NoteAnchor | null
+  current: boolean
+  setCurrent: (current: boolean) => void
   text: string
   jump: (line: number) => void
 }
@@ -33,23 +36,33 @@ function useLocations(notes: Note[], text: string) {
   return { lines, locate }
 }
 
-export function NoteList({ store, text, jump }: Props) {
+export function NoteList({ store, symbol, current, setCurrent, text, jump }: Props) {
+  const scope = current ? symbol : null
   const { notes, setDraft, busy } = store
   const [query, setQuery] = useState('')
   const [removing, setRemoving] = useState<Note>()
+  useLayoutEffect(() => setRemoving(undefined), [scope])
   const { lines, locate } = useLocations(notes, text)
   const matches = useMemo(() => {
     const term = query.trim().toLowerCase()
-    if (!term) return notes
-    return notes.filter(({ body, kind, anchor }) =>
+    const visible = scope ? notes.filter(note => sameNoteScope(scope, note.anchor)) : notes
+    if (!term) return visible
+    return visible.filter(({ body, kind, anchor }) =>
       [body, kind, anchor.symbol, anchor.excerpt].some(part => part.toLowerCase().includes(term)))
-  }, [query, notes])
+  }, [query, notes, scope])
 
   if (!notes.length) return <p>No notes yet. Place the caret on a line, then choose New.</p>
   return <>
-    <input type="search" aria-label="Search notes" placeholder="Search notes and excerpts"
-      value={query} onChange={event => { setQuery(event.target.value); setRemoving(undefined) }} />
-    {!matches.length && <p role="status">No matches.</p>}
+    <div className="note-row">
+      <input type="search" aria-label="Search notes" placeholder={symbol ? 'Search notes' : 'Search notes and excerpts'}
+        value={query} onChange={event => { setQuery(event.target.value); setRemoving(undefined) }} />
+      {symbol && <select aria-label="Note scope" aria-description={symbol.symbol} title={'Current symbol · ' + symbol.symbol}
+        value={current ? 'current' : 'all'} onChange={event => setCurrent(event.target.value === 'current')}>
+        <option value="all">All</option>
+        <option value="current">Current symbol</option>
+      </select>}
+    </div>
+    {!matches.length && <p role="status">{scope && !query.trim() ? 'No notes for this symbol.' : 'No matches.'}</p>}
     <ul>
       {matches.map(note => {
         const { id, anchor, body, kind } = note

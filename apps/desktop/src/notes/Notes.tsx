@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef } from 'react'
-import type { NoteAnchor } from '../editor/noteAnchor'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { sameNoteScope, type NoteAnchor } from '../editor/noteAnchor'
 import { NoteExport } from './NoteExport'
 import { NoteForm } from './NoteForm'
 import { NoteList } from './NoteList'
@@ -16,6 +16,12 @@ type Props = {
 
 export default function Notes({ store, caret, text, jump, close }: Props) {
   const { busy, ready, error, full, draft } = store
+
+  const [current, setCurrent] = useState(false)
+  const symbol = store.notes.length && caret && sameNoteScope(caret, caret) ? caret : null
+  useLayoutEffect(() => {
+    if (!symbol) setCurrent(false)
+  }, [symbol])
 
   const panel = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
@@ -51,7 +57,8 @@ export default function Notes({ store, caret, text, jump, close }: Props) {
     {draft ? <NoteForm store={store} caret={caret}>{notices}</NoteForm> :
       <div className="note-scroll">
         {notices}
-        {ready && <NoteList store={store} text={text} jump={jump} />}
+        {ready && <NoteList store={store} text={text} jump={jump} symbol={symbol}
+          current={current} setCurrent={setCurrent} />}
       </div>}
   </aside>
 }

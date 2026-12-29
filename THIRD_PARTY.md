@@ -535,3 +535,5 @@ Block selection uses existing Glimpse context ranges and CodeMirror selection an
 Explanation typography uses existing Glimpse profile storage, Serde and CSS custom properties. Browser and native fixtures are original.
 
 Block matching reuses existing Glimpse range checks and CodeMirror multiple selections. Synthetic test fixtures are original.
+
+Current symbol note filtering uses existing Glimpse note anchors and original synthetic regression fixtures. No external code added.
