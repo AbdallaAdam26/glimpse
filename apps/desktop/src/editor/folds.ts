@@ -1,5 +1,5 @@
 import { readingProgress } from './readingProgress'
-import { foldedRanges, unfoldEffect } from '@codemirror/language'
+import { foldGutter, foldedRanges, unfoldEffect } from '@codemirror/language'
 import { EditorState, Transaction } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 
@@ -19,6 +19,7 @@ export function unfoldIntersecting(state: EditorState, ranges: readonly { from: 
 
 export const folding = [
   placeholders, refreshLabels, readingProgress,
+  foldGutter({ openText: '▾', closedText: '▸' }),
   EditorState.transactionExtender.of(tr => {
     if (!tr.isUserEvent('select.search') || tr.docChanged) return null
     const effects = unfoldIntersecting(tr.startState, tr.newSelection.ranges)

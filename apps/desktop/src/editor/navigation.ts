@@ -26,11 +26,14 @@ export function jumpToLine(view: EditorView, line: number, offset?: number) {
   view.focus()
 }
 
-export function revealPosition(view: EditorView, anchor: number, extra: StateEffect<unknown>[] = []) {
+export function revealPosition(view: EditorView, anchor: number, extra: StateEffect<unknown>[] = [], scrollFrom?: number) {
   const selection = EditorSelection.single(anchor)
+  const scroll = scrollFrom === undefined
+    ? EditorView.scrollIntoView(anchor, { y: 'center' })
+    : EditorView.scrollIntoView(EditorSelection.range(scrollFrom, anchor), { y: 'center', xMargin: 8 })
   view.dispatch({
     selection,
-    effects: [...reveal(view.state, selection, EditorView.scrollIntoView(anchor, { y: 'center' })), ...extra],
+    effects: [...reveal(view.state, selection, scroll), ...extra],
     annotations: [Transaction.addToHistory.of(false), recordJump(view, selection)],
   })
 }

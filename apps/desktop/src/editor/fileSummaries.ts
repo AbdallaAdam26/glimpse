@@ -3,7 +3,8 @@ import { StateEffect, StateField, Transaction, type EditorState } from '@codemir
 import { Decoration, EditorView, WidgetType } from '@codemirror/view'
 import { unfoldIntersecting } from './folds'
 import { revealPosition } from './navigation'
-import { labelSummary, type SummaryHint } from './summaryButton'
+import { summaryField } from './inlineSummary'
+import { labelSummary, summaryButton, type SummaryHint } from './summaryButton'
 
 export type FileSummaries = (line: number, offset: number, hint?: SummaryHint) => void
 export type SummaryRow = {
@@ -23,13 +24,11 @@ class FileSummary extends WidgetType {
   get estimatedHeight() { return 24 }
 
   toDOM(view: EditorView) {
-    const button = document.createElement('button')
-    button.type = 'button'
-    button.className = 'glimpse-inline-summary glimpse-file-summary'
+    const button = summaryButton(view)
+    button.classList.add('glimpse-file-summary')
     button.tabIndex = -1
     button.dataset.line = String(this.item.line)
     button.textContent = this.item.summary
-    button.onmousedown = event => event.preventDefault()
     this.bind(button, view)
     return button
   }
@@ -49,7 +48,7 @@ class FileSummary extends WidgetType {
     const current = () => button.isConnected && !view.compositionStarted && view.state.field(rows).includes(this)
     const reveal = () => {
       if (!range || !current() || !visible(view.state, this)) return
-      revealPosition(view, offset, unfoldIntersecting(view.state, [range]))
+      revealPosition(view, offset, unfoldIntersecting(view.state, [range]), view.state.doc.line(line).from)
       view.focus()
     }
     button.onclick = event => {
@@ -133,10 +132,10 @@ const measureGutter = {
 export const fileSummaryExtension = [
   rows,
   EditorView.updateListener.of(({ view, startState, state, viewportChanged, geometryChanged, transactions }) => {
+    if (!state.field(rows).length && !state.field(summaryField)) return
+    const first = !startState.field(rows).length && !startState.field(summaryField)
+    if (first || geometryChanged || transactions.some(tr => tr.reconfigured)) view.requestMeasure(measureGutter)
     if (!state.field(rows).length) return
-    if (!startState.field(rows).length || geometryChanged || transactions.some(tr => tr.reconfigured)) {
-      view.requestMeasure(measureGutter)
-    }
     if (!viewportChanged && state.field(rows) === startState.field(rows) &&
         state.field(foldState) === startState.field(foldState)) return
     const list = buttons(view)

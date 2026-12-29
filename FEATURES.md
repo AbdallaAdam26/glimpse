@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Inline summaries stay beside the gutter when panning. Escape returns focus to the editor, and active lines, fold controls and pressed summaries have distinct feedback. Verified with an isolated production build, 707 editor tests and narrow Chromium screenshots in dark and light themes. Native overlay scrollbars remain unverified.
+
 - [x] Verified that Quick Open restores the previous reading level for a recent file and uses the global default for a new file after clearing the folder override. Isolated production build and 10 focused Chromium tests passed.
 
 - [x] Verified focus returns to the Reading icon after theme changes. Isolated production build and 13 focused Chromium tests passed.
