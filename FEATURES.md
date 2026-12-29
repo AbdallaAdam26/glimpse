@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Read local summaries for simple returned JavaScript and TypeScript method chains. The desktop build and 550 editor and block browser checks passed.
+
 - [x] Local explanations only keeps parser insights and skips AI access review until reload. The desktop build and 97 offline checks passed, including cancellation and profile isolation.
 
 - [x] Follow a local call to its definition with Shift+Enter in Browse block summaries. Enter and click still select the call. Desktop build and 574 editor and navigation checks passed.
