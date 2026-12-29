@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { expansionChecks } from './expansionChecks.mjs'
 import { selectMatchChecks } from './selectMatchChecks.mjs'
+import { revealBlockChecks } from './revealBlockChecks.mjs'
 import { selectBlockChecks } from './selectBlockChecks.mjs'
 import { blockNavigationChecks } from './blockNavigationChecks.mjs'
 import { distractionFreeChecks } from './distractionFreeChecks.mjs'
@@ -11,6 +12,7 @@ export async function actionChecks(t, page, { mount, key, latest, sample }) {
   const run = (action, requestId = ++request) =>
     page.evaluate(command => window.jump(undefined, false, command), { action, requestId })
   await blockNavigationChecks(t, page, { mount, key, run })
+  await revealBlockChecks(t, page, { mount, run })
   await selectBlockChecks(t, page, { mount, run })
   await expansionChecks(t, page, { mount, key, run })
   await selectMatchChecks(t, page, { mount, run })

@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Reveal current block and Context declaration navigation unfold the relevant source while retaining unrelated folds. Production build and 695 focused offline checks passed.
+
 - [x] Save Entire file as the summary placement across launches and profiles. Verified with 87 native and 33 browser tests.
 
 - [x] Skim local explanations and trade-off hints directly in level 1 Outline. Verified with 674 editor and browser checks.

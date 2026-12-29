@@ -5,6 +5,7 @@ import { workspaceSymbols } from './editor/workspaceSymbols'
 import { ContextPanel } from './ContextPanel'
 import { diagramViews } from './context/flow/diagramViews'
 import { useEvidenceLine } from './context/useEvidenceLine'
+import { showDeclaration } from './navigation/useBlockCommandCheck'
 import { useReaderNavigation } from './navigation/useReaderNavigation'
 import { useSymbolTrail } from './navigation/useSymbolTrail'
 import { isFileShortcut } from './shortcuts'
@@ -94,6 +95,7 @@ export default function Sample({ reader, close }: Props) {
           } }}
           views={views} diagram={panel !== 'context'} enlarged={enlarged} toggleSize={() => setPanel(enlarged ? 'diagram' : 'expanded')}
           toggleDiagram={() => setPanel(panel === 'context' ? 'diagram' : 'context')} close={toggle}
+          showDeclaration={block => showDeclaration(root.current, path, block, navigation.actions.editor, jump)}
           jump={context.evidence} follow={context.follow} back={context.back} /> : <aside id="context" hidden />}
       </main>
     </div>

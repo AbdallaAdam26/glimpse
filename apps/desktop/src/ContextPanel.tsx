@@ -38,6 +38,7 @@ type Props = {
   toggleSize: () => void
   toggleDiagram: () => void
   close: () => void
+  showDeclaration: (block: BlockContext) => void
   jump: (line: number) => void
   follow: (target: number, origin: number, offset?: number) => void
   back?: () => void
@@ -56,7 +57,7 @@ type WalkthroughOrigin = {
 }
 
 export function ContextPanel({ workspaceFile: workspace, original, path, text, evidence, steps, walkthrough, navigationId, block, expandTradeoffs,
-  views, diagram, toggleDiagram, enlarged, toggleSize, close, jump, follow, back }: Props) {
+  views, diagram, toggleDiagram, enlarged, toggleSize, close, showDeclaration, jump, follow, back }: Props) {
   const { localOnly } = useReaderPreferences()
   const section = useRef<HTMLElement>(null)
   const [origin, setOrigin] = useState<WalkthroughOrigin>()
@@ -94,7 +95,7 @@ export function ContextPanel({ workspaceFile: workspace, original, path, text, e
             block={block} path={path} text={text} jump={jump} follow={follow} />
         </div>
       : <section ref={section} key={block.line + '-' + block.name} aria-label={block.name}>
-        <button className="action declaration" onClick={() => jump(block.line)}
+        <button className="action declaration" onClick={() => showDeclaration(block)}
           aria-label={'Show ' + block.name + ' at line ' + block.line}>
           <span>{block.kind}</span><span>{range(block.line, block.endLine)}</span>
           <code>{block.signature || block.name}</code>

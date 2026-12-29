@@ -6,17 +6,22 @@ import { EditorView } from '@codemirror/view'
 import { placeholders, refreshLabels } from './placeholders'
 import { replacementReview, reviewReplacements } from './replacementReview'
 
+export function unfoldIntersecting(state: EditorState, ranges: readonly { from: number, to: number }[]) {
+  const effects: ReturnType<typeof unfoldEffect.of>[] = []
+  const folds = foldedRanges(state)
+  for (const range of ranges) {
+    folds.between(range.from, range.to, (from, to) => {
+      if (from < range.to && to > range.from) effects.push(unfoldEffect.of({ from, to }))
+    })
+  }
+  return effects
+}
+
 export const folding = [
   placeholders, refreshLabels, readingProgress,
   EditorState.transactionExtender.of(tr => {
     if (!tr.isUserEvent('select.search') || tr.docChanged) return null
-    const effects: ReturnType<typeof unfoldEffect.of>[] = []
-    const folds = foldedRanges(tr.startState)
-    for (const range of tr.newSelection.ranges) {
-      folds.between(range.from, range.to, (from, to) => {
-        if (from < range.to && to > range.from) effects.push(unfoldEffect.of({ from, to }))
-      })
-    }
+    const effects = unfoldIntersecting(tr.startState, tr.newSelection.ranges)
     return { effects }
   }),
 ]
