@@ -18,14 +18,17 @@ function horizontal(route: HTMLElement, source: Element, target: Element, fork: 
   route.style.setProperty('--route-y', finish + 'px')
 }
 
-export function useFlowLayout(graph: RefObject<HTMLElement | null>) {
+export function useFlowLayout(graph: RefObject<HTMLElement | null>, simple: boolean) {
   useLayoutEffect(() => {
     const panel = graph.current!
+    const frame = panel.closest<HTMLElement>('#context')!
     const tree = panel.querySelector<HTMLElement>('.flow-tree')!
     const routes = Array.from(tree.querySelectorAll<HTMLElement>('.flow-route'))
     let width = panel.clientWidth
     let height = panel.clientHeight
     function measure() {
+      const compact = simple && panel.clientWidth < 640 && frame.clientHeight < 440
+      panel.toggleAttribute('data-overview', compact)
       const fork = tree.dataset.layout === 'fork'
       for (const route of routes) {
         const across = getComputedStyle(route).getPropertyValue('--across').trim() === '1'
@@ -43,10 +46,11 @@ export function useFlowLayout(graph: RefObject<HTMLElement | null>) {
       height = panel.clientHeight
     }
     const observer = new ResizeObserver(measure)
+    if (simple) observer.observe(frame)
     observer.observe(panel)
     observer.observe(tree)
     tree.querySelectorAll('.flow-route, .flow-node').forEach(node => observer.observe(node))
     measure()
     return () => observer.disconnect()
-  }, [graph])
+  }, [graph, simple])
 }

@@ -118,3 +118,48 @@
   tab-size: 4;
 }
 .branch-details small { display: block; color: var(--dim); font-size: 11px }
+
+#context:not([data-expanded]) .diagram-choice:has(+ [data-overview]) { padding-block: 3px }
+#context .branch-flow[data-overview] {
+  display: flex;
+  flex-direction: column;
+  scroll-padding-block: 4px;
+}
+.branch-flow[data-overview] > * { flex: none }
+.branch-flow[data-overview] .flow-tree {
+  order: -1;
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr);
+  row-gap: 3px;
+  margin: 0 0 10px;
+  max-width: none;
+}
+[data-overview] .flow-step { display: contents }
+[data-overview] .flow-route { grid-column: 1; align-items: center; justify-content: start }
+[data-overview] .flow-route.no { grid-row: 4 }
+[data-overview] .flow-route.yes { grid-row: 2 }
+[data-overview] .flow-route button { margin: 0; min-width: 36px; height: 26px }
+[data-overview] .flow-route svg {
+  width: 16px;
+  height: 16px;
+  top: calc(50% - 8px);
+  left: 39px;
+  transform: rotate(-90deg);
+}
+[data-overview] .flow-exit {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-area: 2 / 2 / 4;
+}
+[data-overview] .flow-tree > .flow-exit { grid-area: 4 / 2 / 6 }
+[data-overview] .flow-node {
+  min-height: 26px;
+  padding: 2px 7px;
+  line-height: 1.22;
+  border-radius: 8px;
+}
+[data-overview] .flow-tree button:focus-visible { outline-offset: 0 }
+
+#context[data-short] .branch-flow[data-overview] { padding-top: 2px }
+#context[data-short] [data-overview] .flow-tree { row-gap: 1px }
+[data-overview] .flow-tree button:active { border-color: var(--active-path) }
