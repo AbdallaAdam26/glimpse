@@ -71,6 +71,49 @@ test('validateSession traces through readCache and expiry before the final compa
   assert.deepEqual(errors, [])
 })
 
+test('readCache traces the missing-entry guard to JSON.parse and links its parsing risk', async t => {
+  const text = await readFile(fixture, 'utf8')
+  const { page, key, editor, command, click, active, calls, errors } = await openReader(t, '/demo/session.ts', text)
+  await editor.getByText('readCache', { exact: true }).last().click()
+  await command('Summary')
+  await key('Escape')
+  await key('F8')
+  const statement = '  return JSON.parse(entry)'
+  assert.doesNotMatch(await editor.innerText(), /JSON[.]parse/)
+  const insights = page.getByRole('group', { name: 'Source insights' })
+  await insights.getByText('Trade-offs', { exact: true }).press('Space')
+  const warning = insights.getByRole('button', { name: /Trade-off .*Malformed input can make JSON[.]parse throw a SyntaxError.*line 18/ })
+  await warning.press('Enter')
+  assert.equal(await active.innerText(), statement)
+  assert.ok(await editor.evaluate(el => el === document.activeElement))
+
+  await editor.getByText('readCache', { exact: true }).last().click()
+  await command('Toggle fold')
+  assert.doesNotMatch(await editor.innerText(), /JSON[.]parse/)
+  await click('Diagram')
+  await page.getByRole('region', { name: 'Direct relationships for readCache' }).waitFor()
+  await click('Flow')
+  const flow = page.getByRole('region', { name: 'Branch flow for readCache' })
+  await flow.waitFor()
+  assert.deepEqual(await flow.locator('.flow-node span').allTextContents(), [
+    'const entry = cache.get(key)', 'if (entry === undefined)', 'return null', 'return JSON.parse(entry)',
+  ])
+  const selected = flow.locator('[data-current=true] .flow-node span')
+  await flow.getByRole('button', { name: 'Yes · entry === undefined, to line 17' }).press('Enter')
+  assert.equal(await selected.innerText(), 'return null')
+  await flow.getByRole('button', { name: 'No · entry === undefined, to line 18' }).press('Space')
+  assert.equal(await selected.innerText(), 'return JSON.parse(entry)')
+  assert.doesNotMatch(await editor.innerText(), /JSON[.]parse/)
+  await flow.getByRole('button', { name: 'return JSON.parse(entry), line 18' }).press('Enter')
+  assert.equal(await flow.locator('.branch-details code').textContent(), statement)
+  await flow.getByRole('button', { name: 'Show source at line 18' }).press('Enter')
+  assert.equal(await active.innerText(), statement)
+  assert.ok(await editor.evaluate(el => el === document.activeElement))
+
+  assert.deepEqual(await calls(), [['open_file', {}]])
+  assert.deepEqual(errors, [])
+})
+
 test('consecutive bindings preserve order, long-line anchors and invalidation on extra work', async t => {
   const text = [
     'function check(raw, limit) {',

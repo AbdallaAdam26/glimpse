@@ -5,7 +5,7 @@ import { conditionalSummary } from './conditionalSummary'
 import { tryCatchSummary } from './tryCatchSummary'
 import { methodChain } from './methodChain'
 import { bindingFlow } from './bindingFlow'
-import { multiGuardSummary } from './multiGuardSummary'
+import { multiGuardSummary, singleGuardCall } from './multiGuardSummary'
 import { exitText, guardTest, resultText, simpleName } from './insightSyntax'
 
 const unsupported = new Set([
@@ -125,9 +125,11 @@ export function blockSummary(doc: Text, block: Enclosing, rangesPartial = false)
   if (statements?.length === 1 && statements[0].name === 'TryStatement') {
     return rangesPartial ? undefined : tryCatchSummary(doc, statements[0])
   }
+  let branchFlow
   if (!rangesPartial && statements && statements.length >= 3) {
     const multiple = multiGuardSummary(doc, statements)
     if (multiple) return { ...multiple, branchFlow: bindingFlow(doc, block.fn, statements) }
+    if (singleGuardCall(doc, statements)) branchFlow = bindingFlow(doc, block.fn, statements)
   }
   if (statements?.[1]?.name === 'IfStatement' && singleConst(statements[0])) statements.shift()
   if (statements && (!statements.length || statements.length > 2)) return
@@ -137,5 +139,5 @@ export function blockSummary(doc: Text, block: Enclosing, rangesPartial = false)
     if (returned) text = methodChain(doc, returned)
   }
   if (!text || text.length >= 120 || /[\r\n\u2028\u2029]/.test(text)) return
-  return { summary: { text: text + '.', line: doc.lineAt(statements?.[0].from ?? body.from).number } }
+  return { ...(branchFlow && { branchFlow }), summary: { text: text + '.', line: doc.lineAt(statements?.[0].from ?? body.from).number } }
 }
