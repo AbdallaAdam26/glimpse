@@ -38,6 +38,20 @@ fn feed(pending: &mut Pending<'_>, text: &str, final_model: &str) -> Result<(), 
 }
 
 #[test]
+fn rejects_invalid_evidence_with_matching_target() {
+    use crate::reviewed_selection::fixtures::{check_evidence, fixture, selection};
+
+    let fixture = fixture();
+    check_evidence(&fixture["answer"], Error::WrongCandidate, |answer| {
+        let (review, lease) = granted(scope(WORKSPACE).unwrap());
+        let (_, mut pending) =
+            prepare(current(&review), lease, MODEL, selection(&fixture)).unwrap();
+        feed(&mut pending, &answer.to_string(), MODEL).unwrap();
+        pending.accept(current(&review), selection(&fixture))
+    });
+}
+
+#[test]
 fn a_wrong_final_model_discards_an_otherwise_matching_answer() {
     let (review, lease) = granted(scope(WORKSPACE).unwrap());
     let mut pending = start(current(&review), lease).unwrap();

@@ -34,7 +34,13 @@ The [shared prompt](../apps/desktop/src-tauri/src/providers/schema.rs) requires 
 
 Multilingual identifiers, operators and emoji sequences can provide visible evidence. Count all original UTF-16 code units when measuring offsets, including invisible characters and line breaks. Neither builder strips characters from the reviewed source.
 
-The Rust parsers return candidate text. Prompt instructions and JSON shape checks cannot establish visibility or semantic relevance. The [frontend validator](../apps/desktop/src/intelligence/explanation.ts) must check claim text, spans and citation lines before display. A visible span alone does not prove the explanation is accurate.
+The Rust envelope parsers return original candidate text. After matching the request ID, revision and selection bounds, [ReviewedSelection](../apps/desktop/src-tauri/src/reviewed_selection.rs) must call [`providers::valid_evidence(candidate, source, from)`](../apps/desktop/src-tauri/src/providers/evidence.rs) with the reviewed source and its absolute start. A failed evidence check maps to `WrongCandidate`. The helper returns only a boolean and never rewrites the answer.
+
+The native check requires exactly the target fields, one behavior claim and arrays of up to three strengths and three tradeoffs each. Each claim has only `text`, `from` and `to`. It rejects duplicate JSON keys, invisible prose, control and bidirectional formatting characters in prose, and repeated claims after normalizing whitespace and a final period. Limits are 8,192 UTF-16 units per candidate and 240 per claim text. Every half-open span must lie within the selection, preserve surrogate pairs and contain meaningful characters.
+
+The [frontend validator](../apps/desktop/src/intelligence/explanation.ts) remains authoritative for display and computes the first meaningful citation offset and line. Neither check can establish semantic relevance, detect every paraphrase or guarantee the narrowest supporting span. Native offsets require unsigned integer JSON tokens, so decimal or exponent notation can fail even when JavaScript reads an integer.
+
+Run `cargo test --locked --offline --lib providers::tests::evidence` from `apps/desktop/src-tauri` for the synthetic fixture and boundary cases.
 
 ## Supported paths reviewed 2026-12-28
 

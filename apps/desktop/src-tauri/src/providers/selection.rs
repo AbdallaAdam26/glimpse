@@ -1,4 +1,6 @@
-const MAX_SAFE_INTEGER: u64 = (1 << 53) - 1;
+pub(super) const MAX_SAFE_INTEGER: u64 = (1 << 53) - 1;
+pub(super) const MAX_SOURCE_BYTES: usize = 128 * 1024;
+pub(super) const MAX_SOURCE_UNITS: u64 = 128_000;
 
 pub struct Selection<'a> {
     pub request_id: &'a str,
@@ -18,8 +20,8 @@ impl Selection<'_> {
             && self.from < self.to
             && self.to <= MAX_SAFE_INTEGER
             && (1..=self.from + 1).contains(&self.first_line)
-            && self.to - self.from <= 128_000
-            && self.source.len() <= 128 * 1024
+            && self.to - self.from <= MAX_SOURCE_UNITS
+            && self.source.len() <= MAX_SOURCE_BYTES
             && self
                 .source
                 .chars()

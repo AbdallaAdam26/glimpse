@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Native ChatGPT and OpenCode Go gates reject invalid evidence before handing off candidate text. Passed 142 Rust tests and 17 frontend checks offline.
+
 - [x] Expand syntax selection is available through Commands and Cmd/Ctrl+I with Back support. Desktop build and 662 editor and browser checks passed.
 
 - [x] F8 explains matching JS and TS truthiness and object guards in local and imported functions. Desktop build and 665 checks passed.
