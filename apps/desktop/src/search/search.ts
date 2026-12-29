@@ -2,6 +2,7 @@ import type { Site } from '../context/workspace/scan'
 export type { TargetRequest as SearchHit } from '../editor/textTarget'
 
 export type SearchOptions = { ignoreCase?: true; wholeWord?: true }
+export type MatchFilters = SearchOptions & { exactName?: true }
 type Position = { relativePath: string; line: number; column: number }
 export type Match = Position & { preview: string; matched?: string }
 export type SymbolMatch = Position & { name: string; kind: string }

@@ -1,14 +1,14 @@
 import { pathFilterError } from '../editor/searchPath'
 import type { SymbolFilter } from '../editor/symbolFilter'
-import type { SearchOptions } from './search'
+import type { MatchFilters } from './search'
 
 const kinds = { all: 'All', callable: 'Callable', type: 'Type', other: 'Other' } satisfies Record<SymbolFilter, string>
 
 type Props = {
   kind?: SymbolFilter
   changeKind: (kind: SymbolFilter) => void
-  options: SearchOptions
-  toggle: (key: keyof SearchOptions) => void
+  options: MatchFilters
+  toggle: (key: keyof MatchFilters) => void
   path: string
   editPath: (path: string) => void
   rejectPath: (message: string) => void
@@ -30,8 +30,10 @@ export function MatchOptions({ kind, changeKind, options, toggle, path, editPath
     </label>}
     <label><input type="checkbox" checked={!!options.ignoreCase} disabled={disabled}
       onChange={() => toggle('ignoreCase')} />Ignore case</label>
-    {!kind && <label id="whole-word-label"><input type="checkbox" checked={!!options.wholeWord} disabled={disabled}
-      onChange={() => toggle('wholeWord')} />Whole word</label>}
+    {kind ? <label id="exact-name-label"><input type="checkbox" checked={!!options.exactName} disabled={disabled}
+      onChange={() => toggle('exactName')} />Exact name</label>
+      : <label id="whole-word-label"><input type="checkbox" checked={!!options.wholeWord} disabled={disabled}
+        onChange={() => toggle('wholeWord')} />Whole word</label>}
     <div className="search-path">
       <label htmlFor="path-filter">Path contains</label>
       <input id="path-filter" value={path} readOnly={disabled} placeholder="src/ or .rs" autoComplete="off"

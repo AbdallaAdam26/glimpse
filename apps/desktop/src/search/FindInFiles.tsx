@@ -102,7 +102,7 @@ export function FindInFiles({ symbols, location, navigate, openMatch, close }: P
       </div>
       <div className="search-query">
         <input ref={input} autoFocus role="combobox" aria-label={symbols ? 'Symbol name' : 'Search text'}
-          aria-describedby={options.wholeWord ? 'search-scope whole-word-label' : 'search-scope'}
+          aria-describedby={options.exactName ? 'search-scope exact-name-label' : options.wholeWord ? 'search-scope whole-word-label' : 'search-scope'}
           aria-autocomplete="none" aria-controls="file-matches" aria-expanded={!!count}
           aria-activedescendant={count ? 'match-' + index : undefined}
           autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder={symbols ? 'Find a declaration by name' : 'Find literal text'} readOnly={opening}

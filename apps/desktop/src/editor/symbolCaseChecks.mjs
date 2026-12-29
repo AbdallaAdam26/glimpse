@@ -3,6 +3,38 @@ import assert from 'node:assert/strict'
 export async function symbolCaseChecks(t, page, mount, search, hit) {
   const folded = (text, query, path, filter = 'all') => search(text, query, path, filter, true)
 
+  const exact = (text, query, path, filter = 'all', ignoreCase = false) =>
+    search(text, query, path, filter, ignoreCase, true)
+
+  await t.test('Exact name excludes partial names and other kinds before counting 100 results', async () => {
+    const prefix = Array.from({ length: 105 }, (_, i) => 'function Read' + i + '() {}')
+    const source = [...prefix, 'class Read {}', 'function Read() {}', 'function read() {}'].join('\n')
+    assert.equal((await search(source, 'Read')).truncated, true)
+    const first = hit('Read', 'function', 107, 10)
+    assert.deepEqual(await exact(source, 'Read', 'a.ts', 'callable'), { matches: [first], truncated: false })
+    assert.deepEqual(await exact(source, 'READ', 'a.ts', 'callable', true),
+      { matches: [first, hit('read', 'function', 108, 10)], truncated: false })
+    const methods = Array.from({ length: 101 }, (_, i) => 'class A' + i + ' { Read() {} }')
+    const capped = await exact(methods.join('\n'), 'Read', 'a.js')
+    assert.equal(capped.matches.length, 100)
+    assert.equal(capped.truncated, true)
+  })
+
+  await t.test('Exact name preserves Unicode spelling and literal punctuation with optional case folding', async () => {
+    const prefix = '/* 🌱 */ fn '
+    const rust = 'fn Pre𐐀CaféΣ() {}\r\n' + prefix + '𐐀CaféΣ() {}\r\nfn 𐐀CaféΣExtra() {}'
+    assert.deepEqual(await exact(rust, '𐐨caféς', 'lib.rs', 'callable', true),
+      { matches: [hit('𐐀CaféΣ', 'function', 2, prefix.length + 1)], truncated: false })
+    assert.deepEqual((await exact(rust, '𐐨caféς', 'lib.rs')).matches, [])
+    const py = 'def Straße(): pass\ndef Straße2(): pass'
+    assert.deepEqual((await exact(py, 'STRAẞE', 'a.py', 'callable', true)).matches, [hit('Straße', 'function', 1, 5)])
+    assert.deepEqual((await exact(py, 'STRASSE', 'a.py', 'callable', true)).matches, [])
+    const js = 'class Box { "Read.*"() {} "ReadAll"() {} $Read() {} }'
+    assert.deepEqual((await exact(js, '"read.*"', 'a.js', 'callable', true)).matches, [hit('"Read.*"', 'method', 1, 13)])
+    assert.deepEqual((await exact(js, 'read.*', 'a.js', 'callable', true)).matches, [])
+    assert.deepEqual((await exact(js, '$Read', 'a.js')).matches.map(m => m.name), ['$Read'])
+  })
+
   await t.test('Ignore case uses Unicode simple folding and keeps exact names and UTF-16 columns', async () => {
     for (const ext of ['js', 'jsx', 'mjs', 'cjs', 'ts', 'tsx', 'mts', 'cts', 'py', 'pyi', 'rs']) {
       const path = 'Src/Reader.' + ext

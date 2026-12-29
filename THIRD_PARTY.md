@@ -503,3 +503,5 @@ Loop timing explanations reuse the existing Lezer Python and Rust syntax trees a
 Jump history uses the existing CodeMirror selection and scroll snapshot APIs, React and the Glimpse picker. Navigation tests use original synthetic fixtures. No new dependencies or copied code.
 
 Package entry hints use existing Serde and serde_json dependencies and original Glimpse scan logic. Tests use original synthetic manifests.
+
+Exact declaration filtering uses existing Glimpse parsers and JavaScript literal matching. Synthetic fixtures are original.
