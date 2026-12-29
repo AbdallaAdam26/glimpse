@@ -38,6 +38,13 @@ fn invalidated_reviews_never_dispatch() {
         Err(Error::Gate(go_gate::Error::StaleSelection))
     );
     let request = f.request();
+    let mut changed = f.selection();
+    changed.revision += 1;
+    assert_eq!(
+        request.execute(|| Some(Selection { ..changed }), || NOW, no_send),
+        Err(Error::Gate(go_gate::Error::StaleSelection))
+    );
+    let request = f.request();
     f.state.lock().unwrap().consent.revoke();
     assert_eq!(
         request.execute(|| Some(f.selection()), || NOW, no_send),
@@ -217,5 +224,29 @@ fn stale_usage_at_reply_disallows_release() {
     assert_eq!(
         result,
         Err(Error::Gate(go_gate::Error::Blocked(go::Block::UsageStale)))
+    );
+}
+
+#[test]
+fn unsuccessful_http_or_disabled_policy_never_releases_a_valid_answer() {
+    let f = Fixture::new();
+    let result = f.request().execute(
+        || Some(f.selection()),
+        || NOW,
+        |_, _, _| Ok::<_, ()>((429, f.response().to_string().into_bytes())),
+    );
+    assert_eq!(
+        result,
+        Err(Error::Gate(go_gate::Error::Message(
+            go::MessageError::HttpStatus
+        )))
+    );
+    let result = f.run(|| {
+        f.state.lock().unwrap().policy = go::Policy::Disabled;
+        f.response()
+    });
+    assert_eq!(
+        result,
+        Err(Error::Gate(go_gate::Error::Blocked(go::Block::Disabled)))
     );
 }

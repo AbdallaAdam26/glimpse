@@ -1,7 +1,7 @@
 use crate::{files::Session, workspace::commands::WorkspaceState};
 use glimpse::{
     consent::Consent,
-    go_gate::{self, Current, Pending},
+    go_gate::{self, Client, Current, Dispatch, Pending, Reply, TransportFailure},
     providers::{Selection, go},
 };
 use std::sync::{
@@ -76,7 +76,7 @@ impl<'a> Review<'a> {
         selection: Selection<'a>,
         now_ms: u64,
     ) -> Result<Request<'a>, Error> {
-        let (generation, body, pending) = self.verified(|files, state| {
+        let (generation, pending) = self.verified(|files, state| {
             if !files
                 .opened_text()
                 .is_some_and(|text| contains_selection(text, &selection))
@@ -88,16 +88,14 @@ impl<'a> Review<'a> {
                 .consent
                 .lease(&scope)
                 .ok_or(go_gate::Error::Blocked(go::Block::ConsentRequired))?;
-            let (body, pending) =
-                go_gate::prepare(state.current(self.id), expected, lease, selection, now_ms)?;
-            Ok((files.generation(), body, pending))
+            let pending =
+                Pending::prepare(state.current(self.id), expected, lease, selection, now_ms)?;
+            Ok((files.generation(), pending))
         })?;
         Ok(Request {
             review: self,
             generation,
-            expected: expected.clone(),
             pending,
-            body,
             cancelled: Arc::default(),
         })
     }
@@ -136,9 +134,7 @@ fn contains_selection(text: &str, selection: &Selection<'_>) -> bool {
 pub struct Request<'a> {
     review: Review<'a>,
     generation: u64,
-    expected: go::SessionId,
     pending: Pending<'a>,
-    body: String,
     cancelled: Arc<AtomicBool>,
 }
 
@@ -151,16 +147,39 @@ impl Cancellation {
     }
 }
 
-impl Request<'_> {
+impl<'a> Request<'a> {
     pub fn cancellation(&self) -> Cancellation {
         Cancellation(self.cancelled.clone())
     }
 
-    pub fn execute<'s, E>(
+    pub fn execute_http<'s>(
+        self,
+        selection: impl Fn() -> Option<Selection<'s>>,
+        now: impl Fn() -> u64,
+        client: Client<'_>,
+    ) -> Result<String, Error> {
+        self.run(selection, now, |dispatch, cancelled| {
+            dispatch.send(client, cancelled)
+        })
+    }
+
+    #[cfg(test)]
+    pub(crate) fn execute<'s, E>(
         self,
         selection: impl Fn() -> Option<Selection<'s>>,
         now: impl Fn() -> u64,
         transport: impl FnOnce(&go::SessionId, &str, &AtomicBool) -> Result<(u16, Vec<u8>), E>,
+    ) -> Result<String, Error> {
+        self.run(selection, now, |dispatch, cancelled| {
+            dispatch.send_with(cancelled, transport)
+        })
+    }
+
+    fn run<'s>(
+        self,
+        selection: impl Fn() -> Option<Selection<'s>>,
+        now: impl Fn() -> u64,
+        send: impl FnOnce(Dispatch<'a>, &AtomicBool) -> Result<Reply<'a>, TransportFailure>,
     ) -> Result<String, Error> {
         let live = |generation| {
             if self.cancelled.load(Ordering::Acquire) {
@@ -171,28 +190,20 @@ impl Request<'_> {
             }
             selection().ok_or(Error::Gate(go_gate::Error::StaleSelection))
         };
-        self.review.verified(|files, state| {
-            self.pending.recheck(
+        let dispatch = self.review.verified(|files, state| {
+            Ok(self.pending.authorize(
                 state.current(self.review.id),
                 &live(files.generation())?,
                 now(),
-            )?;
-            Ok(())
+            )?)
         })?;
-        if self.cancelled.load(Ordering::Acquire) {
-            return Err(Error::Cancelled);
-        }
-        let response = transport(&self.expected, &self.body, &self.cancelled);
+        let response = send(dispatch, &self.cancelled).map_err(|failure| match failure {
+            TransportFailure::Cancelled => Error::Cancelled,
+            TransportFailure::Unavailable => Error::Transport,
+        })?;
         self.review.verified(|files, state| {
             let selected = live(files.generation())?;
-            let (status, bytes) = response.map_err(|_| Error::Transport)?;
-            let answer = self.pending.accept(
-                state.current(self.review.id),
-                selected,
-                now(),
-                status,
-                &bytes,
-            )?;
+            let answer = response.accept(state.current(self.review.id), selected, now())?;
             if self.cancelled.load(Ordering::Acquire) {
                 return Err(Error::Cancelled);
             }
