@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { explanationSource } from '../editor/explanationSource'
 import { sourceWarnings } from '../editor/sourceWarnings'
 import type { BlockExplanationProps } from './BlockExplanation'
@@ -22,9 +22,14 @@ export function useExplanation({ block, path, text, resolve, workspace, localOnl
   const needed = !localOnly && (workspace ? matchesWorkspace(path, workspace) : !!resolve)
   const snapshot = useMemo(() => needed ? reviewSelection({ block, path, text }) : undefined,
     [needed, block, block?.revision, path, text])
+  const latest = useRef({ block, workspace })
+  useLayoutEffect(() => {
+    latest.current = { block, workspace }
+  }, [block, workspace])
   const selection = useMemo(() => snapshot && resolve ? {
     snapshot, resolve, id: workspace?.id, relativePath: workspace?.relativePath,
-  } : undefined, [snapshot, resolve, workspace?.id, workspace?.relativePath])
+  } : undefined, [path, text, snapshot?.revision, snapshot?.from, snapshot?.to, snapshot?.line,
+    snapshot?.source, resolve, workspace?.id, workspace?.relativePath])
   const [result, setResult] = useState<{
     selection: typeof selection
     outcome: Outcome | 'cancelled'
@@ -45,6 +50,7 @@ export function useExplanation({ block, path, text, resolve, workspace, localOnl
         active = undefined
         controller.abort()
         setResult(undefined)
+        const { block, workspace } = latest.current
         if (workspace?.id !== selection.id || workspace?.relativePath !== selection.relativePath ||
             (workspace && !matchesWorkspace(path, workspace))) return
         const next = reviewSelection({ block, path, text })
@@ -78,7 +84,7 @@ export function useExplanation({ block, path, text, resolve, workspace, localOnl
   const current = result?.selection === selection ? result : undefined
   const outcome = current?.outcome
   return {
-    snapshot,
+    snapshot: selection?.snapshot ?? snapshot,
     action: current?.action,
     explanation: typeof outcome === 'object' ? outcome : undefined,
     status: typeof outcome === 'string' ? outcome : undefined,

@@ -128,3 +128,88 @@ test('unmount aborts dispatched work even if the resolver ignores cancellation',
   await page.clock.runFor(400)
   assert.equal(await page.locator('#context').textContent(), '')
 })
+
+test('fresh parses of the current selection preserve settling, pending work and the open result', async t => {
+  const page = await mountWithClock(t)
+  await grant(page, 'project')
+  await select(page)
+  await page.clock.runFor(399)
+  await select(page, { line: 3 })
+  await page.clock.runFor(1)
+  assert.deepEqual(await signals(page), [false])
+  await select(page)
+  await page.clock.runFor(500)
+  assert.deepEqual(await signals(page), [false])
+  await page.evaluate(() => answer(0, 'Verified current selection'))
+  await page.getByText('Provider explanation').press('Enter')
+  await select(page, { line: 4 })
+  await page.clock.runFor(500)
+  assert.ok(await page.getByText('Verified current selection').isVisible())
+  assert.deepEqual(await signals(page), [false])
+})
+
+test('reparsing a cancelled selection keeps retry manual and ignores the previous answer', async t => {
+  const page = await mountWithClock(t)
+  await select(page)
+  await page.clock.runFor(400)
+  await page.getByRole('button', { name: 'Cancel' }).press('Enter')
+  await select(page)
+  await page.evaluate(() => answer(0, 'Late result'))
+  await page.clock.runFor(16000)
+  assert.deepEqual(await signals(page), [true])
+  assert.ok(await page.getByText('Explanation cancelled.').isVisible())
+  await page.getByRole('button', { name: 'Retry' }).press('Enter')
+  assert.deepEqual(await signals(page), [true, false])
+  await page.evaluate(() => answer(1, 'Manual retry'))
+  await page.getByText('Provider explanation').press('Enter')
+  assert.ok(await page.getByText('Manual retry').isVisible())
+  assert.doesNotMatch(await page.locator('#context').textContent(), /Late result/)
+})
+
+test('returning to a block, changing surrounding text or switching paths starts fresh', async t => {
+  const page = await mountWithClock(t)
+  const text = source + '\nfunction count() { return 42 }'
+  await select(page, { text })
+  await page.clock.runFor(400)
+  await page.evaluate(() => answer(0, 'Old selection'))
+  await page.getByText('Provider explanation').waitFor()
+  await select(page, { text, line: 6 })
+  const changed = text.replace('42', '43')
+  for (const options of [{ text }, { text: changed }, { text: changed, path: 'other.ts' }]) {
+    await select(page, options)
+    assert.equal(await page.getByText('Provider explanation').count(), 0)
+    await page.clock.runFor(399)
+    assert.ok((await signals(page)).every(Boolean))
+    await page.clock.runFor(1)
+    assert.equal((await signals(page)).at(-1), false)
+  }
+  assert.deepEqual(await signals(page), [true, true, true, false])
+})
+
+test('lookalike unverified blocks abort pending work and retry validates the latest parse', async t => {
+  const page = await mountWithClock(t)
+  await page.evaluate(() => {
+    const draw = window.render
+    window.render = patch => {
+      if (patch.block) window.latestBlock = patch.block
+      draw(patch)
+    }
+  })
+  await select(page)
+  await page.clock.runFor(400)
+  await page.evaluate(() => render({ block: { ...latestBlock } }))
+  assert.deepEqual(await signals(page), [true])
+  await page.evaluate(() => answer(0, 'Unverified'))
+  await page.clock.runFor(500)
+  assert.equal(await page.getByText('Provider explanation').count(), 0)
+  await select(page)
+  await page.clock.runFor(400)
+  await page.evaluate(() => requests[1].reject())
+  const retry = page.getByRole('button', { name: 'Retry' })
+  await retry.waitFor()
+  await select(page)
+  await page.evaluate(() => { latestBlock.partial = true })
+  await retry.press('Enter')
+  await page.clock.runFor(500)
+  assert.deepEqual(await signals(page), [true, true])
+})
