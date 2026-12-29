@@ -4,6 +4,16 @@ import { workspaceScan } from '../folders/workspaceScan'
 import { pickFolder, type Location } from '../folders/pickFolder'
 import type { FileSteps } from './useFileHistory'
 import { FilePicker } from './FilePicker'
+import './quickOpen.css'
+
+function folderLabel(folder: string) {
+  const root = folder.indexOf('/') + 1
+  if (root === folder.length) return <small dir="rtl"><bdi>{folder}</bdi></small>
+  return <small className="quick-folder">
+    <bdi>{folder.slice(0, root)}</bdi>
+    <span dir="rtl"><bdi>{folder.slice(root)}</bdi></span>
+  </small>
+}
 
 type Listing = { files: string[]; truncated: boolean }
 type Props = {
@@ -47,6 +57,7 @@ export function QuickOpen({ history, relatedTo, location, navigate, openFile, cl
   const choosing = !id && !error
   const busy = choosing ? 'Choosing folder…' : !listing && !error ? 'Listing files…' : undefined
   return <FilePicker history={history} title={relatedTo ? 'Related tests or source' : 'Quick Open'}
+    renderFolder={relatedTo ? undefined : folderLabel}
     placeholder={relatedTo ? 'Filter filename suggestions' : 'Search workspace files'}
     empty={relatedTo ? 'No related filenames found' : undefined} files={listing?.files} close={close}
     open={async path => id ? openFile(id, path) : false}

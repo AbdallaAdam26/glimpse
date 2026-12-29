@@ -673,3 +673,5 @@ Manual explanation review reuses the existing Glimpse response schema, workspace
 Call preview positioning uses existing Glimpse components, theme tokens and browser layout APIs. No new dependency or external code.
 
 Recovery draft layout uses the existing Glimpse preview and browser CSS. No new dependencies or external code.
+
+Quick Open uses the existing Glimpse picker and browser layout APIs. No external source or dependency added.

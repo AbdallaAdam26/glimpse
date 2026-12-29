@@ -1,0 +1,3 @@
+.picker li .quick-folder { display: flex }
+.quick-folder > bdi { flex: none; max-width: 50% }
+.quick-folder > * { overflow: hidden; text-overflow: ellipsis }
