@@ -577,3 +577,5 @@ Context reading order and focus tests use the original Atlas API fixture and exi
 Comparison explanations use existing branch flow and local walkthrough evidence with the original session fixture. No new dependencies or external code.
 
 Peek navigation reuses the existing Glimpse export resolver and Atlas fixture. No new dependencies or external code.
+
+Default expression summaries use the existing Lezer syntax tree with original rules and synthetic tests. No external code or new dependencies.

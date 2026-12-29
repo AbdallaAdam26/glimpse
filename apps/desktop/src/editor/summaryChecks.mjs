@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { defaultSummaryChecks } from './defaultSummaryChecks.mjs'
 import { singleGuardChecks } from './singleGuardChecks.mjs'
 import { conditionalSummaryChecks } from './conditionalSummaryChecks.mjs'
 import { tryCatchChecks } from './tryCatchChecks.mjs'
@@ -13,6 +14,7 @@ export async function summaryChecks(t, page, { mount, click, selection }) {
   const open = (source, path = 'summary.ts', level = 4) => mount(source, path, ++key, false, level, true)
   const jump = line => page.evaluate(value => window.jump(value), { line, requestId: ++request })
 
+  await defaultSummaryChecks(t, page, { open, current, click })
   await conditionalSummaryChecks(t, page, { open, summary, jump, click })
   await tryCatchChecks(t, page, { open, summary, current, click })
   await methodChainChecks(t, page, { open, summary, jump, click })
