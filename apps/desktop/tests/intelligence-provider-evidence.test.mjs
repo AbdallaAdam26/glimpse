@@ -142,7 +142,7 @@ test('only the latest local or provider preview survives overlapping hover and f
 test('multiline provider focus and hover preview and jump to the first meaningful cited lines', async t => {
   const page = await mountWithClock(t)
   const prefix = 'const marker = "🌱";\n\n'
-  const block = 'function read(x) {\n  \n  if (!x) {\n    return "🌿";\n  }\n\n  return x.trim();\n}'
+  const block = 'function read(x) {\n  \n  if (!x) {\n    return "🌿";\n  }\u200b\n\n  return x.trim();\n}'
   await page.evaluate(text => select({ text, line: 3, enabled: true }), (prefix + block).replaceAll('\n', '\r\n'))
   await page.clock.runFor(400)
   const target = await page.evaluate(() => requests[0].target)

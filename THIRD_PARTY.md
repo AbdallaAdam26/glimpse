@@ -487,3 +487,5 @@ Walkthrough command navigation reuses Glimpse’s parser steps, disclosure and c
 Custom reading shortcuts extend Glimpse’s existing editor controls, React settings and Serde profile format. Fixtures are synthetic. No external code or dependencies were added.
 
 Graphite, Ink Blue, Warm Paper and Silver Mist are original Glimpse palettes. They use the existing Appearance Studio controls and color format. No third-party theme files or dependencies added.
+
+The visible evidence rule uses ECMAScript Unicode property escapes and Glimpse’s existing provider instructions. Regressions use synthetic text. No provider output, credentials or external code were added.

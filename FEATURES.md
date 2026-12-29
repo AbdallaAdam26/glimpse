@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Reject invisible or delimiter-only citations and prose, preserving source offsets and meaningful Unicode content. Verified with 88 offline intelligence checks and 129 native tests, the desktop build, formatting and strict Clippy.
+
 - [x] Choose Graphite, Ink Blue, Warm Paper or Silver Mist in Appearance Studio. Desktop build and 32 focused appearance and theme checks passed.
 
 - [x] Remap seven F6 reading actions with conflict detection, live hints and portable profiles. Verified the desktop build, 594 editor and browser checks, 83 native settings tests, formatting and strict Clippy.
