@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] A single guard and its two outcomes can be read together at 320px without resizing the pane. More complex flows and larger text can still require scrolling. Verified an isolated production build, ten Chromium tests and narrow before/after screenshots.
+
 - [x] The provider guide separates manual review from connected inference, identifies OpenCode’s free-model restriction and traces the guarded Go client. Checked all 42 local Markdown references and verified the official inference restriction. No live inference was performed.
 
 - [x] Keyboard focus moves from a pending Call path to its first node as soon as it is ready. If the reader has moved on, the diagram leaves focus alone. Isolated production build and eight Chromium navigation tests passed.

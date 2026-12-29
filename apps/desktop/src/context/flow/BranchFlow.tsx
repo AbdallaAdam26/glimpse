@@ -30,7 +30,8 @@ export function BranchFlow({ flow, conditions, text, path, block, jump, onEviden
   const [target, setTarget] = useState(-1)
   const [expanded, expand] = useState(-1)
   const graph = useRef<HTMLElement>(null)
-  useFlowLayout(graph)
+  const simple = guards.length === 1 && !guards[0].before?.length && !flow.form
+  useFlowLayout(graph, simple)
   const fork = guards.length === 1 && (guards[0].before?.length ?? 0) <= 1
   const pair = guards.length === 2 && !guards.some(guard => guard.before?.length)
   const sequence = [...guards.flatMap(guard => [...(guard.before ?? []), guard, guard.exit]), fallback]
@@ -38,8 +39,15 @@ export function BranchFlow({ flow, conditions, text, path, block, jump, onEviden
   useLayoutEffect(() => {
     const panel = graph.current
     const selected = panel?.querySelector<HTMLElement>('[data-current=true]')
-    if (!panel || !selected) return
+    if (!panel) return
     const active = document.activeElement
+    if (!selected) {
+      if (panel.hasAttribute('data-overview')) {
+        panel.scrollTop = 0
+        if (active && panel.contains(active)) active.scrollIntoView({ block: 'nearest' })
+      }
+      return
+    }
     if (expanded < 0 && active && panel.contains(active)) {
       const distance = selected.getBoundingClientRect().bottom - active.getBoundingClientRect().top
       if (distance + 16 > panel.clientHeight) return
@@ -69,6 +77,7 @@ export function BranchFlow({ flow, conditions, text, path, block, jump, onEviden
   function node(index: number, kind: 'binding' | 'condition' | 'exit', label: string, explanation: string) {
     const { line, column } = sequence[index]
     const open = expanded === index
+    const split = simple && kind === 'exit' ? label.indexOf('(') : -1
     return <div key={index} className={'flow-' + kind} data-current={index === target}>
       <button {...preview(line)} id={id + index} className="flow-node" aria-expanded={open}
         aria-controls={open ? details : undefined} aria-describedby={open ? details + '-reason' : undefined}
@@ -77,7 +86,7 @@ export function BranchFlow({ flow, conditions, text, path, block, jump, onEviden
           setTarget(open ? -1 : index)
           expand(open ? -1 : index)
         }}>
-        <span dir="auto">{label}</span><small>L{line}</small>
+        <span dir="auto">{split > 0 ? <>{label.slice(0, split)}<wbr />{label.slice(split)}</> : label}</span><small>L{line}</small>
       </button>
       {open && <BranchDetails id={details} text={text} line={line} column={column} explanation={explanation} jump={jump} />}
     </div>

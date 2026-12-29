@@ -691,3 +691,5 @@ Appearance layout changes use existing Glimpse theme controls and browser CSS. N
 Diagram entry uses React layout effects and the existing Glimpse keyboard controls. No external source or dependency added.
 
 Provider access documentation cites the [OpenCode inference API](https://opencode.ai/docs/console/api/inference/) and [Go routing documentation](https://opencode.ai/docs/console/harnesses/). No external source code added.
+
+Flow overview uses existing Glimpse branch analysis and browser layout APIs. No new dependency or external code.
