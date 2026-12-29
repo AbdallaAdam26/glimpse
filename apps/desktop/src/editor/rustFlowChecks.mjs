@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { rustMatchChecks } from './rustMatchChecks.mjs'
 
 export async function rustFlowChecks(t, page, { mount, click }) {
   let id = 8500
@@ -9,6 +10,7 @@ export async function rustFlowChecks(t, page, { mount, click }) {
     return current()
   }
   const result = (label, line) => ({ kind: 'return', label, line })
+  await rustMatchChecks(t, page, { open, current, mount, click })
 
   await t.test('Rust Flow preserves exact conditions and tail expression in a folded Unicode impl method', async () => {
     const text = [

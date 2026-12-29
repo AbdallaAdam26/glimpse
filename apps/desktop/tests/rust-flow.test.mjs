@@ -109,3 +109,95 @@ test('live Rust edits reset the selected route and remove unsupported flow witho
   assert.deepEqual(await calls(), [['open_file', {}]])
   assert.deepEqual(errors, [])
 })
+
+test('Rust match traces the first matching arm or wildcard and jumps to folded patterns and results', async t => {
+  const lines = [
+    'fn pick(mode: i32) -> i32 {',
+    '    match mode {',
+    '        1 => first(),',
+    '        2 =>',
+    '            second(),',
+    '        _ => other(),',
+    '    }',
+    '}',
+  ]
+  const { page, key, click, editor, active, panel, flow, nodes, current, routes, calls, errors } =
+    await open(t, lines.join('\r\n'), true)
+  await panel.getByRole('region', { name: 'Direct relationships for pick' }).waitFor()
+  await click('Flow')
+  await flow.waitFor()
+  assert.match(await flow.innerText(), /match mode.*first matching arm.*_/)
+  assert.deepEqual(await nodes.allTextContents(), ['1', 'first()', '2', 'second()', 'other()'])
+  await flow.getByRole('button', { name: '1, line 3' }).focus()
+  await key('ArrowDown')
+  await key('Space')
+  assert.deepEqual(await routes(), ['No'])
+  assert.equal(await current.innerText(), '2')
+  await flow.getByRole('button', { name: 'Yes · mode matches 2, to line 5' }).press('Enter')
+  assert.deepEqual(await routes(), ['No', 'Yes'])
+  assert.equal(await current.innerText(), 'second()')
+  await click('No · mode matches 2, to line 6')
+  assert.deepEqual(await routes(), ['No', 'No'])
+  await key('End')
+  await key('Enter')
+  const details = flow.locator('.branch-details')
+  assert.match(await details.innerText(), /wildcard _.*mode matches no earlier pattern/)
+  assert.equal(await details.locator('code').textContent(), lines[5])
+  assert.ok(await editor.locator('.glimpse-fold').first().isVisible())
+  await key('Escape')
+  assert.deepEqual(await routes(), [])
+  for (const [label, line] of [['2', 4], ['second()', 5], ['other()', 6]]) {
+    await flow.getByRole('button', { name: label + ', line ' + line, exact: true }).press('Enter')
+    assert.equal(await details.locator('code').textContent(), lines[line - 1])
+    await key('Tab')
+    await key('Enter')
+    assert.equal(await active.innerText(), lines[line - 1])
+    assert.ok(await editor.evaluate(el => el === document.activeElement))
+  }
+  assert.deepEqual(await calls(), [['open_file', {}]])
+  assert.deepEqual(errors, [])
+})
+
+test('Rust string patterns keep literal spelling and clipped source, then invalidate on edits', async t => {
+  const gap = ' '.repeat(180)
+  const row = '    match mode { "on" => 1,' + gap + '"off" => 2,' + gap + '_ => 1 }'
+  const text = 'fn pick(mode: &str) -> i32 {\n' + row + '\n}'
+  const { page, key, click, editor, panel, flow, nodes, routes, status, errors } = await open(t, text)
+  await flow.waitFor()
+  assert.deepEqual(await nodes.allTextContents(), ['"on"', '1', '"off"', '2', '1'])
+  await page.setViewportSize({ width: 320, height: 480 })
+  await click('"off", line 2')
+  const excerpt = flow.locator('.branch-details code')
+  assert.equal((await excerpt.textContent()).trim(), '"off" => 2,')
+  assert.ok(await flow.evaluate(el => el.scrollWidth <= el.clientWidth && document.body.scrollWidth <= innerWidth))
+  await key('End')
+  await key('Enter')
+  assert.equal((await excerpt.textContent()).trim(), '_ => 1 }')
+  await editor.focus()
+  await key('ControlOrMeta+a')
+  await page.keyboard.insertText(text.replace('"off"', '"off" if ready'))
+  await status('Unsaved')
+  await flow.waitFor({ state: 'hidden' })
+  assert.equal(await panel.getByRole('button', { name: 'Flow', exact: true }).count(), 0)
+  await key('ControlOrMeta+z')
+  await status('Saved')
+  await flow.waitFor()
+  assert.deepEqual(await routes(), [])
+  assert.equal(await excerpt.count(), 0)
+  assert.deepEqual(errors, [])
+})
+
+test('unsupported Rust match patterns keep call evidence without offering Flow', async t => {
+  const arms = ['x', 'Some(1)', '1 | 2', '1 if ready', '1u32', '"one"']
+  const text = arms.map((pattern, i) =>
+    'fn pick' + i + '(mode: i32) -> i32 { match mode { ' + pattern + ' => first(), 2 => second(), _ => other() } }'
+  ).join('\n')
+  const { panel, editor, flow, errors } = await open(t, text)
+  for (const i of arms.keys()) {
+    if (i) await editor.getByText('pick' + i, { exact: true }).click()
+    await panel.getByRole('region', { name: 'Direct relationships for pick' + i }).waitFor()
+    assert.equal(await panel.getByRole('button', { name: 'Flow', exact: true }).count(), 0)
+    assert.equal(await flow.count(), 0)
+  }
+  assert.deepEqual(errors, [])
+})

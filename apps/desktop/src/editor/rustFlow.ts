@@ -1,5 +1,6 @@
 import type { Text } from '@codemirror/state'
 import { flowPosition, type BranchFlow } from './branchFlow'
+import { rustMatch } from './rustMatch'
 import type { Node } from './enclosing'
 
 const simple = new Set([
@@ -49,10 +50,14 @@ function exit(doc: Text, item: Node, allowTail: boolean): BranchFlow['fallback']
   if (text) return { kind: 'return', label: text, ...flowPosition(doc, item) }
 }
 
-export function rustFlow(doc: Text, body: Node): BranchFlow | undefined {
+export function rustFlow(doc: Text, body: Node, rangesPartial = false): BranchFlow | undefined {
   if (body.to - body.from > 4096) return
   const items = statements(body)
-  if (!items || items.length < 2) return
+  if (!items?.length) return
+  if (items.length === 1) {
+    if (rangesPartial) return
+    return rustMatch(doc, items[0], node => expression(node) ? label(doc, node) : undefined)
+  }
   const guards: BranchFlow['guards'] = []
   for (const item of items.slice(0, -1)) {
     const branch = item.firstChild
