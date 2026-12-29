@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] The offline Go transport now sets a 60-second timeout on each request. Regression tests cover late bytes, revocation at end of stream, cancellation inside a Unicode character and stale reviewed ranges. Formatting and 535 native tests passed in isolation. No live inference was attempted or enabled.
+
 - [x] The folder browser offers relevant next steps when a directory is empty. Clearing an unmatched filter restores keyboard focus without another directory request. Verified an isolated production build and 15 folder tests, including pointer and keyboard paths at 320, 768 and 1160 px.
 
 - [x] F8 groups repeated local outcomes while keeping each condition linked to its own line. Source review shows scope and sharing status once. Verified an isolated production build and 35 browser tests, including warning navigation and synthetic manual handoff. No live provider calls.

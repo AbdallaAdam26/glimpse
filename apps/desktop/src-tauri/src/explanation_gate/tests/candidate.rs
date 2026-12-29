@@ -1,4 +1,5 @@
 mod authorization;
+mod coordinates;
 
 use super::*;
 use serde_json::json;

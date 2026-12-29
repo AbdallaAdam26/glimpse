@@ -18,7 +18,6 @@ pub(super) fn client() -> Result<Client, TransportError> {
         .no_deflate()
         .no_zstd()
         .connect_timeout(Duration::from_secs(10))
-        .timeout(Duration::from_secs(60))
         .build()
         .map_err(|_| TransportError::Network)
 }
@@ -32,6 +31,7 @@ pub(super) fn request(client: &Client, message: Message<'_>) -> Result<Request, 
     session.set_sensitive(true);
     client
         .post(ENDPOINT)
+        .timeout(Duration::from_secs(60))
         .header(AUTHORIZATION, authorization)
         .header("x-opencode-session", session)
         .header(USER_AGENT, AGENT)

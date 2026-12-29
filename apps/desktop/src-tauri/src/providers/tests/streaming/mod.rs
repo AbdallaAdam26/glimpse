@@ -63,6 +63,20 @@ fn unicode_and_frame_boundaries_can_split_at_every_byte() {
 }
 
 #[test]
+fn cancellation_mid_utf8_delta_rejects_late_bytes_and_replacement_stream() {
+    let original = wire(&events(ANSWER));
+    let split = original.find('🦀').unwrap() + 1;
+    let replacement = wire(&events(&ANSWER.replace("1-2-3-4", "1-2-3-5")));
+    let mut stream = ResponseStream::default();
+    stream.push(&original.as_bytes()[..split]).unwrap();
+    stream.cancel();
+    for late in [&original.as_bytes()[split..], replacement.as_bytes()] {
+        assert_eq!(stream.push(late), Err(StreamError::Cancelled));
+    }
+    assert_eq!(stream.finish(), Err(StreamError::Cancelled));
+}
+
+#[test]
 fn cancellation_discards_partial_and_completed_text() {
     let events = events(ANSWER);
     for end in 0..=events.len() {
