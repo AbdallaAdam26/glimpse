@@ -1,6 +1,6 @@
 import { searchPanelOpen } from '@codemirror/search'
 import { StateEffect, StateField, type EditorState } from '@codemirror/state'
-import { EditorView, keymap, showTooltip, ViewPlugin, type Tooltip } from '@codemirror/view'
+import { EditorView, keymap, showTooltip, tooltips, ViewPlugin, type Tooltip } from '@codemirror/view'
 import { importAtCaret, type OpenImport, type PeekImport } from './importAtCaret'
 import { serialize } from './endings'
 import { referenceNavigation } from './referenceNavigation'
@@ -115,6 +115,15 @@ export function definitionPeek(path: string) {
 
   const extension = [
     peek,
+    tooltips({
+      tooltipSpace(view) {
+        const { clientWidth, clientHeight } = view.dom.ownerDocument.documentElement
+        const tip = view.state.field(peek)
+        const anchor = tip && view.coordsAtPos(tip.pos)
+        const inset = anchor ? Math.max(0, Math.min(8, anchor.left, clientWidth - anchor.right)) : 0
+        return { left: inset, top: inset, right: clientWidth - inset, bottom: clientHeight - inset }
+      },
+    }),
     referenceNavigation(view => workspace(view, openImport)),
     ViewPlugin.define(() => ({
       update(update) {

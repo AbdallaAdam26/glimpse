@@ -36,6 +36,8 @@
   padding-block: 0;
   margin-inline: 4px;
   background: var(--panel, #181b1f);
+  font-size: max(12px, 1em - 2px);
+  font-variant-numeric: tabular-nums;
 }
 .glimpse-tools button:disabled { opacity: .55; cursor: default; }
 .glimpse-tool-actions, .glimpse-tool-actions > div {
@@ -48,9 +50,12 @@
   color: var(--ink, #d9dce2);
   background: color-mix(in srgb, currentColor 7%, transparent);
 }
-.glimpse-buffer .glimpse-fold:hover {
+.glimpse-buffer .glimpse-fold:is(:hover, :focus-visible) {
   color: var(--accent, #9cc5fe);
-  background: var(--panel, #181b1f);
+  background: color-mix(in srgb, currentColor 10%, var(--panel, #181b1f));
+}
+.glimpse-buffer .glimpse-fold:active {
+  background: color-mix(in srgb, currentColor 18%, var(--panel, #181b1f));
 }
 .glimpse-review { color: var(--accent, #9cc5fe); padding: 4px 18px; font: 13px/1.5 system-ui; }
 .glimpse-buffer { flex: 1; min-height: 0; overflow: hidden; }
@@ -131,7 +136,9 @@
   .glimpse-levels:has(:focus-visible) button:not(:focus-visible) span { display: none; }
   .glimpse-levels button:focus-visible span { display: inline; }
   @media (hover: hover) {
-    .glimpse-levels:not(:has(:focus-visible)):has(button:hover) button:not(:hover) span { display: none; }
+    .glimpse-levels { pointer-events: none; }
+    .glimpse-levels button { pointer-events: auto; }
+    .glimpse-levels:hover button:not(:hover, :focus-visible) span { display: none; }
     .glimpse-levels button:hover span { display: inline; }
   }
   .glimpse-tools { padding-inline: 4px; }

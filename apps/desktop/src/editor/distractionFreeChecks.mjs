@@ -27,7 +27,7 @@ export async function distractionFreeChecks(t, page, { mount, key, latest, sampl
     assert.ok(await editing())
     assert.equal(await level(), '2')
     await key('F6')
-    await key('Tab')
+    await key(page.context().browser().browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab')
     await key('F6')
     assert.ok(await editing())
     assert.ok(await tools.isHidden())

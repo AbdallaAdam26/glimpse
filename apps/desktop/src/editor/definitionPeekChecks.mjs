@@ -112,6 +112,27 @@ export async function definitionPeekChecks(t, page, { mount, key, selection }) {
     await closed()
   })
 
+  await t.test('peek remains visible for a call inside the right edge inset', async () => {
+    const size = page.viewportSize()
+    const style = await page.addStyleTag({ content: 'body { margin: 0 }' })
+    try {
+      await open(' '.repeat(30) + 'run()\nfunction run() { return 1 }')
+      await caret(1, 32)
+      const x = await page.evaluate(() => view.coordsAtPos(32).left)
+      const width = Math.ceil(x) + 4
+      await page.setViewportSize({ width, height: 440 })
+      await peek()
+      await page.waitForFunction(() => document.querySelector('.glimpse-definition-peek')?.getBoundingClientRect().top >= 0)
+      const box = await tip.boundingBox()
+      assert.ok(box.x >= 0 && box.x + box.width <= width)
+      await key('Escape')
+      await closed()
+    } finally {
+      await style.evaluate(node => node.remove())
+      await page.setViewportSize(size)
+    }
+  })
+
   await t.test('peek fits a small window and marks clipped Unicode excerpts explicitly', async () => {
     const size = page.viewportSize()
     try {
@@ -126,8 +147,11 @@ export async function definitionPeekChecks(t, page, { mount, key, selection }) {
       await page.waitForFunction(() => document.querySelector('.glimpse-definition-peek')?.getBoundingClientRect().top >= 0)
       const box = await tip.boundingBox()
       assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= 321 && box.y + box.height <= 361, JSON.stringify(box))
+      assert.ok(box.x >= 7 && box.x + box.width <= 313, JSON.stringify(box))
+      assert.equal(await tip.locator('pre').evaluate(el => el.scrollWidth <= el.clientWidth), true)
       await key('Escape')
       await closed()
+      assert.ok(await page.evaluate(() => view.hasFocus))
     } finally {
       await page.setViewportSize(size)
     }

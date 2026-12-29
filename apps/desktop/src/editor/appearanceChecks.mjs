@@ -111,6 +111,37 @@ export async function appearanceChecks(t, page, { mount, click, sample, selectio
     }
   })
 
+  await t.test('fold cues stay aligned at larger type and return keyboard focus on reveal', async () => {
+    await mount(sample, 'fold-cue.ts', 205, false, 2)
+    await theme('light')
+    const gutter = '.cm-foldGutter span[data-folded]:visible'
+    const fold = page.locator('.glimpse-fold').first()
+    await page.evaluate(() => {
+      view.dom.closest('.glimpse-editor').style.setProperty('--glimpse-font-size', '20px')
+      view.requestMeasure()
+    })
+    await page.waitForFunction(() => view.contentDOM.querySelector('.cm-line').getBoundingClientRect().height >= 32)
+    assert.equal(await style(gutter), rgb(light.accent))
+    assert.equal(await style('.glimpse-fold', 'fontSize'), '18px')
+    const marker = await page.locator(gutter).first().boundingBox()
+    const row = await page.locator('.cm-line').first().boundingBox()
+    assert.ok(Math.abs(marker.y + marker.height / 2 - row.y - row.height / 2) < 1)
+    const background = () => style('.glimpse-fold', 'backgroundColor')
+    await fold.hover()
+    const hover = await background()
+    assert.notEqual(hover, rgb(light.panel))
+    await page.mouse.down()
+    assert.notEqual(await background(), hover)
+    await page.mouse.move(0, 0)
+    await page.mouse.up()
+    await fold.focus()
+    await page.keyboard.press('Enter')
+    assert.equal(await page.locator(gutter).count(), 0)
+    assert.ok(await page.evaluate(() => view.hasFocus))
+    assert.equal(await latest(), undefined)
+    await theme('dark')
+  })
+
   await t.test('folds, reading level, symbol outline and search respond to live colors', async () => {
     await mount(sample, 'folded.ts', 201, false, 2)
     await theme('light')
