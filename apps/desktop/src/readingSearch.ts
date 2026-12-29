@@ -19,6 +19,7 @@ const terms = {
   'Block summaries': 'summary function descriptions',
   'Summary placement': 'block summaries inline above declaration bottom line position',
   'Trade-off hints': 'tradeoff tradeoffs trade-offs concern indicator triangle summary evidence f8',
+  'Context side': 'panel sidebar position left right f8 diagram layout',
   'Evidence rows': 'context f8 source list visible count density compact',
   'Local explanations only': 'offline session review ai access context f8',
   'Peek insights': 'import imported definition explanation strengths trade-offs tradeoffs dependencies context f8',

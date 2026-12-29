@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Context side is searchable and portable across profiles. Left and right resize behavior verified with 26 browser and 85 native settings tests.
+
 - [x] Switch excerpts use parsed keyword columns. Verified long lines containing duplicate exits, strings and commented-out cases in the offline browser regression.
 
 - [x] F8 Flow traces simple JS/TS switches and links cases and exits back to source. Verified with 609 editor and diagram checks.
