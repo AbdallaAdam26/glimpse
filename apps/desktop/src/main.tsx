@@ -20,9 +20,11 @@ import { modifier } from './shortcuts'
 import './shell.css'
 import './folders/folders.css'
 
+const Sample = lazy(() => import('./Sample'))
 const Workspace = lazy(() => import('./Workspace'))
 
 function App() {
+  const [start, setStart] = useState<'home' | 'sample' | 'returned'>('home')
   const source = useSourceMode()
   const [location, setLocation] = useState<Location>()
   const workspaceLevel = useWorkspaceLevel(location?.id)
@@ -78,7 +80,7 @@ function App() {
   }
 
   return <div className="shell" style={style} inert={busy === 'Creating'}>
-    {!file && <PinRow pins={pins} focus={() => trigger.current?.focus()} />}
+    {!file && start !== 'sample' && <PinRow pins={pins} focus={() => trigger.current?.focus()} />}
     {file ? <Suspense fallback={<span role="status">Loading editor…</span>}>
       <ReaderPreferences value={reader}>
         <Workspace readOnly={source.readOnly} key={file.id} path={file.path} initialText={file.initialText} startEditing={file.startEditing}
@@ -87,10 +89,14 @@ function App() {
           onChange={change} busy={busy} actions={actions}
         />
       </ReaderPreferences>
+    </Suspense> : start === 'sample' ? <Suspense fallback={<span role="status">Loading sample…</span>}>
+      <Sample reader={reader} close={() => setStart('returned')} />
     </Suspense> : <main className="start">
       <img src={folio} width="84" height="84" alt="" />
       <h1>Glimpse</h1>
       {actions()}
+      <button className="action explore-sample" autoFocus={start === 'returned'} disabled={!!busy}
+        onClick={() => setStart('sample')}>Explore sample</button>
     </main>}
     {pins.error && <div className="notice" role="alert">
       <span>{pins.error}</span>

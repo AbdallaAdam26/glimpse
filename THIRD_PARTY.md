@@ -579,3 +579,5 @@ Comparison explanations use existing branch flow and local walkthrough evidence 
 Peek navigation reuses the existing Glimpse export resolver and Atlas fixture. No new dependencies or external code.
 
 Default expression summaries use the existing Lezer syntax tree with original rules and synthetic tests. No external code or new dependencies.
+
+Explore sample bundles the original Glimpse session.ts reader fixture as text and uses the existing CodeMirror reader. No external code or new dependencies.

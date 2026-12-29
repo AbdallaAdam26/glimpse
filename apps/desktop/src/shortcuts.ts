@@ -8,6 +8,10 @@ type Actions = Record<'create' | 'open' | 'save' | 'browse' | 'palette' | 'quick
   workspace?: WorkspaceActions
 }
 
+export function isFileShortcut(key: string, shift: boolean) {
+  return (shift ? ['o', 'p', 'f'] : ['n', 'o', 'p', 's', 'k', 't']).includes(key.toLowerCase())
+}
+
 export function useFileShortcuts({ create, open, save, browse, palette, quick, search, workspaceSymbols, workspace }: Actions) {
   const shortcut = useEffectEvent((event: KeyboardEvent) => {
     if (event.isComposing) return
@@ -36,8 +40,7 @@ export function useFileShortcuts({ create, open, save, browse, palette, quick, s
     if (key === 's' && event.target instanceof Element && event.target.closest('#notes form')) return
     if (key === 'p' && event.shiftKey && !workspace?.symbols) return
     if (key === 't' && !isTauri()) return
-    const keys = event.shiftKey ? ['o', 'p', 'f'] : ['n', 'o', 'p', 's', 'k', 't']
-    if (!keys.includes(key)) return
+    if (!isFileShortcut(key, event.shiftKey)) return
     event.preventDefault()
     if (['n', 'k', 'p', 'f', 't'].includes(key)) event.stopPropagation()
     if (event.repeat || document.querySelector('dialog[open]')) return
