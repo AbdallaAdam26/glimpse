@@ -2,6 +2,19 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { focused, setup } from './attachmentFixture.mjs'
 
+const review = preview => preview.getByRole('checkbox', { name: 'I reviewed the new selection' })
+const warning = preview => preview.getByRole('alert').filter({ hasText: 'Omissions were cleared' })
+
+async function blocked(app, attempts = []) {
+  const { page, preview, copy, copies } = app
+  assert.ok(await warning(preview).isVisible())
+  assert.equal(await review(preview).isChecked(), false)
+  assert.ok(await copy.isDisabled())
+  await copy.evaluate(node => node.click())
+  assert.deepEqual(await page.evaluate(() => window.attempts), attempts)
+  assert.deepEqual(await copies(), [])
+}
+
 const flagged = '  const password = "fixture-only 🌙"'
 const block = 'function read() {\r\n' + flagged + '\r  return 42\n}'
 const masked = block.replace(flagged, '[omitted]')
@@ -53,12 +66,18 @@ test('combined line numbers and budget track attachments while limit changes and
   assert.equal(await source.textContent(), block + '\n\n' + excerpt)
   const limit = preview.getByLabel('Copy limit')
   await limit.selectOption('8')
+  await blocked(app)
+  await review(preview).check()
   assert.ok(await copy.isDisabled())
+  await review(preview).uncheck()
   await omit(preview, 7).check()
   await omit(preview, 2).check()
   const expected = masked + '\n\n' + excerpt.replace(header, '[omitted]')
   assert.equal(await source.textContent(), expected)
   await preview.getByText(Buffer.byteLength(expected) + ' / 8192 UTF-8 bytes · 0 optional ranges omitted').waitFor()
+  await blocked(app)
+  await review(preview).press('Space')
+  assert.ok(await focused(review(preview)))
   assert.ok(await copy.isEnabled())
   await limit.selectOption('32')
   await attach.press('Enter')
@@ -74,6 +93,8 @@ test('combined line numbers and budget track attachments while limit changes and
   await preview.getByRole('button', { name: 'Remove excerpt' }).click()
   assert.equal(await source.textContent(), block)
   assert.equal(await omit(preview, 7).count(), 0)
+  assert.ok(await warning(preview).isVisible())
+  assert.ok(await copy.isDisabled())
   assert.deepEqual(errors, [])
 })
 
@@ -119,5 +140,115 @@ test('toggling during a deferred copy aborts it and omitted lines still require 
   assert.match(await source.textContent(), /one\n\[omitted\]\nthree$/)
   assert.equal((await reads()).length, 3)
   assert.deepEqual(await copies(), [])
+  assert.deepEqual(errors, [])
+})
+
+test('same-file changes require keyboard review even after restoring the original ranges', async t => {
+  const app = await setup(t, { direct: true, source: '/** Example */\n' + block, symbol: 'read', width: 320 })
+  const { preview, copy, copies, source, errors } = app
+  const docs = preview.getByRole('checkbox', { name: /Attached documentation/ })
+  await docs.check()
+  assert.equal(await review(preview).count(), 0)
+  assert.ok(await copy.isEnabled())
+  await omit(preview, 4).check()
+  await docs.uncheck()
+  assert.equal(await source.textContent(), block)
+  await blocked(app)
+  await docs.check()
+  await blocked(app)
+  await omit(preview, 4).press('Space')
+  await blocked(app)
+  await review(preview).press('Space')
+  assert.equal(await warning(preview).count(), 0)
+  assert.ok(await preview.evaluate(el => el.scrollWidth <= el.clientWidth))
+  assert.deepEqual(await copies(), [])
+  await copy.press('Enter')
+  await preview.getByText('Selected source copied.').waitFor()
+  assert.deepEqual(await copies(), ['/** Example */\n\n' + masked])
+  assert.deepEqual(errors, [])
+})
+
+test('removing a flagged attachment aborts pending copy and keeps review across clean selections', async t => {
+  const app = await setup(t)
+  const { page, preview, copy, copies, include, reads, errors } = app
+  await page.evaluate(() => { window.disk = 'before\none\napi_key = "fixture"\nthree' })
+  await include()
+  await omit(preview, 4).check()
+  await page.evaluate(() => { window.delayRead = true })
+  await copy.press('Enter')
+  await page.waitForFunction(() => !!window.resume)
+  await preview.getByRole('button', { name: 'Remove excerpt' }).press('Enter')
+  await page.waitForFunction(() => window.rejections === 1)
+  await page.evaluate(() => {
+    window.delayRead = false
+    window.resume()
+    window.disk = 'before\none\ntwo\nthree'
+  })
+  assert.equal(await preview.getByRole('group', { name: 'Omit from copy' }).count(), 0)
+  await blocked(app, ['write'])
+  await include()
+  await blocked(app, ['write'])
+  assert.equal((await reads()).length, 3)
+  await review(preview).check()
+  await page.evaluate(() => { window.disk += ' changed' })
+  await copy.press('Enter')
+  await preview.getByText(/Nothing copied/).waitFor()
+  assert.equal((await reads()).length, 4)
+  assert.deepEqual(await copies(), [])
+  assert.deepEqual(errors, [])
+})
+
+async function delayedImport(t) {
+  const primary = block.replace('return 42', 'return run()')
+  const definition = 'export function run() { return 7 }'
+  const app = await setup(t, { source: "import { run } from './lib'\n" + primary, symbol: 'read' })
+  const { page, preview } = app
+  await page.evaluate(text => {
+    window.importFile = { relativePath: 'lib.ts', text }
+    window.delayRead = true
+  }, definition)
+  await preview.getByRole('button', { name: /Attach imported/ }).click()
+  await preview.getByRole('button', { name: 'Include definition' }).click()
+  await page.waitForFunction(() => !!window.resume)
+  async function finish() {
+    await page.evaluate(() => { window.delayRead = false; window.resume() })
+    await preview.getByRole('button', { name: 'Remove excerpt' }).waitFor()
+  }
+  return { ...app, primary, definition, finish }
+}
+
+test('a delayed import clears newly checked omissions only behind a fresh review gate', async t => {
+  const app = await delayedImport(t)
+  const { preview, source, copy, copies, calls, errors, primary, definition, finish } = app
+  const line = omit(preview, 2)
+  await line.press('Space')
+  assert.equal(await source.textContent(), primary.replace(flagged, '[omitted]'))
+  await finish()
+  assert.equal(await source.textContent(), primary + '\n\n' + definition)
+  assert.equal(await line.isChecked(), false)
+  await copy.evaluate(node => node.click())
+  assert.deepEqual(await copies(), [])
+  await blocked(app)
+  const reads = async () => (await calls()).filter(([cmd]) => cmd === 'read_import_attachment').length
+  assert.equal(await reads(), 1)
+  await line.check()
+  await blocked(app)
+  await review(preview).press('Space')
+  await copy.press('Enter')
+  await preview.getByText('Selected source copied.').waitFor()
+  assert.deepEqual(await copies(), [primary.replace(flagged, '[omitted]') + '\n\n' + definition])
+  assert.equal(await reads(), 2)
+  assert.deepEqual(errors, [])
+})
+
+test('reviewing a range change while an import is pending cannot approve the later attachment', async t => {
+  const app = await delayedImport(t)
+  const { preview, finish, errors } = app
+  await omit(preview, 2).check()
+  await preview.getByRole('checkbox', { name: /Referenced import/ }).check()
+  await review(preview).check()
+  assert.ok(await review(preview).isChecked())
+  await finish()
+  await blocked(app)
   assert.deepEqual(errors, [])
 })
