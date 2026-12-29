@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Copy prompt retains keyboard focus during workspace verification. In WebKit at 320px and 1200px, Escape now closes the prompt and the deferred fixture records zero clipboard writes. Both cases failed before the change. The isolated production build and 14 Chromium tests passed. All clipboard operations were mocked.
+
 - [x] Readers can see that direct AI is unavailable and find manual review beside the source selection. Billing details expand on demand. An isolated production build and 19 Chromium tests passed using simulated workspace and clipboard operations. Native clipboard behavior remains unverified.
 
 - [x] A single guard and its two outcomes can be read together at 320px without resizing the pane. More complex flows and larger text can still require scrolling. Verified an isolated production build, ten Chromium tests and narrow before/after screenshots.

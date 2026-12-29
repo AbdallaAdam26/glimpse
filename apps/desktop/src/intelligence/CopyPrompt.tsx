@@ -30,6 +30,7 @@ export function CopyPrompt({ workspace, prompt, onCopied }: Props) {
 
   async function copy(button: HTMLButtonElement) {
     if (!allowed || pending.current) return
+    button.focus({ preventScroll: true })
     const controller = new AbortController()
     pending.current = controller
     setStatus('copying')

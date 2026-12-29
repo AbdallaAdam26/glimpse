@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { a, setup as workspaceFixture } from './pinFixture.mjs'
 import { mount, source } from './intelligence-fixture.mjs'
 
 const workspace = { id: 'project', relativePath: 'sample.ts' }
@@ -292,3 +293,56 @@ test('fenced responses still require the current target and meaningful citations
   await input.press('Escape')
   assert.deepEqual(await page.evaluate(() => [writes.length, jumps.length]), [0, 0])
 })
+
+for (const width of [320, 1200]) {
+  test('Escape cancels pending pointer copy at ' + width + 'px without refocusing the button', async t => {
+    const { page, quick, editor, errors } = await workspaceFixture(t, width)
+    await page.setViewportSize({ width, height: width === 320 ? 640 : 800 })
+    await page.evaluate(({ a, source }) => {
+      window.files[a] = source
+      window.writes = []
+      window.attempts = 0
+      Object.defineProperty(navigator, 'clipboard', { value: {
+        async write([item]) {
+          attempts++
+          try {
+            const blob = await item.getType('text/plain')
+            writes.push(await blob.text())
+          } finally {
+            window.settled = true
+          }
+        },
+      } })
+      const invoke = window.__TAURI_INTERNALS__.invoke
+      window.__TAURI_INTERNALS__.invoke = async (command, args) => {
+        if (command !== 'explanation_preflight') return invoke(command, args)
+        if (window.hold) await new Promise(resolve => { window.release = resolve })
+        return { providers: ['chatgpt', 'claude', 'opencode', 'opencode-go'].map((id, i) =>
+          ({ id, status: i === 0 || i === 3 ? 'disabled' : 'unsupported' })) }
+      }
+    }, { a, source })
+    await quick(a)
+    await editor.getByText('decode', { exact: true }).click()
+    await page.keyboard.press('F8')
+    const button = name => page.getByRole('button', { name, exact: true })
+    await button('Review AI access').press('Enter')
+    await button('Review source').press('Enter')
+    const preview = page.getByText('Preview AI prompt', { exact: true })
+    await preview.press('Enter')
+    await page.locator('.manual-handoff input').check()
+    await page.evaluate(() => { window.hold = true })
+    const copy = button('Copy prompt')
+    await copy.scrollIntoViewIfNeeded()
+    const box = await copy.boundingBox()
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+    await page.waitForFunction(() => window.release && attempts === 1)
+    await page.keyboard.press('Escape')
+    const open = await page.getByLabel('Selection prompt').count()
+    await page.evaluate(() => release())
+    await page.waitForFunction(() => window.settled)
+    assert.deepEqual(await page.evaluate(() => [attempts, writes.length]), [1, 0])
+    assert.equal(open, 0)
+    assert.ok(await preview.evaluate(el => el === document.activeElement))
+    assert.deepEqual(errors, [])
+  })
+}
