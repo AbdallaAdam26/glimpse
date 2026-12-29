@@ -1,9 +1,26 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFile } from 'node:fs/promises'
-import { start } from './fixture.mjs'
+import { initialLoad, start } from './fixture.mjs'
 import { focused, sample } from './sampleFixture.mjs'
 import { openReader } from './readerFixture.mjs'
+
+async function priorRecovery(page) {
+  await page.evaluate(() => {
+    const invoke = window.__TAURI_INTERNALS__.invoke
+    window.__TAURI_INTERNALS__.invoke = (cmd, args) => cmd === 'load_recovery'
+      ? Promise.resolve({ revision: 'prior', text: 'const prior = true', savedAt: 1700000000000 })
+      : invoke(cmd, args)
+  })
+}
+
+async function firstRowVisible(summary) {
+  await summary.page().waitForFunction(el => {
+    const frame = el.closest('section').getBoundingClientRect()
+    const first = el.parentElement.querySelector('.source-link').getBoundingClientRect()
+    return el.parentElement.open && el.getBoundingClientRect().top >= frame.top && first.bottom <= frame.bottom
+  }, await summary.elementHandle())
+}
 
 for (const width of [1120, 320]) test('sample groups repeated outcomes and keeps each guard jump at ' + width, async t => {
   const { page, editor, active, key, panel, requests, errors } = await sample(t, width)
@@ -15,6 +32,8 @@ for (const width of [1120, 320]) test('sample groups repeated outcomes and keeps
   assert.equal(await local.getByRole('button').count(), 1)
   assert.ok((await summary.boundingBox()).y - (await local.boundingBox()).y < 8)
   await behavior.press('Enter')
+  await firstRowVisible(behavior)
+  assert.ok(await focused(behavior))
   const guards = local.getByRole('button', { name: /^Behavior · Returns false if/ })
   assert.equal(await guards.count(), 3)
   assert.equal((await local.innerText()).match(/Returns false/g)?.length, 1)
@@ -70,12 +89,7 @@ test('the focused guard keeps its entire outline above the recovery notice', asy
   const text = await readFile(new URL('../../../tests/fixtures/reader/session.ts', import.meta.url), 'utf8')
   const { page, key, editor, errors } = await start(t, text, 320, { defaultLevel: 3, fontSize: 14 },
     { mode: 'dark', dark: {}, light: {} })
-  await page.evaluate(() => {
-    const invoke = window.__TAURI_INTERNALS__.invoke
-    window.__TAURI_INTERNALS__.invoke = (cmd, args) => cmd === 'load_recovery'
-      ? Promise.resolve({ revision: 'prior', text: 'const prior = true', savedAt: 1700000000000 })
-      : invoke(cmd, args)
-  })
+  await priorRecovery(page)
   await key('Control+o')
   await editor.waitFor({ timeout: 15000 })
   await page.getByRole('button', { name: 'Dismiss', exact: true }).waitFor()
@@ -103,6 +117,42 @@ test('the focused guard keeps its entire outline above the recovery notice', asy
   assert.ok(await focused(guard))
   await panel.getByRole('button', { name: 'Back', exact: true }).press('Enter')
   await panel.getByRole('button', { name: 'Show requireAuth at line 1' }).waitFor()
+  assert.ok(await focused(editor))
+  assert.deepEqual(errors, [])
+})
+
+test('explicit insight expansion reveals the first row without moving focus or an already visible group', async t => {
+  const text = 'function decode(raw: string) {\n  if (!raw) return null\n  return JSON.parse(raw)\n}'
+  const { page, editor, key, errors } = await start(t, text, 320, { defaultLevel: 4, fontSize: 14 })
+  await priorRecovery(page)
+  await key('Control+o')
+  await editor.waitFor(initialLoad)
+  await page.getByRole('button', { name: 'Dismiss', exact: true }).waitFor()
+  await key('F8')
+  const panel = page.locator('#context > section')
+  const strength = panel.getByText('Strengths', { exact: true })
+  const tradeoff = panel.getByText('Trade-offs', { exact: true })
+  const outside = () => editor.evaluate(el => [window.scrollY, el.closest('.cm-scroller').scrollTop])
+  const original = await outside()
+  await strength.press('Enter')
+  await firstRowVisible(strength)
+  assert.ok(await focused(strength))
+  await strength.press('Space')
+  await tradeoff.click()
+  await firstRowVisible(tradeoff)
+  await tradeoff.click()
+  await strength.evaluate(el => {
+    const section = el.closest('section')
+    section.scrollTop += el.getBoundingClientRect().top - section.getBoundingClientRect().top - 8
+  })
+  const scroll = () => panel.evaluate(el => el.scrollTop)
+  const before = await scroll()
+  assert.ok(before > 0)
+  await strength.press('Enter')
+  await firstRowVisible(strength)
+  assert.equal(await scroll(), before)
+  assert.deepEqual(await outside(), original)
+  await key('Escape')
   assert.ok(await focused(editor))
   assert.deepEqual(errors, [])
 })

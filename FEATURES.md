@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Opening Behavior, Strengths or Trade-offs now scrolls only the Context panel when needed. The first explanation stays visible alongside its heading when space allows, including above a recovery notice. Verified by an isolated production build, ten focused tests, Chromium and WebKit comparisons and 68 focus checks across four Chromium walkthroughs.
+
 - [x] At 320 × 540, Appearance fits three full color rows and keeps the code preview height. Returning from the dialog leaves the Reading focus ring visible without covering the toolbar. Keyboard navigation and hover still show hints. Verified with an isolated production build, six focused tests and Chromium and WebKit screenshot comparisons.
 
 - [x] Updated the desktop guides for compact file actions, disk checks and manual AI handoff. The narrow recovery test now opens History through More. The isolated production build and all three toolbar and recovery tests passed.

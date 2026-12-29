@@ -17,6 +17,24 @@ type Props = {
 
 const labels = { behavior: 'Behavior', strength: 'Strength', tradeoff: 'Trade-off' }
 
+function revealFirst(event: SyntheticEvent<HTMLElement>) {
+  const summary = event.currentTarget
+  const group = summary.closest('details')
+  if (!group || group.open) return
+  requestAnimationFrame(() => {
+    if (!group.open || !group.isConnected) return
+    const panel = group.closest<HTMLElement>('#context[data-short] .context-views') ??
+      group.closest<HTMLElement>('#context section')
+    const first = group.querySelector('.source-link')
+    if (!panel || !first) return
+    const bounds = panel.getBoundingClientRect()
+    const top = summary.getBoundingClientRect().top - bounds.top
+    const bottom = first.getBoundingClientRect().bottom - bounds.bottom
+    if (top < 0) panel.scrollTop += top - 3
+    else if (bottom > 0) panel.scrollTop += Math.min(top, bottom + 4)
+  })
+}
+
 function useEvidenceHandlers(evidence: Props['onEvidence']) {
   const active = useRef<HTMLButtonElement | null>(null)
   const hovered = useRef<HTMLButtonElement | null>(null)
@@ -128,15 +146,15 @@ export function SourceInsights({ insights = [], summary, jump, local, imported, 
   return <div className="insights" role="group" aria-label={imported ? 'Imported source insights' : 'Source insights'}>
     {sentence}
     {imported || groupBehavior ? behavior.length > 0 && <details onToggle={onToggle}>
-      <summary>Behavior{groupBehavior && ' (' + behavior.length + ')'}</summary>
+      <summary onClick={revealFirst}>Behavior{groupBehavior && ' (' + behavior.length + ')'}</summary>
       {behaviorLinks()}
     </details> : behaviorLinks()}
     {strengths.length > 0 && <details ref={expandStrengths ? expanded : undefined} open={expandStrengths} onToggle={onToggle}>
-      <summary>Strengths</summary>
+      <summary onClick={revealFirst}>Strengths</summary>
       {strengths}
     </details>}
     {tradeoffs.length > 0 && <details ref={expandTradeoffs ? expanded : undefined} open={expandTradeoffs} onToggle={onToggle}>
-      <summary>Trade-offs</summary>
+      <summary onClick={revealFirst}>Trade-offs</summary>
       {tradeoffs}
     </details>}
   </div>
