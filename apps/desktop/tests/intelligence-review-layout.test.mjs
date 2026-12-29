@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { a, focused, setup } from './pinFixture.mjs'
+
+async function openReview(t, mode = 'ready') {
+  t.after(async () => {
+    assert.deepEqual(errors, [])
+    assert.deepEqual(await page.evaluate(() => actions), ['explanation_preflight'])
+  })
+  const { page, quick, key, errors } = await setup(t, 320)
+  await page.evaluate(({ mode, a }) => {
+    window.actions = []
+    Object.defineProperty(navigator, 'clipboard', { value: {
+      readText: () => actions.push('read'),
+      writeText: () => actions.push('write'),
+      write: () => actions.push('write'),
+    } })
+    window.files[a] = mode === 'warning' ? 'function read() { const password = "fixture" }' : 'function read() { return 42 }'
+    const invoke = window.__TAURI_INTERNALS__.invoke
+    window.__TAURI_INTERNALS__.invoke = async (command, args) => {
+      if (command !== 'explanation_preflight') return invoke(command, args)
+      actions.push(command)
+      if (mode === 'denied') return null
+      return { providers: [
+        { id: 'chatgpt', status: 'disabled' }, { id: 'claude', status: 'unsupported' },
+        { id: 'opencode', status: 'unsupported' }, { id: 'opencode-go', status: 'disabled' },
+      ] }
+    }
+  }, { mode, a })
+  await quick(a)
+  await key('F8')
+  const trigger = page.getByRole('button', { name: 'Review AI access' })
+  await trigger.press('Enter')
+  const access = page.getByRole('region', { name: 'AI access', exact: true })
+  const source = access.getByRole('button', { name: 'Review source' })
+  await access.getByText(mode === 'denied' ? 'Unable to verify AI access.' : 'Direct AI unavailable').waitFor()
+  return { page, access, source, key, trigger }
+}
+
+test('narrow F8 review shows direct status and the manual route before any source or billing details', async t => {
+  const { page, access, source, key, trigger } = await openReview(t)
+  const hint = access.getByText('for manual handoff')
+  for (const item of [access.getByText('Direct AI unavailable'), source, hint]) {
+    assert.ok(await item.evaluate(el => new Promise(resolve => {
+      const observer = new IntersectionObserver(([entry]) => {
+        observer.disconnect()
+        resolve(entry.intersectionRatio > .98)
+      })
+      observer.observe(el)
+    })))
+  }
+  assert.equal(await access.locator('pre, textarea, input').count(), 0)
+  assert.doesNotMatch(await access.innerText(), /Use balance|paid overflow|return 42/)
+  await key('Tab')
+  assert.ok(await focused(source))
+  await key('Space')
+  assert.equal(await access.getByLabel('Reviewed source').textContent(), 'function read() { return 42 }')
+  await access.getByText('Preview AI prompt').press('Enter')
+  assert.ok(await access.getByRole('button', { name: 'Copy prompt' }).isDisabled())
+  await key('Escape')
+  await key('Escape')
+  assert.ok(await focused(source))
+  await key('Tab')
+  const summary = access.locator('.go-details summary')
+  assert.ok(await focused(summary))
+  await key('Enter')
+  assert.match(await access.innerText(), /paid overflow/)
+  for (const width of [1440, 320]) {
+    await page.setViewportSize({ width, height: 600 })
+    await page.waitForFunction(el => el.clientWidth > 240, await access.elementHandle())
+    assert.ok(await access.evaluate(el => el.scrollWidth <= el.clientWidth &&
+      [...el.querySelectorAll('dt, dd')].every(row => row.clientHeight <= Math.ceil(parseFloat(getComputedStyle(row).lineHeight)))))
+  }
+  await key('Escape')
+  assert.ok(await focused(summary))
+  await key('Escape')
+  assert.ok(await focused(trigger))
+})
+
+for (const mode of ['warning', 'denied']) {
+  test('source remains reviewable without advertising a manual route on ' + mode, async t => {
+    const { access, source } = await openReview(t, mode)
+    assert.doesNotMatch(await access.innerText(), /manual handoff|fixture/i)
+    await source.click()
+    assert.ok(await access.getByLabel('Reviewed source').isVisible())
+    assert.doesNotMatch(await access.innerText(), /Preview AI prompt|manual handoff/i)
+    if (mode === 'warning') assert.match(await access.innerText(), /Possible credential/)
+  })
+}

@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Readers can see that direct AI is unavailable and find manual review beside the source selection. Billing details expand on demand. An isolated production build and 19 Chromium tests passed using simulated workspace and clipboard operations. Native clipboard behavior remains unverified.
+
 - [x] A single guard and its two outcomes can be read together at 320px without resizing the pane. More complex flows and larger text can still require scrolling. Verified an isolated production build, ten Chromium tests and narrow before/after screenshots.
 
 - [x] The provider guide separates manual review from connected inference, identifies OpenCode’s free-model restriction and traces the guarded Go client. Checked all 42 local Markdown references and verified the official inference restriction. No live inference was performed.

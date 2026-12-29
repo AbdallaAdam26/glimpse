@@ -1,0 +1,33 @@
+#context .review-route {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 5px;
+  margin-block: 2px;
+}
+#context .review-route > .source-review { display: contents }
+#context .review-route > .source-review > [role=region] { grid-column: 1 / -1; min-width: 0 }
+#context .review-route > span { grid-area: 1 / 2 }
+#context .review-route:has(.source-review > [aria-expanded=true]) > span { display: none }
+#context .review-route > .source-review > button { justify-self: start }
+#context .access-review .provider-policy {
+  border-top: 1px solid var(--line);
+  padding-top: 3px;
+  margin: 0 0 3px;
+}
+#context .provider-policy strong { color: var(--ink); font-weight: 550 }
+#context .access-review .provider-policy dl {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+  column-gap: 20px;
+  margin: 4px 0;
+}
+#context .access-review .provider-policy dl div { display: contents }
+#context .provider-policy .go-details { scroll-margin-block: 5px }
+#context .provider-policy .go-details summary { width: fit-content; max-width: 100% }
+#context .provider-policy .go-details summary:active { background: var(--hover) }
+#context .provider-policy .go-details p { margin: 5px 0; text-wrap: pretty }
+#context .review-route > .source-review > button:active {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+#context .review-route .manual-handoff { margin-top: 4px }
