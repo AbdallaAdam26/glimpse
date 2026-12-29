@@ -13,6 +13,7 @@ import { QuickOpen } from './QuickOpen'
 
 type Props = {
   steps: FileSteps
+  pinnedPaths: readonly string[]
   pin?: PinCommand
   managePins?: () => void
   source: SourceMode
@@ -52,6 +53,11 @@ export function Navigation(props: Props) {
   const fileHistory = () => { if (!disabled && props.steps.history) setMode('history') }
   const relatedTo = props.workspace?.relatedTo
   const related = () => { if (!disabled && location && relatedTo) setMode('related') }
+  const history = props.steps.history
+  const quickHistory = history && location && props.pinnedPaths.length ? {
+    ...history,
+    open: (path: string) => props.pinnedPaths.includes(path) ? openFile(location.id, path) : history.open(path),
+  } : history
   const quick = () => { if (!disabled) setMode('files') }
   const search = () => { if (!disabled) setMode('search') }
   const workspaceSymbols = () => { if (!disabled) setMode('symbols') }
@@ -77,6 +83,6 @@ export function Navigation(props: Props) {
       title="Workspace file history" placeholder="Search workspace file history" close={close} />}
     {mode === 'related' && location && relatedTo && <QuickOpen key={location.id} relatedTo={relatedTo}
       location={location} navigate={navigate} openFile={openFile} close={close} />}
-    {mode === 'files' && <QuickOpen history={props.steps.history} location={location} navigate={navigate} openFile={openFile} close={close} />}
+    {mode === 'files' && <QuickOpen history={quickHistory} location={location} navigate={navigate} openFile={openFile} close={close} />}
   </>
 }
