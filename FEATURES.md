@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] See strengths and trade-offs for sequential awaits in Python and Rust loops. The desktop build and 593 editor and browser checks passed.
+
 - [x] Workspace callers and walkthroughs keep separate state when their request IDs coincide. Desktop build and 29 focused checks passed without duplicate key warnings.
 
 - [x] Inspect behavior, strengths and trade-offs at the await line of supported JavaScript and TypeScript for-of loops. Desktop build and 589 checks passed.

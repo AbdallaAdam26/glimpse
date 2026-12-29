@@ -1,3 +1,4 @@
+import { timedCall } from './loopTiming'
 import type { Text } from '@codemirror/state'
 import type { BlockContext } from './blockContext'
 import type { Node } from './enclosing'
@@ -5,7 +6,26 @@ import { earlyReturn, operation } from './rustOperations'
 
 type Insights = NonNullable<BlockContext['insights']>
 
-export function rustInsights(doc: Text, body: Node) {
+function loopTiming(doc: Text, statement: Node) {
+  const loop = statement.firstChild
+  if (statement.name !== 'ExpressionStatement' || loop?.name !== 'ForExpression' ||
+      loop.to - loop.from > 512 || loop.firstChild?.name !== 'for') return
+  const binding = loop.firstChild.nextSibling
+  const separator = binding?.nextSibling
+  const iterable = separator?.nextSibling
+  const block = iterable?.nextSibling
+  if (binding?.name !== 'BoundIdentifier' || separator?.name !== 'in' || iterable?.name !== 'Identifier' ||
+      block?.name !== 'Block' || block.nextSibling) return
+  const inner = block.firstChild?.nextSibling
+  const value = inner?.firstChild
+  if (inner?.name !== 'ExpressionStatement' || inner.nextSibling?.name !== '}' ||
+      value?.name !== 'AwaitExpression' || value.nextSibling?.name !== ';') return
+  const call = value.firstChild
+  const keyword = call?.nextSibling
+  if (call && keyword && !keyword.nextSibling) return timedCall(doc, binding, iterable, keyword, call, 'Identifier')
+}
+
+export function rustInsights(doc: Text, body: Node, allowLoop: boolean) {
   if (body.to - body.from > 8192) return
   const statements: Node[] = []
   for (let node = body.firstChild?.nextSibling; node && node.name !== '}'; node = node.nextSibling) {
@@ -46,5 +66,8 @@ export function rustInsights(doc: Text, body: Node) {
   }
   for (const method of methods.values()) add('behavior', method.text, method.from)
   const first = insights[0]
+  const timing = allowLoop && statements.length && loopTiming(doc, statements[0])
+  if (timing) insights.push(...timing)
   if (first) return { summary: { text: first.text, line: first.line }, insights }
+  if (timing) return { insights }
 }

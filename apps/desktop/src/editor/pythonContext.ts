@@ -9,7 +9,7 @@ import { pythonRanges } from './pythonRanges'
 import { rememberExceptions } from './pythonExceptionSteps'
 import { pythonFacts } from './pythonFacts'
 import { bodyRange, docstring, pythonErrors } from './pythonStructure'
-import { pythonAwaitInsights } from './pythonAwaitInsights'
+import { pythonAwaitInsights, pythonLoopTiming } from './pythonAwaitInsights'
 import { pythonFlow } from './pythonFlow'
 import { pythonSummary } from './pythonSummary'
 import { completeBlock, maxBlockLength } from './completeBlock'
@@ -72,6 +72,8 @@ export function pythonContext(doc: Text, fn: Node, revision: number, tree: Tree,
   const analyze = !partial && !stub && !flow
   const sequence = analyze && evidence.awaited && calls && !ranges.rangesPartial &&
     pythonAwaitInsights(doc, fn, body, calls, marker ? literal : undefined)
+  const timing = analyze && !sequence && evidence.awaited && evidence.loops.length && !ranges.rangesPartial &&
+    !pythonErrors(tree).malformed && pythonLoopTiming(doc, fn, body, marker ? literal : undefined)
   const summary = analyze && !sequence && pythonSummary(doc, fn, body, literal)
   const result: BlockContext = {
     name, signature, revision, partial, facts: evidence.facts,
@@ -81,6 +83,7 @@ export function pythonContext(doc: Text, fn: Node, revision: number, tree: Tree,
     ...(summary ? { summary } : {}),
     ...flow,
     ...sequence,
+    ...(timing ? { insights: timing } : {}),
     ...(incoming ? { callers: callerExcerpts(doc, incoming) } : {}),
     ...(links ? { imports: links.imports } : {}),
     ...ranges,

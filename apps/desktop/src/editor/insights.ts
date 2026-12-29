@@ -1,3 +1,4 @@
+import { loopTiming } from './loopTiming'
 import type { Text } from '@codemirror/state'
 import type { BlockContext } from './blockContext'
 import type { Bindings } from './contextBindings'
@@ -44,11 +45,7 @@ export function sourceInsights(doc: Text, { body, fn }: Enclosing, bindings: Bin
   const index = statements.findIndex(node => !['ExpressionStatement', 'VariableDeclaration'].includes(node.name))
   const branch = statements[index]
   const loop = complete && branch && loopAwait(doc, fn, branch)
-  if (loop) {
-    add('behavior', 'Awaits ' + loop.expression + ' in the for-of loop.', loop.awaited)
-    add('strength', 'The loop waits before starting another iteration, so these awaits do not overlap.', loop.awaited)
-    add('tradeoff', 'Wait times can add up across iterations.', loop.awaited)
-  }
+  if (loop) insights.push(...loopTiming(doc.lineAt(loop.awaited.from).number, loop.expression, 'for-of'))
   const guard = branch && guardExit(doc, branch)
   if (guard) {
     add('behavior', guard.text, branch)

@@ -69,7 +69,7 @@ export function rustContext(doc: Text, fn: Node, revision: number, tree?: Tree):
     ...(used && { imports: used.imports }),
     ...(incoming && { callers: callerExcerpts(doc, incoming) }),
     ...(flow && { branchFlow: flow }),
-    ...(!partial && rustInsights(doc, body)),
+    ...(!partial && rustInsights(doc, body, !rangesPartial && scope !== 'Block' && !!fn.getChild('async'))),
     name, kind: method ? 'method' : 'function', line: doc.lineAt(fn.from).number, endLine,
     signature, revision, ...(documentation ? { documentation } : {}),
     facts: evidence.facts, partial, sourceRanges, rangesPartial,
