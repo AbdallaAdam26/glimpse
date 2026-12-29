@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { BlockContext } from '../../editor/blockContext'
 import type { callPath } from '../../editor/callPath'
 import type { ReportLine } from '../useEvidenceLine'
-import { useEvidenceButtons } from '../useEvidenceButtons'
+import { CallPurpose, useCallPreview } from './CallPurpose'
 import { diagramKeys } from './diagramKeys'
 import './callPath.css'
 
@@ -17,7 +17,7 @@ type Props = {
 }
 
 function Tree({ graph, go, onEvidenceLine }: { graph: Graph; go: (line: number) => void; onEvidenceLine?: ReportLine }) {
-  const preview = useEvidenceButtons(onEvidenceLine)
+  const { active, link } = useCallPreview(onEvidenceLine, go)
   const nodes = new Map(graph.nodes.map(node => [node.line, node]))
   const links = new Map<number, Map<number, Set<number>>>()
   for (const { from, to, line } of graph.edges) {
@@ -35,19 +35,22 @@ function Tree({ graph, go, onEvidenceLine }: { graph: Graph; go: (line: number) 
     const cycle = parents.includes(line)
     const children = !cycle && parents.length < 2 ? links.get(line) : undefined
     return <li key={line}>
-      <button className="flow-node" {...preview(line, () => go(line))}
+      <button className="flow-node" {...link(line, cycle ? undefined : node.summary?.text)}
         aria-label={'Go to definition of ' + node.name + ' at line ' + line + (cycle ? ', cycle' : '')}>
         <span dir="auto">{node.name}</span><small>{cycle && 'Cycle · '}L{line}</small>
       </button>
       {sites && caller && <div className="call-sites">
-        {Array.from(sites, site => <button key={site} className="action" {...preview(site, () => go(site))}
+        {Array.from(sites, site => <button key={site} className="action" {...link(site)}
           aria-label={'Call from ' + caller.name + ' to ' + node.name + ' at line ' + site}>Call · L{site}</button>)}
       </div>}
       {children && <ul>{Array.from(children, ([to, at]) => branch(to, [...parents, line], at))}</ul>}
     </li>
   }
 
-  return <ul className="call-tree">{branch(graph.nodes[0].line, [])}</ul>
+  return <>
+    <ul className="call-tree">{branch(graph.nodes[0].line, [])}</ul>
+    {active?.purpose && <CallPurpose {...active} />}
+  </>
 }
 
 export function CallPath({ path, text, block, follow, jump, onEvidenceLine }: Props) {

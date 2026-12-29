@@ -54,32 +54,35 @@ export function callPathSource(path: string, text: string, block: BlockContext) 
     targets.set(python ? line : fn.from, { name: source.slice(name.from, name.to), line })
   }
 
-  function read(line: number) {
+  function inspect(line: number) {
     const fn = declarations.get(line)
     if (!fn) return
+    if (navigation) return { fresh: pythonContext(doc, fn, block.revision, tree, false, navigation) }
+    const owner = describe(fn)
+    if (!bindings || !owner?.name) return
+    const facts = sourceFacts(owner, bindings)
+    return { fresh: blockContext(doc, owner, bindings, block.revision, facts), facts }
+  }
+
+  function read(line: number) {
+    const result = inspect(line)
+    if (!result?.fresh) return
+    const { fresh, facts } = result
+    if (line === block.line && !current(block, fresh)) return
     const sites: { line: number; target: number }[] = []
     if (navigation) {
-      const fresh = pythonContext(doc, fn, block.revision, tree, false, navigation)
-      if (!fresh || line === block.line && !current(block, fresh)) return
       for (const fact of fresh.facts) {
         if (fact.kind === 'call' && fact.targetLine) sites.push({ line: fact.line, target: fact.targetLine })
       }
-      return { sites, partial: fresh.partial }
+      return { fresh, sites, partial: fresh.partial }
     }
-    const owner = describe(fn)
-    if (!bindings || !owner?.name) return
-    if (line === block.line) {
-      const fresh = blockContext(doc, owner, bindings, block.revision)
-      if (!fresh || !current(block, fresh)) return
-    }
-    const facts = sourceFacts(owner, bindings)
-    if (!facts) return
+    if (!bindings || !facts) return
     for (const call of facts.calls) {
       const callee = directCallee(call)
       const target = callee && bindings.resolve(callee)?.target
       if (target) sites.push({ line: doc.lineAt(call.from).number, target: target.from })
     }
-    return { sites, partial: facts.partial }
+    return { fresh, sites, partial: facts.partial }
   }
 
   function target(address: number) {
@@ -87,5 +90,5 @@ export function callPathSource(path: string, text: string, block: BlockContext) 
     if (node && declarations.get(node.line)) return node
   }
 
-  return { read, target }
+  return { read, target, context: (line: number) => inspect(line)?.fresh }
 }

@@ -477,6 +477,8 @@ The map shows up to 12 distinct caller names and line pairs in source order. Cal
 
 Choose **F8 → Diagram → Call path** on a block with calls in JavaScript, TypeScript or Python source. In [Rust](#rust-source), the option appears only when a top-level free function has a direct call linked to a local definition. Both hops use the same conservative Rust lookup. Glimpse checks the current buffer on demand, including unsaved edits and folded code. The tree follows verified calls to definitions in this file up to two calls deep. It never opens other files or runs the code.
 
+Focus a function name with the keyboard or hover over it to preview its local summary when available, including at the second hop. The preview leaves the editor position and folds alone. Call sites and cycle markers show no preview.
+
 Select a name to jump to its definition, or **Call · L…** below it for a specific call site. Use Tab or the arrow keys to move, Home or End for the first or last link, and Enter or Space to jump. **Back** returns to the starting declaration. Switching blocks or editing dismisses the path. Choose **Call path** again to inspect the new source.
 
 **Cycle** marks a link back to an ancestor and stops that branch. The view groups repeated calls by line and shows up to eight distinct declarations and twelve links. **Partial path** flags incomplete results. Unresolved calls stay in Relationships. If no local link can be verified, the view says so.
