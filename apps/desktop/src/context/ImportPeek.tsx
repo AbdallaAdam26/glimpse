@@ -17,6 +17,7 @@ export function DefinitionPeek({ item, workspace, path, expected }: Scope & {
   expected?: string
 }) {
   const { settings } = useReaderPreferences()
+  const [evidenceLine, setEvidenceLine] = useState<number>()
   const rows = useRef<HTMLDivElement>(null)
   const [definition, setDefinition] = useState<Awaited<ReturnType<typeof readPanelDefinition>> | null>()
   const { id, relativePath: current } = workspace
@@ -31,8 +32,8 @@ export function DefinitionPeek({ item, workspace, path, expected }: Scope & {
   }, [id, current, path, item, expected])
 
   const { relativePath, excerpt } = definition ?? {}
-  function highlight(line: number) {
-    if (!excerpt) return
+  function reveal(line: number) {
+    if (!excerpt || excerpt.shortened.has(line)) return
     const row = rows.current?.children[line - excerpt.line]
     if (!(row instanceof HTMLElement)) return
     row.focus({ preventScroll: true })
@@ -49,10 +50,12 @@ export function DefinitionPeek({ item, workspace, path, expected }: Scope & {
       {!!excerpt?.shortened.size && ' · Long lines shortened'}
     </div>
     {settings.peekInsights && excerpt && relativePath && <Suspense fallback={null}>
-      <PeekInsights excerpt={excerpt} relativePath={relativePath} imported={item.imported} highlight={highlight} />
+      <PeekInsights excerpt={excerpt} relativePath={relativePath} imported={item.imported}
+        onEvidenceLine={setEvidenceLine} reveal={reveal} />
     </Suspense>}
     {excerpt && <div ref={rows}>
-      {excerpt.rows.map((row, i) => <div className="peek-line" tabIndex={-1} key={i}>
+      {excerpt.rows.map((row, i) => <div className="peek-line" tabIndex={-1} key={i}
+        data-evidence={evidenceLine === excerpt.line + i || undefined}>
         <small>{excerpt.line + i}</small><code>{row}</code>
       </div>)}
     </div>}
