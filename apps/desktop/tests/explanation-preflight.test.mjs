@@ -16,7 +16,7 @@ test('F8 and Preview context stay passive, explicit review passes only current w
   await review.press('Enter')
   await access.getByText('OpenCode Go', { exact: true }).waitFor()
   assert.deepEqual(await access.locator('dt, dd').allTextContents(), [
-    'ChatGPT', 'Disabled', 'Claude', 'Unsupported', 'OpenCode ACP', 'Unsupported', 'OpenCode Go', 'Disabled',
+    'ChatGPT', 'Disabled', 'Claude', 'Unsupported', 'OpenCode ACP', 'Unsupported', 'OpenCode Go', 'Manual approval required',
   ])
   assert.equal(await access.locator('dl :is(a, button, input, select, textarea, [tabindex], [role="button"])').count(), 0)
   assert.deepEqual(await access.getByRole('button').allTextContents(), ['Review source'])
@@ -55,7 +55,7 @@ test('keyboard review shows only the complete folded block with LF byte count an
   await key('Tab')
   assert.ok(await toggle.evaluate(el => el === document.activeElement))
   await key('Space')
-  await access.getByText('Local only · Disk matches save').waitFor()
+  await access.getByText('No automatic sharing · Disk matches save').waitFor()
   await access.getByText(/Local checks may miss sensitive text/).waitFor()
   assert.equal(await content.textContent(), expected)
   assert.equal(await access.locator('.review-lines [aria-hidden="true"]').textContent(), '3\n4\n5\n6\n7\n8\n9')
@@ -161,7 +161,7 @@ test('editing the same block invalidates a pending review and keeps unsaved sour
   await access.getByText('ChatGPT', { exact: true }).waitFor()
   assert.deepEqual(await checks(), [identity(a), identity(a)])
   await access.getByRole('button', { name: 'Review source' }).press('Enter')
-  await access.getByText('Local only · Unsaved changes').waitFor()
+  await access.getByText('No automatic sharing · Unsaved changes').waitFor()
   assert.equal(await access.getByLabel('Reviewed source').textContent(), 'function first() { return 71 }')
   await click('Undo')
   await status('Saved')

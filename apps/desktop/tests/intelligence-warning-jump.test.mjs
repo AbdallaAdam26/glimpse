@@ -23,7 +23,7 @@ test('F8 warning jumps reveal the current dirty line through a fold and preserve
   await page.getByRole('button', { name: 'Review AI access' }).press('Enter')
   await page.getByRole('button', { name: 'Review source' }).press('Space')
   const review = page.getByRole('region', { name: 'Source review' })
-  await page.getByRole('region', { name: 'AI access' }).getByText('Local only · Unsaved changes').waitFor()
+  await page.getByRole('region', { name: 'AI access' }).getByText('No automatic sharing · Unsaved changes').waitFor()
   const warning = review.getByRole('button', { name: 'Jump to line 4 · Possible credential', exact: true })
   const before = await calls()
   await warning.hover()

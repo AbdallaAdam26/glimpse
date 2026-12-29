@@ -1,22 +1,121 @@
+import { useContext, useLayoutEffect, useRef, useState } from 'react'
+import { DiskReview } from '../recovery/useDiskStatus'
+import { GoConnect } from './GoConnect'
+import { GoSend, type GoReview } from './GoSend'
+import { connectionAttempt, disconnect, goError, session } from './goSession'
 import './openCodeGoDetails.css'
 
-export function OpenCodeGoDetails() {
-  return <details className="go-details" onToggle={({ currentTarget }) => {
-    if (currentTarget.open) currentTarget.scrollIntoView({ block: 'nearest' })
-  }} onKeyDown={event => {
-    if (event.key !== 'Escape' || event.nativeEvent.isComposing || !event.currentTarget.open) return
+type Props = GoReview & { dirty?: boolean }
+type Operation = 'Checking session' | 'Connecting' | 'Disconnecting'
+
+function Connection(props: Props) {
+  const disk = useContext(DiskReview)
+  const [sessionId, setSessionId] = useState<string | null>()
+  const [operation, setOperation] = useState<Operation>()
+  const [error, setError] = useState('')
+  const [sending, setSending] = useState(false)
+  const current = useRef<{ attempt?: ReturnType<typeof connectionAttempt> } | null>(null)
+  const message = useRef<HTMLDivElement>(null)
+  const focus = useRef(false)
+
+  async function run(op: Operation, key?: string) {
+    const cancelling = op === 'Disconnecting' && current.current?.attempt
+    if ((current.current && !cancelling) || (sending && op !== 'Disconnecting')) return
+    const task = { attempt: op === 'Connecting' ? connectionAttempt() : undefined }
+    current.current = task
+    setOperation(op)
+    setError('')
+    setSessionId(undefined)
+    try {
+      let id: string | null = null
+      if (cancelling) await cancelling.cancel()
+      else if (op === 'Disconnecting') await disconnect()
+      else if (task.attempt && key) id = await task.attempt.connect(key)
+      else id = await session()
+      if (current.current === task) setSessionId(id)
+      else if (task.attempt) await task.attempt.cancel()
+    } catch (reason) {
+      if (current.current !== task) return
+      if (op === 'Connecting' && (reason === 'invalid_key' || reason === 'disconnected')) setSessionId(null)
+      setError(op === 'Disconnecting' ? 'Disconnect not confirmed. Check the session before continuing.' : goError(reason))
+    } finally {
+      if (current.current === task) {
+        current.current = null
+        setOperation(undefined)
+      }
+    }
+  }
+
+  useLayoutEffect(() => {
+    void run('Checking session')
+    return () => {
+      void current.current?.attempt?.cancel().catch(() => {})
+      current.current = null
+    }
+  }, [])
+
+  useLayoutEffect(() => {
+    if (!focus.current) return
+    if (operation) message.current?.focus()
+    else {
+      focus.current = false
+      if (document.activeElement === message.current) message.current?.scrollIntoView({ block: 'start' })
+    }
+  }, [operation])
+
+  const blocked = props.selection.warnings().length ? 'Sensitive text flagged. Sending is blocked.'
+    : props.dirty !== false ? 'Save this file before sending a selection.'
+    : disk?.baseline === 'checking' ? 'Checking the saved file…'
+    : disk?.path !== props.workspace.path || disk.busy || disk.baseline !== 'unchanged'
+      ? 'Check the file on disk before sending. Reopen review after resolving changes.' : undefined
+
+  return <div className="go-session" role="region" aria-label="OpenCode Go session">
+    <div className="go-actions">
+      <div ref={message} role="status" tabIndex={-1}>{operation ? operation + '…'
+        : sessionId ? 'Connected' : sessionId === null ? 'Not connected' : 'Session unknown'}</div>
+      {!operation && <button className="action" type="button" disabled={sending} title="Check this app session locally" onClick={() => {
+        focus.current = true
+        void run('Checking session')
+      }}>Check session</button>}
+      {(sessionId || operation === 'Connecting' || (!operation && sessionId === undefined)) &&
+        <button className="action" type="button" onClick={() => {
+          focus.current = true
+          void run('Disconnecting')
+        }}>{operation === 'Connecting' ? 'Cancel connection' : 'Disconnect'}</button>}
+    </div>
+    {error && <div role="alert">{error}</div>}
+    {sessionId === null && <GoConnect connect={key => {
+      focus.current = true
+      void run('Connecting', key)
+    }} />}
+    {sessionId && (blocked ? <p>{blocked}</p> : <GoSend {...props} sessionId={sessionId} busy={setSending}
+      expired={reason => {
+        setSessionId(null)
+        setError(goError(reason))
+        message.current?.focus()
+      }} />)}
+    <p>OpenCode lists zero-day retention for <span className="go-model">qwen3.8-flash.</span> Check workspace region and training policy.</p>
+  </div>
+}
+
+export function OpenCodeGoDetails(props: Props) {
+  const [open, setOpen] = useState(false)
+  const trigger = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    if (open) trigger.current?.scrollIntoView({ block: 'start' })
+  }, [open])
+  return <details className="go-details" open={open} onKeyDown={event => {
+    if (event.key !== 'Escape' || event.nativeEvent.isComposing || !open) return
     event.preventDefault()
     event.stopPropagation()
-    event.currentTarget.open = false
-    event.currentTarget.querySelector('summary')?.focus()
+    setOpen(false)
+    trigger.current?.focus()
   }}>
-    <summary onClick={event => event.currentTarget.focus({ preventScroll: true })}>Why OpenCode Go is disabled</summary>
-    <p className="go-limit"><strong>Glimpse can’t rule out extra charges.</strong> Go must enforce subscription-only billing on every request.</p>
-    <p>When available, manual handoff uses copy and paste. It never enables Go.</p>
-    <p className="go-billing">“Use balance” can charge beyond the subscription. Five-hour, weekly and monthly usage figures can’t confirm paid overflow is off.</p>
-    <p>There is no live connection. The planned destination is <span className="go-model">qwen3.8-flash</span> at opencode.ai.</p>
-    <p><strong>Source.</strong> With workspace consent, Glimpse would send only the selection you review, without adding surrounding files or file metadata.</p>
-    <p>Review the selection for sensitive text, including paths or secrets. Local checks can miss it.</p>
-    <p><strong>Privacy.</strong> OpenCode lists zero-day retention for this model. Check workspace region and training policy separately.</p>
+    <summary ref={trigger} onClick={event => {
+      event.preventDefault()
+      event.currentTarget.focus({ preventScroll: true })
+      setOpen(!open)
+    }}>OpenCode Go · {open ? 'Session' : 'Connect or review'}</summary>
+    {open && <Connection {...props} />}
   </details>
 }

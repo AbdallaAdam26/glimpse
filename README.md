@@ -28,7 +28,7 @@ For your own code, open a file or folder and press **F8** inside a function. Use
 
 ### How explanations work
 
-The summaries, diagrams and line links in the sample run locally. Direct AI connections are disabled in this preview. To use a separate AI tool, open a supported file from a workspace and choose **F8 → Review AI access → Review source**. When available, **Preview AI prompt** shows exactly what you can copy. Copying puts code on your system clipboard. You decide whether to share it. See [manual handoff and privacy](docs/PROVIDERS.md#manual-handoff) for response validation and provider limits.
+The summaries, diagrams and line links in the sample run locally. For a saved workspace block, choose **F8 → Review AI access → OpenCode Go → Connect or review**. [Connect with a session-only Console key](docs/PROVIDERS.md#connect-opencode-go). OpenCode may charge beyond your allowance when **Use balance** is enabled. To use a separate AI tool, open a supported file from a workspace and choose **F8 → Review AI access → Review source**. When available, **Preview AI prompt** shows exactly what you can copy. Copying puts code on your system clipboard. You decide whether to share it. See [manual handoff and privacy](docs/PROVIDERS.md#manual-handoff) for response validation and provider limits.
 
 ## Read a file or folder in the terminal
 

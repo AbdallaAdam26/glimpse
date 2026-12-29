@@ -1,10 +1,21 @@
 # Review AI access
 
-**Local only.** Open **Review AI access** for a supported block in a workspace file to see its line range, UTF-8 size with LF line endings and the direct subscription options in this build. Opening the review grants no permissions, connects no accounts and sends no source to a provider.
+**The initial review is local.** Open **Review AI access** for a supported block in a workspace file to see its line range, UTF-8 size with LF line endings and the direct subscription options in this build. Opening the review grants no permissions, connects no accounts and sends no source to a provider.
 
-- **ChatGPT and OpenCode Go · Disabled** — Glimpse keeps subscription use off by default. This status says nothing about your account or remaining allowance.
+- **ChatGPT · Disabled** — No direct ChatGPT connection is available.
+- **OpenCode Go · Manual approval required** — Each send needs separate approval, including when a session is connected.
 - **Claude and OpenCode ACP · Unsupported** — Glimpse has no direct subscription route through these options.
 - **Unable to verify AI access** — The local check failed or returned an unexpected result. Access stays blocked.
+
+## Connect OpenCode Go
+
+1. Open a saved file from a workspace in the desktop app. Select a supported block and choose **F8 → Review AI access → OpenCode Go · Connect or review**.
+2. Enter an [OpenCode Console key](https://opencode.ai/docs/console/api/) authorized to list and request models in your workspace. Review [Use balance](https://opencode.ai/docs/console/go/#usage-beyond-limits). OpenCode can charge your balance beyond the included allowance. Acknowledge billing and choose **Connect**. Glimpse checks the catalog and usage without sending code. The session keeps the key in memory.
+3. Review every line, including folded text. Confirm workspace permission, privacy and regional requirements for this selection. **Send selection** sends the source, instructions, response schema, request ID, revision and UTF-16 offsets to Qwen3.8 Flash through OpenCode. Glimpse adds no filenames or paths. The source may contain them.
+4. Follow line links to check the explanation. Validation checks the cited ranges, not the truth of the claims. **Cancel** suppresses later results but cannot recall submitted data or charges. Review and approve again before retrying. Glimpse never changes providers on quota errors.
+5. **Check session** reads local state. Closing the review leaves an established session connected. **Disconnect** ends it in Glimpse without revoking the Console key at OpenCode. Exit the app to clear the in-memory session.
+
+The [native commands](../apps/desktop/src-tauri/README.md#opencode-go-session-and-reviewed-selections) and browser workflows have synthetic test coverage. No live account or billing behavior was verified in this integration.
 
 ## Disk status
 
@@ -55,19 +66,16 @@ Run `cargo test --locked --offline --lib providers::tests::evidence` from `apps/
 | ChatGPT | OpenAI documents [optional plan permission for open-source and locally hosted apps](https://developers.openai.com/siwc/token-sharing-open-source). Paid or remotely hosted distribution requires separate review. [Account and workspace rules](https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites) distinguish supported open-source tools, available across ChatGPT plans, from commercial integrations. | Direct Responses remains offline. [Direct subscription versus Codex](CHATGPT-CONNECTION.md) explains why Codex cannot guarantee included usage and tool-free access to only the reviewed code. |
 | Claude | [Anthropic’s terms and credential rules](https://code.claude.com/docs/en/legal-and-compliance) direct app developers to a user API key or supported cloud provider such as Bedrock or Foundry. End users can separately sign in to unmodified Claude Code under Anthropic’s conditions, including retaining its authentication options. | No embedded Claude.ai login, forwarding subscription credentials or running Claude Code. API and cloud usage would need separate spending controls. |
 | OpenCode ACP | [ACP](https://opencode.ai/docs/acp/) runs `opencode acp` as a local child over JSON-RPC on stdin/stdout and loads directory configuration. [Provider setup](https://opencode.ai/docs/providers/) includes ChatGPT sign-in and API keys. | ACP identifies a transport. A successful login cannot guarantee the upstream destination or included billing. Glimpse does not start OpenCode or use its configuration. |
-| OpenCode Go | [Go](https://opencode.ai/docs/console/go/) supports a direct subscription route with shared usage limits and optional paid overflow. | [Go route decision](OPENCODE-GO.md). Gated Messages transport is implemented. The desktop cannot construct a live client. |
+| OpenCode Go | [Go](https://opencode.ai/docs/console/go/) supports a direct subscription route with shared usage limits and optional paid overflow. | [Go route decision](OPENCODE-GO.md). Explicitly reviewed selections use the native Messages client. |
 | OpenCode free models | The [official inference API](https://opencode.ai/docs/console/api/inference/) restricts free chat models to OpenCode. Other clients receive HTTP 403 even with an API key. | No direct access or automatic fallback when Go is unavailable. Pinning a [limited-time free model](https://opencode.ai/docs/console/models/#free-models) cannot lock its price. |
 
 **ChatGPT billing controls reviewed 2026-12-29.** [OpenAI’s usage settings](https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites) document a weekly app limit below 100% that prevents personal Go, Plus and Pro app credit use. At 100%, personal credit use still requires a separate opt-in. Business Standard and Premium depend on workspace limits and permissions. Usage-based Business members use credits only. The [direct preview](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations) documents no per-request included-only switch. Glimpse has no verified read of the effective controls on this route. Keep dispatch disabled and billing unknown until it can establish that credit use is prevented.
 
-## OpenCode Go offline eligibility
+## OpenCode Go eligibility
 
 `Provider::OpenCodeGo` maps to `Capability::GoPlanPreview`. The [Go policy](../apps/desktop/src-tauri/src/providers/go/mod.rs) defaults to disabled. Only its `SelectionOnly` mode checks Go eligibility. ChatGPT’s `ChatGptSelectionOnly` rejects Go even with a fully eligible ChatGPT grant.
 
-1. [`go::Usage::parse`](../apps/desktop/src-tauri/src/providers/go/usage.rs) takes an HTTP status, response bytes and the original observation time in Unix milliseconds. It makes no request. The [Go usage contract](https://opencode.ai/docs/console/go/#usage) supplies `usage.rolling`, `weekly` and `monthly`. Glimpse requires HTTP 200, all three meters, `status: "ok"`, integer `percent` from 0 through 99 and future `resetsAt` values. Failed refreshes must discard any previous snapshot.
-2. `go::Policy::check_selection` takes the provider, independently supplied access facts, optional parsed usage and current Unix milliseconds. It rejects missing workspace consent, missing [Models → Request permission](https://opencode.ai/docs/console/api/), unconfirmed subscription coverage, unapproved [privacy settings](https://opencode.ai/docs/console/go/#privacy) and missing billing policy. This lower-level check alone cannot detect evidence from another account.
-
-Glimpse limits the body to 4 KiB, rejects unexpected fields and accepts UTC timestamps ending in `Z` with whole seconds or three fractional digits. A snapshot expires at the earliest meter reset or 60 seconds after observation, whichever comes first. A clock reading before observation also blocks the check. These are local safeguards.
+The [usage parser](../apps/desktop/src-tauri/src/providers/go/usage.rs) checks rolling, weekly and monthly meters. It accepts ISO timestamps with UTC or numeric offsets. Evidence expires at reset or after 60 seconds, whichever comes first. The desktop refreshes metadata before each send. A reported exhausted meter can still allow provider-managed use. An HTTP 429 stops the action. A 401 or 403 ends the session. Catalog visibility alone cannot prove inference permission.
 
 **Billing policy.** The native adapter accepts an explicit `ProviderManaged` policy after disclosure. The budget investigation below describes the earlier approach. [Decision 05a](../DECISIONS.md#05a--provider-managed-subscription-billing) replaces that requirement for the planned connection. Users manage overages through OpenCode.
 
@@ -83,7 +91,7 @@ Glimpse requires HTTP 200, a JSON list envelope with unique keys, at most 256 Ki
 
 These are conservative local acceptance rules. OpenCode shows a trimmed example, not a complete Go Qwen entry. Glimpse requires the example owner `opencode`, boolean Go flags and a non-null `monthly_usage` field. It does not interpret that field or validate unrelated metadata. A reduced catalog during a metadata outage or a different field representation can fail validation. Listing a model proves neither plan coverage nor privacy approval nor protection against paid overflow.
 
-The [offline Go gate](../apps/desktop/src-tauri/src/go_gate.rs) checks `Current.catalog` through `Session::catalog_current` at preparation, authorization and acceptance. After the policy checks pass, missing, foreign, future-dated or expired evidence returns `Error::CatalogUnavailable`. A refresh can replace the catalog within the original active authorization generation. The catalog expires independently of usage at 60 seconds.
+The [Go gate](../apps/desktop/src-tauri/src/go_gate.rs) checks `Current.catalog` through `Session::catalog_current` at preparation, authorization and acceptance. After the policy checks pass, missing, foreign, future-dated or expired evidence returns `Error::CatalogUnavailable`. A refresh can replace the catalog within the original active authorization generation. The catalog expires independently of usage at 60 seconds.
 
 Capture the session handle before collecting the catalog. Call `SessionId::parse_catalog(&self, http_status: u16, body: &[u8], observed_at_ms: u64) -> Option<BoundCatalog>` with the original observation time in Unix milliseconds. Clear previous evidence on failure. The parser cannot invalidate a copy the caller retains.
 
@@ -103,7 +111,7 @@ Run `cargo test --locked --offline --lib go_gate::tests` and `cargo test --locke
 
 ## Go Messages transport
 
-**No live client is constructed.** The [desktop worker](../apps/desktop/src-tauri/src/go_request.rs) has an HTTP path, but [`go_gate::Client`](../apps/desktop/src-tauri/src/go_gate/exchange.rs) has private fields and no constructor. Glimpse has no live account integration.
+The [desktop worker](../apps/desktop/src-tauri/src/go_request.rs) creates a short-lived client bound to the active session and reviewed request.
 
 `Pending::authorize` rechecks eligibility and the selection before yielding a one-shot `Dispatch`. Only `Dispatch::send` invokes the [private adapter](../apps/desktop/src-tauri/src/providers/go/transport.rs) with the original session and body. The worker rechecks workspace and file state before dispatch and again before `Reply::accept` validates the pending request, billing, target and evidence.
 
@@ -111,7 +119,7 @@ The [HTTP client](../apps/desktop/src-tauri/src/providers/go/transport/http.rs) 
 
 Run `cargo test --locked --offline --lib providers::go::transport` from `apps/desktop/src-tauri`. Tests construct requests and inject synthetic responses. They do not perform network I/O, verify provider admission or exercise billing.
 
-## OpenCode Go offline request body
+## OpenCode Go request body
 
 [`providers::go::prepare_body(&Selection) -> Option<String>`](../apps/desktop/src-tauri/src/providers/go/request.rs) returns `None` when [selection validation](../apps/desktop/src-tauri/src/providers/selection.rs) fails. Otherwise it produces private JSON in memory. Use `Pending::prepare` to enforce the policy and retain the reviewed selection. The helper creates no client or headers and sends nothing.
 
@@ -119,7 +127,7 @@ OpenCode lists [`qwen3.8-flash`](https://opencode.ai/docs/console/models/) on th
 
 The system prompt treats source as untrusted, pins `requestId`, `revision`, `from` and `to`, and includes the [explanation schema and evidence rules](../apps/desktop/src-tauri/src/providers/schema.rs). No tools or provider-specific schema extensions are requested. Instructions alone cannot guarantee compliance. Reject truncated answers and validate the returned target and absolute UTF-16 evidence spans before display. The focused synthetic test filter is `providers::tests::go::request`.
 
-## OpenCode Go offline response parsing
+## OpenCode Go response parsing
 
 [`go::parse_message(http_status, body)`](../apps/desktop/src-tauri/src/providers/go/message.rs) accepts a complete nonstreaming response in memory. OpenCode lists [Qwen3.8 Flash](https://opencode.ai/docs/console/models/) under [Anthropic Messages](https://opencode.ai/docs/console/api/inference/). Glimpse accepts a narrow subset of the [native message envelope](https://platform.claude.com/docs/en/api/messages/create).
 
@@ -161,7 +169,7 @@ The [item checks](../apps/desktop/src-tauri/src/providers/stream/output.rs) requ
 
 The [SSE framing](../apps/desktop/src-tauri/src/providers/stream/framing.rs) follows the [HTML event stream rules](https://html.spec.whatwg.org/multipage/server-sent-events.html) for UTF-8, an initial BOM, comments, CR/LF/CRLF line breaks, joined data lines and blank-line dispatch. Optional event names must match the JSON type. Glimpse rejects invalid UTF-8, other fields and unfinished frames. Local limits are 2 MiB of raw input, 128 KiB per frame counting CRLF as one line break, 256 printable ASCII bytes per ID without spaces and 8,192 UTF-16 units of candidate text. Exceeding a limit discards the whole result.
 
-## Hard blockers for live use
+## ChatGPT blockers for live use
 
 The offline policy checks supplied facts. It cannot authenticate their origin, prove the catalog belongs to the selected account or verify that source still matches the reviewed revision. A trusted native adapter would need to bind fresh account evidence, selection, model, workspace consent and cancellation state together. The billing blocker above still applies.
 

@@ -186,13 +186,13 @@ test('access review is keyboard-only capable and sends exactly workspace identit
   const bytes = Buffer.byteLength(file.text.split('\r\n').slice(1).join('\n'))
   assert.ok((await review.innerText()).includes('L2–5 · ' + bytes + ' UTF-8 bytes (LF)'))
   assert.deepEqual(await review.locator('dt, dd').allTextContents(), [
-    'ChatGPT', 'Disabled', 'Claude', 'Unsupported', 'OpenCode ACP', 'Unsupported', 'OpenCode Go', 'Disabled',
+    'ChatGPT', 'Disabled', 'Claude', 'Unsupported', 'OpenCode ACP', 'Unsupported', 'OpenCode Go', 'Manual approval required',
   ])
-  assert.match(await review.innerText(), /Why OpenCode Go is disabled/)
+  assert.match(await review.innerText(), /OpenCode Go · Connect or review/)
   assert.equal(await review.getByText('opencode.ai', { exact: true }).isVisible(), false)
   assert.doesNotMatch(await review.innerText(), /account|connected|signed in|quota|balance|remaining|eligible/i)
   assert.ok(await review.evaluate(el => el.scrollWidth <= el.clientWidth))
-  assert.match(await review.innerText(), /Local only · No source shared/)
+  assert.match(await review.innerText(), /No automatic sharing/)
   assert.match(await review.innerText(), /grants no permissions/)
   assert.doesNotMatch(await review.innerText(), /sample.ts|decode|🌿|JSON.parse/)
   assert.doesNotMatch(await review.innerText(), /Possible sensitive text/)
@@ -202,7 +202,7 @@ test('access review is keyboard-only capable and sends exactly workspace identit
   assert.ok(await button.evaluate(el => document.activeElement === el))
 })
 
-test('Go details are keyboard accessible after verification and make no requests', async t => {
+test('Go session disclosure uses only a local status check after verification', async t => {
   const { page, button, review, finish } = await access(t)
   const details = review.locator('details')
   const summary = details.locator('summary')
@@ -215,21 +215,24 @@ test('Go details are keyboard accessible after verification and make no requests
   await page.keyboard.press('Tab')
   assert.ok(await summary.evaluate(el => el === document.activeElement))
   await page.keyboard.press('Enter')
+  await page.waitForFunction(() => checks.length === 2)
+  await finish(1, { connected: false, sessionId: null })
+  await details.getByText('Not connected').waitFor()
   const prose = await details.innerText()
-  assert.match(prose, /no live connection.*planned destination.*qwen3\.8-flash at opencode\.ai/)
-  assert.match(prose, /Use balance.*beyond the subscription.*Five-hour, weekly and monthly.*paid overflow/)
-  assert.match(prose, /workspace consent.*only the selection you review/)
-  assert.doesNotMatch(prose, /secrets (?:would be|are) excluded/i)
-  assert.match(prose, /without adding surrounding files or file metadata/)
-  assert.match(prose, /Review the selection for sensitive text.*paths or secrets.*Local checks can miss it/)
+  assert.match(prose, /opencode.ai.*No source is sent/)
+  assert.match(prose, /Use balance.*beyond your subscription/)
   assert.match(prose, /zero-day retention.*region and training policy/)
-  assert.equal(await details.locator('a, button, input').count(), 0)
+  assert.ok(await details.getByRole('button', { name: 'Connect', exact: true }).isDisabled())
+  assert.equal(await details.locator('input[type=password]').count(), 1)
   assert.ok(await review.evaluate(el => el.scrollWidth <= el.clientWidth))
   await page.keyboard.press('Escape')
   assert.ok(await summary.evaluate(el => el === document.activeElement && !el.parentElement.open))
   await page.keyboard.press('Space')
   assert.ok(await details.evaluate(el => el.open))
-  assert.deepEqual(await page.evaluate(() => [checks.length, requests.length]), [1, 0])
+  await page.waitForFunction(() => checks.length === 3)
+  assert.deepEqual(await page.evaluate(() => checks.map(check => check.command)),
+    ['explanation_preflight', 'go_status', 'go_status'])
+  assert.equal(await page.evaluate(() => requests.length), 0)
 })
 
 test('Go details reset on dismissal, a new revision and workspace changes', async t => {
@@ -239,7 +242,7 @@ test('Go details reset on dismissal, a new revision and workspace changes', asyn
     await button.click()
     await review.getByText('Checking local policy…').waitFor()
     assert.equal(await details.count(), 0)
-    await finish(index)
+    await finish(index * 2)
     await details.waitFor()
     assert.equal(await details.evaluate(el => el.open), false)
     await details.locator('summary').click()
@@ -348,7 +351,7 @@ test('source review mounts only on request, numbers the measured block and keeps
   assert.ok((await review.innerText()).includes('L3–11 · ' + Buffer.byteLength(lines.join('\n')) + ' UTF-8 bytes (LF)'))
   assert.deepEqual(await preview.getByRole('listitem').allTextContents(),
     ['L4 · Possible credential', 'L6 · Possible private key'])
-  assert.match(await review.innerText(), /Local only · Unsaved changes/)
+  assert.match(await review.innerText(), /No automatic sharing · Unsaved changes/)
   assert.match(await preview.innerText(), /may miss sensitive text/)
   assert.equal(await preview.locator('img, a, iframe, input, script, pre button').count(), 0)
   assert.equal(await preview.getByRole('button').count(), 2)
@@ -382,7 +385,7 @@ test('source review mounts only on request, numbers the measured block and keeps
   assert.equal(await code.textContent(), lines.join('\n'))
   assert.equal(await page.evaluate(() => checks.length), 1)
   await page.evaluate(() => render({ dirty: false }))
-  await review.getByText('Local only · Disk unverified · No source shared').waitFor()
+  await review.getByText('No automatic sharing · Disk unverified').waitFor()
   assert.deepEqual(await page.evaluate(() => checks.map(({ command, args }) => [command, args])),
     [['explanation_preflight', { ...workspace, path: file.path }]])
 })
@@ -406,7 +409,7 @@ test('source review sizes the exact LF selection beside its save state at narrow
     if (!dirty) {
       assert.ok(await review.getByRole('group', { name: 'Source inspection' }).isVisible())
       await finish(1)
-      await review.getByText('Local only · Disk unverified').waitFor()
+      await review.getByText('No automatic sharing · Disk unverified').waitFor()
     }
     const range = line === 2 ? 'L2–5' : 'L6'
     const size = range + ' · ' + Buffer.byteLength(block) + ' UTF-8 bytes (LF) · ' + count
@@ -414,12 +417,12 @@ test('source review sizes the exact LF selection beside its save state at narrow
       await toggle.press('Space')
       assert.equal(await preview.isVisible(), expanded)
       const visible = await review.innerText()
-      for (const field of ['Local only', state, 'No source shared', 'UTF-8 bytes', range, count]) {
+      for (const field of ['No automatic sharing', state, 'UTF-8 bytes', range, count]) {
         assert.equal(visible.split(field).length - 1, 1, field)
       }
       const group = review.getByRole('group', { name: dirty ? 'Source inspection' : 'Manual handoff' })
       assert.equal(await group.evaluate(el => document.getElementById(el.getAttribute('aria-describedby')).innerText),
-        'Local only · ' + state + ' · No source shared\n' + size)
+        'No automatic sharing · ' + state + '\n' + size)
     }
     assert.equal(await preview.getByLabel('Reviewed source').textContent(), block)
     assert.ok(await preview.evaluate(el => el.scrollWidth <= el.clientWidth))
