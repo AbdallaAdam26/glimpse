@@ -38,12 +38,12 @@ type Props = {
 export function Navigation(props: Props) {
   const [mode, setMode] = useState<'commands' | 'referenceCommands' | 'files' | 'history' | 'related' | 'search' | 'symbols'>()
   const { open, browse, save, disabled, location, navigate, openFile } = props
-  const checkDiagram = props.workspace?.checkDiagram
+  const checkBlockCommands = props.workspace?.checkBlockCommands
   useLayoutEffect(() => {
-    if (mode !== 'commands' || !checkDiagram) return
-    checkDiagram(true)
-    return () => checkDiagram(false)
-  }, [mode, checkDiagram])
+    if (mode !== 'commands' || !checkBlockCommands) return
+    checkBlockCommands(true)
+    return () => checkBlockCommands(false)
+  }, [mode, checkBlockCommands])
   const close = () => setMode(undefined)
   const inReference = () => document.activeElement?.closest('[data-reference]')
   function palette() {

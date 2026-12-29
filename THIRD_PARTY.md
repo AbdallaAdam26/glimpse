@@ -481,3 +481,5 @@ Loop steps reuse the existing Lezer syntax tree and Glimpse walkthrough. Synthet
 Two-hop definition navigation extends Glimpse’s existing Rust import resolver, Lezer export checks and reference view. All new fixtures are synthetic. No new dependencies or copied external code.
 
 Rust loop steps reuse the existing Lezer parser and Glimpse Rust walkthrough. Tests use synthetic source, including comments and strings that resemble loops. No new dependencies or external code.
+
+Walkthrough command navigation reuses Glimpse’s parser steps, disclosure and command palette. The browser fixtures are synthetic. No external code or new dependencies.

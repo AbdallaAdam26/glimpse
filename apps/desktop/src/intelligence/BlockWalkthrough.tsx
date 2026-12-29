@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { ContextDisclosure } from '../context/ContextDisclosure'
 import type { ReportLine } from '../context/useEvidenceLine'
 import type { BlockContext } from '../editor/blockContext'
@@ -15,19 +15,25 @@ type Props = {
   jump: (line: number) => void
   onEvidenceLine?: ReportLine
   resume?: boolean
+  start?: boolean
 }
 type StepsProps = Pick<Props, 'jump' | 'onEvidenceLine'> & {
   steps: ReturnType<typeof blockWalkthrough>
-  autoFocus: boolean
+  opening: 'start' | 'resume' | undefined
 }
 
-function Steps({ steps, jump, autoFocus, onEvidenceLine }: StepsProps) {
+function Steps({ steps, jump, opening, onEvidenceLine }: StepsProps) {
+  const container = useRef<HTMLDivElement>(null)
   const [index, setIndex] = useState(0)
   const [focused, setFocused] = useState(false)
   const [hovered, setHovered] = useState(false)
   const step = steps[index]
   const last = steps.length - 1
   useReportedLine(focused || hovered ? step.line : undefined, onEvidenceLine)
+
+  useLayoutEffect(() => {
+    if (opening === 'start') container.current?.closest('.block-walkthrough')?.scrollIntoView({ block: 'start' })
+  }, [opening])
 
   function go(target: number) {
     setIndex(Math.max(0, Math.min(last, target)))
@@ -46,7 +52,7 @@ function Steps({ steps, jump, autoFocus, onEvidenceLine }: StepsProps) {
     event.stopPropagation()
   }
 
-  return <div className="walkthrough-steps" onKeyDown={navigate}
+  return <div ref={container} className="walkthrough-steps" onKeyDown={navigate}
     onFocus={() => setFocused(true)}
     onBlur={event => {
       if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false)
@@ -61,7 +67,7 @@ function Steps({ steps, jump, autoFocus, onEvidenceLine }: StepsProps) {
       <button type="button" className="action" aria-disabled={index === 0} onClick={() => go(index - 1)}
         aria-keyshortcuts="ArrowLeft ArrowUp Home">Previous step</button>
       <button type="button" className="action" aria-disabled={index === last} onClick={() => go(index + 1)}
-        aria-keyshortcuts="ArrowRight ArrowDown End" autoFocus={autoFocus}>Next step</button>
+        aria-keyshortcuts="ArrowRight ArrowDown End" autoFocus={opening !== 'resume'}>Next step</button>
     </div>
     <div role="status" aria-atomic="true">
       <div className="walkthrough-position"><span>Step {index + 1} of {steps.length}</span><small>L{step.line}</small></div>
@@ -75,14 +81,14 @@ function Steps({ steps, jump, autoFocus, onEvidenceLine }: StepsProps) {
   </div>
 }
 
-export function BlockWalkthrough({ block, path, text, workspace, jump, onEvidenceLine, resume = false }: Props) {
+export function BlockWalkthrough({ block, path, text, workspace, jump, onEvidenceLine, resume, start }: Props) {
   const steps = useMemo(() => blockWalkthrough(path, text, block), [path, text, block, block?.revision])
-  const [resuming, setResuming] = useState(resume)
-  useEffect(() => setResuming(false), [])
+  const [opening, setOpening] = useState<StepsProps['opening']>(start ? 'start' : resume ? 'resume' : undefined)
+  useEffect(() => setOpening(undefined), [])
   if (steps.length < 2) return null
   const scope = JSON.stringify([workspace?.id, workspace?.relativePath, path, block.revision])
-  return <ContextDisclosure key={scope} block={block} text={text} initiallyOpen={resuming}
+  return <ContextDisclosure key={scope} block={block} text={text} initiallyOpen={!!opening}
     className="block-walkthrough" label="Walkthrough" region="Walkthrough">
-    <Steps steps={steps} jump={jump} autoFocus={!resuming} onEvidenceLine={onEvidenceLine} />
+    <Steps steps={steps} jump={jump} opening={opening} onEvidenceLine={onEvidenceLine} />
   </ContextDisclosure>
 }

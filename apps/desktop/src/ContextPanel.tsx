@@ -28,6 +28,7 @@ type Props = {
   text: string
   evidence: EvidenceHandlers
   steps: Steps
+  walkthrough: { id: number; block?: BlockContext }
   navigationId: number
   block: BlockContext | null
   expandTradeoffs: boolean
@@ -54,7 +55,7 @@ type WalkthroughOrigin = {
   relativePath?: string
 }
 
-export function ContextPanel({ workspaceFile: workspace, original, path, text, evidence, steps, navigationId, block, expandTradeoffs,
+export function ContextPanel({ workspaceFile: workspace, original, path, text, evidence, steps, walkthrough, navigationId, block, expandTradeoffs,
   views, diagram, toggleDiagram, enlarged, toggleSize, close, jump, follow, back }: Props) {
   const { localOnly } = useReaderPreferences()
   const section = useRef<HTMLElement>(null)
@@ -114,7 +115,8 @@ export function ContextPanel({ workspaceFile: workspace, original, path, text, e
           <WorkspaceCallers key={navigationId} {...workspace} path={path} text={text} block={block} />}
         {workspace && block.imports?.length ? <ImportPeek key={workspace.id} items={block.imports}
           workspace={workspace} path={path} /> : null}
-        <BlockWalkthrough onEvidenceLine={evidence.walkthrough} block={block} path={path} text={text} jump={jump} resume={resume}
+        <BlockWalkthrough key={walkthrough.id} start={walkthrough.block === block}
+          onEvidenceLine={evidence.walkthrough} block={block} path={path} text={text} jump={jump} resume={resume}
           workspace={workspace && { id: workspace.id, relativePath: workspace.relativePath }} />
         <SourceEvidence key={[block.revision, block.sourceRanges?.find(range => range.kind === 'block')?.from].join(':')}
           onEvidenceLine={evidence.row} facts={block.facts} language={language} jump={jump} follow={follow} />

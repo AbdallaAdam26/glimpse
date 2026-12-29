@@ -19,7 +19,8 @@ export type WorkspaceActions = {
   listIssues: () => void
   browseBlocks: () => void
   canInspect: boolean
-  checkDiagram: (open: boolean) => void
+  checkBlockCommands: (open: boolean) => void
+  startWalkthrough?: () => void
   openDiagram?: () => void
   canBack: boolean
   canForward: boolean
@@ -124,6 +125,7 @@ export function commands(actions: Commands) {
       add('Toggle block context', 'Panels', () => toggle('context'), 'F8', 'evidence imports')
       add('Browse block summaries', 'Editor', workspace.browseBlocks, 'F6 B', 'search functions methods digest')
     }
+    if (workspace.startWalkthrough) add('Start block walkthrough', 'Panels', workspace.startWalkthrough, undefined, 'context steps source order')
     if (workspace.openDiagram) add('Open block diagram', 'Panels', workspace.openDiagram, undefined, 'context relationships flow callers')
     add('Toggle outline sidebar', 'Panels', () => toggle('outline'), undefined, 'symbols')
     add('Next block', 'Editor', () => editor('nextBlock'), 'F6 J')

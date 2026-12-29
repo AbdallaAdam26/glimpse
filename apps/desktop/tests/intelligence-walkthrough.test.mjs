@@ -129,7 +129,18 @@ test('bounded excerpts stay inert at narrow widths and the final step stops at t
 
 const consecutive = text + '\r\nfunction save(id) {\r\n  validate(id)\r\n  return store(id)\r\n}'
 
-test('ordinary switches collapse and only a resumed mount opens at step one without focus or scroll', async t => {
+async function recordScrolls(page) {
+  await page.evaluate(() => {
+    window.scrolls = 0
+    const scroll = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = function (options) {
+      if (this.closest('.block-walkthrough')) window.scrolls++
+      return scroll.call(this, options)
+    }
+  })
+}
+
+test('ordinary switches collapse and a resumed mount opens at step one without focus or scroll', async t => {
   const { page, select, toggle, region, next, show, code } = await setup(t)
   const visit = (line, resume = false) => select({ text: consecutive, line, resume })
   await page.evaluate(() => {
@@ -138,13 +149,8 @@ test('ordinary switches collapse and only a resumed mount opens at step one with
     const navigation = document.createElement('button')
     navigation.textContent = 'Context navigation'
     document.body.prepend(editor, navigation)
-    window.scrolls = 0
-    const scroll = Element.prototype.scrollIntoView
-    Element.prototype.scrollIntoView = function (options) {
-      if (this.closest('.block-walkthrough')) window.scrolls++
-      return scroll.call(this, options)
-    }
   })
+  await recordScrolls(page)
   const editor = page.getByRole('textbox', { name: 'Editor' })
   const navigation = page.getByRole('button', { name: 'Context navigation' })
   await visit(2)
@@ -265,4 +271,43 @@ test('resumed steps stay quiet until focus or non-touch hover and clear on loss 
   await page.evaluate(() => render({ workspace: { id: 'other', relativePath: 'sample.ts' } }))
   assert.deepEqual(await page.evaluate(() => lines.slice(-2)), [3, undefined])
   assert.deepEqual(await page.evaluate(() => [jumps, requests]), [[], []])
+})
+
+test('direct commands reveal step one and focus Next only on a fresh mount', async t => {
+  const { page, select, toggle, region, next, code } = await setup(t)
+  await select({ text: consecutive })
+  await page.evaluate(() => {
+    document.querySelector('#context').style.marginBlock = '1200px'
+  })
+  await recordScrolls(page)
+  const start = async command => {
+    await page.evaluate(command => render({ command, start: true }), command)
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'true')
+    assert.ok(await next.evaluate(el => el === document.activeElement))
+    assert.equal(await code.textContent(), 'if (!id) return null')
+    assert.ok(await region.evaluate(el => {
+      const rect = el.getBoundingClientRect()
+      return rect.top >= 0 && rect.bottom <= innerHeight
+    }))
+    assert.equal(await page.evaluate(() => scrolls), command)
+  }
+  await start(1)
+  await page.keyboard.press('ArrowRight')
+  await toggle.focus()
+  await page.evaluate(() => render({ dirty: true }))
+  assert.equal(await code.textContent(), 'audit(id); trace(id)')
+  assert.ok(await toggle.evaluate(el => el === document.activeElement))
+  await start(2)
+  await page.keyboard.press('Escape')
+  assert.ok(await toggle.evaluate(el => el === document.activeElement))
+  await page.evaluate(() => render({ start: false }))
+  await page.evaluate(() => render({ start: true }))
+  assert.equal(await region.count(), 0)
+  await start(3)
+  await select({ text: consecutive.replace('audit', 'check'), revision: 1 })
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false')
+  await page.evaluate(() => render({ start: false }))
+  await select({ text: consecutive, line: 7 })
+  assert.equal(await region.count(), 0)
+  assert.deepEqual(await page.evaluate(() => [scrolls, jumps, requests]), [3, [], []])
 })

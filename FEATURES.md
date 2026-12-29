@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] Start or restart a verified block walkthrough from Commands. The desktop build and 46 focused browser checks passed.
+
 - [x] Trace Rust for, while and loop headers in Walkthrough. Desktop build and 577 editor and browser checks passed.
 
 - [x] Follow up to two explicit same-name JavaScript or TypeScript re-exports in Peek and Go to Definition. Verified the desktop build, 57 browser checks, 184 native workspace tests, Rust formatting and strict Clippy.
