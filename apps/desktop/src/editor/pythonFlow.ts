@@ -1,5 +1,5 @@
 import type { Text } from '@codemirror/state'
-import type { BranchFlow } from './branchFlow'
+import { flowPosition, type BranchFlow } from './branchFlow'
 import type { Node } from './enclosing'
 import { methodChain } from './methodChain'
 import { simplePythonName } from './pythonBindings'
@@ -39,7 +39,7 @@ function exit(doc: Text, node: Node): BranchFlow['fallback'] | undefined {
   if (kind === 'throw' && (node.name !== 'RaiseStatement' || !value)) return
   if (value?.nextSibling) return
   const text = label(doc, node)
-  if (text) return { kind, label: text, line: doc.lineAt(node.from).number }
+  if (text) return { kind, label: text, ...flowPosition(doc, node) }
 }
 
 function returnedChain(doc: Text, statement: Node) {
@@ -89,7 +89,7 @@ export function pythonFlow(doc: Text, body: Node, literal?: Node, rangesPartial 
       const result = exit(doc, statement)
       if (!condition || !result) return
       firstExit ??= statement
-      guards.push({ condition, line: line.number, exit: result })
+      guards.push({ condition, ...flowPosition(doc, keyword, predicate), exit: result })
     }
   }
   if (!firstExit || !last) return
