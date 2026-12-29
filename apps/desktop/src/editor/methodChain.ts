@@ -17,11 +17,12 @@ function method(doc: Text, call: Node) {
   if (/^[A-Za-z_$][\w$]*$/.test(name)) return { receiver, name }
 }
 
-export function methodChain(doc: Text, expression: Node) {
+export function methodChain(doc: Text, expression: Node, validName?: (name: string) => boolean) {
   const last = method(doc, expression)
   if (!last) return
   const first = method(doc, last.receiver)
   if (first?.receiver.name !== 'VariableName') return
   const base = simpleName(doc, first.receiver)
-  if (base) return `Calls ${base}.${first.name}, then calls ${last.name} on the result and returns it`
+  if (!base || validName && ![base, first.name, last.name].every(validName)) return
+  return `Calls ${base}.${first.name}, then calls ${last.name} on the result and returns it`
 }

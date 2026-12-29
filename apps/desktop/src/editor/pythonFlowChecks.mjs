@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { pythonMethodChainChecks } from './pythonMethodChainChecks.mjs'
 import { pythonTryChecks } from './pythonTryChecks.mjs'
 import { pythonConditionalChecks } from './pythonConditionalChecks.mjs'
 
@@ -12,6 +13,7 @@ export async function pythonFlowChecks(t, page, mount, click) {
     return contexts.at(-1)
   }, line)
 
+  await pythonMethodChainChecks(t, page, { open, current, click })
   await pythonTryChecks(t, page, { open, current, click })
   await pythonConditionalChecks(t, page, { open, current, at, click })
 
