@@ -40,7 +40,7 @@ export function symbolLines(doc: Text, tree: Tree) {
     if (invalid) return
     fillBefore(line)
     while (scopes.length && scopes.at(-1)!.to <= from) {
-      if (rust && scopes.at(-1)!.end === line) blocked.add(line)
+      if (!python && scopes.at(-1)!.end === line) blocked.add(line)
       scopes.pop()
     }
     const parent = scopes.at(-1)

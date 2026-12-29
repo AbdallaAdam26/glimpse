@@ -100,6 +100,43 @@ export async function anchorChecks(t, page, { mount, click, sample, latest }) {
     assert.equal(await current(), null)
   })
 
+  await t.test('JS and TS sibling functions sharing a closing and opening line have no note scope', async () => {
+    const row = '  work() } function second() {'
+    const shared = ['function first() {', row, '  done()', '}'].join('\r\n')
+    for (const path of ['reader.js', 'reader.ts']) {
+      await open(shared, path)
+      await jump(2)
+      assert.equal(await current(), null, path)
+      await page.evaluate(() => {
+        const pos = view.state.doc.line(2).from + 22
+        select([[pos, pos]])
+      })
+      assert.equal(await current(), null, path)
+      await jump(3)
+      assert.equal((await current()).symbol, 'second')
+      const control = shared.replace('function first()', 'if (ready)')
+      await open(control, path)
+      await jump(2)
+      const saved = await current()
+      assert.equal(saved.symbol, 'second')
+      assert.equal(await resolve(control, saved), 2)
+      assert.equal(await resolve(shared, saved), null)
+    }
+  })
+
+  await t.test('JS and TS sibling functions on separate lines keep both boundary anchors', async () => {
+    const source = 'function first() {\n  work() }\nfunction second() {\n  done()\n}'
+    for (const path of ['reader.js', 'reader.ts']) {
+      await open(source, path)
+      for (const [line, name] of [[2, 'first'], [3, 'second']]) {
+        await jump(line)
+        const anchor = await current()
+        assert.equal(anchor.symbol, name)
+        assert.equal(await resolve(source, anchor), line)
+      }
+    }
+  })
+
   await t.test('same source only resolves inside a unique enclosing symbol path', async () => {
     const body = '  return fetchData()'
     const source = ['class A {', ' read() {', body, ' }', '}', 'function other(){', body, '}'].join('\n')
