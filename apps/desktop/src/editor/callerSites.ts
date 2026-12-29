@@ -10,14 +10,24 @@ export function addCaller(entry: CallerSites, doc: Text, name: string, from: num
   else entry.callers.push({ name, line, from })
 }
 
-export function callerExcerpt(text: string, offset = 0) {
+export function callerExcerptRange(text: string, offset = 0) {
   const limit = 160
   const start = text.length <= limit ? 0 : Math.max(0, Math.min(offset - 24, text.length - limit + 1))
   const end = start + limit - (start ? 1 : 0)
   const clipped = end < text.length
-  const source = text.slice(start, clipped ? end - 1 : end)
-    .replace(/^[\uDC00-\uDFFF]|[\uD800-\uDBFF]$/g, '').replace(/[\r\n\u2028\u2029]/g, ' ').trim()
-  return (start ? '…' : '') + source + (clipped ? '…' : '')
+  const slice = text.slice(start, clipped ? end - 1 : end)
+  const skip = /^[\uDC00-\uDFFF]/.test(slice) ? 1 : 0
+  const source = slice.slice(skip).replace(/[\uD800-\uDBFF]$/, '').replace(/[\r\n\u2028\u2029]/g, ' ')
+  const left = source.trimStart()
+  const visible = left.trimEnd()
+  const from = (Math.trunc(start) || 0) + skip + source.length - left.length
+  const prefix = start ? 1 : 0
+  const excerpt = (prefix ? '…' : '') + visible + (clipped ? '…' : '')
+  return { excerpt, from, to: from + visible.length, prefix }
+}
+
+export function callerExcerpt(text: string, offset = 0) {
+  return callerExcerptRange(text, offset).excerpt
 }
 
 export function callerExcerpts(doc: Text, entry: CallerSites) {

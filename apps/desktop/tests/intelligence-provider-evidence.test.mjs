@@ -264,7 +264,7 @@ test('a late UTF-16 citation previews its token and disappears on stale text', a
   assert.deepEqual(await page.evaluate(() => [jumps, requests.length]), [[3], 1])
 })
 
-test('a clipped citation stops before the ellipsis and ambiguous windows remain plain text', async t => {
+test('a clipped citation excludes synthetic ellipses and marks the correct repeated emoji', async t => {
   const { provider, code } = await longCitation(t, true)
   await provider.getByText('Trade-offs', { exact: true }).press('Enter')
   await provider.getByRole('button', { name: /Includes trailing work/ }).focus()
@@ -273,7 +273,58 @@ test('a clipped citation stops before the ellipsis and ambiguous windows remain 
   assert.deepEqual(await code.locator('mark').allTextContents(), [excerpt.slice(excerpt.indexOf('after'), -1)])
   await provider.getByRole('button', { name: /Repeats a leaf/ }).hover()
   assert.match(await code.textContent(), /^…🌿+…$/u)
-  assert.equal(await code.locator('mark').count(), 0)
+  assert.deepEqual(await code.locator('mark').allTextContents(), ['🌿'])
+  assert.equal(await code.locator('mark').evaluate(el => el.previousSibling.textContent), '…' + '🌿'.repeat(12))
+})
+
+for (const separator of ['\u2028', '\u2029']) {
+  test('provider lines containing U+' + separator.codePointAt(0).toString(16) + ' stay visible without marks', async t => {
+    const page = await mountWithClock(t)
+    const text = '\nfunction read() {\n  return JSON.parse("a' + separator + 'b")\n}'
+    await page.evaluate(text => select({ text, line: 2, enabled: true }), text)
+    await page.clock.runFor(400)
+    await page.evaluate(() => answer(0, 'Reads the fixture.'))
+    await page.getByText('Provider explanation').press('Enter')
+    await page.getByRole('button', { name: /Reads the fixture/ }).focus()
+    const code = page.locator('.explanation-evidence code')
+    assert.equal(await code.textContent(), 'return JSON.parse("a b")')
+    assert.equal(await code.locator('mark').count(), 0)
+  })
+}
+
+test('literal ellipses stay cited at visible boundaries after trimming and surrogate-safe clipping', async t => {
+  const page = await mountWithClock(t)
+  const padding = '🌿'.repeat(121)
+  const lines = ['  Loading…  ', '\t…Ready\t', padding + 'a…Loading…' + padding]
+  const block = ['function message() {', '  const value = `', ...lines, '`', '  return value', '}'].join('\n')
+  await page.evaluate(text => select({ text, line: 2, enabled: true }), '\r\n' + block.replaceAll('\n', '\r\n'))
+  await page.clock.runFor(400)
+  const target = await page.evaluate(() => requests[0].target)
+  function claim(text, token) {
+    const from = target.from + block.indexOf(token)
+    return { text, from, to: from + token.length }
+  }
+  await page.evaluate(reply => requests[0].finish(JSON.stringify(reply)), {
+    ...target, behavior: claim('Trailing dots.', lines[0]),
+    strengths: [claim('Leading dots.', lines[1]), claim('Clipped text.', '…Loading…')],
+    tradeoffs: [],
+  })
+  await page.getByText('Provider explanation').press('Enter')
+  const code = page.locator('.explanation-evidence code')
+  const mark = code.locator('mark')
+  await page.getByRole('button', { name: /Trailing dots/ }).focus()
+  assert.equal(await code.textContent(), 'Loading…')
+  assert.deepEqual(await mark.allTextContents(), ['Loading…'])
+  await page.getByText('Strengths', { exact: true }).last().press('Enter')
+  await page.getByRole('button', { name: /Leading dots/ }).hover()
+  assert.equal(await code.textContent(), '…Ready')
+  assert.deepEqual(await mark.allTextContents(), ['…Ready'])
+  await page.getByRole('button', { name: /Clipped text/ }).focus()
+  assert.deepEqual(await mark.allTextContents(), ['…Loading…'])
+  const excerpt = await code.textContent()
+  assert.match(excerpt, /^…🌿+a…Loading…🌿+…$/u)
+  assert.ok(excerpt.isWellFormed() && excerpt.length <= 160)
+  assert.deepEqual(await page.evaluate(() => [jumps, requests.length]), [[], 1])
 })
 
 test('two provider claims on one long line preview their own citations by focus and hover', async t => {
