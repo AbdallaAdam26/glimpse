@@ -533,3 +533,5 @@ The Imports view uses the existing Glimpse context bindings, digest and picker. 
 Block selection uses existing Glimpse context ranges and CodeMirror selection and navigation APIs. Regression fixtures are original.
 
 Explanation typography uses existing Glimpse profile storage, Serde and CSS custom properties. Browser and native fixtures are original.
+
+Block matching reuses existing Glimpse range checks and CodeMirror multiple selections. Synthetic test fixtures are original.

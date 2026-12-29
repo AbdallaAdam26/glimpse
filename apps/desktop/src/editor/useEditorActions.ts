@@ -4,7 +4,7 @@ import type { EditorView } from '@codemirror/view'
 import { commands, levels, type EditorAction } from './editorActions'
 import { completeSymbol } from './localCompletions'
 import { editLines, isLineEdit } from './lineEdits'
-import { selectCurrentBlock } from './selectCurrentBlock'
+import { selectBlockMatches, selectCurrentBlock } from './selectCurrentBlock'
 import { copySelection } from './copySelection'
 import { jumpToIssue } from './syntaxIssues'
 import { blockNavigation } from './blockNavigation'
@@ -59,9 +59,10 @@ export function useEditorActions(editor: RefObject<EditorView | null>, supported
       if (!view.state.readOnly) run(view => editLines(view, action), 'jump')
       return
     }
-    if (action === 'selectCurrentBlock') {
+    if (action === 'selectCurrentBlock' || action === 'selectBlockMatches') {
       if (view.composing) return
-      const select = selectCurrentBlock(view.state, path)
+      const prepare = action === 'selectCurrentBlock' ? selectCurrentBlock : selectBlockMatches
+      const select = prepare(view.state, path)
       if (select) run(select, 'resume')
       return
     }

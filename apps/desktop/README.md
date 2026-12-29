@@ -50,6 +50,8 @@ In the primary editor, choose **Move line up**, **Move line down**, **Copy line 
 
 Choose **Select current block** in Commands to select the enclosing JavaScript, TypeScript, Python or Rust function or method in the primary editor, including folded source. Only overlapping folds open. **Go Back** returns to the previous position. This works in read-only mode and leaves the clipboard and source unchanged. It requires a single selection, a verified block and a complete parse of the entire file within 128,000 UTF-16 units. F8 can still show a valid block when unrelated syntax errors or file size prevent selection.
 
+**Select matches in current block** uses the same block checks. Select a single nonempty span on one line inside the block. The command selects every exact, case-sensitive occurrence of that text in the block, including matches inside strings, comments and longer names. It requires 2–100 matches and rejects overlaps. Your original selection stays primary with its direction preserved. Only folds containing matches open. **Go Back** restores the original selection. This is a text selection command with no symbol lookup or automatic edits. Typing in editing mode replaces all selected matches together.
+
 **Select next occurrence** selects the word at the caret. Run it again to add the next match of the selection. This also works in read-only mode. When editing, typing replaces all selected matches together.
 
 Select one nonempty range in the primary editor, then open Commands with **⌘K** or **Ctrl+K**. Both copy actions work in read-only mode and plain text.
