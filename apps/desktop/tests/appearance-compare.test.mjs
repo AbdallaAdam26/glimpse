@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { initialLoad } from './fixture.mjs'
-import { setup, source } from './appearanceFixture.mjs'
+import { editorSource, setup, source } from './appearanceFixture.mjs'
 
 const saved = {
   mode: 'dark', dark: { keyword: '#ABCDEF' }, light: { keyword: '#651234' },
@@ -58,11 +58,11 @@ test('keyboard comparison keeps the same dirty editor, draft redo and source und
   await dialog.waitFor({ state: 'hidden' })
   assert.deepEqual(await tokenStyle(keyword), ['rgb(171, 205, 239)', '700'])
   assert.ok(await initial.evaluate(el => el.isConnected))
-  assert.equal(await editor.innerText(), 'export ' + source)
+  assert.equal(await editorSource(editor), 'export ' + source)
   await status('Unsaved')
   await click('Undo')
   await status('Saved')
-  assert.equal(await editor.innerText(), source)
+  assert.equal(await editorSource(editor), source)
   await open()
   assert.ok(await compare.isDisabled())
   assert.ok(await button(dialog, 'Undo').isDisabled())

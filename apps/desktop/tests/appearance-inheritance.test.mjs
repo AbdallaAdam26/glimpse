@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { setup } from './appearanceFixture.mjs'
+import { editorSource, setup } from './appearanceFixture.mjs'
 
 const bold = { bold: true, italic: false }
 const italic = { bold: false, italic: true }
@@ -107,6 +107,6 @@ test('live TypeScript preview distinguishes declarations from uses and preserves
   assert.ok(await original.evaluate(el => el.isConnected))
   await click('Undo')
   await status('Saved')
-  assert.equal(await editor.innerText(), source)
+  assert.equal(await editorSource(editor), source)
   assert.deepEqual(errors, [])
 })

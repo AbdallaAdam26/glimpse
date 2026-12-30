@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { setup, source } from './appearanceFixture.mjs'
+import { editorSource, setup, source } from './appearanceFixture.mjs'
 
 const legacy = { mode: 'dark', dark: { keyword: '#DDBBFF' }, light: {} }
 const tokens = ['Classes', 'Parameters', 'Punctuation', 'Keyword', 'Function', 'Variable', 'Property', 'Type', 'String', 'Number', 'Comment', 'Operator', 'Constant']
@@ -80,7 +80,7 @@ test('applying live token styles preserves the primary editor, unsaved text and 
   assert.deepEqual(await font(keyword), ['700', 'normal'])
   await click('Apply')
   assert.ok(await before.evaluate(node => node === document.querySelector('.cm-content')))
-  assert.equal(await editor.innerText(), 'export ' + source)
+  assert.equal(await editorSource(editor), 'export ' + source)
   await status('Unsaved')
   await open()
   await click('Reset Keyword')
@@ -88,7 +88,7 @@ test('applying live token styles preserves the primary editor, unsaved text and 
   assert.deepEqual(await font(keyword), ['700', 'normal'])
   await click('Undo')
   await status('Saved')
-  assert.equal(await editor.innerText(), source)
+  assert.equal(await editorSource(editor), source)
   assert.deepEqual(errors, [])
 })
 

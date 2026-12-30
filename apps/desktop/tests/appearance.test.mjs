@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { initialLoad } from './fixture.mjs'
-import { setup, source } from './appearanceFixture.mjs'
+import { editorSource, setup, source } from './appearanceFixture.mjs'
 
 test('startup studio previews 28 searchable colors, keeps controls readable and cancels without writing', async t => {
   const { page, click, key, open, dialog, field, color, root, writes, errors } = await setup(t, undefined, 360)
@@ -128,11 +128,11 @@ test('live file and diagram use the palette without losing editor identity, dirt
   assert.ok(diagram.x + diagram.width <= (await page.locator('.studio').boundingBox()).x)
   await click('Apply')
   assert.ok(await original.evaluate(el => el === document.querySelector('.cm-content')))
-  assert.equal(await editor.innerText(), 'export ' + source)
+  assert.equal(await editorSource(editor), 'export ' + source)
   await status('Unsaved')
   await click('Undo')
   await status('Saved')
-  assert.equal(await editor.innerText(), source)
+  assert.equal(await editorSource(editor), source)
   assert.deepEqual(errors, [])
 })
 

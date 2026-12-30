@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 import { isTauri } from '@tauri-apps/api/core'
 import { useThemeFiles } from './useThemeFiles'
 import { ColorMode } from './ColorMode'
+import { usePaletteLayout } from './usePaletteLayout'
 import { ThemePreviews } from './ThemePreviews'
 import { Fields } from './Fields'
 import { Sample } from './Sample'
@@ -27,6 +28,7 @@ export function Studio({ saved, status, sample, close, apply }: Props) {
   const redo = useRef<HTMLButtonElement>(null)
   const applyButton = useRef<HTMLButtonElement>(null)
   const [query, setQuery] = useState('')
+  const showCards = usePaletteLayout(dialog) && !query.trim()
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
   const [comparing, setComparing] = useState(false)
@@ -106,7 +108,10 @@ export function Studio({ saved, status, sample, close, apply }: Props) {
         <h2 id="studio-title">Appearance</h2>
         <button className="studio-compare" disabled={locked || current === saved}
           title={comparing ? 'Return to the draft preview' : 'Compare with the applied appearance'}
-          onClick={() => setComparing(!comparing)}>
+          onClick={event => {
+            event.currentTarget.focus({ preventScroll: true })
+            setComparing(!comparing)
+          }}>
           {comparing ? 'Show draft' : 'Compare'}
         </button>
         <button ref={undo} disabled={busy || !draft.canUndo} onClick={() => history('undo')} aria-label="Undo" title="Undo">
@@ -118,21 +123,23 @@ export function Studio({ saved, status, sample, close, apply }: Props) {
       </header>
       <ColorMode value={preview.mode} disabled={busy} change={mode => draft.change({ ...current, mode })} />
       <div className="studio-base">
-        <span aria-live="polite">{comparing ? 'Applied' : point?.name ?? 'Custom'} · {theme} palette</span>
-        {isTauri() && <button disabled={busy} onClick={event => files.run('vscode', event.currentTarget)}
+        {isTauri() && (showCards || !comparing) && <button disabled={busy} onClick={event => files.run('vscode', event.currentTarget)}
           title={`Preview supported colors and token styles in the ${theme} palette. Strict JSON up to 256 KiB. Includes are ignored.`}>
           Import VS Code theme
         </button>}
-      </div>
-      <div className="studio-tools">
-        <select aria-label="Palette starting point" title={`Replace only the ${theme} draft colors`}
+        <span className={!showCards && !comparing ? 'palette-announcement' : undefined} aria-live="polite">
+          {comparing ? 'Applied' : point?.name ?? 'Custom'} · {theme} palette
+        </span>
+        {!showCards && <select aria-label="Palette starting point" title={`Replace only the ${theme} draft colors`}
           disabled={busy} value={point?.name ?? ''} onChange={event => {
             const next = options.find(option => option.name === event.target.value)
             if (next) draft.change({ ...current, [theme]: next.colors })
           }}>
           {!point && <option disabled value="">Custom</option>}
           {options.map(({ name }) => <option key={name} value={name} label={name} />)}
-        </select>
+        </select>}
+      </div>
+      <div className="studio-tools">
         <input ref={search} type="search" disabled={locked} placeholder="Search colors and styles" aria-label="Search colors and styles"
           aria-keyshortcuts="Control+F Meta+F" aria-description="Enter or Down focuses the first match. Up focuses the last."
           onKeyDown={event => {
@@ -159,8 +166,8 @@ export function Studio({ saved, status, sample, close, apply }: Props) {
         <Fields inert={locked || comparing} colors={colors} values={preview[theme]} theme={theme} query={query}
           styles={styles ?? {}} changeStyle={(key, value) => draft.style(theme, key, value)}
           finish={draft.finish} change={(key, value) => draft.color(theme, key, value)}>
-          <ThemePreviews theme={theme} selected={point?.name}
-            choose={palette => draft.change({ ...current, [theme]: palette })} />
+          {showCards && <ThemePreviews theme={theme} selected={point?.name}
+            choose={palette => draft.change({ ...current, [theme]: palette })} />}
         </Fields>}
       <div className="studio-notices">
         {saving && <p role="status">Saving…</p>}

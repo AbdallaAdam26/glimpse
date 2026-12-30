@@ -25,6 +25,3 @@
   font: 11px/1.55 ui-monospace, Menlo, monospace;
   white-space: nowrap;
 }
-@media (max-width: 760px), (max-height: 580px) {
-  .theme-previews { display: none }
-}
