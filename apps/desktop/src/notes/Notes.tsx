@@ -46,12 +46,13 @@ export default function Notes({ store, caret, text, jump, close }: Props) {
   }
 
   const status = busy === 'saving' ? 'Saving notes…' : 'Loading notes…'
+  const reload = <button className="action" type="button" onClick={store.reload}>Reload notes</button>
   const notices = <>
     {(draft || !store.notes.length) && <p className="note-storage">{storage}</p>}
     <NoteExport store={store} />
     {!busy && !caret && <p role="status">Can’t attach here. Try a nonblank line in a complete file.</p>}
     {!draft && busy && <p role="status">{status}</p>}
-    {error && <p role="alert">{error} <button className="action" type="button" onClick={store.reload}>Reload notes</button></p>}
+    {error && <p role="alert">{error}{!draft && reload}</p>}
     {!draft && full && <p role="status">Limit reached · 200 notes in this file.</p>}
   </>
 
@@ -65,6 +66,7 @@ export default function Notes({ store, caret, text, jump, close }: Props) {
       <FileIcon name="notes" />
       <h2 id="notes-title">Notes</h2>
       {ready && !!store.notes.length && <span className="note-total" title={storage}>{store.notes.length}</span>}
+      {draft && error && reload}
       {draft && busy && <small role="status">{status}</small>}
       {!draft && <button className="action note-primary" disabled={!ready || !caret || !!busy || full}
         onClick={create}>

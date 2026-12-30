@@ -121,3 +121,29 @@ test('saving a revision leaves the preview visible below the confirmation in a s
   await inView(preview)
   await inView(view.getByRole('button', { name: 'Delete revision' }))
 })
+
+for (const [width, height] of [[320, 420], [320, 480], [600, 640], [720, 813], [1100, 760]]) {
+  test(`Notes holds the editor and save action steady on failure at ${width} × ${height}`, async t => {
+    const { page, panel, key, add, body } = await notes(t, width)
+    await page.setViewportSize({ width, height })
+    await key('F9')
+    await add.click()
+    await body.fill('Keep this draft')
+    const save = panel.getByRole('button', { name: 'Save note' })
+    const before = await panel.boundingBox()
+    const button = await save.boundingBox()
+    await page.evaluate(() => {
+      window.failNotes = true
+      window.noteError = 'Local storage unavailable.'
+    })
+    await save.click()
+    await panel.getByText(/Local storage unavailable/).waitFor()
+    await inView(panel.getByRole('button', { name: 'Reload notes' }))
+    await inView(panel.getByRole('alert'))
+    await inView(body)
+    await inView(panel.locator('#note-count'))
+    assert.equal((await panel.boundingBox()).y, before.y)
+    assert.equal((await save.boundingBox()).y, button.y)
+    assert.ok(before.y + before.height - button.y - button.height <= 8)
+  })
+}

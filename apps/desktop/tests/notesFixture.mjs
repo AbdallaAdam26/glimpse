@@ -18,7 +18,7 @@ export async function setup(t, width = 1000, text = source) {
       }
       if (cmd !== 'save_notes') throw Error(cmd)
       if (window.delayNotes) await new Promise(resolve => { window.finishNotes = resolve })
-      if (window.failNotes) throw 'Disk full'
+      if (window.failNotes) throw window.noteError ?? 'Disk full'
       if (args.revision !== window.stored.revision) throw 'Notes changed elsewhere'
       window.stored = { revision: crypto.randomUUID(), notes: args.notes }
       return structuredClone(window.stored)
