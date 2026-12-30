@@ -91,5 +91,5 @@ export function useLocalRevisions(path: string) {
     }
   }
 
-  return { list, entry, text, busy, error, message, select, reload, write }
+  return { list, entry, index, text, busy, error, message, select, reload, write, dismiss: () => setMessage('') }
 }

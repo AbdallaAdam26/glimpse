@@ -37,7 +37,7 @@ test('history previews are isolated from edits, file commands and stale replies'
   assert.equal(await preview.count(), 0)
   await key('Escape')
   await status('Unsaved')
-  assert.equal(await editor.innerText(), 'xcurrent')
+  assert.deepEqual(await editor.locator('.cm-line').allTextContents(), ['xcurrent'])
   await click('Undo')
   await status('Saved')
   assert.deepEqual(errors, [])

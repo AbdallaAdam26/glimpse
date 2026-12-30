@@ -10,18 +10,25 @@ const timestamp = new Intl.DateTimeFormat(undefined, { dateStyle: 'short', timeS
 type Props = HistorySource & { path: string }
 
 export function LocalRevisions({ path, buffer, dirty, controls }: Props) {
-  const { list, entry, text, busy, error, message, select, reload, write } = useLocalRevisions(path)
+  const { list, entry, index, text, busy, error, message, select, reload, write, dismiss } = useLocalRevisions(path)
   const [choice, confirm] = useState<'save' | { id: string; label: string }>()
   const result = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     if (!choice) result.current?.focus()
   }, [error, message, choice])
   const bytes = useMemo(() => byteCount(buffer), [buffer])
+  const labels = list?.entries.map((item, index, items) =>
+    [index === 0 ? 'Newest' : '#' + (items.length - index), timestamp.format(item.savedAt), item.size.toLocaleString() + '\u00a0B'].join(' · '))
   const deleting = choice && choice !== 'save'
   const disabled = busy || controls.pending
   const limit = list && (list.entries.length >= maxEntries ? '10 revisions saved. Delete one to make room.'
     : bytes > maxBytes ? 'The editor text exceeds 2 MiB.'
     : list.total + bytes > maxBytes ? 'Not enough space. Delete revisions to make room.' : '')
+
+  function ask(next: NonNullable<typeof choice>) {
+    dismiss()
+    confirm(next)
+  }
 
   async function accept() {
     if (disabled || !choice || (!deleting && limit)) return
@@ -31,7 +38,7 @@ export function LocalRevisions({ path, buffer, dirty, controls }: Props) {
     confirm(undefined)
   }
 
-  const save = <button className="action" disabled={disabled || !!limit} onClick={() => confirm('save')}>Save local revision</button>
+  const save = <button className="action" disabled={disabled || !!limit} onClick={() => ask('save')}>Save local revision</button>
 
   return <>
     <div className="history-review">
@@ -49,9 +56,7 @@ export function LocalRevisions({ path, buffer, dirty, controls }: Props) {
             controls.resetError()
             select(event.currentTarget.selectedIndex)
           }}>
-            {list.entries.map((item, i) => <option key={item.id} value={item.id}>
-              {i === 0 ? 'Newest' : '#' + (list.entries.length - i)} · {timestamp.format(item.savedAt)} · {item.size} B
-            </option>)}
+            {list.entries.map((item, i) => <option key={item.id} value={item.id}>{labels?.[i]}</option>)}
           </select>
           {text === undefined ? <p role="status">Loading revision…</p> :
             <DraftPreview key={entry.id} kind="revision" path={path} buffer={buffer} disabled={disabled}
@@ -59,14 +64,14 @@ export function LocalRevisions({ path, buffer, dirty, controls }: Props) {
         </>}
       </>}
     </div>
-    {!error && entry && text !== undefined && <Restore key={'restore-' + entry.id} text={text} buffer={buffer} dirty={dirty} controls={controls}>
-      <button className="action danger" disabled={disabled} onClick={() => confirm({
-        id: entry.id, label: new Date(entry.savedAt).toLocaleString() + ' · ' + entry.size.toLocaleString() + ' bytes',
+    {!error && labels && entry && text !== undefined && <Restore key={'restore-' + entry.id} text={text} buffer={buffer} dirty={dirty} controls={controls}>
+      <button className="action danger" disabled={disabled} onClick={() => ask({
+        id: entry.id, label: labels[index],
       })}>Delete revision</button>
     </Restore>}
     {choice && <ConfirmHistory busy={busy} danger={deleting}
       title={deleting ? 'Delete local revision?' : 'Save local revision?'}
-      details={deleting ? 'Permanently remove the revision from ' + choice.label + '? Your editor stays unchanged.'
+      details={deleting ? 'Delete “' + choice.label + '” permanently? Your editor stays unchanged.'
         : 'Store the entire editor text (' + bytes.toLocaleString() + ' UTF-8 bytes) as plaintext on this device until deleted? The source file stays unchanged.'}
       label={busy ? (deleting ? 'Deleting…' : 'Saving…') : deleting ? 'Delete permanently' : 'Save locally'}
       cancel={() => confirm(undefined)} accept={accept} />}

@@ -35,7 +35,7 @@ export function Checkpoint({ path, buffer, dirty, controls }: Props) {
 
   return <>
     <div className="history-review">
-      <p className="lifetime">{disclosure} 2 MiB maximum. Source stays unchanged.</p>
+      <p className="lifetime">One local plaintext checkpoint per file, up to 2 MiB. Kept until replaced or cleared.</p>
       {(error || message) && <div tabIndex={-1} ref={result} role={error ? 'alert' : 'status'}>
         {error ? error + ' Your editor text is unchanged.' : message}
       </div>}

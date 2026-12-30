@@ -22,6 +22,8 @@ test('manual revisions store only confirmed editor text and delete only the revi
   assert.ok(await view.getByRole('button', { name: 'Restore to editor' }).isDisabled())
   await select.selectOption('entry-1')
   await click('Delete revision')
+  const label = await select.locator('option:checked').textContent()
+  assert.ok((await page.locator('#confirm-details').textContent()).includes('“' + label + '”'))
   await key('Escape')
   await preview.waitFor()
   assert.equal((await writes()).length, 1)

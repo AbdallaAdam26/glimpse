@@ -151,7 +151,7 @@ test('late reads cannot enable a different revision or follow navigation to a ne
   await history.getByText(/No saved revisions/).waitFor()
   await page.evaluate(() => window.finishRead('from old file'))
   await key('Escape')
-  assert.equal(await editor.innerText(), 'next')
+  assert.deepEqual(await editor.locator('.cm-line').allTextContents(), ['next'])
   assert.deepEqual(await writes(), [])
   assert.deepEqual(errors, [])
 })

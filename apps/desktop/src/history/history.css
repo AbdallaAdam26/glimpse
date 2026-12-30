@@ -66,15 +66,17 @@
   box-sizing: border-box;
   font: inherit;
   width: 100%;
-  padding: 5px 8px;
+  padding: 5px 24px 5px 8px;
+  min-height: 28px;
   border: 1px solid var(--edge);
   border-radius: var(--radius-sm);
-  background: var(--panel);
+  background-color: var(--panel);
   color: var(--ink);
 }
 .history select:hover { border-color: var(--dim) }
 .history :is(select, pre):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px }
 .history pre, .checkpoint-diff {
+  box-sizing: border-box;
   margin: 0;
   background: var(--bg);
   border: 1px solid var(--hairline);
@@ -127,7 +129,7 @@
   .history-content { padding: 10px; gap: 6px; font-size: 12px; border-top: 1px solid var(--hairline) }
   .history-content .action:not(:where(.confirm-history *)) { padding-inline: 5px }
   .history-content > .choices { padding-top: 6px }
-  .history pre { padding: 8px; font-size: 12px }
+  .history pre { padding: 6px 8px; font-size: 12px; line-height: 1.5 }
   .history .disk-legend { padding: 3px 5px; gap: 1px 5px; font-size: 12px }
   .history .disk-navigation { gap: 3px }
   .history .disk-navigation button { width: 26px; height: 26px }

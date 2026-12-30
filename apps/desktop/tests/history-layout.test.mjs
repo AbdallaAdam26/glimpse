@@ -31,6 +31,7 @@ for (const [name, setup] of [['checkpoint', checkpoint], ['local revisions', loc
     const { page, view, open, click } = await setup(t, { width: 360, text: draft })
     await page.setViewportSize({ width: 360, height: 420 })
     await open()
+    await inView(view.locator('pre'))
     await click('Compare with editor')
     await view.locator('.disk-legend').waitFor()
     await inView(view.getByRole('button', { name: 'Restore to editor' }))

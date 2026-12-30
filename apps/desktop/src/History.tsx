@@ -45,7 +45,10 @@ export function History({ path, buffer, dirty, controls, recovery }: Props) {
     requestAnimationFrame(() => close.current?.focus())
   }
 
-  return <dialog ref={dialog} className="history" aria-labelledby="history-title" onCancel={event => {
+  return <dialog ref={dialog} className="history" aria-labelledby="history-title" onClickCapture={event => {
+    if (!(event.target instanceof Element)) return
+    event.target.closest<HTMLButtonElement>('button.action:enabled')?.focus({ preventScroll: true })
+  }} onCancel={event => {
     event.preventDefault()
     if (!controls.pending) controls.close()
   }}>

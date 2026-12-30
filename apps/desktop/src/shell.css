@@ -138,3 +138,14 @@ body { margin: 0; background: var(--bg) }
   scrollbar-width: thin;
   overscroll-behavior: contain;
 }
+
+@media (forced-colors: none) {
+  :is(#notes, .history) select {
+    appearance: none;
+    background-image: linear-gradient(45deg, transparent 47%, var(--dim) 48% 72%, transparent 73%),
+      linear-gradient(-45deg, transparent 47%, var(--dim) 48% 72%, transparent 73%);
+    background-position: right 13px center, right 9px center;
+    background-size: 4px 5px;
+    background-repeat: no-repeat;
+  }
+}
