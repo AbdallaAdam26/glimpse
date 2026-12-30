@@ -81,7 +81,8 @@ Review status is open. The comparison uses PyCharm’s compact title row, quiet 
 | Welcome, files, commands | Open the sample or a folder. Check the path, read-only mark, long filename and an empty picker. | Mac sample and folder chooser, window-chrome and navigation-feedback tests |
 | Editor and reference | Open Find in a short split. Keep the first line visible and close Find without losing the selection. | Browser reference-split tests |
 | Outline, Context, Flow | Select a block, switch to Flow and expand it. Confirm the selection paint changes immediately and the exit fits. | Native selection retest and browser geometry checks |
-| Settings and Appearance | Filter settings, tab through results and fail a save. Keep focus clear of the footer. | Mac settings navigation, browser failure simulation |
+| Settings and Appearance | Jump between sections with motion enabled. The selected row must paint on the first frame. Filter settings, tab through results and fail a save. Keep focus clear of the footer. | Native Connections highlight retest, browser navigation and failure cases |
+| Profiles | Open Profiles and check that the Mac accessibility tree exposes the name field, Save, Import and Back. Escape and Back return to the filtered Settings page. | Native draft validation and dismissal, browser import and save cases |
 | History, Git and recovery | Check the file against HEAD. Escape should return to History. Try a short comparison with multiple changed lines. | Mac clean comparison and focus retest, simulated revisions |
 | Notes | Open a blank note and leave it untouched. Type several lines, then simulate a slow save and a failure. Keep the last line and actions visible. | Native initial finding, browser layout and draft checks |
 | Project, pins and search | Resize a long list with a selection. Trigger a stale pin update. Check that recovery instructions appear once. | Isolated workspace fixtures |

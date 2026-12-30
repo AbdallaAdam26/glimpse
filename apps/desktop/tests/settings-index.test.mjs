@@ -79,3 +79,27 @@ test('compact section selector tracks jumps and yields to the sidebar after resi
   await selector.waitFor()
   assert.deepEqual(errors, [])
 })
+
+test('Settings paints the current section on the first frame with motion enabled', async t => {
+  const { page, click } = await setup(t, { mode: 'dark', dark: {}, light: {} }, 720)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.setViewportSize({ width: 720, height: 813 })
+  await click('Reading')
+  const sections = page.getByRole('navigation', { name: 'Settings sections' })
+  const general = sections.getByRole('button', { name: 'General' })
+  const selected = await general.evaluate(node => getComputedStyle(node).backgroundColor)
+  const moves = await sections.evaluate(async nav => {
+    const buttons = [...nav.querySelectorAll('button')]
+    const results = []
+    for (const button of buttons.slice(1).reverse()) {
+      button.click()
+      await new Promise(resolve => requestAnimationFrame(resolve))
+      results.push([button.textContent, button.getAttribute('aria-current'), getComputedStyle(button).backgroundColor])
+    }
+    return results
+  })
+  for (const [name, current, color] of moves) {
+    assert.equal(current, 'location', name)
+    assert.equal(color, selected, name)
+  }
+})

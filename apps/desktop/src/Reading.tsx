@@ -11,7 +11,7 @@ import { TypographyControls } from './TypographyControls'
 import { blockTreatments, contextSides, defaults, evidenceCounts, evidenceLabel, explanationSizes, previewCounts, summaryPlacements, type Settings } from './readerSettings'
 import type { useReaderSettings } from './useReaderSettings'
 import { Profiles } from './profiles/Profiles'
-import { useReadingSearch } from './readingSearch'
+import { readingControls, useReadingSearch } from './readingSearch'
 import { ConnectionSettings } from './ConnectionSettings'
 import { SettingsHeading, SettingsIndex } from './SettingsIndex'
 import './reading.css'
@@ -31,6 +31,9 @@ export function Reading({ inFile, settings, status, save, fileSummaries, setFile
   const [keysOpen, setKeysOpen] = useState(false)
   const [anchor, setAnchor] = useState<HTMLElement>()
   const [profiles, setProfiles] = useState(false)
+  const profileTrigger = useRef<HTMLButtonElement>(null)
+  const back = useRef<HTMLButtonElement>(null)
+  const position = useRef(0)
   const content = useRef<HTMLDivElement>(null)
   const keysButton = useRef<HTMLButtonElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
@@ -43,8 +46,7 @@ export function Reading({ inFile, settings, status, save, fileSummaries, setFile
   function focusMatch(event: KeyboardEvent<HTMLInputElement>) {
     if (!query.trim() || event.nativeEvent.isComposing || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
-    const controls = dialog.current?.querySelectorAll<HTMLElement>(
-      'button[aria-haspopup]:enabled, select:enabled, input[type=checkbox]:enabled, div:not([hidden]) > .key-toggle, .connection-toggle')
+    const controls = dialog.current?.querySelectorAll<HTMLElement>(readingControls)
     if (!controls?.length) return
     event.preventDefault()
     controls[event.key === 'ArrowDown' ? 0 : controls.length - 1].focus()
@@ -52,13 +54,18 @@ export function Reading({ inFile, settings, status, save, fileSummaries, setFile
 
   useLayoutEffect(() => {
     const panel = dialog.current
-    if (!anchor || !panel) return
+    if (!anchor || !panel || profiles) return
+    if (panel.open) {
+      content.current?.scrollTo(0, position.current)
+      profileTrigger.current?.focus({ preventScroll: true })
+      return keepFocusVisible(content.current)
+    }
     panel.returnValue = ''
     panel.showModal()
     content.current?.scrollTo(0, 0)
     content.current?.querySelector('select')?.focus({ preventScroll: true })
     return keepFocusVisible(content.current)
-  }, [anchor])
+  }, [anchor, profiles])
 
   useLayoutEffect(() => { content.current?.scrollTo(0, 0) }, [query])
 
@@ -70,14 +77,21 @@ export function Reading({ inFile, settings, status, save, fileSummaries, setFile
       <FileIcon name="reading" />{!inFile && 'Reading'}
     </button>
     {!anchor && status === 'failed' && <span id="settings-error" hidden>{saveError}</span>}
-    {anchor && <dialog id="reading" ref={dialog} aria-labelledby="reading-title"
-      onKeyDown={keydown} onClose={event => {
+    {anchor && <dialog id={profiles ? 'profiles' : 'reading'} ref={dialog}
+      aria-labelledby={profiles ? 'profiles-title' : 'reading-title'}
+      onCancel={event => {
+        if (!profiles) return
+        event.preventDefault()
+        back.current?.click()
+      }}
+      onKeyDown={profiles ? undefined : keydown} onClose={event => {
         setAnchor(undefined)
         setQuery('')
         setKeysOpen(false)
         if (event.currentTarget.returnValue === 'appearance') appearance()
       }}
-      onClick={event => { if (event.target === event.currentTarget) dialog.current?.close() }}>
+      onClick={event => { if (!profiles && event.target === event.currentTarget) dialog.current?.close() }}>
+      {profiles ? <Profiles backButton={back} settings={settings} status={status} save={applyWithSummaryDefaults} close={() => setProfiles(false)} /> : <>
       {!query && <SettingsIndex />}
       <header>
         <h2 id="reading-title">Reading settings</h2>
@@ -88,7 +102,10 @@ export function Reading({ inFile, settings, status, save, fileSummaries, setFile
               aria-description="Down and Up move to the first and last search results." onKeyDown={focusMatch}
               aria-keyshortcuts="Control+F Meta+F" value={query} onChange={event => setQuery(event.target.value)} />
           </div>
-          {matches('Profiles') && <button className="action" aria-haspopup="dialog" onClick={() => setProfiles(true)}>Profiles</button>}
+          {matches('Profiles') && <button ref={profileTrigger} className="action" onClick={() => {
+            position.current = content.current?.scrollTop ?? 0
+            setProfiles(true)
+          }}>Profiles</button>}
         </div>
       </header>
       <div className="reading-content" ref={content}>
@@ -233,7 +250,7 @@ export function Reading({ inFile, settings, status, save, fileSummaries, setFile
         {!query && <button className="action" onClick={() => { setKeysOpen(false); applyWithSummaryDefaults(defaults) }}>Reset</button>}
         <button className="action" onClick={() => dialog.current?.close()}>Done</button>
       </footer>
+      </>}
     </dialog>}
-    {profiles && <Profiles settings={settings} status={status} save={applyWithSummaryDefaults} close={() => setProfiles(false)} />}
   </>
 }

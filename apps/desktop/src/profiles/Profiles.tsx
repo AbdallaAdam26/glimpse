@@ -1,5 +1,5 @@
 import { keySummary } from '../readingKeyLabels'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState, type Ref } from 'react'
 import { blockTreatments, contextSides, cursorLabel, evidenceLabel, summaryPlacements, widthLabel } from '../readerSettings'
 import { tabSummary } from '../tabWidths'
 import { ConfirmHistory } from '../history/ConfirmHistory'
@@ -9,10 +9,9 @@ import { ImportReview } from './ImportReview'
 import { useProfileFiles } from './useProfileFiles'
 import './profiles.css'
 
-type Props = Pick<ReturnType<typeof useReaderSettings>, 'settings' | 'save' | 'status'> & { close: () => void }
+type Props = Pick<ReturnType<typeof useReaderSettings>, 'settings' | 'save' | 'status'> & { close: () => void; backButton: Ref<HTMLButtonElement> }
 
-export function Profiles({ settings, save, status, close }: Props) {
-  const dialog = useRef<HTMLDialogElement>(null)
+export function Profiles({ settings, save, status, close, backButton }: Props) {
   const heading = useRef<HTMLHeadingElement>(null)
   const importer = useRef<HTMLButtonElement>(null)
   const saved = useRef<HTMLSelectElement>(null)
@@ -38,15 +37,13 @@ export function Profiles({ settings, save, status, close }: Props) {
   }
 
   useLayoutEffect(() => {
-    const node = dialog.current!
-    node.showModal()
+    heading.current?.focus()
     reload()
-    return () => node.close()
   }, [])
 
   useLayoutEffect(() => {
     if (files.preview || error) {
-      dialog.current?.scrollTo(0, 0)
+      heading.current?.closest('dialog')?.scrollTo(0, 0)
       heading.current?.focus()
     }
   }, [files.preview, error])
@@ -81,11 +78,10 @@ export function Profiles({ settings, save, status, close }: Props) {
     } else close()
   }
 
-  return <dialog id="profiles" ref={dialog} aria-labelledby="profiles-title"
-    onCancel={event => { event.preventDefault(); back() }}>
+  return <>
     <div className="profile-heading">
       <h2 tabIndex={-1} ref={heading} id="profiles-title">{files.preview ? 'Import profile' : 'Reading profiles'}</h2>
-      <button className="action" disabled={busy} onClick={back}>{files.preview ? 'Cancel' : 'Back'}</button>
+      <button ref={backButton} className="action" disabled={busy} onClick={back}>{files.preview ? 'Cancel' : 'Back'}</button>
     </div>
     {error ? <>
       <p role="alert">{error}</p>
@@ -153,5 +149,5 @@ export function Profiles({ settings, save, status, close }: Props) {
       label={confirm} danger={confirm === 'Delete'} busy={busy} cancel={() => setConfirm(undefined)}
       accept={() => void write(confirm === 'Delete' ? profiles.filter(p => p !== selected)
         : profiles.map(p => p === selected ? { name: p.name, settings } : p))} />}
-  </dialog>
+  </>
 }

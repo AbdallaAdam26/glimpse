@@ -145,3 +145,22 @@ test('Late or invalid profile loads cannot overwrite a full list or cause writes
   assert.deepEqual((await log()).map(([cmd]) => cmd), Array(3).fill('load_reader_profiles'))
   assert.deepEqual(errors, [])
 })
+
+test('Profiles is the sole modal and returns to the filtered Settings trigger', async t => {
+  const { page, click, key } = await start(t, '', 720, current)
+  await store(page, [])
+  await click('Reading')
+  const search = page.getByRole('searchbox')
+  await search.fill('profiles')
+  for (const back of [() => key('Escape'), () => click('Back')]) {
+    await click('Profiles')
+    await page.getByLabel('New profile name').waitFor()
+    assert.deepEqual(await page.locator('dialog[open]').evaluateAll(nodes => nodes.map(n => n.id)), ['profiles'])
+    await back()
+    await search.waitFor()
+    assert.equal(await search.inputValue(), 'profiles')
+    assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Profiles')
+  }
+  await click('Done')
+  await page.locator('#reading').waitFor({ state: 'detached' })
+})

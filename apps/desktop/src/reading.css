@@ -70,6 +70,7 @@
 }
 #reading nav label.section-picker { display: none }
 #reading nav .action {
+  transition: none;
   justify-content: start;
   flex: none;
   color: var(--dim);

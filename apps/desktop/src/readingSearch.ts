@@ -38,6 +38,11 @@ const terms = {
 type Field = keyof typeof terms
 export type ReadingMatch = (label: Field) => boolean
 
+export const readingControls = [
+  '.profile-heading button:enabled', '.appearance-toggle:enabled', 'select:enabled', 'input[type=checkbox]:enabled',
+  'div:not([hidden]) > .key-toggle', '.connection-toggle',
+].join(', ')
+
 export function useReadingSearch(workspace: boolean) {
   const input = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
@@ -65,7 +70,7 @@ export function useReadingSearch(workspace: boolean) {
     } else if (event.key === 'Enter' && event.target === input.current) {
       event.preventDefault()
       if (words.length && !event.repeat) {
-        event.currentTarget.querySelector<HTMLElement>('button[aria-haspopup], select, input[type=checkbox], div:not([hidden]) > .key-toggle, .connection-toggle')?.focus()
+        event.currentTarget.querySelector<HTMLElement>(readingControls)?.focus()
       }
     }
   }
