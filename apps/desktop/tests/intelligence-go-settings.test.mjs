@@ -111,3 +111,44 @@ test('Settings disconnect revokes Context approval, cancels pending CLI work and
   assert.deepEqual(history.filter(([cmd]) => cmd === 'go_cancel'), [['go_cancel', { requestId: selection.requestId }]])
   assert.equal(history.filter(([cmd]) => cmd === 'go_explain').length, 1)
 })
+
+for (const surface of ['Settings', 'Context']) {
+  test(surface + ' shows keyboard focus and the full connection error in short windows', async t => {
+    const app = surface === 'Settings' ? await goWorkspace(t) : await setup(t, false)
+    const { page } = app
+    await page.setViewportSize({ width: 320, height: 420 })
+    if (surface === 'Settings') await connections(app).open()
+    else await app.summary.click()
+    const panel = page.getByRole('region', { name: 'OpenCode Go session' })
+    const local = panel.getByRole('radio', { name: 'Local CLI' })
+    await local.check()
+    await panel.locator('.go-info summary').focus()
+    await app.key('Shift+Tab')
+    for (const arrow of ['ArrowLeft', 'ArrowRight']) {
+      await page.keyboard.press(arrow)
+      const selected = panel.getByRole('radio', { checked: true })
+      assert.ok(await selected.evaluate(node => {
+        const style = getComputedStyle(node.parentElement)
+        return node === document.activeElement && style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 2
+      }))
+    }
+    for (const reason of ['cli_unavailable', 'unavailable']) {
+      await page.evaluate(reason => { go.fail = reason }, reason)
+      await connectCli(panel)
+      const alert = panel.getByRole('alert')
+      await alert.waitFor()
+      for (const target of [alert, panel.locator('.go-actions [role=status]')]) {
+        const ratio = await target.evaluate(node => new Promise(resolve => {
+          const observer = new IntersectionObserver(([entry]) => {
+            observer.disconnect()
+            resolve(entry.intersectionRatio)
+          })
+          observer.observe(node)
+        }))
+        assert.ok(ratio > 0.99, 'Clipped connection feedback at ' + ratio)
+      }
+    }
+    assert.ok(await panel.getByRole('button', { name: 'Check session' }).isVisible())
+    assert.ok(await panel.getByRole('button', { name: 'Disconnect' }).isVisible())
+  })
+}

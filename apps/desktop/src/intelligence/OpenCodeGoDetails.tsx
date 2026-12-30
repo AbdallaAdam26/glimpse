@@ -61,10 +61,10 @@ function Connection({ review }: { review?: Props }) {
     <div className="go-actions" data-ready={!!active && !operation}>
       <div ref={message} role="status" tabIndex={-1}>{operation ? operation + '…'
         : active ? active.route === 'cli' ? 'CLI available' : 'Connected' : active === null ? 'Not connected' : 'Session unknown'}</div>
-      {!operation && <button className="action" type="button" disabled={sending} title="Check this app session locally" onClick={() => {
+      {!operation && <button className="action" type="button" disabled={sending} aria-label="Check session" title="Check this app session locally" onClick={() => {
         focus.current = true
         void run('Checking session')
-      }}>Check session</button>}
+      }}>Check<span> session</span></button>}
       {(operation === 'Connecting' || (!operation && active !== null)) &&
         <button className="action" type="button" onClick={() => {
           focus.current = true

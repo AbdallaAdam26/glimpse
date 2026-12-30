@@ -41,7 +41,7 @@
 }
 :is(#context, .go-settings) .go-routes label:has(:checked) svg { color: var(--accent) }
 :is(#context, .go-settings) .go-routes label:has(:active):hover { background: var(--press, var(--hover)) }
-:is(#context, .go-settings) .go-routes label:has(:focus-visible) { outline: 2px solid var(--accent) }
+:is(#context, .go-settings) .go-routes label:focus-within { outline: 2px solid var(--accent) }
 :is(#context, .go-settings) .go-key {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -132,5 +132,5 @@
   }
 }
 @media (forced-colors: active) {
-  :is(#context, .go-settings) .go-routes label:has(:checked) { outline: 1px solid Highlight }
+  :is(#context, .go-settings) .go-routes label:has(:checked):not(:focus-within) { outline: 1px solid Highlight }
 }

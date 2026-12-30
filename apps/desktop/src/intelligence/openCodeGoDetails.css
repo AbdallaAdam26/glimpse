@@ -22,6 +22,7 @@
   font-weight: 500;
 }
 :is(#context, .go-settings) .go-actions {
+  container: go-actions / inline-size;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -51,6 +52,7 @@
 :is(#context, .go-settings) .go-session a:hover { color: var(--ink) }
 :is(#context, .go-settings) .go-billing-url:hover { border-color: var(--dim) }
 :is(#context, .go-settings) .go-actions .action {
+  display: inline-block;
   color: var(--dim);
   font-size: 12px;
   padding: 4px 6px;
@@ -136,4 +138,12 @@
 }
 :is(#context .provider-policy, .go-settings) :is(.go-details, .go-automatic, .go-info)[open] > summary::before {
   transform: translateY(-1px) rotate(135deg);
+}
+@container go-actions (max-width: 304px) {
+  .go-actions:has(button + button) button:first-of-type span { display: none }
+}
+@media (max-height: 500px) {
+  .go-settings:has(.go-actions + [role=alert]) { scroll-margin-block-start: 20px }
+  #context .go-session .go-actions:has(+ [role=alert]) { margin-bottom: 2px }
+  #context .go-session .go-actions + [role=alert] { margin-top: 2px; padding-block: 3px }
 }
