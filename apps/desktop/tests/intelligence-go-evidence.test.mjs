@@ -50,3 +50,30 @@ for (const [width, height] of [[320, 420], [360, 540], [761, 420], [1100, 760]])
     assert.ok(await editor.evaluate(node => document.activeElement === node))
   })
 }
+
+test('reviewing a long Go selection scrolls the code with the keyboard before approval', async t => {
+  const text = 'function first() {\n' + ('  // ' + 'example '.repeat(22) + '\n').repeat(12) + '  return 42\n}'
+  const { page, access, summary, approve, calls } = await setup(t, true, text)
+  await page.setViewportSize({ width: 320, height: 420 })
+  await summary.press('Enter')
+  const code = access.getByLabel('OpenCode Go selection', { exact: true })
+  const frame = access.locator('.go-send .review-lines')
+  await code.focus()
+  await fullyVisible(frame)
+  const gutter = frame.locator('span[aria-hidden]')
+  const start = await gutter.boundingBox()
+  await code.press('ArrowRight')
+  await page.waitForFunction(() => document.querySelector('.go-send .review-lines').scrollLeft > 0)
+  assert.equal((await gutter.boundingBox()).x, start.x)
+  await code.press('ArrowDown')
+  await page.waitForFunction(() => document.querySelector('.go-send .review-lines').scrollTop > 0)
+  await code.press('ArrowUp')
+  await code.press('ArrowLeft')
+  await page.waitForFunction(() => {
+    const frame = document.querySelector('.go-send .review-lines')
+    return frame.scrollLeft === 0 && frame.scrollTop === 0
+  })
+  assert.ok(await code.evaluate(node => node === document.activeElement))
+  assert.equal(await approve.isChecked(), false)
+  assert.ok(!(await calls()).some(([command]) => command === 'go_explain'))
+})

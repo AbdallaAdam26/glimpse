@@ -47,3 +47,9 @@
   color: var(--ink);
   unicode-bidi: isolate;
 }
+#context[data-short] .review-lines {
+  max-height: min(72px, 24dvh);
+  line-height: 1.4;
+  scroll-margin-block: 3px;
+}
+#context[data-short] .review-lines > :is(span, pre) { padding-block: 2px }
