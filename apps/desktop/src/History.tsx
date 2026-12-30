@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
+import { GitReview } from './gitReview/GitReview'
 import { LocalRevisions } from './history/LocalRevisions'
 import { Checkpoint } from './history/Checkpoint'
 import { RecoveryDraft } from './history/RecoveryDraft'
@@ -10,7 +11,7 @@ import './history/history.css'
 
 type Entry = { id: string; savedAt: number; size: number }
 
-const sections = ['Session history', 'Local revisions', 'Local checkpoint', 'Recovery draft'] as const
+const sections = ['Session history', 'Local revisions', 'Local checkpoint', 'Recovery draft', 'Git'] as const
 
 type Props = HistorySource & { path: string; recovery: RecoveryState }
 
@@ -59,7 +60,8 @@ export function History({ path, buffer, dirty, controls, recovery }: Props) {
         }}>{name}</button>)}
       <button ref={close} autoFocus className="action" disabled={controls.pending} onClick={controls.close}>Close</button>
     </header>
-    {section === 'Local revisions' ? <LocalRevisions key={path} path={path} buffer={buffer} dirty={dirty} controls={controls} />
+    {section === 'Git' ? <GitReview key={path} path={path} buffer={buffer} dirty={dirty} />
+      : section === 'Local revisions' ? <LocalRevisions key={path} path={path} buffer={buffer} dirty={dirty} controls={controls} />
       : section === 'Recovery draft' ? <RecoveryDraft recovery={recovery} path={path} buffer={buffer} dirty={dirty} controls={controls} />
       : section === 'Local checkpoint' ? <Checkpoint path={path} buffer={buffer} dirty={dirty} controls={controls} /> : <>
       <p className="lifetime">Up to 20 revisions · 32 MiB. Cleared when you open another file, open a replacement or quit Glimpse.</p>

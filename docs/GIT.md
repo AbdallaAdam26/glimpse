@@ -2,6 +2,10 @@
 
 [Specification](PRODUCT.md) · Git is exclusive to Glimpse. Use local Git capabilities independently of hosting. Prioritize enough GitHub functionality to finish routine collaboration inside Glimpse.
 
+## Desktop preview
+
+Use **History → Git → Compare with HEAD** to inspect the current file, including unsaved edits. Refresh after changing branches. Glimpse reads local history with system Git on Unix and requires a standard checkout with a local `.git` directory. It does not stage, fetch or write files. The rest of this document describes planned workflows.
+
 ## One set of changes, four surfaces
 
 Keep source control hidden by default. Offer contextual editor actions, a sidebar, bottom panel and dedicated workspace. Each preserves selected repository, branch, comparison, file and hunk. Distinguish working tree versus index, index versus HEAD and arbitrary commit or branch comparisons. Support unified and split presentation. Handle empty repositories, untracked paths, renames, binaries, deleted files and detached HEAD explicitly.
