@@ -14,6 +14,7 @@ type Props = Pick<ReturnType<typeof useReaderSettings>, 'settings' | 'save' | 's
 export function Profiles({ settings, save, status, close, backButton }: Props) {
   const heading = useRef<HTMLHeadingElement>(null)
   const importer = useRef<HTMLButtonElement>(null)
+  const newName = useRef<HTMLInputElement>(null)
   const saved = useRef<HTMLSelectElement>(null)
   const [data, setData] = useState<Awaited<ReturnType<typeof loadProfiles>>>()
   const [error, setError] = useState('')
@@ -56,11 +57,10 @@ export function Profiles({ settings, save, status, close, backButton }: Props) {
       if (confirm === 'Delete') setSelection('')
       if (added) {
         setSelection(added)
-        if (files.preview) {
-          files.dismiss(added)
-          requestAnimationFrame(() => saved.current?.focus())
-        } else setInput('')
+        if (files.preview) files.dismiss(added)
+        else setInput('')
       }
+      requestAnimationFrame(() => (saved.current ?? newName.current)?.focus())
     } catch {
       setData(undefined)
       setError('Couldn’t save profiles. They may have changed. Reload and review before retrying.')
@@ -127,7 +127,7 @@ export function Profiles({ settings, save, status, close, backButton }: Props) {
               if (name && !invalid && status !== 'loading') void write([...profiles, { name, settings }], name)
             }}>
               <label>New profile name
-                <input value={input} disabled={busy} autoComplete="off" aria-describedby="profile-hint"
+                <input ref={newName} value={input} disabled={busy} autoComplete="off" aria-describedby="profile-hint"
                   aria-invalid={!!input && !!invalid} onChange={event => setInput(event.target.value)} />
               </label>
               <p id="profile-hint" aria-live="polite">{invalid && input ? invalid : 'Names are stored as plain text.'}</p>

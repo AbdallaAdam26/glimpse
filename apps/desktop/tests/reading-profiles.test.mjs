@@ -85,7 +85,7 @@ test('Apply saves preferences alone and preserves the active level, buffer and u
   await status('Unsaved')
   await click('Undo')
   await status('Saved')
-  assert.equal(await editor.innerText(), 'function read() {}')
+  assert.deepEqual(await editor.locator('.cm-line').allTextContents(), ['function read() {}'])
   assert.deepEqual(errors, [])
 })
 
@@ -163,4 +163,25 @@ test('Profiles is the sole modal and returns to the filtered Settings trigger', 
   }
   await click('Done')
   await page.locator('#reading').waitFor({ state: 'detached' })
+})
+
+test('profile writes focus the saved selection or the empty name field', async t => {
+  const { page, click } = await start(t, '', 360, current)
+  await store(page, [])
+  await click('Reading')
+  await click('Profiles')
+  const field = page.getByLabel('New profile name')
+  await field.fill('Audit')
+  await click('Save current')
+  const list = page.getByLabel('Saved profile')
+  const focused = async control => page.waitForFunction(
+    node => node === document.activeElement, await control.elementHandle(), { timeout: 2000 })
+  await focused(list)
+  assert.equal(await list.inputValue(), 'Audit')
+  for (const action of ['Replace', 'Delete']) {
+    await click(action)
+    await page.getByRole('dialog', { name: action + ' “Audit”?' }).getByRole('button', { name: action }).click()
+    await focused(action === 'Delete' ? field : list)
+  }
+  assert.equal(await list.count(), 0)
 })
