@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { relatedTests } from '../editor/relatedTests'
 import { workspaceScan } from '../folders/workspaceScan'
 import { pickFolder, type Location } from '../folders/pickFolder'
 import type { FileSteps } from './useFileHistory'
 import { FilePicker } from './FilePicker'
+import { folderLabels } from './folderLabels'
 import './quickOpen.css'
 
-function folderLabel(folder: string) {
+function folderLabel(folder: string, abbreviated?: string) {
+  if (abbreviated) return <small className="quick-branch"><bdi>{abbreviated}</bdi></small>
   const root = folder.indexOf('/') + 1
   if (root === folder.length) return <small dir="rtl"><bdi>{folder}</bdi></small>
   return <small className="quick-folder">
@@ -54,10 +56,11 @@ export function QuickOpen({ history, relatedTo, location, navigate, openFile, cl
     return () => { active = false }
   }, [id, relatedTo])
 
+  const labels = useMemo(() => folderLabels(listing?.files ?? []), [listing])
   const choosing = !id && !error
   const busy = choosing ? 'Choosing folder…' : !listing && !error ? 'Listing files…' : undefined
   return <FilePicker history={history} title={relatedTo ? 'Related tests or source' : 'Quick Open'}
-    renderFolder={relatedTo ? undefined : folderLabel}
+    renderFolder={relatedTo ? undefined : (folder, path) => folderLabel(folder, labels.get(path))}
     placeholder={relatedTo ? 'Filter filename suggestions' : 'Search workspace files'}
     empty={relatedTo ? 'No related filenames found' : undefined} files={listing?.files} close={close}
     open={async path => id ? openFile(id, path) : false}

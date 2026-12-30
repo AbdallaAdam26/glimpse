@@ -127,6 +127,8 @@ fn rejected_requests_do_not_disturb_the_previous_document_or_history() {
             "{relative}"
         );
     }
+    let missing = workspace.open(&id, "missing", &mut session).err().unwrap();
+    assert!(missing.to_string().contains("moved or was deleted"));
     for relative in ["..", "./dir", "dir/", "dir/..", "dir//dir", "/dir", "valid"] {
         assert!(workspace.list(&id, relative).is_err(), "{relative}");
     }

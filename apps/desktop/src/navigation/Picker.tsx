@@ -10,7 +10,8 @@ type Props = {
   filter?: ReactNode
   stacked?: boolean
   revealDetail?: boolean
-  renderFolder?: (folder: string) => ReactNode
+  renderFolder?: (folder: string, path: string) => ReactNode
+  onNavigate?: () => void
   choices: Choice[]
   rank?: typeof ranked
   empty?: string
@@ -22,7 +23,7 @@ type Props = {
   close: () => void
 }
 
-export function Picker({ title, placeholder, hint, filter, stacked, revealDetail, renderFolder, choices, rank = ranked, empty, busy, closeOnSelect, locked, error, truncated, close }: Props) {
+export function Picker({ title, placeholder, hint, filter, stacked, revealDetail, renderFolder, onNavigate, choices, rank = ranked, empty, busy, closeOnSelect, locked, error, truncated, close }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLUListElement>(null)
@@ -65,6 +66,7 @@ export function Picker({ title, placeholder, hint, filter, stacked, revealDetail
   }
 
   function resetSelection() {
+    onNavigate?.()
     setIndex(0)
     setLimit(60)
     if (list.current) list.current.scrollTop = 0
@@ -87,6 +89,7 @@ export function Picker({ title, placeholder, hint, filter, stacked, revealDetail
       case 'Enter': if (!event.repeat) choose(selected, event.shiftKey); break
       default: return
     }
+    if (event.key !== 'Enter') onNavigate?.()
     event.preventDefault()
   }
 
@@ -131,7 +134,7 @@ export function Picker({ title, placeholder, hint, filter, stacked, revealDetail
               <i aria-hidden="true" />
               <span>{choice.title.slice(choice.point)}</span>
             </bdi>}
-          {choice.detail && (renderFolder && choice.path ? renderFolder(choice.detail) :
+          {choice.detail && (renderFolder && choice.path ? renderFolder(choice.detail, choice.path) :
             <small dir={choice.path ? 'rtl' : 'ltr'}><bdi>{choice.detail}</bdi></small>)}
           {choice.location && <span className="symbol-location">{choice.location}</span>}
           {choice.shortcut && <kbd>{choice.shortcut}</kbd>}

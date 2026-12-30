@@ -1,3 +1,8 @@
 .picker li .quick-folder { display: flex }
 .quick-folder > bdi { flex: none; max-width: 50% }
 .quick-folder > * { overflow: hidden; text-overflow: ellipsis }
+@media (min-width: 561px) {
+  .picker li[aria-label]:has(> svg) > bdi { flex: none; max-width: 55% }
+}
+.picker li .quick-branch { white-space: normal; overflow-wrap: anywhere }
+.quick-branch > bdi { display: block }

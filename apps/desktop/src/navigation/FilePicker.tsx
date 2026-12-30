@@ -45,5 +45,5 @@ export function FilePicker({ files, open, history, ...props }: Props) {
   }
 
   return <Picker {...props} choices={choices} rank={rank} locked={opening || props.locked}
-    busy={opening ? 'Opening…' : props.busy} error={error || props.error} />
+    onNavigate={() => setError('')} busy={opening ? 'Opening…' : props.busy} error={error || props.error} />
 }

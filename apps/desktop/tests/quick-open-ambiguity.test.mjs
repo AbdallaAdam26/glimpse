@@ -83,3 +83,48 @@ test('Quick Open keeps the selected row visible through resize, scrolling, dismi
   assert.deepEqual(await opens(), [['open_workspace_file', { id: 'project', relativePath: paths[2] }]])
   assert.deepEqual(errors, [])
 })
+
+const variants = ['desktop', 'browser', 'mobile']
+const deep = variants.map(name => 'packages/shared/service-definitions/' + name +
+  '/authentication/sessions/v2/internal/components/accounts/preferences/settings.ts')
+
+test('Quick Open keeps a short filename and its distinguishing middle folder visible', async t => {
+  const { page, key, opens } = await setup(t, 720)
+  await page.evaluate(paths => {
+    window.files = Object.fromEntries(paths.map(path => [path, 'const settings = true']))
+  }, [...deep, 'settings.ts', 'tools/settings.ts', 'packages/shared/service-definitions/other/preferences/settings.ts'])
+  await key('Control+p')
+  const input = page.getByRole('combobox')
+  await input.fill('settings.ts')
+  for (const width of [720, 320]) {
+    await page.setViewportSize({ width, height: 540 })
+    for (const [i, path] of deep.entries()) {
+      const row = page.getByRole('option', { name: path, exact: true })
+      assert.equal(await row.getAttribute('title'), path)
+      assert.ok(await row.locator(':scope > bdi').evaluate(el => el.offsetHeight < 26))
+      const branch = row.locator('small > bdi')
+      assert.ok((await branch.textContent()).includes(variants[i] + '/'))
+      assert.ok(await branch.evaluate(el => el.scrollWidth <= el.clientWidth))
+    }
+  }
+  await input.fill('service-definitions desktop')
+  await key('Enter')
+  await input.waitFor({ state: 'hidden' })
+  assert.deepEqual(await opens(), [['open_workspace_file', { id: 'project', relativePath: deep[0] }]])
+})
+
+test('a failed Quick Open clears its warning on a new selection or search', async t => {
+  const { page, input, key, dialog, active } = await open(t)
+  await page.evaluate(() => { window.failure = 'File moved' })
+  const warning = dialog.getByRole('alert')
+  await key('Enter')
+  await warning.waitFor()
+  await key('ArrowDown')
+  assert.equal(await warning.count(), 0)
+  await key('Enter')
+  await warning.waitFor()
+  await input.fill('tools/session.ts')
+  assert.equal(await warning.count(), 0)
+  assert.equal(await active.getAttribute('aria-label'), 'tools/session.ts')
+  assert.ok(await focused(input))
+})

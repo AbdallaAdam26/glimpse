@@ -125,7 +125,16 @@ impl Workspace {
     }
 
     fn open(&self, id: &str, relative: &str, session: &mut Session) -> io::Result<Document> {
-        let (path, identity) = self.verified_file(id, relative)?;
+        let (path, identity) = self.verified_file(id, relative).map_err(|error| {
+            if error.kind() == io::ErrorKind::NotFound {
+                Error::new(
+                    error.kind(),
+                    "The file moved or was deleted. Choose another file.",
+                )
+            } else {
+                error
+            }
+        })?;
         session.open_verified(path, identity, Some((id, relative)))
     }
 
