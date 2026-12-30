@@ -6,8 +6,8 @@ export function revealFirst(event: SyntheticEvent<HTMLElement>) {
   if (!group || group.open) return
   requestAnimationFrame(() => {
     if (!group.open || !group.isConnected) return
-    const panel = group.closest<HTMLElement>('.relationships-with-callers, .reading-content') ??
-      group.closest<HTMLElement>('#context[data-short] .context-views') ??
+    const panel = group.closest<HTMLElement>('#context[data-short] .context-views') ??
+      group.closest<HTMLElement>('.relationships-with-callers, .reading-content') ??
       group.closest<HTMLElement>('#context section')
     const first = group.querySelector('.source-link, .changed-summaries > :first-child, .tab-widths label') ??
       summary.nextElementSibling

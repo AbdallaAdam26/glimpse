@@ -2,6 +2,8 @@
 .relationships-with-callers { overflow: auto; flex: 1; background: var(--diagram-bg) }
 #context .relationships-with-callers .block-diagram { padding-bottom: 0 }
 #context .relationships-with-callers .callers { margin: 0 10px 12px }
+#context[data-short] .relationships-with-callers .callers summary { padding-block: 3px }
+#context[data-short] .relationships-with-callers .callers .source-link { padding-block: 2px; min-height: 24px }
 .diagram-choice {
   display: flex;
   flex-wrap: wrap;
