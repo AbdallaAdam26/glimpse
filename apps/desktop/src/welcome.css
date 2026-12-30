@@ -93,3 +93,47 @@
   .start h1 { font-size: 23px; margin: 4px 0 18px }
   .shell .start > button:not(.reading-toggle) { min-height: 38px }
 }
+@media (min-width: 761px) and (min-height: 510px) {
+  .shell .start {
+    grid-template-columns: repeat(2, 188px);
+    gap: 9px;
+    padding-block: 56px 10vh;
+    background: transparent;
+  }
+  .shell .start::before {
+    position: absolute;
+    grid-area: auto;
+    inset: 38px 6px 6px;
+    margin: 0;
+    border-radius: var(--radius-md);
+    border: none;
+    background:
+      radial-gradient(ellipse 49% 57% at 40% -9%, color-mix(in srgb, var(--accent) 32%, transparent), transparent),
+      radial-gradient(ellipse 38% 52% at 66% -13%, var(--hairline), transparent), var(--well);
+    z-index: -1;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .start > img, .start > h1 { grid-column: 1 / -1 }
+  .start > h1 { margin: 0 0 20px; font-size: 24px }
+  .shell .start > button:is(.open-file, .folder-toggle, .command-entry, .explore-sample) {
+    grid-row: auto;
+    grid-column: auto;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    padding: 15px 8px;
+    border-radius: var(--radius-md);
+    box-shadow: var(--sheen);
+    background: color-mix(in srgb, var(--ink) 6%, var(--panel));
+    font-size: 13px;
+  }
+  .start > button:not(.reading-toggle) svg { width: 21px; height: 21px }
+  .start > button kbd { margin: 0; font-size: 11px }
+  .start > .explore-sample::after { margin: 2px 0 6px; width: 5px; height: 5px }
+  .shell .start > .session-lock:not(.reading-toggle) { grid-area: 5 / 1 / 6 / 3; justify-content: center }
+  .shell .start > button:not(.reading-toggle):enabled:is(:hover, :focus-visible) { background: var(--hover) }
+  .shell .start > button:not(.reading-toggle):enabled:active { background: var(--press) }
+  .shell .start .reading-toggle { top: 4px; right: 8px }
+}

@@ -114,8 +114,8 @@
 .filebar:has(dialog[open]) .file-hint { display: none }
 
 @media (min-width: 961px) {
-  .document-bar :is([aria-label="History"], .reading-toggle) { margin-left: 12px }
-  .document-bar :is([aria-label="History"], .reading-toggle)::before {
+  .document-bar [aria-label="History"] { margin-left: 12px }
+  .document-bar [aria-label="History"]::before {
     content: '';
     position: absolute;
     left: -8px;

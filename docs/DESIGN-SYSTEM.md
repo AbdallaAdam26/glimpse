@@ -4,6 +4,45 @@
 
 [Reading and interaction](DESIGN.md), [personalization](CUSTOMIZATION.md), [approved diagrams](INTELLIGENCE.md#interactive-diagrams--approved-response-design) and [decisions](../DECISIONS.md) govern this guide. The file status and recovery treatments below are implemented. Use the other rules as targets for cross-feature review. Preserve existing themes, overrides, shortcuts and user choices.
 
+## Window composition
+
+This section governs current geometry and supersedes the earlier phase 3 dimensions. The primary reference is the installed macOS PyCharm workspace and its recorded welcome tab. The secondary reference is the restrained tool density in Grok Build. The goal is to keep the source line and current file identifiable throughout each change of view.
+
+### Reading the references
+
+The live PyCharm window put the traffic lights, project menu and global actions on one horizontal axis. At the recorded scale the title strip occupied about 32 logical points, the tool rails about 30 each, and the bottom strip about 24. The darkest areas were the flat interiors of the tree and editor. The slightly lighter material around them joined the title, rails and footer. Rounded corners belonged to panes. Most rows had square, unfilled resting states. The selected file tab picked up a small amount of light. A single horizontal highlight tracked the current line into the gutter.
+
+The welcome recording used the same outer frame around a much quieter view. The light was concentrated above the action group and faded before the bottom edge. The project tree, toolbar and background stayed in place when menus opened. Grok Build gave fewer actions permanent space and grouped the entry points around a single identity. Glimpse uses that lower density inside the PyCharm-style frame. A cool wash belongs to Silver Folio. Project colors and reference artwork stay out of the source area.
+
+### Material, geometry and motion
+
+| Layer | Treatment | Behavior |
+| --- | --- | --- |
+| Mac title | 38 pt band, native lights inset 12 pt on each axis, 88 pt reserved before desktop controls | Drag empty space. Keep controls clickable and leave room for the macOS sharing indicator. Other systems keep their standard title bars. |
+| Outer frame | 93% panel and 7% foreground, with the theme accent fading from near the project. On supported Macs use 76% opacity over native sidebar material. | Only the outer frame picks up the desktop. Increased contrast or reduced transparency gives it a solid base. |
+| Pane | 8 px radius, 4 px channel and 5 px outer inset. The secondary surface mixes 65% background with 35% panel. | Keep the editor opaque. At 760 px or below use a 2 px channel, square edges and no outer inset. |
+| Navigation | 40 px left rail at 940 × 400 and above. Use 30 px targets on 34 px centers. File rows are at least 26 px high. | Show the active tool with a tint. Place its hint next to the rail. Return the controls to the header in smaller windows. |
+| Type | System UI for controls, 13 px file and folder labels, smaller shortcuts and metadata. Keep the user's editor font independent. | Emphasize selection through weight and fill. Reserve saturated syntax colors for source and semantic details. |
+| Movement | 100–110 ms changes for foreground, fill and shadow. Keep pane resizing synchronous with the pointer. | Never slide the source under a selection. Respect reduced motion. Return focus to the invoking control or source on dismissal. |
+
+### Screen-by-screen rules
+
+| View | Layout and transition |
+| --- | --- |
+| Welcome | Inside the frame, group four existing actions in two 188 px columns at 761 × 510 and above. Center the mark over a 24 px wordmark. Smaller windows get a scrollable list in the same keyboard order. Reading stays in the upper right. |
+| Folder and file | A wide folder workspace puts the project name beside the native controls, then the active filename. The project heading replaces a duplicate root name and an unavailable back button. Nested directories regain parent navigation. A standalone file keeps its parent hint. |
+| Reader and sample | Put reading levels inside the source header. Highlight one level. Keep Find, folds and undo local to source. The sample retains its temporary-edit and exit controls. The lower edge is available for a single block explanation. |
+| Outline, Notes and Project | Use one rail with a stable left edge. Give the active panel its own scrolling surface. The project list yields space when another view opens. Hide the rail in distraction-free reading and Appearance. |
+| Context and diagrams | Respect the chosen side. Subtract the channel before computing the half-width limit. Stack below source on small screens. Expanded diagrams fill the workspace and return to their previous size. |
+| Search and commands | Keep the command list opaque so underlying text cannot show through it. Scope keyboard selection to the list. Keep in-file search attached to the editor and preserve the caret on return. |
+| Settings, profiles and themes | Reading uses section navigation and a fixed action footer. Appearance previews the real source beside the palette. Close the previous dialog before moving focus into the next one. Cancel restores the current palette. |
+| Comparison and recovery | Keep the active path visible. History and Git share the local review panel. Put changes against an opaque background. Keep recovery actions outside the scrolling diff. |
+| AI review | Keep the provider, selected source and permission decision together. Expand evidence and claims on demand. The editor and line references remain available while reviewing the answer. |
+
+### Review workflow
+
+Use one native window from `npm run tauri:dev` in `apps/desktop`. Vite refreshes interface edits in place. Native configuration changes require restarting that same preview. Run synthetic viewport comparisons headlessly. Package a standalone build for delivery without opening it alongside the live review.
+
 ## Evidence and interpretation
 
 ### Live Mac walkthrough · 2026-12-29

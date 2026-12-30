@@ -94,10 +94,12 @@ export function ProjectFiles({ project, focusEditor, disabled }: Props) {
 
   return <nav id="project-files" aria-label="Project files" onKeyDown={move} inert={opening}>
     <header>
-      <button className="action" aria-label="Parent folder" disabled={!path} onClick={() => browse(parent)}><BrowserIcon icon="back" /></button>
-      <button className="action project-root" title={name + (path && '/' + path)} onClick={() => browse('')}>
-        <bdi>{path.split('/').at(-1) || name}</bdi>
-      </button>
+      {path ? <>
+        <button className="action" aria-label="Parent folder" onClick={() => browse(parent)}><BrowserIcon icon="back" /></button>
+        <button className="action project-root" title={'Return to ' + name} onClick={() => browse('')}>
+          <bdi>{path.split('/').at(-1)}</bdi>
+        </button>
+      </> : <h2 className="project-root">Project</h2>}
       <button className="action" aria-label="Refresh files" onClick={() => browse(path)}><BrowserIcon icon="refresh" /></button>
     </header>
     <label><BrowserIcon icon="search" /><input ref={input} type="search" placeholder="Filter files" aria-label="Filter project folder"

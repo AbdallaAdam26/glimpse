@@ -24,6 +24,7 @@
 }
 #project-files label:focus-within { outline: 2px solid var(--accent) }
 #project-files input { font: inherit; background: transparent; color: var(--ink); width: 100%; min-width: 0; border: none; outline: none; height: 30px }
+#project-files h2 { margin: 0 6px; font-size: 13px }
 #project-files header button { padding: 5px; color: var(--dim) }
 #project-files .project-root { flex: 1; min-width: 0; color: var(--ink); font-weight: 600 }
 #project-files ul { margin: 0; list-style: none; padding: 2px 7px 10px; overflow: auto; scrollbar-width: thin; overscroll-behavior: contain }

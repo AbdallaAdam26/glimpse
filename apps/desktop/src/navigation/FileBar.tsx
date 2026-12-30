@@ -35,6 +35,7 @@ export function FileBar({ trail, jump, panel, panelKey, busy, noteStatus, projec
   return (
     <header data-tauri-drag-region={dragRegion} {...events} className="filebar document-bar" data-quiet={distractionFree || undefined} onKeyDown={event => { overflow.keyDown(event); panelKey(event) }}>
       {hint}
+      {projectControl && folder}
       {projectControl}
       <div className="filepath" title={path}>
         {distractionFree ? <strong>{name}</strong> : <FilePath key={path} path={path} name={name} />}
@@ -55,7 +56,7 @@ export function FileBar({ trail, jump, panel, panelKey, busy, noteStatus, projec
         <div {...overflow.group}>
           <button className="action file-tool" aria-label="History" data-hint="History" disabled={!!busy} aria-haspopup="dialog"
             onClick={history}><FileIcon name="history" /></button>
-          {folder}
+          {!projectControl && folder}
         </div>
       </>}
       {actions(workspace)}
