@@ -9,7 +9,7 @@
         "dragDropEnabled": false,
         "transparent": true,
         "titleBarStyle": "Overlay",
-        "trafficLightPosition": { "x": 12, "y": 21 },
+        "trafficLightPosition": { "x": 9, "y": 15 },
         "hiddenTitle": true,
         "windowEffects": {
           "effects": ["sidebar"],

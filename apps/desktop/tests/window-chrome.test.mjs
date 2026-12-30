@@ -18,7 +18,7 @@ test('Mac window controls have space on launch, in the sample and while editing'
     await page.setViewportSize({ width, height: 570 })
     const title = await drag.boundingBox()
     const reading = await page.locator('.start .reading-toggle').boundingBox()
-    assert.equal(title.height, 38)
+    assert.equal(title.height, 32)
     assert.ok(Math.abs(reading.y + reading.height / 2 - title.height / 2) <= 1, JSON.stringify({ width, reading }))
     assert.ok(reading.x >= title.x + title.width)
   }
@@ -35,7 +35,7 @@ test('Mac window controls have space on launch, in the sample and while editing'
       if (width >= 600) {
         const bounds = await bar.boundingBox()
         assert.equal(bounds.y, 0)
-        assert.ok(bounds.height <= 44)
+        assert.equal(bounds.height, 32)
       }
       assert.ok(await bar.evaluate(node => {
         const controls = node.querySelectorAll('button, .filepath, .sample-identity')

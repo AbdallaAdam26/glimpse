@@ -25,7 +25,31 @@
 }
 .shell .filebar .path-trigger > svg:first-child,
 .shell .sample-identity > svg { color: var(--accent) }
-.shell .filebar .filepath { font-size: 13px }
+.shell .filebar:not([data-quiet]) {
+  font-size: 11px;
+  padding-block: 3px;
+}
+.shell .filebar:not([data-quiet]) > button,
+.shell .filebar .file-extra:not([role=group]) .file-tool {
+  min-height: 26px;
+  height: 26px;
+  font-size: 11px;
+  font-weight: 450;
+}
+.shell .filebar:not([data-quiet]) .filepath,
+.shell .sample-bar .sample-identity strong { font-size: inherit }
+.shell .filebar:not([data-quiet]) .filepath strong { font-weight: 500 }
+.shell .sample-identity > svg,
+.shell .filebar:not([data-quiet]) .path-trigger svg,
+.shell .filebar:not([data-quiet]) > button svg,
+.shell .filebar .file-extra:not([role=group]) svg {
+  width: var(--frame-icon, 15px);
+  height: var(--frame-icon, 15px);
+}
+@media (min-width: 721px) {
+  .shell .filebar > :is(.file-tool, .command-entry),
+  .shell .filebar .file-extra .file-tool { width: 28px }
+}
 .shell .filebar .quick-entry { background: var(--hairline); border-color: transparent }
 .shell .filebar .quick-entry:enabled:hover { background: var(--hover) }
 .filebar > button[aria-expanded=true] {
@@ -80,6 +104,7 @@
 @media (min-width: 940px) and (min-height: 400px) {
   .shell:has(.document-bar:not([data-quiet])):not(:has(#appearance[open])) { --rail: 40px }
   .shell:not(:has(#appearance[open])) .document-bar > :is([aria-controls=project-files], [aria-controls=outline], .notes-toggle) {
+    --frame-icon: 18px;
     position: absolute;
     left: 5px;
     top: calc(100% + 3px);
@@ -117,14 +142,14 @@
   margin-right: 12px;
   color: var(--ink);
 }
-.document-bar > .folder-toggle[data-project] svg { color: var(--accent); width: 16px }
+.document-bar > .folder-toggle[data-project] svg { color: var(--accent) }
 .shell .document-bar > .folder-toggle[data-project]::after {
   position: static;
   content: attr(data-project);
   overflow: hidden;
   text-overflow: ellipsis;
   box-shadow: none;
-  font-size: 13px;
+  font-size: 11px;
 }
 .shell .document-bar > .folder-toggle[data-project] kbd { display: none }
 .shell .document-bar:has(> .folder-toggle[data-project]) .path-parent { display: none }
