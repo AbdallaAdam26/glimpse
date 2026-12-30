@@ -47,7 +47,7 @@ body { margin: 0; background: var(--bg) }
   outline-offset: 1px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  :where(button, summary, [role=option]) {
+  :where(button, summary, [role=option]):where(:hover:not([aria-pressed], [aria-current], [aria-selected], [aria-expanded])) {
     transition: color 100ms ease, background-color 110ms ease, box-shadow 110ms ease;
   }
 }

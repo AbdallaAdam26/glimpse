@@ -24,6 +24,9 @@
   font-family: var(--glimpse-code-font, ui-monospace, Menlo, monospace);
   caret-color: var(--accent, #9cc5fe);
 }
+.glimpse-buffer .cm-panel.cm-search .cm-textfield:hover {
+  border-color: var(--dim, #a3acb7);
+}
 .glimpse-buffer .cm-panel.cm-search :is(button, label) {
   display: inline-flex;
   align-items: center;

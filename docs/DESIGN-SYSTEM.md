@@ -23,7 +23,7 @@ The welcome recording used the same outer frame around a much quieter view. The 
 | Pane | 8 px radius, 4 px channel and 5 px outer inset. The secondary surface mixes 65% background with 35% panel. | Keep the editor opaque. At 600–760 px use a 3 px channel and 4 px outer inset. Below 600 px use a 2 px channel, square edges and no outer inset. |
 | Navigation | 40 px left rail at 940 × 400 and above. Use 30 px targets on 34 px centers. File rows are at least 26 px high. | Show the active tool with a tint. Place its hint next to the rail. Return the controls to the header in smaller windows. |
 | Type | System UI for controls, 13 px file and folder labels, smaller shortcuts and metadata. Keep the user's editor font independent. | Emphasize selection through weight and fill. Reserve saturated syntax colors for source and semantic details. |
-| Movement | 100–110 ms changes for foreground, fill and shadow. Keep pane resizing synchronous with the pointer. Paint selected diagram tabs immediately. | Never slide the source under a selection. Respect reduced motion. Return focus to the invoking control or source on dismissal. |
+| Movement | Use 100–110 ms hover feedback on ordinary buttons. Paint toggles and selections immediately. Keep pane resizing synchronous with the pointer. | Never slide the source under a selection. Respect reduced motion. Return focus to the invoking control or source on dismissal. |
 
 ### Screen-by-screen rules
 
