@@ -54,10 +54,11 @@ function prepareText(disk: string, buffer: string, baseline: Baseline): Comparis
 export function enableExpansion(view: EditorView) {
   for (const row of view.dom.querySelectorAll<HTMLElement>('.cm-collapsedLines:not([tabindex])')) {
     row.tabIndex = 0
+    row.addEventListener('click', () => view.contentDOM.focus({ preventScroll: true }))
   }
 }
 
-export function prepareComparison(path: string, disk: string, buffer: string, baseline: Baseline = 'disk') {
+export function prepareComparison(path: string, disk: string, buffer: string, baseline: Baseline, description: string) {
   const { location } = comparisonLabels[baseline]
   const data = prepareText(disk, buffer, baseline)
   if (typeof data === 'string') return data
@@ -70,7 +71,7 @@ export function prepareComparison(path: string, disk: string, buffer: string, ba
       EditorState.changeFilter.of(() => false),
       EditorView.contentAttributes.of({
         tabindex: '0', 'aria-readonly': 'true',
-        'aria-label': `Read-only comparison. Minus lines are ${location}. Plus lines are in the editor.`,
+        'aria-labelledby': description,
       }),
       EditorView.lineWrapping, lineNumbers(), changeNavigation,
       syntax ? [readingLanguage(path), syntaxColors] : plainTextMetrics,

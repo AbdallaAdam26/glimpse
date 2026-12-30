@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { original } from './diskStatusFixture.mjs'
+import { reloadFixture } from './reloadFixture.mjs'
 import { initialLoad, start } from './fixture.mjs'
 
 async function contrast(page, selector) {
@@ -28,11 +30,7 @@ async function contrast(page, selector) {
   }, screenshot.toString('base64'))
 }
 
-test('Mac frame labels stay readable over opposite brightness backdrops', async t => {
-  const { page, editor, key } = await start(t, 'const value = 1', 320)
-  await page.addInitScript(() => Object.defineProperty(navigator, 'platform', { value: 'MacIntel' }))
-  await page.reload()
-  await page.locator('.shell[data-mac-window] h1').waitFor(initialLoad)
+async function themeContrast(page) {
   const themes = await page.evaluate(async () => {
     const { startingPoints } = await import('/src/appearance/startingPoints.ts')
     return Object.entries(startingPoints).flatMap(([mode, list]) => list.map(item => ({ ...item, mode })))
@@ -52,6 +50,15 @@ test('Mac frame labels stay readable over opposite brightness backdrops', async 
       if (ratio < 4.5) failures.push([theme.name, selector, ratio.toFixed(2)])
     }
   }
+  return { failures, verify }
+}
+
+test('Mac frame labels stay readable over opposite brightness backdrops', async t => {
+  const { page, editor, key } = await start(t, 'const value = 1', 320)
+  await page.addInitScript(() => Object.defineProperty(navigator, 'platform', { value: 'MacIntel' }))
+  await page.reload()
+  await page.locator('.shell[data-mac-window] h1').waitFor(initialLoad)
+  const { failures, verify } = await themeContrast(page)
   await verify('.start .reading-toggle')
   await key('Control+o')
   await editor.waitFor(initialLoad)
@@ -65,5 +72,16 @@ test('Mac frame labels stay readable over opposite brightness backdrops', async 
   const context = '.filebar [aria-controls="context"][aria-expanded=true]'
   await page.locator(context).hover()
   await verify(context)
+  assert.deepEqual(failures, [])
+})
+
+test('highlighted comment changes stay readable in all starting palettes', async t => {
+  const { page, compare } = await reloadFixture(t)
+  await page.keyboard.insertText('// Local file\n')
+  await page.evaluate(text => { window.disk = '// External file\r\n' + text }, original)
+  await compare()
+  const { failures, verify } = await themeContrast(page)
+  await verify('.disk-diff .cm-deletedText')
+  await verify('.disk-diff .cm-changedText span')
   assert.deepEqual(failures, [])
 })

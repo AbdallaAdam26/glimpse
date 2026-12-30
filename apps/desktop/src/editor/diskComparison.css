@@ -1,4 +1,5 @@
 .disk-comparison {
+  --diff-comment: color-mix(in srgb, var(--comment, #a3acb7) 75%, var(--ink, #d9dce2));
   --old: #ffa6a0;
   --new: #84dfb5;
   display: grid;
@@ -50,7 +51,8 @@
 .disk-diff .cm-editor.cm-merge-b .cm-changedLine,
 .disk-diff .cm-editor .cm-deletedLine {
   --cue: var(--new);
-  background: color-mix(in srgb, var(--cue) 10%, transparent);
+  --comment: var(--diff-comment);
+  background: color-mix(in srgb, var(--cue) 7%, transparent);
 }
 .disk-diff .cm-editor .cm-deletedLine { --cue: var(--old) }
 .disk-diff .cm-changedLine::before, .disk-diff .cm-deletedLine::before {
@@ -67,7 +69,7 @@
 }
 .disk-diff .cm-editor.cm-merge-b .cm-changedText,
 .disk-diff .cm-editor.cm-merge-b .cm-deletedChunk .cm-deletedText {
-  background: color-mix(in srgb, var(--cue) 16%, transparent);
+  background: color-mix(in srgb, var(--cue) 7%, transparent);
   box-shadow: inset 0 -1px var(--cue);
 }
 .disk-navigation {

@@ -1,5 +1,5 @@
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import type { EditorView } from '@codemirror/view'
+import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { EditorView } from '@codemirror/view'
 import { mountEditor } from './mountEditor'
 import { comparisonLabels, enableExpansion, prepareComparison, type Baseline } from './diskDiff'
 import { revealChange } from './changeNavigation'
@@ -12,7 +12,10 @@ export function DiskComparison({ path, disk, buffer, baseline = 'disk' }: Props)
   const editor = useRef<EditorView | null>(null)
   const [index, setIndex] = useState(0)
   const labels = comparisonLabels[baseline]
-  const data = useMemo(() => prepareComparison(path, disk, buffer, baseline), [path, disk, buffer, baseline])
+  const description = useId()
+  const origin = baseline === 'snapshot' ? 'disk' : baseline
+  const data = useMemo(() => prepareComparison(path, disk, buffer, origin, description),
+    [path, disk, buffer, origin, description])
 
   useLayoutEffect(() => {
     if (!host.current || typeof data === 'string') return
@@ -27,6 +30,13 @@ export function DiskComparison({ path, disk, buffer, baseline = 'disk' }: Props)
     }
   }, [data])
 
+  useLayoutEffect(() => {
+    const view = editor.current
+    if (baseline === 'snapshot' && view) {
+      view.dispatch({ effects: EditorView.scrollIntoView(view.state.selection.main) })
+    }
+  }, [baseline])
+
   if (typeof data === 'string') return <p role="status">{data}</p>
 
   const { chunks } = data
@@ -38,6 +48,7 @@ export function DiskComparison({ path, disk, buffer, baseline = 'disk' }: Props)
 
   return <section className="disk-comparison" data-baseline={baseline} aria-label={labels.region}
     style={{ '--comparison-label': JSON.stringify(labels.legend) } as CSSProperties}>
+    <span id={description} hidden>Read-only comparison. Minus lines are {labels.location}. Plus lines are in the editor.</span>
     <div className="disk-legend">
       <strong className="disk-old">− {labels.legend}</strong>
       <strong className="disk-new">+ In editor</strong>
@@ -57,7 +68,6 @@ export function DiskComparison({ path, disk, buffer, baseline = 'disk' }: Props)
       if (!(target instanceof HTMLElement) || !target.matches('.cm-collapsedLines')) return
       event.preventDefault()
       target.click()
-      event.currentTarget.querySelector<HTMLElement>('.cm-content')?.focus({ preventScroll: true })
     }} />
   </section>
 }

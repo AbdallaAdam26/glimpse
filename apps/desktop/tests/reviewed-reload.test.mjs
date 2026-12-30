@@ -210,3 +210,32 @@ test('choosing another workspace cannot grant reload for the previous workspace 
   assert.match(await source.innerText(), /const Target/)
   assert.deepEqual(errors, [])
 })
+
+test('a rejected reload preserves the reviewed change and expanded context', async t => {
+  const { page, compare, dialog, reload, click, errors } = await reloadFixture(t)
+  const middle = Array.from({ length: 60 }, (_, i) => 'line ' + i)
+  await page.evaluate(text => { window.disk = text }, ['old start', ...middle, 'old end', original].join('\r\n'))
+  await page.keyboard.insertText(['new start', ...middle, 'new end', ''].join('\n'))
+  await compare()
+  await dialog.locator('.cm-collapsedLines').click()
+  assert.ok(await dialog.locator('.cm-content').evaluate(node => node === document.activeElement))
+  await page.keyboard.press('PageDown')
+  await page.waitForFunction(() => document.querySelector('.disk-diff .cm-scroller').scrollTop > 0)
+  await click('Next change')
+  await dialog.getByText('Change 2 of 2').waitFor()
+  await reload.click()
+  await page.evaluate(() => { window.disk = 'changed again' })
+  await click('Confirm reload')
+  await dialog.getByRole('alert').waitFor()
+  assert.equal(await dialog.locator('.disk-navigation [role=status]').innerText(), 'Change 2 of 2')
+  assert.equal(await dialog.locator('.cm-collapsedLines').count(), 0)
+  assert.equal(await dialog.getByLabel(/Minus lines are in the disk snapshot/).count(), 1)
+  await page.waitForFunction(() => {
+    const target = document.querySelector('.cm-change-target')
+    if (!target) return false
+    const frame = target.closest('.cm-scroller').getBoundingClientRect()
+    const line = target.getBoundingClientRect()
+    return line.top >= frame.top && line.bottom <= frame.bottom
+  }, null, { timeout: 2000 })
+  assert.deepEqual(errors, [])
+})
