@@ -14,6 +14,14 @@ test('Mac window controls have space on launch, in the sample and while editing'
   const { page, click, editor, errors } = await openWindow(t, 'MacIntel')
   const drag = page.locator('.title-drag')
   await drag.waitFor()
+  for (const width of [320, 460, 600, 720, 1100]) {
+    await page.setViewportSize({ width, height: 570 })
+    const title = await drag.boundingBox()
+    const reading = await page.locator('.start .reading-toggle').boundingBox()
+    assert.equal(title.height, 38)
+    assert.ok(Math.abs(reading.y + reading.height / 2 - title.height / 2) <= 1, JSON.stringify({ width, reading }))
+    assert.ok(reading.x >= title.x + title.width)
+  }
   await click('Reading')
   await page.getByRole('dialog', { name: 'Reading settings' }).waitFor()
   await page.keyboard.press('Escape')

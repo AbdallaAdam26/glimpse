@@ -9,7 +9,12 @@
   inset: 0 112px auto 0;
   z-index: 1;
 }
-.shell[data-mac-window]:not(:has(> .pins)) .start .reading-toggle { top: 4px; right: 8px }
+.shell[data-mac-window]:not(:has(> .pins)) .start .reading-toggle {
+  top: 4px;
+  right: 8px;
+  height: 30px;
+  padding-block: 4px;
+}
 @media (min-width: 600px) {
   .shell[data-mac-window]:has(.filebar) .title-drag { display: none }
   .shell[data-mac-window] .filebar:is(.document-bar, .sample-bar) {
