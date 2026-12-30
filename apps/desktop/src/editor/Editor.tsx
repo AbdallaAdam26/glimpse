@@ -15,6 +15,7 @@ import { supportsContext } from './languages'
 import './editor.css'
 
 type Props = BufferProps & SearchHitProps & {
+  onEditsChange?: (edits: { undo: boolean, redo: boolean }) => void
   distractionFree?: boolean
   readingKeys?: ReadingKeys
   onJumpHistory?: (items: JumpHistoryItem[]) => void
@@ -30,7 +31,7 @@ export default function Editor(props: Props) {
 }
 
 function BufferView(props: Props) {
-  const { jumpTo, command, restore, onPositionChange } = props
+  const { jumpTo, command, restore, onPositionChange, onEditsChange } = props
   const [initialPosition] = useState(() =>
     props.startEditing || props.searchHit ? undefined : validPosition(props.initialPosition))
   const onBrowseBlocks = supportsContext(props.path) ? props.onBrowseBlocks : undefined
@@ -39,6 +40,7 @@ function BufferView(props: Props) {
   const { host, editor, edits, review, supported, positions, refreshHistory, observe } = useBuffer({ ...props, initialPosition, initialLevel, previewLines })
   const { level, controls, act, open, jump, navigate, exit, selected, showSource, resume } =
     useEditorActions(editor, supported, initialLevel, previewLines, props.path)
+  useLayoutEffect(() => { onEditsChange?.(edits) }, [edits, onEditsChange])
   useJumpHistory(editor, refreshHistory, resume, props.onJumpHistory)
   const readingKeys = isReadingKeys(props.readingKeys) ? props.readingKeys : defaultReadingKeys
   const navigation = { act, exit, onBrowseBlocks, readingKeys }

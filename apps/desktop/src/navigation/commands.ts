@@ -33,6 +33,7 @@ export type WorkspaceActions = {
   checkBlockCommands: (open: boolean) => void
   startWalkthrough?: () => void
   openDiagram?: () => void
+  edits: { undo: boolean, redo: boolean }
   canBack: boolean
   canForward: boolean
   toggle: (panel: Panel) => void
@@ -120,8 +121,8 @@ export function commands(actions: Commands) {
   add('Copy visible selection', 'Editor', () => editor('copyVisibleSelection'), undefined, 'clipboard excerpt')
   add('Copy exact selection including folds', 'Editor', () => editor('copyExactSelection'), undefined, 'clipboard hidden source')
   if (!source.readOnly) {
-    add('Undo', 'Editor', () => editor('undo'), modifier + 'Z')
-    add('Redo', 'Editor', () => editor('redo'))
+    if (workspace.edits.undo) add('Undo', 'Editor', () => editor('undo'), modifier + 'Z')
+    if (workspace.edits.redo) add('Redo', 'Editor', () => editor('redo'), modifier === '⌘' ? '⇧⌘Z' : 'Ctrl+Y')
     if (workspace.localCompletions) add('Show file completions', 'Editor', () => editor('completeSymbol'),
       'Ctrl+Space', 'local symbols autocomplete suggestions')
     if (symbols) add('Toggle comment', 'Editor', () => editor('toggleComment'), undefined, 'uncomment line')

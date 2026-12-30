@@ -6,6 +6,7 @@ import type { OutlineItem } from '../editor/outline'
 export function useReaderNavigation(path: string, expanded: boolean) {
   const supported = supportsReading(path)
   const canInspect = supportsContext(path)
+  const [edits, setEdits] = useState({ undo: false, redo: false })
   const [locations, setLocations] = useState({ canBack: false, canForward: false })
   const [command, setCommand] = useState<{ action: EditorAction; requestId: number }>()
   const [travels, setTravels] = useState(0)
@@ -23,8 +24,8 @@ export function useReaderNavigation(path: string, expanded: boolean) {
   }
 
   return {
-    actions: { editor, canInspect, ...locations, symbols: supported ? symbols : undefined },
-    props: { command, onLocationChange: setLocations, onOutlineChange: expanded || picking ? setItems : undefined },
+    actions: { editor, canInspect, edits, ...locations, symbols: supported ? symbols : undefined },
+    props: { command, onEditsChange: setEdits, onLocationChange: setLocations, onOutlineChange: expanded || picking ? setItems : undefined },
     travels, picking, items, close: () => setPicking(false),
     invalidate: () => setItems(undefined),
   }
