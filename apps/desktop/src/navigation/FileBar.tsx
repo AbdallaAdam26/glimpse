@@ -1,3 +1,4 @@
+import { EntryName } from '../folders/EntryName'
 import { dragRegion } from '../macWindow'
 import type { KeyboardEvent, ReactNode } from 'react'
 import type { OutlineItem } from '../editor/outline'
@@ -39,7 +40,7 @@ export function FileBar({ trail, jump, panel, panelKey, busy, noteStatus, projec
       {projectControl && folder}
       {projectControl}
       <div className="filepath" title={path}>
-        {distractionFree ? <strong>{name}</strong> : <FilePath key={path} path={path} name={name} />}
+        {distractionFree ? <strong><EntryName name={name} /></strong> : <FilePath key={path} path={path} name={name} />}
         <FileStatus>
           {trail?.length ? <SymbolTrail items={trail} jump={jump} />
             : !distractionFree && parent && <small className="path-parent"><FileIcon name="folder" /><bdi>{parent}</bdi></small>}

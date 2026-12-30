@@ -111,7 +111,7 @@ body { margin: 0; background: var(--bg) }
 .danger { color: var(--danger) }
 @media (max-width: 560px) {
   .sample-bar { padding-inline: 8px; gap: 0 }
-  .filebar > .action kbd, .filepath span { display: none }
+  .filebar > .action kbd, .filepath > span { display: none }
   .sample-bar .action { padding-inline: 6px }
 }
 .sample-bar .action { gap: 6px }

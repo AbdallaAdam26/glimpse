@@ -134,3 +134,4 @@
   border-radius: var(--radius-sm);
 }
 .shell .document-bar .filepath .path-trigger:is(:hover, [aria-expanded=true]) { background: var(--hover) }
+.shell .document-bar .filepath .path-trigger:active { background: var(--press) }
