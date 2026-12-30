@@ -89,9 +89,9 @@ export function useFile(readOnly: boolean, workspaceLevel?: Pick<WorkspaceLevel,
       }
       const next = await loadDocument(source, (fileId ?? 0) + 1)
       if (!next) {
-        if (!file && source === 'open') {
+        if (source === 'open') {
           setError('')
-          restore.current = document.querySelector('.start .open-file')
+          if (!file) restore.current = document.querySelector('.start .open-file')
         }
         return false
       }

@@ -7,10 +7,16 @@ pub const SOURCE_LIMIT: u64 = 16 * 1024 * 1024;
 
 fn check_size(size: u64, limit: u64) -> io::Result<()> {
     if size > limit {
-        return Err(Error::other(format!(
-            "File exceeds the {} KiB limit.",
-            limit / 1024
-        )));
+        let label = if limit > 0 && limit.is_multiple_of(1024 * 1024) {
+            format!("{} MiB", limit / (1024 * 1024))
+        } else if limit > 0 && limit.is_multiple_of(1024) {
+            format!("{} KiB", limit / 1024)
+        } else if limit == 1 {
+            "1 byte".to_owned()
+        } else {
+            format!("{limit} bytes")
+        };
+        return Err(Error::other(format!("File exceeds the {label} limit.")));
     }
     Ok(())
 }

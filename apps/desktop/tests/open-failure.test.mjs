@@ -79,3 +79,25 @@ test('Canceling the welcome picker returns to Open file without leaving an old e
   assert.equal(await page.getByRole('alert').count(), 0)
   assert.ok(await page.locator('.open-file').evaluate(el => el === document.activeElement))
 })
+
+test('Canceling an editor retry clears the previous picker warning and preserves the document', async t => {
+  const { page, key, editor } = await start(t, 'const value = 42', 720)
+  await key('Control+o')
+  await editor.waitFor()
+  await page.evaluate(() => {
+    const invoke = window.__TAURI_INTERNALS__.invoke
+    let failed = false
+    window.__TAURI_INTERNALS__.invoke = async (cmd, args) => {
+      if (cmd !== 'open_file') return invoke(cmd, args)
+      if (failed) return null
+      failed = true
+      throw 'Check that you have permission to read this file.'
+    }
+  })
+  await key('Control+o')
+  await page.getByRole('alert').waitFor()
+  await key('Control+o')
+  assert.equal(await page.getByRole('alert').count(), 0)
+  assert.ok(await editor.evaluate(el => el === document.activeElement))
+  assert.deepEqual(await editor.locator('.cm-line').allTextContents(), ['const value = 42'])
+})
