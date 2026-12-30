@@ -19,7 +19,7 @@ async function setup(t, width) {
   async function preview() {
     await key('ControlOrMeta+f')
     await page.getByRole('textbox', { name: 'Find', exact: true }).fill('red')
-    if (width <= 540) await page.getByRole('button', { name: 'Replace', exact: true }).click()
+    await page.getByRole('button', { name: 'Replace', exact: true }).click()
     await page.getByRole('textbox', { name: 'Replace', exact: true }).fill('blue')
     await key(tab)
     await key(tab)

@@ -59,7 +59,12 @@ export function Toolbar(props: Tools) {
   return (
     <div className="glimpse-tools" role="group" aria-label="Editor actions"
       onKeyDown={event => {
-        if (!event.defaultPrevented && (event.key === 'Escape' || event.key === 'F6')) readingKey(event, props)
+        if (event.defaultPrevented || event.nativeEvent.isComposing) return
+        if (event.key === 'Escape' || event.key === 'F6') readingKey(event, props)
+        if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'f') {
+          event.preventDefault()
+          if (!event.repeat) act('find')
+        }
       }}>
       {level &&
         <div className="glimpse-levels" role="group" aria-label="Reading level" aria-description={hint} ref={controls}

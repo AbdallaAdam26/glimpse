@@ -58,7 +58,8 @@ export const compactFind = [
       searchIcons(panel)
       addDisclosure(view)
       attachSearchFeedback(view, panel)
-    } else if (state.doc === startState.doc && getSearchQuery(state) === getSearchQuery(startState)) return
+    } else if (state.doc === startState.doc && state.selection.eq(startState.selection) &&
+      getSearchQuery(state) === getSearchQuery(startState)) return
     updateSearchFeedback(view)
   }),
   keymap.of([{ key: 'Ctrl-h', mac: 'Alt-Mod-f', scope: 'editor search-panel', run: openReplace }]),
