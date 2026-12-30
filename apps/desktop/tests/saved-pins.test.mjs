@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { a, b, setup } from './pinFixture.mjs'
+import { a, b, focused, setup } from './pinFixture.mjs'
 
 const saved = { path: a, position: { line: 3, column: 7, level: 3 } }
 
@@ -74,6 +74,7 @@ test('save snapshots only after preview and confirmation, then forget without ch
   await click('Forget snapshot')
   await snapshot.getByText('No saved pins available.').waitFor()
   await click('Close')
+  assert.ok(await focused(page.getByRole('button', { name: 'Manage pins' })))
   assert.deepEqual(await writes(), [
     ['save_workspace_pins', { id: 'project', revision: 'initial', pins: [{ path: a, position }] }],
     ['save_workspace_pins', { id: 'project', revision: 'initial+', pins: [] }],
@@ -111,7 +112,7 @@ test('restore is session-only, preserving the dirty buffer and note draft until 
   await page.getByText(/unsaved note draft/).waitFor()
   await click('Cancel')
   assert.equal(await draft.inputValue(), 'Keep my note')
-  assert.equal(await editor.innerText(), 'export const other = 2')
+  assert.deepEqual(await editor.locator('.cm-line').allTextContents(), ['export const other = 2'])
   await status('Unsaved')
   await pin(a).click()
   await click('Discard and open…')

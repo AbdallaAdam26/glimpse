@@ -131,7 +131,7 @@ body { margin: 0; background: var(--bg) }
   .sample-bar > [aria-label="Close sample"] span { display: none }
 }
 
-.shell :where(#reading, .picker ul, #context, #context > section, .context-views, #outline, .note-scroll, .folder-results, .pins) {
+.shell :where(#reading, .picker ul, #context, #context > section, .context-views, #outline, .note-scroll, .folder-results, .pin-list) {
   scrollbar-color: color-mix(in srgb, var(--dim) 50%, transparent) transparent;
   scrollbar-width: thin;
   overscroll-behavior: contain;

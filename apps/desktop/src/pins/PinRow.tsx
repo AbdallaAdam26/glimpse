@@ -1,3 +1,4 @@
+import { EntryName } from '../folders/EntryName'
 import { BrowserIcon, EntryIcon } from '../folders/BrowserIcon'
 import { useLayoutEffect, useRef, type KeyboardEvent } from 'react'
 import type { WorkspacePins } from './useWorkspacePins'
@@ -12,13 +13,24 @@ function label(path: string, paths: string[]) {
   return path
 }
 
+function revealPin(item: Element | null) {
+  item?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+}
+
 export function PinRow({ pins, focus }: { pins: WorkspacePins; focus: () => void }) {
   const { paths, active, disabled, select, remove } = pins
-  const row = useRef<HTMLElement>(null)
+  const row = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
-    row.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-  }, [active])
+    const list = row.current
+    if (!list) return
+    const reveal = () => revealPin(list.querySelector(':focus')?.parentElement ??
+      list.querySelector('[aria-current]')?.parentElement ?? null)
+    reveal()
+    const observer = new ResizeObserver(reveal)
+    observer.observe(list)
+    return () => observer.disconnect()
+  }, [active, paths.length])
 
   function move(event: KeyboardEvent, index: number) {
     if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return
@@ -32,26 +44,38 @@ export function PinRow({ pins, focus }: { pins: WorkspacePins; focus: () => void
   }
 
   if (!paths.length) return null
-  return <nav className="pins" aria-label="Pinned files" ref={row}>
-    {paths.map((path, index) => {
-      const current = active?.path === path
-      return <div key={path} onKeyDown={event => move(event, index)}>
-        <button className="action pin-file" aria-current={current ? 'page' : undefined}
-          aria-label={path} title={path} aria-disabled={disabled}
-          onClick={() => !disabled && (current ? focus() : select(path))}>
-          <EntryIcon name={path} /><bdi>{label(path, paths)}</bdi>
-        </button>
-        <button className="action unpin" aria-label={'Unpin ' + path} title={'Unpin ' + path}
-          disabled={disabled} onClick={() => {
-            const buttons = row.current?.querySelectorAll<HTMLButtonElement>('.pin-file')
-            const neighbor = buttons?.[index + 1] ?? buttons?.[index - 1]
-            remove(path)
-            if (neighbor) neighbor.focus()
-            else focus()
-          }}><BrowserIcon icon="close" /></button>
-      </div>
-    })}
+  return <nav className="pins" aria-label="Pinned files">
+    <div className="pin-list" ref={row} onFocus={event => {
+      if (event.target.matches(':focus-visible')) revealPin(event.target.closest('.pin-item'))
+    }}>
+      {paths.map((path, index) => {
+        const current = active?.path === path
+        return <div className="pin-item" key={path} onKeyDown={event => move(event, index)}>
+          <button className="action pin-file" aria-current={current ? 'page' : undefined}
+            aria-label={path} title={path} aria-disabled={disabled}
+            onClick={event => {
+              if (disabled) return
+              if (current) return focus()
+              event.currentTarget.focus({ preventScroll: true })
+              select(path)
+            }}>
+            <EntryIcon name={path} /><EntryName name={label(path, paths)} />
+          </button>
+          <button className="action unpin" aria-label={'Unpin ' + path} title={'Unpin ' + path}
+            disabled={disabled} onClick={() => {
+              const buttons = row.current?.querySelectorAll<HTMLButtonElement>('.pin-file')
+              const neighbor = buttons?.[index + 1] ?? buttons?.[index - 1]
+              remove(path)
+              if (neighbor) neighbor.focus()
+              else focus()
+            }}><BrowserIcon icon="close" /></button>
+        </div>
+      })}
+    </div>
     <button className="action manage-pins" disabled={disabled} aria-haspopup="dialog"
-      onClick={pins.manage} aria-label="Manage pins" title="Manage pins"><BrowserIcon icon="pin" /><span>Manage pins</span></button>
+      onClick={event => {
+        event.currentTarget.focus({ preventScroll: true })
+        pins.manage?.()
+      }} aria-label="Manage pins" title="Manage pins"><BrowserIcon icon="pin" /><span>Manage pins</span></button>
   </nav>
 }
