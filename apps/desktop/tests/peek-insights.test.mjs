@@ -301,3 +301,29 @@ test('Peek previews local excerpt lines without moving focus, scrolling or marki
   assert.deepEqual(await calls(), before)
   assert.deepEqual(errors, [])
 })
+
+test('late insights leave the visible definition and its file actions in place', async t => {
+  const { page, show, peek, errors } = await evidence(t)
+  let release
+  const gate = new Promise(resolve => { release = resolve })
+  await page.route('**/editor/importInsights.ts*', async route => {
+    await gate
+    await route.continue()
+  })
+  const first = peek.locator('.peek-line').first()
+  const open = peek.getByRole('button', { name: 'Open file · lib.ts' })
+  const positions = async () => [await first.boundingBox(), await open.boundingBox()]
+  let before
+  try {
+    await show.click()
+    await first.waitFor()
+    await open.waitFor()
+    assert.equal(await group(peek).count(), 0)
+    before = await positions()
+  } finally {
+    release()
+  }
+  await group(peek).waitFor()
+  assert.deepEqual(await positions(), before)
+  assert.deepEqual(errors, [])
+})

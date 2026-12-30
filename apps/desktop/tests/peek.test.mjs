@@ -83,6 +83,7 @@ test('Peek resolves named aliases and default exports only on activation, preser
   assert.equal(await panel.locator('b,[contenteditable]').count(), 0)
   assert.ok(await peek('show').evaluate(node => node === document.activeElement))
   await peek('render').click()
+  assert.ok(await peek('render').evaluate(node => node === document.activeElement))
   await panel.getByText(/export default function draw/).waitFor()
   assert.equal(await lines.count(), 1)
   assert.equal(await lines.locator('small').innerText(), '5')

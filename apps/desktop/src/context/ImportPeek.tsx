@@ -49,10 +49,6 @@ export function DefinitionPeek({ item, workspace, path, expected }: Scope & {
       {excerpt && excerpt.omitted > 0 && ' · ' + excerpt.omitted + (excerpt.omitted === 1 ? ' line omitted' : ' lines omitted')}
       {!!excerpt?.shortened.size && ' · Long lines shortened'}
     </div>
-    {settings.peekInsights && excerpt && relativePath && <Suspense fallback={null}>
-      <PeekInsights excerpt={excerpt} relativePath={relativePath} imported={item.imported}
-        onEvidenceLine={setEvidenceLine} reveal={reveal} />
-    </Suspense>}
     {excerpt && <div ref={rows}>
       {excerpt.rows.map((row, i) => <div className="peek-line" tabIndex={-1} key={i}
         data-evidence={evidenceLine === excerpt.line + i || undefined}>
@@ -66,6 +62,10 @@ export function DefinitionPeek({ item, workspace, path, expected }: Scope & {
       {relativePath !== current && <button className="action" aria-label={'Open file · ' + relativePath}
         disabled={!workspace.openPeek} onClick={() => workspace.openPeek?.(relativePath, item.imported)}>Open file</button>}
     </div>}
+    {settings.peekInsights && excerpt && relativePath && <Suspense fallback={null}>
+      <PeekInsights excerpt={excerpt} relativePath={relativePath} imported={item.imported}
+        onEvidenceLine={setEvidenceLine} reveal={reveal} />
+    </Suspense>}
   </div>
 }
 
@@ -90,7 +90,10 @@ export function ImportPeek({ items, workspace, path }: Scope & { items: SymbolIm
         ref={peek === item ? selected : undefined}
         aria-expanded={peek === item} aria-label={'Peek ' + item.local}
         title={item.specifier + ' · L' + item.line}
-        onClick={() => setPeek(peek === item ? undefined : item)}>{item.local}</button>)}
+        onClick={event => {
+          event.currentTarget.focus({ preventScroll: true })
+          setPeek(peek === item ? undefined : item)
+        }}>{item.local}</button>)}
     </div>
     {peek && imports.includes(peek) && <DefinitionPeek key={peek.local} item={peek} workspace={workspace} path={path} />}
   </div>
