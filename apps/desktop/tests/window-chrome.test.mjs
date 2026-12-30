@@ -74,3 +74,31 @@ test('compact preferences keep the native window controls clear', async t => {
   await click('Done')
   await panel.waitFor({ state: 'hidden' })
 })
+
+test('narrow Mac tooltips use the free title strip without covering window or reading controls', async t => {
+  const { page, key, editor } = await openWindow(t, 'MacIntel')
+  await key('Control+o')
+  await editor.waitFor(initialLoad)
+  const context = page.locator('.filebar [aria-controls=context]')
+  const hint = page.getByRole('tooltip')
+  for (const width of [320, 459]) {
+    await page.setViewportSize({ width, height: 500 })
+    await page.mouse.move(0, 0)
+    await context.hover()
+    await hint.waitFor()
+    assert.ok(await hint.evaluate(node => {
+      const rect = node.getBoundingClientRect()
+      const title = document.querySelector('.title-drag').getBoundingClientRect()
+      return rect.top >= title.top && rect.bottom <= title.bottom && rect.left >= 88 && rect.right < innerWidth
+    }))
+  }
+  await context.focus()
+  await page.setViewportSize({ width: 720, height: 500 })
+  await page.waitForFunction(() => {
+    const hint = document.querySelector('.file-hint')
+    const button = document.querySelector('.filebar [aria-controls=context]')
+    return hint && hint.getBoundingClientRect().top >= button.getBoundingClientRect().bottom
+  })
+  await key('Escape')
+  await hint.waitFor({ state: 'hidden' })
+})

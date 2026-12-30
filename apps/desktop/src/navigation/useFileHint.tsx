@@ -36,9 +36,14 @@ export function useFileHint() {
         node.style.top = rect.top + (rect.height - node.offsetHeight) / 2 + 'px'
         return
       }
+      const title = bar?.parentElement?.querySelector('.title-drag')?.getBoundingClientRect()
+      const controls = 88
+      const margin = 6
+      const inTitle = title && title.height >= node.offsetHeight && node.offsetWidth + controls + margin <= title.width
       const left = rect.left + (rect.width - node.offsetWidth) / 2
-      node.style.left = Math.max(6, Math.min(innerWidth - node.offsetWidth - 6, left)) + 'px'
-      node.style.top = rect.bottom + 5 + 'px'
+      node.style.left = Math.max(inTitle ? controls : margin, Math.min(innerWidth - node.offsetWidth - margin, left)) + 'px'
+      const top = inTitle ? title.top + (title.height - node.offsetHeight) / 2 : rect.bottom + 5
+      node.style.top = top + 'px'
     }
     const resize = () => document.activeElement === button ? place() : clear()
     place()
