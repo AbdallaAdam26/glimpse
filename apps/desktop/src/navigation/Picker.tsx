@@ -125,17 +125,22 @@ export function Picker({ title, placeholder, hint, filter, stacked, revealDetail
           aria-posinset={i + 1} aria-setsize={results.length}
           onMouseDown={event => event.preventDefault()} onClick={() => choose(choice)}>
           {choice.path && <DocumentIcon name={choice.title} />}
-          <bdi>{choice.title}</bdi>
+          {choice.point === undefined ? <bdi>{choice.title}</bdi> :
+            <bdi className="source-point" dir="ltr" title={choice.title}>
+              <span dir="rtl"><bdi dir="ltr">{choice.title.slice(0, choice.point)}</bdi></span>
+              <i aria-hidden="true" />
+              <span>{choice.title.slice(choice.point)}</span>
+            </bdi>}
           {choice.detail && (renderFolder && choice.path ? renderFolder(choice.detail) :
             <small dir={choice.path ? 'rtl' : 'ltr'}><bdi>{choice.detail}</bdi></small>)}
           {choice.location && <span className="symbol-location">{choice.location}</span>}
           {choice.shortcut && <kbd>{choice.shortcut}</kbd>}
         </li>)}
     </ul>
-    <div className="picker-footer">
+    {(busy || selected || !error) && <div className="picker-footer">
       <span role="status">{busy || (selected ? results.length + (results.length === 1 ? ' result' : ' results')
-        : error ? '' : query ? 'No matches' : empty ?? 'No files found')}</span>
+        : query ? 'No matches' : empty ?? 'No files found')}</span>
       {selected && !locked && <><span>↑ ↓ Navigate</span><span>Enter Select</span></>}
-    </div>
+    </div>}
   </dialog>
 }

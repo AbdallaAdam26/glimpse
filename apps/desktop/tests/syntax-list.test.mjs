@@ -25,7 +25,7 @@ test('search distinguishes UTF-16 positions on the same line and rechecks unsave
   const { page, editor, active, key, status, calls, errors, list, dialog, input, options } =
     await setup(t, 'const ok = 1;\r\n' + broken)
   await list()
-  assert.match(await dialog.innerText(), /Local parser recovery points.*Compiler diagnostics/)
+  assert.match(await dialog.innerText(), /Local syntax check only.*Compiler diagnostics/)
   assert.deepEqual(await options.locator('.symbol-location').allInnerTexts(), ['L2 · C27', 'L2 · C37'])
   assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth))
   await input.fill('2:37')
@@ -108,6 +108,7 @@ test('an over-limit buffer reports an incomplete check without selectable result
   const { list, key, dialog, options, editor, errors } = await setup(t, '//' + 'a'.repeat(256_000), false, '/tmp/large.js')
   await list()
   await dialog.getByText('Parser check incomplete.').waitFor()
+  assert.equal(await dialog.locator('.picker-footer').count(), 0)
   assert.equal(await options.count(), 0)
   await key('Escape')
   assert.ok(await focused(editor))
@@ -121,5 +122,42 @@ test('plain text has no syntax list command', async t => {
   await page.getByText('No matches', { exact: true }).waitFor()
   await key('Escape')
   assert.ok(await focused(editor))
+  assert.deepEqual(errors, [])
+})
+
+test('compact syntax results keep each recovery position and location visible on one row', async t => {
+  const long = 'const value = 0; '.repeat(18) + 'const last = ;'
+  const { page, list, options, key, editor, command, errors } = await setup(t, '  ' + broken + '\n' + long)
+  await page.setViewportSize({ width: 320, height: 480 })
+  await list()
+  assert.equal(await options.count(), 3)
+  const rows = await options.evaluateAll(nodes => nodes.map(node => {
+    const row = node.getBoundingClientRect()
+    const location = node.querySelector('.symbol-location').getBoundingClientRect()
+    const marker = node.querySelector('.source-point i')?.getBoundingClientRect()
+    return {
+      fits: row.height <= 36 && location.right <= row.right && location.bottom <= row.bottom,
+      visible: !!marker && marker.width > 0 && marker.left >= row.left && marker.right < location.left,
+      before: node.querySelector('.source-point span')?.textContent,
+    }
+  }))
+  assert.ok(rows.every(row => row.fits && row.visible))
+  assert.equal(rows[0].before, broken.slice(0, 26))
+  assert.equal(rows[1].before, broken.slice(0, 36))
+  assert.ok(rows[2].before.endsWith('const last = '))
+  await key('End')
+  await key('Enter')
+  assert.ok(await focused(editor))
+  await command('Next syntax issue')
+  await page.locator('.glimpse-syntax-status').filter({ hasText: 'Parser issue 1 of 3' }).waitFor()
+  await page.waitForFunction(el => {
+    const range = getSelection().getRangeAt(0)
+    const gutter = el.closest('.cm-editor').querySelector('.cm-gutters')
+    const caret = range.getBoundingClientRect().left
+    return caret >= gutter.getBoundingClientRect().right + 48 && caret < el.closest('.cm-scroller').getBoundingClientRect().right
+  }, await editor.elementHandle(), { timeout: 2000 })
+  await command('Previous syntax issue')
+  await page.keyboard.type('3')
+  assert.equal(await editor.locator('.cm-line').last().textContent(), long.replace('last = ;', 'last = 3;'))
   assert.deepEqual(errors, [])
 })

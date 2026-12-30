@@ -1,12 +1,12 @@
 import { ensureSyntaxTree, syntaxTreeAvailable } from '@codemirror/language'
 import { Transaction, type EditorState } from '@codemirror/state'
-import { callerExcerpt } from './callerSites'
+import { callerExcerptRange } from './callerSites'
 import { feedback } from './commandFeedback'
 import type { EditorView } from '@codemirror/view'
 import type { Tree } from './enclosing'
 import { revealPosition } from './navigation'
 
-export type SyntaxIssue = { line: number, column: number, offset: number, excerpt: string }
+export type SyntaxIssue = { line: number, column: number, offset: number, excerpt: string, point: number }
 
 const positions = new WeakMap<Tree, number[]>()
 
@@ -43,8 +43,12 @@ export function syntaxIssues(state: EditorState, supported: boolean): SyntaxIssu
       text = row.text
     }
     const column = offset - row.from + 1
-    const excerpt = callerExcerpt(text, column - 1).replace(/[\p{Cc}\p{Cf}\p{Cs}]/gu, ' ').trim()
-    return { line, column, offset, excerpt }
+    const range = callerExcerptRange(text, column - 1)
+    const safe = range.excerpt.replace(/[\p{Cc}\p{Cf}\p{Cs}]/gu, match => ' '.repeat(match.length))
+    const excerpt = safe.trim()
+    const start = range.from - range.prefix + safe.length - safe.trimStart().length
+    const point = Math.min(excerpt.length, Math.max(0, column - 1 - start))
+    return { line, column, offset, excerpt, point }
   })
 }
 
@@ -70,5 +74,5 @@ export function jumpToIssue(view: EditorView, supported: boolean, forward: boole
   const target = found[index]
   const line = state.doc.lineAt(target)
   const message = `Parser issue ${index + 1} of ${found.length} · Line ${line.number}, column ${target - line.from + 1}`
-  revealPosition(view, target, feedback(message))
+  revealPosition(view, target, feedback(message), Math.max(line.from, target - 12))
 }

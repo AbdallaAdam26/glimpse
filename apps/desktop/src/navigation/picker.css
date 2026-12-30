@@ -160,3 +160,20 @@
   overflow-wrap: anywhere;
   line-height: 1.4;
 }
+.picker li:has(.source-point) { flex-wrap: nowrap }
+.picker .source-point {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  white-space: pre;
+  font: 13px/20px var(--glimpse-code-font, ui-monospace, Menlo, monospace);
+}
+.picker .source-point span { overflow: hidden; text-overflow: ellipsis }
+.picker .source-point span:not(:empty) { min-width: 2ch }
+.picker .source-point i {
+  flex: none;
+  height: 1.1em;
+  border-left: 2px solid var(--warning);
+}
+.picker .source-point bdi::after { content: ''; display: inline-block }
+.picker p[role="alert"]:last-of-type:has(+ ul:empty:last-child) { margin-bottom: 14px }

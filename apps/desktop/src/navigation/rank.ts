@@ -3,6 +3,7 @@ import { shortcutSearch } from './shortcutSearch'
 export type Choice = {
   id?: string
   location?: string
+  point?: number
   title: string
   detail?: string
   shortcut?: string

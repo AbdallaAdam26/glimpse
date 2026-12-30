@@ -17,8 +17,8 @@ export async function syntaxListChecks(t, page, { mount, run, previous }) {
     const text = ['function a() {', '  const x = ;', '}', 'function b() {', '  const y = ;', '}'].join('\r\n')
     const items = await open('folded.js', text, 2)
     assert.deepEqual(items, [
-      { line: 2, column: 13, offset: 27, excerpt: 'const x = ;' },
-      { line: 5, column: 13, offset: 58, excerpt: 'const y = ;' },
+      { line: 2, column: 13, offset: 27, excerpt: 'const x = ;', point: 10 },
+      { line: 5, column: 13, offset: 58, excerpt: 'const y = ;', point: 10 },
     ])
     assert.deepEqual(await page.evaluate(() => [foldCount(), view.state.selection.main.head, sourceState(), changes]),
       [2, 0, [text, 0, 0], []])
@@ -32,7 +32,7 @@ export async function syntaxListChecks(t, page, { mount, run, previous }) {
 
   await t.test('Unsaved CRLF edits publish fresh UTF-16 parser locations, recover and stop when disabled', async () => {
     const first = 'const x = "🌿"; const y = ; let z = ;'
-    const issues = [26, 36].map(offset => ({ offset, column: offset + 1, line: 1, excerpt: first }))
+    const issues = [26, 36].map(offset => ({ offset, column: offset + 1, line: 1, excerpt: first, point: offset }))
     assert.deepEqual(await open('edit.ts', first + '\r\n'), issues)
     await page.evaluate(() => view.dispatch({ changes: [26, 36].map(from => ({ from, insert: '1' })) }))
     assert.deepEqual(await latest(), [])
@@ -54,7 +54,7 @@ export async function syntaxListChecks(t, page, { mount, run, previous }) {
       ['a.py', 'def f(', 1, 7, 6, 'def f('],
       ['a.rs', 'fn f() {', 1, 9, 8, 'fn f() {'],
     ]) {
-      assert.deepEqual(await open(path, text), [{ line, column, offset, excerpt }])
+      assert.deepEqual(await open(path, text), [{ line, column, offset, excerpt, point: excerpt.length }])
     }
   })
 
@@ -64,6 +64,7 @@ export async function syntaxListChecks(t, page, { mount, run, previous }) {
     assert.equal(items.length, 1)
     assert.equal(items[0].offset, text.length - 1)
     assert.ok(items[0].excerpt.length <= 160)
+    assert.equal(items[0].excerpt.slice(items[0].point), ';')
     assert.doesNotMatch(items[0].excerpt, /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u)
     assert.match(items[0].excerpt, /const bad = ;$/)
     assert.deepEqual(await open('empty.ts', ''), [])
