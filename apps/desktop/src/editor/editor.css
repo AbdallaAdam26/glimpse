@@ -89,6 +89,10 @@
   }
   .glimpse-levels button { padding-inline: 10px; border-radius: var(--radius-sm, 6px); }
 }
+@container (541px <= width <= 620px) {
+  .glimpse-tools { padding-inline: 4px; }
+  .glimpse-levels button { padding-inline: clamp(5px, calc(12.5cqi - 63px), 10px); }
+}
 .glimpse-levels [aria-pressed="true"] {
   color: var(--accent, #9cc5fe);
   background: var(--active, color-mix(in srgb, currentColor 12%, transparent));

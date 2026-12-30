@@ -10,6 +10,27 @@ function hintContent(button: HTMLButtonElement) {
   return label ?? button.textContent
 }
 
+function placeInToolbar(node: HTMLElement, rect: DOMRect) {
+  const tools = document.querySelector('#primary-source .glimpse-tools')
+  const levels = tools?.querySelector('.glimpse-levels')?.getBoundingClientRect()
+  const actions = tools?.querySelector('.glimpse-tool-actions')?.getBoundingClientRect()
+  if (!levels?.width || !actions?.width || levels.bottom <= actions.top) return false
+  node.toggleAttribute('data-inline', true)
+  const width = node.offsetWidth
+  const space = actions.left - levels.right - width
+  if (space < 9) {
+    node.removeAttribute('data-inline')
+    node.style.left = Math.max(6, Math.min(rect.left + (rect.width - node.offsetWidth) / 2, innerWidth - node.offsetWidth - 6)) + 'px'
+    node.style.top = Math.max(levels.bottom, actions.bottom) + 8 + 'px'
+    return true
+  }
+  const inset = Math.min(space / 2, 20)
+  const preferred = rect.left + (rect.width - width) / 2
+  node.style.left = Math.max(levels.right + inset, Math.min(preferred, actions.left - inset - width)) + 'px'
+  node.style.top = levels.top + (levels.height - node.offsetHeight) / 2 + 'px'
+  return true
+}
+
 export function useFileHint() {
   const [button, setButton] = useState<HTMLButtonElement>()
   const dismissed = useRef<HTMLButtonElement | null>(null)
@@ -21,6 +42,7 @@ export function useFileHint() {
     if (!button || !node) return
     const list = button.closest('#project-files ul')
     const place = () => {
+      node.removeAttribute('data-inline')
       const rect = button.getBoundingClientRect()
       if (!rect.width) return clear()
       if (list) {
@@ -32,15 +54,16 @@ export function useFileHint() {
         return
       }
       const bar = button.closest('.document-bar')
+      const title = bar?.parentElement?.querySelector('.title-drag')?.getBoundingClientRect()
+      const controls = 88
+      const margin = 6
+      const inTitle = title && title.height >= node.offsetHeight && node.offsetWidth + controls + margin <= title.width
+      if (bar && !inTitle && placeInToolbar(node, rect)) return
       if (bar && rect.top >= bar.getBoundingClientRect().bottom && rect.right <= 40) {
         node.style.left = rect.right + 7 + 'px'
         node.style.top = rect.top + (rect.height - node.offsetHeight) / 2 + 'px'
         return
       }
-      const title = bar?.parentElement?.querySelector('.title-drag')?.getBoundingClientRect()
-      const controls = 88
-      const margin = 6
-      const inTitle = title && title.height >= node.offsetHeight && node.offsetWidth + controls + margin <= title.width
       const left = rect.left + (rect.width - node.offsetWidth) / 2
       node.style.left = Math.max(inTitle ? controls : margin, Math.min(innerWidth - node.offsetWidth - margin, left)) + 'px'
       const top = inTitle ? title.top + (title.height - node.offsetHeight) / 2 : rect.bottom + 5

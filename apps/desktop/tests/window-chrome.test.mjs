@@ -92,7 +92,9 @@ test('narrow Mac tooltips use the free title strip without covering window or re
       return rect.top >= title.top && rect.bottom <= title.bottom && rect.left >= 88 && rect.right < innerWidth
     }))
   }
+  await page.mouse.move(0, 0)
   await context.focus()
+  await hint.waitFor()
   await page.setViewportSize({ width: 720, height: 500 })
   await page.waitForFunction(() => {
     const hint = document.querySelector('.file-hint')
@@ -122,4 +124,47 @@ test('Escape dismisses a hovered hint while focus stays in the editor until poin
   assert.match(await hint.innerText(), /Notes/)
   await context.hover()
   assert.match(await hint.innerText(), /Context/)
+})
+
+test('file hints leave the reading levels and edit actions visible', async t => {
+  const { page, key, editor } = await openWindow(t, 'MacIntel')
+  await key('Control+o')
+  await editor.waitFor(initialLoad)
+  await editor.focus()
+  await page.keyboard.insertText(' ')
+  const hint = page.locator('.filebar [role=tooltip]')
+  for (const width of [460, 550, 600, 720, 940, 1120]) {
+    await page.setViewportSize({ width, height: 540 })
+    for (const selector of ['[aria-controls=context]', '.save-file', '[aria-controls=outline]', '.notes-toggle']) {
+      await page.locator('.filebar ' + selector).hover()
+      await hint.waitFor()
+      assert.ok(await hint.evaluate(el => {
+        const tip = el.getBoundingClientRect()
+        return tip.left >= 0 && tip.right <= innerWidth && tip.bottom <= innerHeight &&
+          [...document.querySelectorAll('#primary-source .glimpse-tools > div')].every(group => {
+            const r = group.getBoundingClientRect()
+            return tip.bottom <= r.top || tip.top >= r.bottom || tip.right <= r.left || tip.left >= r.right
+          })
+      }), width + ' ' + selector)
+    }
+  }
+})
+
+test('the parent folder icon only appears with room for its label', async t => {
+  const { page, key, editor } = await openWindow(t, 'MacIntel')
+  await key('Control+o')
+  await editor.waitFor(initialLoad)
+  const folder = page.locator('.path-parent')
+  await folder.waitFor()
+  for (const width of [600, 615, 630, 650, 720, 721, 940]) {
+    await page.setViewportSize({ width, height: 560 })
+    const visible = await folder.evaluate(node => {
+      const icon = node.querySelector('svg').getBoundingClientRect()
+      const label = node.querySelector('bdi').getBoundingClientRect()
+      return !icon.width && !label.width ? 'hidden' :
+        icon.right <= node.getBoundingClientRect().right && label.width >= 16 ? 'visible' : 'clipped'
+    })
+    assert.notEqual(visible, 'clipped', String(width))
+    if (width === 720) assert.equal(visible, 'visible')
+  }
 })
