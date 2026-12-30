@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { exportProfile, importProfile, type Profile } from './profileStore'
 
 export function useProfileFiles() {
@@ -8,8 +8,20 @@ export function useProfileFiles() {
   const [preview, setPreview] = useState<Profile>()
   const [input, rename] = useState('')
 
-  async function choose(trigger: HTMLButtonElement, selected?: Profile) {
-    if (pending) return
+  const trigger = useRef<HTMLButtonElement | null>(null)
+
+  useLayoutEffect(() => {
+    const button = trigger.current
+    if (pending || !button) return
+    trigger.current = null
+    if (!button.isConnected) return
+    button.focus({ preventScroll: true })
+    button.closest('footer')?.scrollIntoView({ block: 'nearest' })
+  }, [pending, preview, error, message])
+
+  async function choose(button: HTMLButtonElement, selected?: Profile) {
+    if (trigger.current || button.disabled) return
+    trigger.current = button
     setPending(selected ? 'Exporting profile…' : 'Opening profile…')
     setMessage('')
     setError('')
@@ -29,11 +41,6 @@ export function useProfileFiles() {
         : 'Couldn’t import. Choose a valid version 1 reading profile (.json, up to 4 KiB).')
     } finally {
       setPending('')
-      requestAnimationFrame(() => {
-        if (!trigger.isConnected) return
-        trigger.focus({ preventScroll: true })
-        trigger.closest('footer')?.scrollIntoView({ block: 'nearest' })
-      })
     }
   }
 
