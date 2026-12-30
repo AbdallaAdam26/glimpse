@@ -20,7 +20,7 @@ export function ReloadConfirm({ dirty, pending, cancel, confirm }: Props) {
     <h2 id="reload-title">Reload from Disk?</h2>
     <p id="reload-detail">
       {dirty && <strong>Unsaved source edits will be discarded. </strong>}
-      The reviewed disk text will replace the editor buffer and clear undo and redo history. This cannot be undone. Nothing will be written to disk.
+      Reloading replaces the editor text with the version you reviewed and clears undo and redo history. The file on disk stays unchanged.
     </p>
     <div className="choices">
       <button className="action" autoFocus disabled={pending} onClick={cancel}>Cancel</button>

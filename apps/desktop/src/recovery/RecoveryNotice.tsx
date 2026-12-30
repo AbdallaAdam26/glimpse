@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react'
 import type { DiskStatus } from './useDiskStatus'
 import type { Recovery, SaveFailure } from './useDiskRecovery'
 import './recovery.css'
@@ -32,6 +33,13 @@ function SaveFailureNotice({ path, reason }: SaveFailure) {
 
 export function RecoveryNotice({ recovery, disk, busy }: { disk: DiskStatus; recovery: Recovery; busy: boolean }) {
   const { failure, feedback, copying, compare, copy, dismiss } = recovery
+  const retrying = useRef(false)
+  const actions = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (!retrying.current || disk.checking) return
+    retrying.current = false
+    if (document.activeElement === document.body) actions.current?.querySelector('button')?.focus()
+  }, [disk.checking, disk.message])
   if (!failure && !disk.message && (recovery.comparing || (!feedback && !copying))) return null
 
   function dismissNotice() {
@@ -49,11 +57,25 @@ export function RecoveryNotice({ recovery, disk, busy }: { disk: DiskStatus; rec
       {disk.message && <span role="status" data-issue={disk.retry || disk.compare || undefined}>{disk.message}</span>}
       {!recovery.comparing && <CopyStatus recovery={recovery} />}
     </div>
-    <div className="recovery-actions">
-      {disk.retry && <button className="action" disabled={busy || disk.checking} onClick={disk.check}>Check again</button>}
-      {!disk.retry && (failure || disk.compare) && <button className="action" aria-disabled={busy} onClick={() => { if (!busy) compare() }} aria-haspopup="dialog">Compare with Disk</button>}
+    <div className="recovery-actions" ref={actions}>
+      {disk.retry && <button className="action" aria-disabled={busy || disk.checking} onClick={event => {
+        if (busy || disk.checking) return
+        event.currentTarget.focus({ preventScroll: true })
+        retrying.current = true
+        recovery.clearFeedback()
+        disk.check()
+      }}>Check again</button>}
+      {!disk.retry && (failure || disk.compare) && <button className="action" aria-disabled={busy} onClick={event => {
+        if (busy) return
+        event.currentTarget.focus({ preventScroll: true })
+        compare()
+      }} aria-haspopup="dialog">Compare with Disk</button>}
       {!recovery.readOnly && (failure || feedback?.failed || disk.retry || disk.compare) && <button className="action" aria-disabled={busy}
-        onClick={() => { if (!busy) void copy() }}>Save a Copy</button>}
+        onClick={event => {
+          if (busy) return
+          event.currentTarget.focus({ preventScroll: true })
+          void copy()
+        }}>Save a Copy</button>}
       <button className="action" onClick={dismissNotice}>Dismiss</button>
     </div>
   </div>

@@ -5,7 +5,7 @@ import { setup as diskSetup } from './diskStatusFixture.mjs'
 
 const path = '/project/' + 'packages/checkout/client/'.repeat(18) + 'receipt.ts'
 const denied = 'Permission denied (os error 13)'
-const conflict = 'File changed on disk. Compare the versions before saving.'
+const conflict = 'File changed on disk.'
 
 async function failedSave(t, mode, file = path, reason = denied) {
   const app = await start(t, 'const total = 10', 320, { defaultLevel: 4, fontSize: 14 }, { mode, dark: {}, light: {} })

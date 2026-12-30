@@ -107,7 +107,7 @@ test('refresh, dismissal and same-path reopen reject late disk responses', async
   assert.match(await dialog.innerText(), /matches the file/)
   await dialog.getByRole('button', { name: 'Close' }).click()
   assert.ok(await source.evaluate(el => el === document.activeElement))
-  assert.equal(await source.innerText(), 'reopened')
+  assert.deepEqual(await source.locator('.cm-line').allTextContents(), ['reopened'])
   assert.equal((await calls()).filter(([cmd]) => cmd === 'read_active_disk').length, 4)
   assert.deepEqual(errors, [])
 })
@@ -208,4 +208,23 @@ test('change arrows respond only when a further change is available', async t =>
     await active.click()
   }
   await dialog.getByText('Change 1 of 2').waitFor()
+})
+
+test('comparison clears prior copy feedback on refresh and reload review', async t => {
+  const { page, dialog, command, key, errors } = await setup(t, 360)
+  await page.evaluate(() => { window.cancelCopy = true })
+  await command('Compare with Disk')
+  for (const action of ['Refresh', 'Reload from Disk']) {
+    const copy = dialog.getByRole('button', { name: 'Save a Copy' })
+    await copy.click()
+    const message = dialog.getByText('Copy canceled.')
+    await message.waitFor()
+    assert.ok(await copy.evaluate(el => el === document.activeElement))
+    const trigger = dialog.getByRole('button', { name: action })
+    await trigger.click()
+    if (action === 'Reload from Disk') await key('Escape')
+    assert.equal(await message.count(), 0)
+    assert.ok(await trigger.evaluate(el => el === document.activeElement))
+  }
+  assert.deepEqual(errors, [])
 })

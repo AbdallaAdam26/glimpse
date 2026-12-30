@@ -33,6 +33,7 @@ export function useDiskRecovery(file: File | null, readOnly: boolean) {
 
   return {
     readOnly, comparing, copying, feedback, failure, dismiss, copy,
+    clearFeedback: () => setFeedback(undefined),
     compare() {
       setFeedback(undefined)
       setComparing(true)

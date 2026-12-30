@@ -23,7 +23,7 @@ export async function reloadFixture(t, { workspace = false, readOnly = false } =
       }
       if (window.pause) await new Promise(resolve => { window.release = resolve })
       if (window.rejectReload) throw 'Workspace file is no longer eligible'
-      if (window.disk !== args.reviewed) throw 'File changed since review'
+      if (window.disk !== args.reviewed) throw 'File changed since review.'
       return { path: args.path, text: window.disk }
     }
   }, reviewed)

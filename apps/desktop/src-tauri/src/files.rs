@@ -12,7 +12,7 @@ use std::{
 };
 use tempfile::NamedTempFile;
 
-const CONFLICT: &str = "File changed on disk. Reopen it to review the changes.";
+const CONFLICT: &str = "File changed on disk.";
 
 #[derive(serde::Serialize, Clone)]
 pub struct Document {

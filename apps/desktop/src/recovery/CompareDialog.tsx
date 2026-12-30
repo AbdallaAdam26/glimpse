@@ -64,12 +64,24 @@ export function CompareDialog({ path, buffer, recovery, dirty, reload, blocked, 
       {blocked && reviewed !== undefined && <p role="status">{blocked}</p>}
       <footer>
         <CopyStatus recovery={recovery} />
-        <button ref={refreshButton} className="action" disabled={reloading} onClick={() => { setFailure(''); refresh() }}>Refresh</button>
+        <button ref={refreshButton} className="action" disabled={reloading} onClick={event => {
+          event.currentTarget.focus({ preventScroll: true })
+          recovery.clearFeedback()
+          setFailure('')
+          refresh()
+        }}>Refresh</button>
         {reviewed !== undefined && <button className="action" aria-haspopup="dialog"
-          disabled={!!blocked || !!failure || recovery.copying || reloading} onClick={() => setConfirming(true)}>
+          disabled={!!blocked || !!failure || recovery.copying || reloading} onClick={event => {
+            event.currentTarget.focus({ preventScroll: true })
+            recovery.clearFeedback()
+            setConfirming(true)
+          }}>
           Reload from Disk
         </button>}
-        {!recovery.readOnly && <button className="action copy-source" aria-disabled={recovery.copying} disabled={reloading} onClick={recovery.copy}>Save a Copy</button>}
+        {!recovery.readOnly && <button className="action copy-source" aria-disabled={recovery.copying} disabled={reloading} onClick={event => {
+          event.currentTarget.focus({ preventScroll: true })
+          void recovery.copy()
+        }}>Save a Copy</button>}
       </footer>
     </dialog>
     {confirming && <ReloadConfirm dirty={dirty} pending={reloading} cancel={() => setConfirming(false)} confirm={confirm} />}
