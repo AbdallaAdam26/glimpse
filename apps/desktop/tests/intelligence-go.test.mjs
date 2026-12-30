@@ -1,68 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { a, focused } from './pinFixture.mjs'
-import { workspace, identity } from './explanationFixture.mjs'
-
-const first = 'function first() {\n  return 42\n}'
-const sample = first.replaceAll('\n', '\r\n') + '\r\nfunction second() { return 7 }'
-const sessionId = '00000000-0000-4000-8000-000000000001'
-
-const attempt = n => '10000000-0000-4000-8000-' + String(n).padStart(12, '0')
-
-async function setup(t, connected = true, text = sample) {
-  const app = await workspace(t, text)
-  const { page, access, review, context } = app
-  await page.evaluate(({ connected, sessionId }) => {
-    window.go = { connected, calls: [], replies: [], attempts: 0 }
-    const invoke = window.__TAURI_INTERNALS__.invoke
-    window.__TAURI_INTERNALS__.invoke = async (cmd, args) => {
-      if (!cmd.startsWith('go_')) return invoke(cmd, args)
-      const status = () => ({ connected: go.connected, sessionId: go.connected ? sessionId : null })
-      if (cmd === 'go_begin') {
-        go.calls.push([cmd, args])
-        const id = '10000000-0000-4000-8000-' + String(++go.attempts).padStart(12, '0')
-        if (go.delayBegin) await new Promise(resolve => { go.releaseBegin = resolve })
-        return id
-      }
-      if (cmd === 'go_connect') {
-        go.calls.push([cmd, Object.keys(args).sort(), args.key === 'fixture', args.billingAcknowledged, args.attemptId])
-        if (go.fail) throw go.fail
-        if (go.hold) return new Promise(resolve => { go.done = resolve })
-        go.owner = args.attemptId
-        go.connected = true
-        return status()
-      }
-      go.calls.push([cmd, args])
-      if (cmd === 'go_status') return go.status ?? status()
-      if (cmd === 'go_disconnect') {
-        if (!args?.attemptId || args.attemptId === go.owner) go.connected = false
-        return
-      }
-      if (cmd === 'go_cancel') return
-      if (cmd !== 'go_explain') throw 'unexpected'
-      const { source, firstLine, complete, ...target } = args.selection
-      const from = target.from + source.indexOf('return')
-      const answer = JSON.stringify({ ...target, behavior: { text: 'Returns <img> as text.', from, to: from + 6 },
-        strengths: [{ text: 'Uses a literal.', from, to: from + 8 }], tradeoffs: [] })
-      return new Promise((resolve, reject) => go.replies.push({ resolve, reject, answer }))
-    }
-  }, { connected, sessionId })
-  await context()
-  await review.press('Enter')
-  const summary = access.locator('.go-details > summary')
-  const button = name => access.getByRole('button', { name, exact: true })
-  const approve = access.getByRole('checkbox', { name: /workspace permission/ })
-  const calls = () => page.evaluate(() => go.calls)
-  async function send(name = 'Send selection') {
-    assert.ok(await button(name).isDisabled())
-    await approve.press('Space')
-    await button(name).press('Enter')
-    await button('Cancel').waitFor()
-  }
-  await summary.waitFor()
-  assert.deepEqual(await calls(), [])
-  return { ...app, summary, button, approve, calls, send }
-}
+import { identity } from './explanationFixture.mjs'
+import { attempt, first, sessionId, setup } from './intelligence-go-fixture.mjs'
 
 test('session-only key and independent consent precede a validated, line-linked Go answer', async t => {
   const { page, summary, access, button, send, calls, editor } = await setup(t, false)
@@ -83,7 +23,12 @@ test('session-only key and independent consent precede a validated, line-linked 
     ['go_connect', ['attemptId', 'billingAcknowledged', 'key'], true, true, attempt(1)],
   ])
   assert.equal(await access.getByLabel('OpenCode Go selection').textContent(), first)
+  const info = access.locator('.go-info > summary')
+  assert.doesNotMatch(await access.innerText(), /UTF-16 offsets/)
+  await info.press('Enter')
   assert.match(await access.innerText(), /selected source, instructions, request ID, revision and UTF-16 offsets.*no filenames or paths/)
+  await info.press('Escape')
+  assert.ok(await focused(info))
   assert.match(await access.getByRole('checkbox').evaluate(el => el.labels[0].innerText), /workspace permission.*privacy and regional requirements/)
   await button('Check session').click()
   await send()
@@ -352,6 +297,8 @@ test('reopening review after success describes current sharing controls without 
   assert.deepEqual((await calls()).map(([cmd]) => cmd), ['go_status', 'go_begin', 'go_explain'])
   await summary.press('Enter')
   await access.getByText('Connected', { exact: true }).waitFor()
+  await access.locator('.go-automatic > summary').press('Enter')
+  await access.locator('dl').waitFor()
   assert.equal(await access.locator('dt').filter({ hasText: /^OpenCode Go$/ }).evaluate(el => el.nextElementSibling.textContent),
     'Manual approval required')
   assert.equal(await approve.isChecked(), false)
@@ -441,4 +388,18 @@ test('disk refocus cancels only after replacement and discards the late answer',
   await restored('unchanged')
   assert.equal(await access.getByRole('group', { name: 'OpenCode Go explanation' }).count(), 0)
   assert.deepEqual((await calls()).map(([cmd]) => cmd), ['go_status', 'go_begin', 'go_explain', 'go_cancel'])
+})
+
+test('a long explanation shows elapsed time and cancellation clears it', async t => {
+  const { page, summary, send, button } = await setup(t)
+  await page.clock.install()
+  await summary.click()
+  await send()
+  await page.waitForFunction(() => go.replies.length === 1)
+  await page.clock.fastForward(6500)
+  const elapsed = page.locator('.go-elapsed')
+  await elapsed.waitFor()
+  assert.match(await elapsed.innerText(), /\d+s/)
+  await button('Cancel').click()
+  assert.equal(await elapsed.count(), 0)
 })

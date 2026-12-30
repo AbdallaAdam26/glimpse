@@ -32,7 +32,7 @@ async function review(t, reply) {
 test('Go explains provider-managed billing before connecting and only checks local status', async t => {
   const page = await review(t, policy)
   const details = page.locator('.go-details')
-  const summary = details.locator('summary')
+  const summary = details.locator(':scope > summary')
   await summary.waitFor()
   assert.doesNotMatch(await details.innerText(), /extra charges|opencode.ai/)
   await summary.click()
@@ -41,6 +41,9 @@ test('Go explains provider-managed billing before connecting and only checks loc
   assert.match(text, /OpenCode manages billing.*Use balance.*charge beyond your subscription/)
   assert.match(text, /extra charges may apply/)
   assert.doesNotMatch(text, /sign in|account|subscription-only/i)
+  const info = details.locator('.go-info > summary')
+  assert.equal(await details.getByRole('link').count(), 0)
+  await info.press('Enter')
   const link = details.getByRole('link')
   const url = details.getByRole('textbox', { name: 'Billing controls URL' })
   const expected = 'https://opencode.ai/docs/console/go/#usage-beyond-limits'
@@ -59,6 +62,8 @@ test('Go explains provider-managed billing before connecting and only checks loc
     await page.setViewportSize({ width, height: 480 })
     assert.ok(await details.evaluate(el => el.open && el.scrollWidth <= el.clientWidth))
   }
+  await page.keyboard.press('Escape')
+  assert.ok(await info.evaluate(el => document.activeElement === el && !el.parentElement.open))
   await page.keyboard.press('Escape')
   assert.ok(await summary.evaluate(el => document.activeElement === el && !el.parentElement.open))
   await page.keyboard.press('Space')

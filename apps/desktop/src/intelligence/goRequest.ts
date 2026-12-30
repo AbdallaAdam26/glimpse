@@ -1,10 +1,10 @@
 import { invoke } from '@tauri-apps/api/core'
 import { checkWorkspace, type ReviewWorkspace } from './checkWorkspace'
-import { begin } from './goSession'
+import { begin, type GoSession } from './goSession'
 import { readExplanation } from './explanation'
 import type { ReviewedSelection } from './useExplanation'
 
-export async function explainGo(workspace: ReviewWorkspace, sessionId: string, selection: ReviewedSelection,
+export async function explainGo(workspace: ReviewWorkspace, { sessionId, route }: GoSession, selection: ReviewedSelection,
   signal: AbortSignal, dispatched: () => void) {
   const { source, from, to, revision, line } = selection
   if (selection.warnings().length) throw 'invalid_selection'
@@ -27,7 +27,7 @@ export async function explainGo(workspace: ReviewWorkspace, sessionId: string, s
     }
     dispatched()
     const result = await invoke<unknown>('go_explain', {
-      ...workspace, attemptId, sessionId, approved: true, privacyApproved: true,
+      ...workspace, ...(route === 'cli' ? { route } : {}), attemptId, sessionId, approved: true, privacyApproved: true,
       selection: { ...target, firstLine: line, source, complete: true },
     })
     signal.throwIfAborted()

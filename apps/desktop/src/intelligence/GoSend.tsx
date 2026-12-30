@@ -1,10 +1,11 @@
+import { RequestProgress } from './RequestProgress'
 import { useLayoutEffect, useRef, useState } from 'react'
-import { SourceInsights } from '../context/SourceInsights'
+import { GoAnswer } from './GoAnswer'
 import type { ReviewWorkspace } from './checkWorkspace'
 import type { Explanation } from './explanation'
 import type { ReviewedSelection } from './useExplanation'
-import { GoBilling } from './GoConnect'
-import { goError } from './goSession'
+import { GoDisclosure } from './GoDisclosure'
+import { goError, sessionEnded, type GoSession } from './goSession'
 import { explainGo } from './goRequest'
 import { SourceReview } from './SourceReview'
 
@@ -15,21 +16,26 @@ export type GoReview = {
 }
 
 type Props = GoReview & {
-  sessionId: string
+  session: GoSession
   checking: boolean
   busy: (pending: boolean) => void
-  expired: (reason: 'disconnected' | 'invalid_key') => void
+  expired: (reason: unknown) => void
 }
 
-export function GoSend({ sessionId, checking, selection, workspace, jump, busy, expired }: Props) {
+export function GoSend({ session, checking, selection, workspace, jump, busy, expired }: Props) {
   const [approved, setApproved] = useState(false)
-  const [state, setState] = useState<'pending' | Explanation | { error: string; retry: boolean }>()
+  const [state, setState] = useState<'pending' | Explanation | { error: string; retry: boolean; stale?: boolean }>()
   const active = useRef<AbortController | null>(null)
   const submitted = useRef(false)
   const panel = useRef<HTMLDivElement>(null)
   const restore = useRef(false)
   const pending = state === 'pending'
   const error = state && !pending && 'error' in state ? state : undefined
+
+  useLayoutEffect(() => {
+    setApproved(false)
+    setState(previous => previous && previous !== 'pending' && 'error' in previous && previous.stale ? undefined : previous)
+  }, [session])
 
   useLayoutEffect(() => () => {
     active.current?.abort()
@@ -65,15 +71,16 @@ export function GoSend({ sessionId, checking, selection, workspace, jump, busy, 
     restore.current = true
     setState('pending')
     try {
-      const result = await explainGo(workspace, sessionId, selection, controller.signal, () => {
+      const result = await explainGo(workspace, session, selection, controller.signal, () => {
         submitted.current = true
       })
       if (!controller.signal.aborted) setState(result)
     } catch (reason) {
       if (controller.signal.aborted) return
-      if (reason === 'disconnected' || reason === 'invalid_key') return expired(reason)
+      if (sessionEnded(reason)) return expired(reason)
       setState({
         error: goError(reason),
+        stale: reason === 'stale',
         retry: typeof reason !== 'string' || !['limit', 'stale', 'invalid_selection'].includes(reason),
       })
     } finally {
@@ -86,11 +93,7 @@ export function GoSend({ sessionId, checking, selection, workspace, jump, busy, 
   }
 
   if (state && !pending && 'summary' in state) return <div ref={panel}>
-    <div role="group" aria-label="OpenCode Go explanation" tabIndex={-1} data-next="">
-      <strong>OpenCode Go explanation</strong>
-      <div>Source ranges checked. Verify the claims against the code.</div>
-      <SourceInsights {...state} jump={jump} />
-    </div>
+    <GoAnswer result={state} selection={selection} jump={jump} />
   </div>
 
   const { line, source } = selection
@@ -103,20 +106,20 @@ export function GoSend({ sessionId, checking, selection, workspace, jump, busy, 
     }
   }}>
     <strong>Review selection · L{line}{end !== line && '–' + end}</strong>
-    <SourceReview source={source} line={line} jump={jump} warnings={[]} label="OpenCode Go selection" />
-    <p><span className="go-model">qwen3.8-flash</span> at opencode.ai receives the selected source, instructions, request ID, revision and UTF-16 offsets. Glimpse adds no filenames or paths. Check the source for paths and secrets.</p>
-    <GoBilling />
+    <SourceReview source={source} line={line} jump={jump} warnings={[]} label="OpenCode Go selection"
+      hint="Check for paths and secrets. Local checks can miss them." />
+    <GoDisclosure cli={session.route === 'cli'} sending />
     {pending ? <div className="go-actions">
-      <span role="status">Requesting explanation…</span>
+      <RequestProgress />
       <button type="button" data-next="" className="action" onClick={cancel}>Cancel</button>
     </div> : <>
       {error && <div role="alert" data-next="" tabIndex={-1}>{error.error}</div>}
       {(!error || error.retry) && <>
         <label className="go-consent">
           <input type="checkbox" disabled={checking} checked={approved} onChange={event => setApproved(event.currentTarget.checked)} />
-          I have workspace permission and confirm that sending this selection to OpenCode Go meets privacy and regional requirements.
+          I have workspace permission to send this selection and have checked privacy and regional requirements.
         </label>
-        <button className="action" type="button" disabled={checking || !approved} onClick={send}>
+        <button className="action go-primary" type="button" disabled={checking || !approved} onClick={send}>
           {error ? 'Retry' : 'Send selection'}
         </button>
       </>}

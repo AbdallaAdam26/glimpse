@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { flushSync } from 'react-dom'
 import { isTauri } from '@tauri-apps/api/core'
 import { useThemeFiles } from './useThemeFiles'
+import { ThemePreviews } from './ThemePreviews'
 import { Fields } from './Fields'
 import { Sample } from './Sample'
 import { fields, hex, labels, palettes, variables, type Settings } from './palette'
@@ -132,7 +133,10 @@ export function Studio({ saved, status, sample, close, apply }: Props) {
       {status === 'loading' ? <p role="status">Loading…</p> :
         <Fields inert={locked || comparing} colors={colors} values={preview[theme]} theme={theme} query={query}
           styles={styles ?? {}} changeStyle={(key, value) => draft.style(theme, key, value)}
-          finish={draft.finish} change={(key, value) => draft.color(theme, key, value)} />}
+          finish={draft.finish} change={(key, value) => draft.color(theme, key, value)}>
+          <ThemePreviews theme={theme} selected={point?.name}
+            choose={palette => draft.change({ ...current, [theme]: palette })} />
+        </Fields>}
       <div className="studio-notices">
         {saving && <p role="status">Saving…</p>}
         {files.pending && <p role="status">{files.pending === 'export' ? 'Exporting…' : 'Importing…'}</p>}

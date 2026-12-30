@@ -152,6 +152,7 @@ test('warnings and invalid preflight withhold handoff and revoked copy or clipbo
   const flagged = source.replace('  if', '  const password = "fixture"\n  if')
   const { page, select, review, preview, open, copy, consent, prompt } = await setup(t, flagged)
   await review()
+  await page.locator('.go-automatic > summary').press('Enter')
   await page.getByText('OpenCode Go', { exact: true }).waitFor()
   assert.equal(await preview.count(), 0)
   await select(source, 1)

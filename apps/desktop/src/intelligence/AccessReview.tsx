@@ -87,9 +87,11 @@ function ReviewBody({ id, relativePath, ...review }: AccessWorkspace & ReviewPro
     </div>
     {providers && <div className="provider-policy">
       <OpenCodeGoDetails workspace={{ id, path, relativePath }} selection={selection} dirty={dirty} jump={jump} />
-      <div className="go-automatic">Automatic access</div>
-      <dl aria-label="Automatic access in this build">{providers.map(({ name, status }) =>
-        <div key={name}><dt>{name}</dt><dd>{status}</dd></div>)}</dl>
+      <details className="go-automatic">
+        <summary>Automatic access</summary>
+        <dl aria-label="Automatic access in this build">{providers.map(({ name, status }) =>
+          <div key={name}><dt>{name}</dt><dd>{status}</dd></div>)}</dl>
+      </details>
     </div>}
     <div>This check grants no permissions.</div>
   </>

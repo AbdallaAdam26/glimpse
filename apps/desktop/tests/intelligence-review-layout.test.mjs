@@ -81,6 +81,11 @@ test('narrow F8 review shows direct status and the manual route before any sourc
   await key('Enter')
   await access.getByText('Not connected').waitFor()
   assert.match(await access.innerText(), /Use balance/)
+  const policy = access.locator('.go-automatic > summary')
+  assert.ok(await access.locator('dl').isHidden())
+  await policy.click()
+  await access.locator('dl').waitFor()
+  await summary.focus()
   for (const width of [1440, 320]) {
     await page.setViewportSize({ width, height: 600 })
     await page.waitForFunction(el => el.clientWidth > 240, await access.elementHandle())
