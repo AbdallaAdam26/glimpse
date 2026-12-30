@@ -69,7 +69,8 @@ type Commands = {
 export function commands(actions: Commands) {
   const list: Choice[] = []
   function add(title: string, detail: string, run: () => void, shortcut?: string, keywords?: string) {
-    list.push({ title, detail, run, shortcut, keywords })
+    const repeated = title.toLowerCase().endsWith(' ' + detail.toLowerCase())
+    list.push({ title, detail: repeated ? undefined : detail, run, shortcut, keywords })
   }
 
   const { workspace, save, source } = actions

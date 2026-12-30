@@ -57,7 +57,9 @@ export function Navigation(props: Props) {
   }, [mode])
   const inReference = () => document.activeElement?.closest('[data-reference]')
   function palette() {
-    if (!disabled) setMode(inReference() ? 'referenceCommands' : 'commands')
+    if (disabled) return
+    if (!props.workspace && document.activeElement === document.body) commandsButton.current?.focus()
+    setMode(inReference() ? 'referenceCommands' : 'commands')
   }
   const fileHistory = () => { if (!disabled && props.steps.history) setMode('history') }
   const relatedTo = props.workspace?.relatedTo

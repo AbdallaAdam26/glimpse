@@ -43,7 +43,6 @@
 #path-hint { color: var(--dim) }
 #file-matches { padding-block: 4px; border-block: 1px solid var(--hairline); background: var(--panel) }
 #file-matches:not([hidden]) + .picker-footer { margin-top: 0; border: 0 }
-#file-matches li[aria-selected=true] { box-shadow: inset 2px 0 var(--accent) }
 #file-matches li[aria-selected]:active { background: color-mix(in srgb, var(--accent) 24%, transparent) }
 .match-options label:has(input:enabled):hover, .match-options label:has(input:checked) { color: var(--accent) }
 .match-options :is(select, input[type=checkbox]):disabled { cursor: default }

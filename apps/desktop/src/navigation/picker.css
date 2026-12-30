@@ -94,7 +94,21 @@
 .picker li[aria-label] > bdi { font-weight: 500 }
 .picker li[aria-selected=true] svg { color: var(--accent) }
 .picker li:not([aria-disabled=true]):hover { background: var(--hover) }
-.picker li[aria-selected=true] { background: var(--active); color: var(--ink) }
+.picker li[aria-selected=true] {
+  background: var(--active);
+  color: var(--ink);
+  box-shadow: inset 2px 0 var(--accent);
+}
+@media (forced-colors: active) {
+  .picker-search input:focus-visible, .picker li[aria-selected=true] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .picker li[aria-selected=false]:hover {
+    outline: 1px dashed CanvasText;
+    outline-offset: -2px;
+  }
+}
 .picker li[aria-selected=true]:hover { background: color-mix(in srgb, var(--accent) 20%, transparent) }
 .picker :is(button:enabled, li:not([aria-disabled=true])):active { background: color-mix(in srgb, var(--accent) 24%, transparent) }
 .picker li > bdi { overflow-wrap: anywhere }
