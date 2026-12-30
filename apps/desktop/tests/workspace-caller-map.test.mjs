@@ -115,3 +115,16 @@ test('edits clear the selected map and a new scan starts in List', async t => {
   assert.deepEqual(await requests('search_workspace'), Array(2).fill({ id: 'root', query: 'run', callerFor: 'lib.ts' }))
   assert.deepEqual(errors, [])
 })
+
+test('pointer selection keeps Escape on the selected workspace caller file', async t => {
+  const { find, map, nodes, key } = await setup(t)
+  await find.click()
+  await map.click()
+  const node = nodes.first()
+  await node.click()
+  assert.ok(await focused(node))
+  assert.equal(await node.getAttribute('aria-expanded'), 'true')
+  await key('Escape')
+  assert.equal(await node.getAttribute('aria-expanded'), 'false')
+  assert.ok(await focused(node))
+})

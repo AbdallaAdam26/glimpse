@@ -32,6 +32,7 @@
 #context .call-path [role=alert] { color: var(--warning) }
 @media (max-width: 760px) {
   #context .call-path { padding-top: 0 }
+  #context .call-path > p:only-child { padding-top: 8px }
   #context .call-path p { margin: 0 0 5px }
   .call-tree .flow-node { min-height: 34px; padding: 5px 10px }
   .call-tree ul > li { padding-top: 8px }

@@ -50,7 +50,10 @@ export function CallerMap({ resume, block, incoming: { sites, partial }, follow,
     const expanded = selected === index
     return <div key={index} className="relation-item">
       <button {...preview(line)} className="relation-node" aria-label={label} title={label} aria-expanded={expanded}
-        aria-controls={expanded ? id : undefined} onClick={() => select(expanded ? undefined : { block, index })}>
+        aria-controls={expanded ? id : undefined} onClick={event => {
+          event.currentTarget.focus({ preventScroll: true })
+          select(expanded ? undefined : { block, index })
+        }}>
         <small>{site ? 'Call' : 'Declaration'} · L{line}</small>
         <span dir="auto">{name}</span>
       </button>
@@ -65,7 +68,6 @@ export function CallerMap({ resume, block, incoming: { sites, partial }, follow,
 
   return <section className="block-diagram caller-map" aria-label={'Callers of ' + block.name} onKeyDown={navigate}>
     <h3>Callers in this file</h3>
-    <p>Select a call to inspect its source.</p>
     {partial && <p className="partial" role="status">Partial map · Some callers may be missing.</p>}
     <div className="relation-graph">
       <IncomingEdges key={'edges-' + sites.length} selected={selected} />

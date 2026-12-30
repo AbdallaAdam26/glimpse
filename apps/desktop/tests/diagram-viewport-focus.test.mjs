@@ -158,3 +158,42 @@ test('compact Relationships shows the first call and connector before scrolling'
   assert.ok(await focused(editor))
   assert.deepEqual(errors, [])
 })
+
+test('pointer selection keeps Escape on the caller and declaration through diagram restore', async t => {
+  const { panel, key, click, editor } = await sample(t, 720)
+  await key('F8')
+  await click('Diagram')
+  await click('Callers')
+  for (const name of [/^Caller .* at line /, /^Declaration .* at line /]) {
+    await click('Expand diagram')
+    const node = panel.getByRole('button', { name }).first()
+    await node.click()
+    assert.ok(await focused(node))
+    assert.equal(await node.getAttribute('aria-expanded'), 'true')
+    await key('Escape')
+    await panel.getByRole('button', { name: 'Expand diagram' }).waitFor()
+    assert.ok(await focused(node))
+    await key('Escape')
+    assert.equal(await node.getAttribute('aria-expanded'), 'false')
+    assert.ok(await focused(node))
+  }
+  await key('Escape')
+  assert.ok(await focused(editor))
+})
+
+test('compact caller selection keeps the source action visible below the node', async t => {
+  const { page, panel, key, click } = await sample(t, 320)
+  await page.setViewportSize({ width: 320, height: 540 })
+  await key('F8')
+  await click('Diagram')
+  await click('Callers')
+  const caller = panel.getByRole('button', { name: /^Caller .* at line / }).first()
+  await caller.click()
+  const show = panel.getByRole('button', { name: /^Show source at line / })
+  assert.ok(await show.evaluate(el => {
+    const rect = el.getBoundingClientRect()
+    return [rect.top + 2, rect.bottom - 2].every(y => el.contains(document.elementFromPoint(rect.left + 10, y)))
+  }))
+  await key('Tab')
+  assert.ok(await focused(show))
+})

@@ -201,7 +201,9 @@ test('the visible seam between Context and source accepts dragging in both orien
       const gap = parseFloat(getComputedStyle(panel.parentElement).gap)
       const a = panel.getBoundingClientRect()
       const b = source.getBoundingClientRect()
-      return (innerWidth <= 760 ? a.top - b.bottom : a.left - b.right) === gap
+      const stacked = innerWidth <= 760
+      const measured = Number(panel.querySelector('.split-handle').getAttribute('aria-valuenow'))
+      return measured === (stacked ? b.height : b.width) && (stacked ? a.top - b.bottom : a.left - b.right) === gap
     }, undefined, { timeout: 3000 })
     const box = await panel.boundingBox()
     const x = stacked ? box.x + box.width / 2 : box.x - 1

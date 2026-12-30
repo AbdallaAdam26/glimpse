@@ -45,7 +45,10 @@ export function WorkspaceCallerMap({ groups, declaration, current, selected, sel
           const count = group.sites.length
           return <div className="relation-item" key={group.relativePath}>
             <button className="relation-node" aria-expanded={expanded} aria-controls={expanded ? id : undefined}
-              title={group.relativePath} onClick={() => select(expanded ? -1 : index)}>
+              title={group.relativePath} onClick={event => {
+                event.currentTarget.focus({ preventScroll: true })
+                select(expanded ? -1 : index)
+              }}>
               <span dir="auto">{label}</span>
               <small>{count} {count === 1 ? 'call' : 'calls'}</small>
             </button>
