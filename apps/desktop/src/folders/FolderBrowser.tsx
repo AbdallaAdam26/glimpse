@@ -14,6 +14,7 @@ type Props = {
 
 export function FolderBrowser({ location, managePins, navigate, openFile, close }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const refreshButton = useRef<HTMLButtonElement>(null)
   const restore = useRef<HTMLElement | null>(null)
   const [pending, setPending] = useState('')
   const [error, setError] = useState('')
@@ -112,9 +113,9 @@ export function FolderBrowser({ location, managePins, navigate, openFile, close 
             </button>
           )}
         </div>
-        <button className="action" onClick={() => { setError(''); setRefresh(value => value + 1) }} aria-label="Refresh" title="Refresh"><BrowserIcon icon="refresh" /></button>
+        <button ref={refreshButton} className="action" onClick={() => { setError(''); setRefresh(value => value + 1) }} aria-label="Refresh" title="Refresh"><BrowserIcon icon="refresh" /></button>
       </nav>
-      <Directory key={JSON.stringify([location.id, current.relativePath, refresh])}
+      <Directory dismiss={dismiss} refreshButton={refreshButton} key={JSON.stringify([location.id, current.relativePath, refresh])}
         id={location.id} relativePath={current.relativePath} activate={activate}
         back={() => ancestor(trail.length - 1)} />
     </div>}

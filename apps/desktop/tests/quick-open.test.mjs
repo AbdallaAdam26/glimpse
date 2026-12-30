@@ -139,3 +139,38 @@ test('Quick Open preserves both source and a note draft through cancellation and
   assert.ok(await editor.evaluate(node => node === document.activeElement))
   assert.deepEqual(errors, [])
 })
+
+test('listing failures offer keyboard retry and explicit folder change without replacing the editor', async t => {
+  const app = await launch(t, 'original', 320)
+  const { page, key, editor, errors } = app
+  const { dialog, input, scans, options } = await picker(app)
+  const retry = dialog.getByRole('button', { name: 'Retry' })
+  const change = dialog.getByRole('button', { name: 'Change folder…' })
+  await page.evaluate(() => { window.failFiles = true })
+  await key('Control+p')
+  await dialog.getByRole('alert').waitFor()
+  assert.equal(await input.count(), 0)
+  assert.ok(await retry.evaluate(el => document.activeElement === el))
+  await page.evaluate(() => { window.failFiles = false })
+  await key('Enter')
+  await options.first().waitFor()
+  assert.ok(await input.evaluate(el => document.activeElement === el))
+  await key('Escape')
+  await page.evaluate(() => { window.failFiles = true; window.root = null })
+  await key('Control+p')
+  await change.click()
+  await dialog.getByRole('alert').waitFor()
+  assert.equal((await scans()).length, 3)
+  await page.evaluate(() => {
+    window.root = { id: 'other', name: 'other' }
+    window.listing = { files: ['other.ts'], truncated: false }
+    window.failFiles = false
+  })
+  await change.click()
+  await dialog.getByRole('option', { name: 'other.ts' }).waitFor()
+  assert.deepEqual((await scans()).at(-1), ['workspace_files', { id: 'other' }])
+  await key('Escape')
+  assert.ok(await editor.evaluate(el => document.activeElement === el))
+  assert.equal(await editor.innerText(), 'original')
+  assert.deepEqual(errors, [])
+})

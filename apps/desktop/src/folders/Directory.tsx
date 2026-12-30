@@ -1,6 +1,6 @@
 import { optionModifier } from '../shortcuts'
 import { BrowserIcon, EntryIcon } from './BrowserIcon'
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { ReadingGuide } from './ReadingGuide'
 
@@ -8,13 +8,15 @@ export type Entry = { name: string; relativePath: string; directory: boolean }
 type Listing = { entries: Entry[]; truncated: boolean }
 
 type Props = {
+  refreshButton: RefObject<HTMLButtonElement | null>
   id: string
   relativePath: string
   activate: (entry: Entry) => void
   back: () => void
+  dismiss: () => void
 }
 
-export function Directory({ id, relativePath, activate, back }: Props) {
+export function Directory({ refreshButton, id, relativePath, activate, back, dismiss }: Props) {
   const [listing, setListing] = useState<Listing>()
   const [error, setError] = useState('')
   const [filter, setFilter] = useState('')
@@ -24,6 +26,7 @@ export function Directory({ id, relativePath, activate, back }: Props) {
   useEffect(() => {
     input.current?.focus()
     invoke<Listing>('list_workspace', { id, relativePath }).then(setListing, reason => {
+      if (input.current?.matches(':focus')) refreshButton.current?.focus()
       setError(`Couldn’t list this folder. ${reason}`)
     })
   }, [id, relativePath])
@@ -35,6 +38,12 @@ export function Directory({ id, relativePath, activate, back }: Props) {
 
   function move(event: KeyboardEvent) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing) return
+    if (event.key === 'Escape' && event.target === input.current) {
+      event.preventDefault()
+      if (filter) setFilter('')
+      else dismiss()
+      return
+    }
     if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'Backspace', 'Enter'].includes(event.key)) return
     const rows = Array.from(list.current?.querySelectorAll('button') ?? [])
     const index = rows.indexOf(event.target as HTMLButtonElement)
@@ -52,13 +61,13 @@ export function Directory({ id, relativePath, activate, back }: Props) {
   }
 
   return <div className="directory">
-    <div className="folder-filter">
+    {!error && <div className="folder-filter">
       <BrowserIcon icon="search" />
       <input ref={input} onKeyDown={move} aria-describedby={visible.length ? 'folder-keys' : undefined}
         type="search" aria-label="Filter listed entries" placeholder="Filter this folder"
         value={filter} autoComplete="off" spellCheck={false} onChange={event => setFilter(event.target.value)} />
       {!!count && <output aria-label="Entries shown">{filter ? visible.length + ' / ' : ''}{count}</output>}
-    </div>
+    </div>}
     {error ? <p role="alert">{error}</p> : !listing ? <p role="status">Loading folder…</p> : <>
       {!relativePath && <ReadingGuide id={id} hidden={!!filter} activate={activate} />}
       {listing.truncated && <p className="truncated" role="status">

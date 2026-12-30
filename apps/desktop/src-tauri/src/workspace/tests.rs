@@ -183,9 +183,12 @@ fn links_are_neither_listed_nor_opened_and_linked_ignore_rules_fail_closed() {
 fn replacing_the_granted_directory_does_not_transfer_access() {
     let (temp, root, workspace, id) = fixture();
     fs::rename(&root, temp.path().join("moved")).unwrap();
+    let missing = workspace.list(&id, "").err().unwrap();
+    assert!(missing.to_string().contains("Choose the folder again"));
     fs::create_dir(&root).unwrap();
     fs::write(root.join("example"), "new").unwrap();
-    assert!(workspace.list(&id, "").is_err());
+    let replaced = workspace.list(&id, "").err().unwrap();
+    assert!(replaced.to_string().contains("Choose the folder again"));
     assert!(
         workspace
             .open(&id, "example", &mut Session::default())

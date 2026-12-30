@@ -30,6 +30,8 @@ type Props = {
 export function QuickOpen({ history, relatedTo, location, navigate, openFile, close }: Props) {
   const [loaded, setLoaded] = useState<{ id: string; listing: Listing }>()
   const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  const [changing, setChanging] = useState(false)
   const id = location?.id
   const listing = loaded && loaded.id === id ? loaded.listing : undefined
 
@@ -54,15 +56,39 @@ export function QuickOpen({ history, relatedTo, location, navigate, openFile, cl
     }
     void load()
     return () => { active = false }
-  }, [id, relatedTo])
+  }, [id, relatedTo, attempt])
+
+  async function changeFolder() {
+    setChanging(true)
+    try {
+      const root = await pickFolder()
+      if (root) {
+        setError('')
+        navigate(root)
+      }
+    } catch (reason) {
+      setError('Couldn’t choose folder. ' + String(reason))
+    } finally {
+      setChanging(false)
+    }
+  }
+
+  function retry() {
+    setError('')
+    setAttempt(value => value + 1)
+  }
 
   const labels = useMemo(() => folderLabels(listing?.files ?? []), [listing])
-  const choosing = !id && !error
+  const choosing = changing || (!id && !error)
   const busy = choosing ? 'Choosing folder…' : !listing && !error ? 'Listing files…' : undefined
   return <FilePicker history={history} title={relatedTo ? 'Related tests or source' : 'Quick Open'}
     renderFolder={relatedTo ? undefined : (folder, path) => folderLabel(folder, labels.get(path))}
     placeholder={relatedTo ? 'Filter filename suggestions' : 'Search workspace files'}
     empty={relatedTo ? 'No related filenames found' : undefined} files={listing?.files} close={close}
     open={async path => id ? openFile(id, path) : false}
+    recovery={error && !changing && <div className="quick-recovery">
+      <button autoFocus onClick={retry}>Retry</button>
+      {id && !relatedTo && <button onClick={changeFolder}>Change folder…</button>}
+    </div>}
     locked={choosing} busy={busy} error={error} truncated={listing?.truncated} />
 }

@@ -18,12 +18,13 @@ type Props = {
   busy?: string
   closeOnSelect?: boolean
   locked?: boolean
+  recovery?: ReactNode
   error?: string
   truncated?: boolean
   close: () => void
 }
 
-export function Picker({ title, placeholder, hint, filter, stacked, revealDetail, renderFolder, onNavigate, choices, rank = ranked, empty, busy, closeOnSelect, locked, error, truncated, close }: Props) {
+export function Picker({ title, placeholder, hint, filter, stacked, revealDetail, renderFolder, onNavigate, choices, rank = ranked, empty, busy, closeOnSelect, locked, error, recovery, truncated, close }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLUListElement>(null)
@@ -99,7 +100,7 @@ export function Picker({ title, placeholder, hint, filter, stacked, revealDetail
       <h2 id="picker-title">{title}</h2>
       <button type="button" disabled={locked} onClick={dismiss} aria-label="Close picker">Esc</button>
     </div>
-    <div className="picker-search">
+    {!recovery && <div className="picker-search">
       <FileIcon name="search" />
       <input ref={input} autoFocus role="combobox" autoComplete="off" spellCheck={false}
         aria-describedby={hint ? 'picker-hint' : undefined} aria-label={placeholder} aria-controls="picker-list" aria-expanded="true" aria-autocomplete="list"
@@ -109,13 +110,14 @@ export function Picker({ title, placeholder, hint, filter, stacked, revealDetail
           setQuery(event.target.value)
           resetSelection()
         }} />
-    </div>
+    </div>}
     {filter && <div onChange={resetSelection} onKeyDown={event => {
       if (event.key === 'Enter') move(event)
     }}>{filter}</div>}
     {hint && <p id="picker-hint">{hint}</p>}
     {truncated && <p className="partial" role="status">Partial results · Some workspace files were omitted.</p>}
     {error && <p role="alert">{error}</p>}
+    {recovery}
     <ul id="picker-list" data-stacked={stacked} data-reveal-detail={revealDetail} ref={list} role="listbox" aria-label={title} aria-busy={!!busy}
       onScroll={({ currentTarget: node }) => {
         if (node.scrollTop + node.clientHeight >= node.scrollHeight - 100 && shown.length < results.length) {

@@ -6,3 +6,12 @@
 }
 .picker li .quick-branch { white-space: normal; overflow-wrap: anywhere }
 .quick-branch > bdi { display: block }
+
+.quick-recovery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 14px 14px;
+}
+
+.quick-recovery button { min-height: 30px; color: var(--ink) }
