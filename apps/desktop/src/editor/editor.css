@@ -77,30 +77,42 @@
 .glimpse-buffer { flex: 1; min-height: 0; overflow: hidden; }
 .glimpse-reference { min-width: 0; height: 100%; }
 .glimpse-editor > .glimpse-buffer, .glimpse-symbols { grid-area: 3 / 1; }
-.glimpse-levels { display: flex; gap: 2px; margin-right: auto; }
+.glimpse-tools:has(> .glimpse-levels) {
+  align-items: center;
+  padding-block: 8px;
+  --tab-accent: hsl(from var(--accent, #9cc5fe) h min(s, 80) min(l, 60));
+}
+.glimpse-tools:has(> .glimpse-levels) button { font-size: 11px; line-height: 15px; }
+.glimpse-levels { display: flex; gap: 6px; margin-right: auto; }
 .glimpse-levels button { transition: none; min-width: 26px; font-variant-numeric: tabular-nums; }
-.glimpse-levels span { margin-left: 5px; font-weight: 500; }
+.glimpse-levels span { margin-left: 5px; }
+@container (min-width: 621px) {
+  .glimpse-tools:has(> .glimpse-levels) { padding-inline: 6px; }
+}
 @container (min-width: 541px) {
-  .glimpse-levels {
-    padding: 2px;
-    margin-block: -2px;
-    border-radius: var(--radius-md, 8px);
-    background: color-mix(in srgb, var(--ink, #d9dce2) 4%, transparent);
+  .glimpse-levels button {
+    position: relative;
+    padding: 3px 7px;
+    border-radius: 4px;
   }
-  .glimpse-levels button { padding-inline: 10px; border-radius: var(--radius-sm, 6px); }
+  .glimpse-levels button::after {
+    content: "";
+    position: absolute;
+    inset: -3px 0;
+  }
 }
 @container (541px <= width <= 620px) {
   .glimpse-tools { padding-inline: 4px; }
-  .glimpse-levels button { padding-inline: clamp(5px, calc(12.5cqi - 63px), 10px); }
+  .glimpse-levels button { padding-inline: clamp(5px, calc(12.5cqi - 63px), 7px); }
 }
 .glimpse-levels [aria-pressed="true"] {
-  color: var(--accent, #9cc5fe);
-  background: var(--active, color-mix(in srgb, currentColor 12%, transparent));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent);
+  text-shadow: 0 0 .35px currentColor;
+  color: var(--ink, #d9dce2);
+  background: color-mix(in srgb, var(--tab-accent) 27%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tab-accent) 42%, transparent);
 }
 .glimpse-tools .glimpse-levels button[aria-pressed="true"]:hover {
-  color: var(--accent, #9cc5fe);
-  background: color-mix(in srgb, currentColor 18%, transparent);
+  background: color-mix(in srgb, var(--tab-accent) 35%, transparent);
 }
 .glimpse-editor .glimpse-tools button:enabled:active {
   background: color-mix(in srgb, currentColor 24%, transparent);

@@ -84,12 +84,6 @@
   background: var(--well);
   border-bottom-color: color-mix(in srgb, var(--ink) 7%, transparent);
 }
-.shell .workspace .glimpse-levels { background: transparent }
-.shell .workspace .glimpse-levels [aria-pressed=true] {
-  background: var(--frame);
-  color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--hairline);
-}
 .shell .workspace .block-summary .action { background: var(--well) }
 .shell .workspace .block-summary .action:hover { background: var(--hover) }
 .shell .workspace #project-files header { margin-block: 4px }
