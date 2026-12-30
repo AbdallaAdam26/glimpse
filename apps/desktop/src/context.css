@@ -115,7 +115,7 @@
 #context :is(.insights, .callers, .block-docs) summary { list-style: none; border-radius: var(--radius-sm) }
 #context :is(.insights, .callers, .block-docs) summary::-webkit-details-marker { display: none }
 #context .context-disclosure::before,
-#context :is(.insights details, .callers, .block-docs):not(.local-risk:not([open])) > summary::before {
+#context :is(.insights details, .callers, .block-docs):where(:not(.local-risk:not([open]))) > summary::before {
   content: '';
   display: inline-block;
   flex: none;

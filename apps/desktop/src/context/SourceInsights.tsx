@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type PointerEvent, type SyntheticEvent } from 'react'
+import { revealFirst } from './revealFirst'
 import { useEvidenceButtons } from './useEvidenceButtons'
 import type { BlockContext } from '../editor/blockContext'
 
@@ -16,25 +17,6 @@ type Props = {
 }
 
 const labels = { behavior: 'Behavior', strength: 'Strength', tradeoff: 'Trade-off' }
-
-function revealFirst(event: SyntheticEvent<HTMLElement>) {
-  const summary = event.currentTarget
-  const group = summary.closest('details')
-  if (!group || group.open) return
-  requestAnimationFrame(() => {
-    if (!group.open || !group.isConnected) return
-    const panel = group.closest<HTMLElement>('#context[data-short] .context-views') ??
-      group.closest<HTMLElement>('#context section')
-    const first = group.querySelector('.source-link')
-    if (!panel || !first) return
-    const bounds = panel.getBoundingClientRect()
-    const top = summary.getBoundingClientRect().top - bounds.top
-    const clearance = parseFloat(getComputedStyle(group).scrollMarginBottom) || 0
-    const bottom = first.getBoundingClientRect().bottom + clearance - bounds.bottom
-    if (top < 0) panel.scrollTop += top - 3
-    else if (bottom > 0) panel.scrollTop += Math.min(top, bottom + 4)
-  })
-}
 
 function useEvidenceHandlers(evidence: Props['onEvidence']) {
   const active = useRef<HTMLButtonElement | null>(null)

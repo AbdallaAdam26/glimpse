@@ -1,3 +1,4 @@
+import { revealFirst } from './revealFirst'
 import { useRef } from 'react'
 
 export function Documentation({ text, summary }: { text: string; summary?: string }) {
@@ -12,7 +13,7 @@ export function Documentation({ text, summary }: { text: string; summary?: strin
     event.currentTarget.open = false
     heading.current?.focus()
   }}>
-    <summary ref={heading}>Documentation</summary>
+    <summary onClick={revealFirst} ref={heading}>Documentation</summary>
     {body}
   </details>
 }
