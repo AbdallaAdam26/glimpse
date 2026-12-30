@@ -1,4 +1,5 @@
 import { codeFolding, syntaxTree, unfoldEffect } from '@codemirror/language'
+import { countColumn } from '@codemirror/state'
 import { pythonTree } from './pythonStructure'
 import { pythonSentence } from './pythonReading'
 import { EditorView } from '@codemirror/view'
@@ -27,11 +28,13 @@ export const placeholders = codeFolding({
     const marker = state.sliceDoc(from, from + 3)
     const python = pythonTree(syntaxTree(state))
     const doc = marker === '///' || (marker === '/**' && state.sliceDoc(to - 2, to) === '*/')
+    const sentence = python
+      ? (to - from <= 2048 ? pythonSentence(state.sliceDoc(from, to)) : '')
+      : doc ? firstSentence(state.sliceDoc(from, to)) : ''
     return {
       size: to - from,
-      sentence: python
-        ? (to - from <= 2048 ? pythonSentence(state.sliceDoc(from, to)) : '')
-        : doc ? firstSentence(state.sliceDoc(from, to)) : '',
+      sentence,
+      indent: sentence ? countColumn(state.sliceDoc(first.from, from), state.tabSize) : 0,
       start: first.number, lines: last.number - first.number,
       after: from === first.to || state.sliceDoc(from, first.to).trim() === '',
       before: to !== last.to && !state.sliceDoc(last.from, to).trim(),
@@ -42,7 +45,10 @@ export const placeholders = codeFolding({
     button.type = 'button'
     if (data.sentence) {
       button.className = 'glimpse-doc'
-      button.textContent = data.sentence
+      button.style.setProperty('--doc-indent', data.indent + 'ch')
+      const sentence = document.createElement('span')
+      sentence.textContent = data.sentence
+      button.append(sentence)
       button.title = 'Show documentation'
     } else {
       button.className = 'glimpse-fold'

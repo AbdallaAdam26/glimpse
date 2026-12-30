@@ -107,9 +107,23 @@
   background: none;
   border: 0;
   padding: 0;
-  font: italic max(12px, .9em)/1.4 system-ui, sans-serif;
+  font: inherit;
+  text-align: start;
+  vertical-align: top;
+  max-width: max(12ch, 100cqi - var(--summary-gutter, 7ch) - var(--doc-indent) - 16px);
+  border-radius: var(--radius-xs, 4px);
   cursor: pointer;
 }
+.glimpse-buffer .glimpse-doc span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  font: italic max(12px, .9em)/1.4 system-ui, sans-serif;
+}
+.glimpse-buffer .glimpse-doc:focus-visible { outline-offset: 0; }
 .glimpse-buffer .glimpse-doc:hover { color: var(--accent, #9cc5fe); text-decoration: underline; }
 .glimpse-buffer .glimpse-doc:active { background: var(--press, #304663); }
 .glimpse-editor[data-reading-level="1"] .glimpse-buffer { visibility: hidden; }
