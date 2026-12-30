@@ -27,9 +27,16 @@ fn cancel_and_failed_open_keep_previous_authorization() {
     let (dir, mut session, path) = fixture();
     assert!(session.open(None).unwrap().is_none());
     let bad = dir.path().join("binary");
+    let missing = session.open(Some(bad.clone())).err().unwrap();
+    assert_eq!(missing.kind(), std::io::ErrorKind::NotFound);
+    assert!(missing.to_string().contains("Choose it again"));
     for bytes in [&[0xff][..], b"x\0y"] {
         fs::write(&bad, bytes).unwrap();
-        assert!(session.open(Some(bad.clone())).is_err());
+        let error = session.open(Some(bad.clone())).err().unwrap();
+        assert!(error.to_string().contains("UTF-8"));
+        if bytes == [0xff] {
+            assert!(error.to_string().contains("convert a copy"));
+        }
     }
     assert!(session.open(Some(dir.path().into())).is_err());
     session.save(&path, "base", "kept".into()).unwrap();

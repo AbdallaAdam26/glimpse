@@ -88,7 +88,13 @@ export function useFile(readOnly: boolean, workspaceLevel?: Pick<WorkspaceLevel,
         await workspaceLevel.wait()
       }
       const next = await loadDocument(source, (fileId ?? 0) + 1)
-      if (!next) return false
+      if (!next) {
+        if (!file && source === 'open') {
+          setError('')
+          restore.current = document.querySelector('.start .open-file')
+        }
+        return false
+      }
       if (next.peekPosition) next.peekPosition.level = history.active?.read()?.level
       if (next.workspaceId && next.relativePath) history.record(next.workspaceId, next.relativePath, destination)
       activate(next)

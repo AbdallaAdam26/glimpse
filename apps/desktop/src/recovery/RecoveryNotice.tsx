@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import type { DiskStatus } from './useDiskStatus'
 import type { Recovery, SaveFailure } from './useDiskRecovery'
+import { focusDocument } from './focusDocument'
 import './recovery.css'
 
 export function CopyStatus({ recovery }: { recovery: Recovery }) {
@@ -45,10 +46,7 @@ export function RecoveryNotice({ recovery, disk, busy }: { disk: DiskStatus; rec
   function dismissNotice() {
     disk.dismiss()
     dismiss()
-    if (!document.hasFocus() || document.querySelector('dialog[open]')) return
-    const target = document.querySelector<HTMLElement>('#context[data-expanded] .diagram-size') ??
-      document.querySelector<HTMLElement>('#primary-source [data-level="1"][aria-pressed=true], #primary-source .cm-content')
-    target?.focus({ preventScroll: true })
+    focusDocument()
   }
 
   return <div className="notice recovery">

@@ -10,6 +10,7 @@ import { FolderBrowser } from './folders/FolderBrowser'
 import { Appearance } from './appearance/Appearance'
 import { CompareDialog } from './recovery/CompareDialog'
 import { DiskReview } from './recovery/useDiskStatus'
+import { focusDocument } from './recovery/focusDocument'
 import { RecoveryNotice } from './recovery/RecoveryNotice'
 import { Reading } from './Reading'
 import { ReaderPreferences, useReaderSettings } from './useReaderSettings'
@@ -54,7 +55,8 @@ function App() {
   const reader = useReaderSettings()
   const style = { '--glimpse-font-size': reader.settings.fontSize + 'px' } as CSSProperties
 
-  const opener = <button className="action open-file" disabled={!!busy || pendingNotes} onClick={open}>
+  const openButton = useRef<HTMLButtonElement>(null)
+  const opener = <button ref={openButton} className="action open-file" disabled={!!busy || pendingNotes} onClick={open}>
     {!file && <FileIcon name="file" />}
     {file ? 'Open…' : busy ? busy + '…' : 'Open file…'} <kbd>{modifier}O</kbd>
   </button>
@@ -135,7 +137,10 @@ function App() {
       <h1>Glimpse</h1>
       {actions()}
       <button className="action explore-sample" autoFocus={start === 'returned'} disabled={!!busy}
-        onClick={() => setStart('sample')}><FileIcon name="book" />Explore sample</button>
+        onClick={() => {
+          dismiss()
+          setStart('sample')
+        }}><FileIcon name="book" />Explore sample</button>
     </main>}
     {pins.error && <div className="notice" role="alert">
       <span>{pins.error}</span>
@@ -147,7 +152,11 @@ function App() {
     </div>}
     {error && <div className="notice" role="alert">
       <span>{error}</span>
-      <button className="action" onClick={dismiss}>Dismiss</button>
+      <button className="action" autoFocus={!file && start !== 'sample'} onClick={() => {
+        dismiss()
+        if (file) focusDocument()
+        else openButton.current?.focus()
+      }}>Dismiss</button>
     </div>}
     {file && <RecoveryNotice disk={disk} recovery={recovery} busy={!!busy} />}
     {file && recovery.comparing && <CompareDialog key={'compare-' + file.id} path={file.path} buffer={file.text} recovery={recovery}

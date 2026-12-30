@@ -87,6 +87,18 @@
 .start > .open-file svg, .start > button:enabled:hover svg { color: var(--accent) }
 .shell .start > button:enabled:is(:hover, :focus-visible) { background: var(--hover) }
 .shell .start > button:enabled:active { background: var(--press) }
+.start ~ .notice span { text-wrap: balance }
+.start ~ .notice {
+  border-top: 1px solid var(--hairline);
+  font-size: 13px;
+  line-height: 1.45;
+  gap: 12px;
+}
+@media (max-height: 390px) {
+  .shell .start:has(~ .notice) { padding-block: 36px 12px }
+  .start:has(~ .notice) > img { display: none }
+  .start ~ .notice { padding: 6px 12px }
+}
 @media (max-height: 460px) {
   .start { padding-block: 48px 18px }
   .start > img { width: 42px; height: 42px }

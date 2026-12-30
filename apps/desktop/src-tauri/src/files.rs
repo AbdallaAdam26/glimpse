@@ -101,9 +101,22 @@ impl Session {
         let Some(selected) = selection else {
             return Ok(None);
         };
+        self.open_selection(selected).map(Some).map_err(|error| {
+            use io::ErrorKind::{InvalidData, NotFound, PermissionDenied};
+            let message = match error.kind() {
+                InvalidData => "Choose a UTF-8 text file or convert a copy to UTF-8.",
+                NotFound => "The file moved or was deleted. Choose it again.",
+                PermissionDenied => "Check that you have permission to read this file.",
+                _ => return error,
+            };
+            Error::new(error.kind(), message)
+        })
+    }
+
+    fn open_selection(&mut self, selected: PathBuf) -> io::Result<Document> {
         let path = selected.canonicalize()?;
         let identity = regular_file(&path, false)?;
-        self.open_verified(path, identity, None).map(Some)
+        self.open_verified(path, identity, None)
     }
 
     pub(crate) fn open_verified(
