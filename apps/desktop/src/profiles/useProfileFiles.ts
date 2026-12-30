@@ -29,7 +29,11 @@ export function useProfileFiles() {
         : 'Couldn’t import. Choose a valid version 1 reading profile (.json, up to 4 KiB).')
     } finally {
       setPending('')
-      requestAnimationFrame(() => trigger.focus())
+      requestAnimationFrame(() => {
+        if (!trigger.isConnected) return
+        trigger.focus({ preventScroll: true })
+        trigger.closest('footer')?.scrollIntoView({ block: 'nearest' })
+      })
     }
   }
 

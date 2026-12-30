@@ -160,3 +160,24 @@ test('a stale addition retains the review and checks the latest names and capaci
   assert.deepEqual((await writes()).map(([, args]) => args.revision), ['0', '3'])
   assert.deepEqual(errors, [])
 })
+
+test('profile transfers keep the result and retry control visible in short windows', async t => {
+  const { page, click, button } = await profiles(await start(t, '', 320, current))
+  for (const [width, height] of [[320, 320], [720, 540]]) {
+    await page.setViewportSize({ width, height })
+    for (const [action, failure] of [['Import profile', true], ['Export selected', false]]) {
+      await page.evaluate(fail => { window.failDialog = fail; window.exported = false }, failure)
+      await click(action)
+      const result = page.getByText(failure ? /Couldn’t import/ : 'Export canceled.')
+      await result.waitFor()
+      await page.waitForFunction(label => document.activeElement.textContent === label, action, { timeout: 2000 })
+      const heading = await page.locator('#profiles h2').boundingBox()
+      const dialog = await page.locator('#profiles').boundingBox()
+      for (const item of [button(action), result]) {
+        const box = await item.boundingBox()
+        assert.ok(box.y >= heading.y + heading.height)
+        assert.ok(box.y + box.height <= dialog.y + dialog.height, action + ' at ' + width)
+      }
+    }
+  }
+})

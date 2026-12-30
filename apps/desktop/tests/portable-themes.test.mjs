@@ -85,7 +85,7 @@ test('export captures the exact preview without applying, saving source or repla
   await status('Unsaved')
   await click('Undo')
   await status('Saved')
-  assert.equal(await editor.innerText(), source)
+  assert.deepEqual(await editor.locator('.cm-line').allTextContents(), source.split('\n'))
   assert.deepEqual(await calls(), [['open_file', {}]])
   assert.deepEqual(errors, [])
 })
