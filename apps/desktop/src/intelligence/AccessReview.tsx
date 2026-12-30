@@ -1,3 +1,4 @@
+import { revealFirst } from '../revealFirst'
 import { useContext, useEffect, useEffectEvent, useLayoutEffect, useId, useMemo, useState } from 'react'
 import { FileIcon } from '../navigation/FileIcon'
 import { DiskReview } from '../recovery/useDiskStatus'
@@ -90,7 +91,7 @@ function ReviewBody({ id, relativePath, ...review }: AccessWorkspace & ReviewPro
     {providers && <div className="provider-policy">
       <OpenCodeGoDetails workspace={{ id, path, relativePath }} selection={selection} dirty={dirty} jump={jump} />
       <details className="go-automatic">
-        <summary>Automatic access</summary>
+        <summary onClick={revealFirst}>Automatic access</summary>
         <dl aria-label="Automatic access in this build">{providers.map(({ name, status }) =>
           <div key={name}><dt>{name}</dt><dd>{status}</dd></div>)}</dl>
       </details>

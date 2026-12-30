@@ -61,8 +61,8 @@
 #context .handoff-actions { flex-wrap: wrap; scroll-margin-block: 6px }
 #context .manual-handoff textarea:hover { background: color-mix(in srgb, var(--ink) 4%, var(--bg)) }
 #context .manual-handoff textarea[aria-invalid=true] { border-color: var(--warning) }
-#context .manual-handoff summary:hover { color: var(--ink) }
-#context .manual-handoff summary:active { background: var(--hover) }
+#context .manual-handoff summary:hover { color: var(--ink); background: var(--hover) }
+#context .manual-handoff summary:active { background: var(--press) }
 #context .manual-handoff button:not(.source-link) {
   padding: 4px 9px;
   font-size: inherit;

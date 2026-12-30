@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type PointerEvent, type SyntheticEvent } from 'react'
-import { revealFirst } from './revealFirst'
+import { revealFirst } from '../revealFirst'
 import { useEvidenceButtons } from './useEvidenceButtons'
 import type { BlockContext } from '../editor/blockContext'
 

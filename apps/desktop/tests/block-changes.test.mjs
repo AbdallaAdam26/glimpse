@@ -248,11 +248,21 @@ test('changed Promise observations keep saved lines inert and current evidence r
 
 test('a changed binding can add a trade-off without changing facts or summary', async t => {
   const fn = 'function read(raw) { return JSON.parse(raw) }'
-  const { replace, toggle, result, errors } = await setup(t, 'const JSON = custom\n' + fn, { path: '/project/read.js' })
+  const { page, replace, toggle, result, errors } = await setup(t, 'const JSON = custom\n' + fn,
+    { path: '/project/read.js', width: 360 })
+  await page.setViewportSize({ width: 360, height: 420 })
   await replace(fn)
   await toggle.click()
-  await result.getByText('Strengths and trade-offs (1)').click()
+  const heading = result.getByText('Strengths and trade-offs (1)')
+  await heading.evaluate(node => node.scrollIntoView({ block: 'end' }))
+  await heading.click()
   await result.getByRole('button', { name: /Current trade-off · Malformed input.*line 1/ }).waitFor()
+  await page.waitForFunction(() => {
+    const bounds = document.querySelector('#context section').getBoundingClientRect()
+    const group = document.querySelector('.changed-insights')
+    return group.querySelector('summary').getBoundingClientRect().top >= bounds.top - 1 &&
+      group.querySelector('button').getBoundingClientRect().bottom <= bounds.bottom + 1
+  }, null, { timeout: 1500 })
   assert.equal(await result.getByRole('list').count(), 0)
   assert.equal(await result.getByRole('button').count(), 1)
   assert.doesNotMatch(await result.innerText(), /No added or removed/)

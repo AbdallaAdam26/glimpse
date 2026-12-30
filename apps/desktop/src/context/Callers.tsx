@@ -1,4 +1,4 @@
-import { revealFirst } from './revealFirst'
+import { revealFirst } from '../revealFirst'
 import type { BlockContext } from '../editor/blockContext'
 
 type Props = {

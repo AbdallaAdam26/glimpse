@@ -1,3 +1,4 @@
+import { revealFirst } from './revealFirst'
 import type { ReaderDisplay } from './editor/readerDisplay'
 import { labels, languages, widths, type TabWidths } from './tabWidths'
 
@@ -33,7 +34,7 @@ export function TabWidthControls({ tabs, display, change }: Props) {
   </div>
 
   return <details className="tab-widths">
-    <summary>Tab widths<span>{base} columns{count > 0 && ' · ' + count + (count === 1 ? ' override' : ' overrides')}</span></summary>
+    <summary onClick={revealFirst}>Tab widths<span>{base} columns{count > 0 && ' · ' + count + (count === 1 ? ' override' : ' overrides')}</span></summary>
     {controls}
     <button className="action" disabled={!Object.keys(tabWidths).length} onClick={() => change(rest)}>Reset tab widths</button>
   </details>

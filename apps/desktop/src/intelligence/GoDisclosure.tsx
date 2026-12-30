@@ -1,3 +1,5 @@
+import { revealFirst } from '../revealFirst'
+
 const billingUrl = 'https://opencode.ai/docs/console/go/#usage-beyond-limits'
 
 export function GoDisclosure({ cli, sending = false }: { cli: boolean; sending?: boolean }) {
@@ -11,7 +13,7 @@ export function GoDisclosure({ cli, sending = false }: { cli: boolean; sending?:
       event.currentTarget.open = false
       event.currentTarget.querySelector('summary')?.focus()
     }}>
-      <summary>{sending ? 'Request' : 'Connection'} details &amp; billing controls</summary>
+      <summary onClick={revealFirst}>{sending ? 'Request' : 'Connection'} details &amp; billing controls</summary>
       {sending && <p>OpenCode receives the selected source, instructions, request ID, revision and UTF-16 offsets. Glimpse adds no filenames or paths.</p>}
       <p>{cli ? 'Glimpse checks only for the installed CLI. Access and remaining usage are unverified.'
         : 'OpenCode checks model permission when you send. Included usage is not guaranteed.'}</p>

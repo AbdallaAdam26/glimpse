@@ -23,8 +23,16 @@ test('live TypeScript override, inheritance and tab reset preserve actual tabs, 
   const dialog = page.getByRole('dialog', { name: 'Reading settings' })
   const base = dialog.getByLabel('Default tab width')
   const ts = dialog.getByLabel('TypeScript tab width')
-  await dialog.locator('summary').focus()
+  const heading = dialog.locator('.tab-widths summary')
+  await heading.evaluate(node => node.scrollIntoView({ block: 'end' }))
+  await heading.focus()
   await key('Enter')
+  await page.waitForFunction(() => {
+    const bounds = document.querySelector('#reading .reading-content').getBoundingClientRect()
+    const group = document.querySelector('#reading .tab-widths')
+    return group.querySelector('summary').getBoundingClientRect().top >= bounds.top - 1 &&
+      group.querySelector('select').getBoundingClientRect().bottom <= bounds.bottom + 1
+  }, null, { timeout: 1500 })
   await key('Tab')
   assert.ok(await base.evaluate(el => el === document.activeElement))
   await base.selectOption('8')

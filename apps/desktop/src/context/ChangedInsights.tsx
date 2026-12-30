@@ -1,3 +1,4 @@
+import { revealFirst } from '../revealFirst'
 import { useReaderPreferences } from '../useReaderSettings'
 import type { Row } from '../editor/blockDifference'
 
@@ -18,7 +19,7 @@ export function ChangedSentence({ row, jump }: { row: { text: string; line: numb
 
 export function ChangedInsights({ added, removed, jump }: { added: Row[]; removed: Row[]; jump: Jump }) {
   return <details className="changed-insights">
-    <summary>Strengths and trade-offs ({added.length + removed.length})</summary>
+    <summary onClick={revealFirst}>Strengths and trade-offs ({added.length + removed.length})</summary>
     <div className="changed-summaries">
       {removed.map((row, index) => <ChangedSentence key={'saved-' + index} row={row} />)}
       {added.map((row, index) => <ChangedSentence key={'current-' + index} row={row} jump={jump} />)}

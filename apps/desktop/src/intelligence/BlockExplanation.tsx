@@ -1,3 +1,4 @@
+import { revealFirst } from '../revealFirst'
 import { SourceInsights } from '../context/SourceInsights'
 import type { BlockContext } from '../editor/blockContext'
 import { AccessReview, type AccessWorkspace } from './AccessReview'
@@ -67,7 +68,7 @@ export function BlockExplanation(props: BlockExplanationProps) {
     {explanation && <details className="insights" onToggle={event => {
       if (!event.currentTarget.open) handlers.provider(undefined)
     }}>
-      <summary>Provider explanation</summary>
+      <summary onClick={revealFirst}>Provider explanation</summary>
       <SourceInsights {...explanation} jump={jump} onEvidence={handlers.provider} />
       <div aria-live="polite" aria-atomic="true">{evidence?.owner === 'provider' && preview}</div>
     </details>}

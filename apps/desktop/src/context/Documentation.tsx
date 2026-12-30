@@ -1,4 +1,4 @@
-import { revealFirst } from './revealFirst'
+import { revealFirst } from '../revealFirst'
 import { useRef } from 'react'
 
 export function Documentation({ text, summary }: { text: string; summary?: string }) {

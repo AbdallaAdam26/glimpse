@@ -19,4 +19,8 @@
 }
 .changed-summaries > div { color: var(--dim) }
 .changed-summaries button small { color: var(--accent) }
-.changed-insights summary { padding: 5px 4px; cursor: pointer; color: var(--dim); line-height: 1.5 }
+#context[data-short] .changed-insights .changed-summaries > * {
+  padding-block: 2px;
+  line-height: 1.3;
+}
+#context[data-short] .changed-insights summary { padding-block: 3px }

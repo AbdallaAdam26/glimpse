@@ -1,3 +1,4 @@
+import { revealFirst } from '../revealFirst'
 import { useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { checkWorkspace, type ReviewWorkspace } from './checkWorkspace'
 
@@ -69,7 +70,10 @@ export function CopyPrompt({ workspace, prompt, onCopied }: Props) {
       event.currentTarget.open = false
       event.currentTarget.querySelector('summary')?.focus()
     }}>
-      <summary onClick={event => event.currentTarget.focus({ preventScroll: true })}>Review copied prompt</summary>
+      <summary onClick={event => {
+        event.currentTarget.focus({ preventScroll: true })
+        revealFirst(event)
+      }}>Review copied prompt</summary>
       {preview}
     </details> : preview}
     <label className="handoff-consent">
