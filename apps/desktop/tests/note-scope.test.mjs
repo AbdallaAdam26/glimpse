@@ -18,6 +18,7 @@ test('Current symbol follows the caret, combines with search and resets confirma
   await create('Write entry', 'bookmark')
   const before = await calls()
   const search = panel.getByRole('searchbox')
+  assert.equal((await filter.boundingBox()).height, (await search.boundingBox()).height)
   await search.focus()
   await key('Tab')
   assert.ok(await filter.evaluate(el => el === document.activeElement && el.value === 'all'))

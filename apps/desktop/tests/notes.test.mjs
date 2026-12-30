@@ -43,7 +43,7 @@ test('F9 creates, finds, edits and explicitly removes local entries without chan
   await panel.getByText('Why here?').waitFor()
   await key('Escape')
   assert.ok(await editor.evaluate(node => document.activeElement === node))
-  assert.equal(await editor.innerText(), source)
+  assert.deepEqual(await editor.locator('.cm-line').allTextContents(), source.split('\n'))
   assert.equal((await calls()).some(([cmd]) => cmd === 'save_file'), false)
   assert.deepEqual(errors, [])
 })
