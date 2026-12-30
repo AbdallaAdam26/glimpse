@@ -17,7 +17,7 @@ async function setup(t, text = source, locked = false) {
   const local = panel.getByRole('group', { name: 'Local parser evidence' })
   const browse = panel.getByRole('button', { name: 'Browse block summaries' })
   const back = panel.getByRole('button', { name: 'Back', exact: true })
-  const disclosure = label => local.getByText(label, { exact: true })
+  const disclosure = label => local.locator('summary').filter({ hasText: label })
   const open = label => disclosure(label).evaluate(el => el.closest('details').open)
   async function choose(label) {
     await browse.press('Enter')

@@ -106,7 +106,7 @@ export function ContextPanel({ autoFocus = true, browseBlocks, workspaceFile: wo
     </p>
       : views && diagram ? <div className="context-views"
           key={scope} ref={trail.panel} onClickCapture={trail.capture}>
-          <ContextDiagram resumeCallPath={trail.resume} evidence={enlarged ? undefined : evidence} views={views} workspace={workspace}
+          <ContextDiagram resume={trail.resume} evidence={enlarged ? undefined : evidence} views={views} workspace={workspace}
             block={block} path={path} text={text} jump={jump}
             follow={(line, origin, offset) => follow(line, trail.origin(origin), offset)} />
         </div>
@@ -127,13 +127,13 @@ export function ContextPanel({ autoFocus = true, browseBlocks, workspaceFile: wo
         {block.documentation && <Documentation key={scope} text={block.documentation} summary={block.summary?.text} />}
         {dirty && supportsContext(path) && <SinceLastSave path={path} original={original} current={text} block={block} jump={jump} />}
         {block.partial && <p className="partial" role="status">Partial context · Some details may be missing.</p>}
-        <Callers block={block} follow={follow} />
+        <Callers key={'local-callers:' + scope} block={block} follow={follow} />
         {workspace && !dirty && block.kind === 'function' && callerTarget(path, block.signature) &&
           <WorkspaceCallers key={'callers:' + navigationId} {...workspace} path={path} text={text} block={block} />}
         {workspace && block.imports?.length ? <ImportPeek key={'peek:' + workspace.id} items={block.imports}
           workspace={workspace} path={path} /> : null}
         <SourceEvidence key={['evidence', block.revision, block.sourceRanges?.find(range => range.kind === 'block')?.from].join(':')}
-          onEvidenceLine={evidence.row} facts={block.facts} language={language} jump={jump} follow={follow} />
+          onEvidenceLine={evidence.row} block={block} language={language} jump={jump} follow={follow} />
       </section>}
   </ContextFrame>
 }

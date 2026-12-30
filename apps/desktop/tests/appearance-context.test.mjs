@@ -18,13 +18,13 @@ async function context(t) {
   await editor.waitFor()
   await key('F8')
   const panel = page.locator('#context')
+  await panel.getByText('Behavior (1)', { exact: true }).press('Enter')
   await panel.getByText('Strengths', { exact: true }).press('Enter')
-  await panel.getByText('Trade-offs', { exact: true }).press('Enter')
+  await panel.locator('summary').filter({ hasText: 'Trade-offs' }).press('Enter')
   const links = ['Block summary', 'Behavior', 'Strength', 'Trade-off'].map(label =>
     panel.getByRole('button', { name: new RegExp('^' + label + ' .*line [23]$') }))
   for (const link of links) await link.waitFor()
-  const colors = () => panel.locator('.insights .source-link span')
-    .evaluateAll(nodes => nodes.map(node => getComputedStyle(node).color))
+  const colors = () => Promise.all(links.map(link => link.locator('span').evaluate(node => getComputedStyle(node).color)))
   return { ...app, colors, links }
 }
 

@@ -44,7 +44,8 @@ function App() {
   const reader = useReaderSettings()
   const style = { '--glimpse-font-size': reader.settings.fontSize + 'px' } as CSSProperties
 
-  const opener = <button className="action" disabled={!!busy || pendingNotes} onClick={open}>
+  const opener = <button className="action open-file" disabled={!!busy || pendingNotes} onClick={open}>
+    {!file && <FileIcon name="file" />}
     {file ? 'Open…' : busy ? busy + '…' : 'Open file…'} <kbd>{modifier}O</kbd>
   </button>
 
@@ -52,7 +53,8 @@ function App() {
   const folder = <button className={file ? 'action folder-toggle file-tool' : 'action folder-toggle'}
     aria-label={file ? 'Folder' : undefined} data-hint={file ? 'Folder · ' + folderShortcut : undefined} disabled={!!busy || pendingNotes} onClick={browse}
     aria-haspopup="dialog" aria-keyshortcuts="Meta+Shift+O Control+Shift+O" title={file ? undefined : `Browse folder (${folderShortcut})`}>
-    {file ? <FileIcon name="folder" /> : location ? 'Browse folder' : 'Open folder…'}
+    <FileIcon name="folder" />
+    {!file && (location ? 'Browse folder' : 'Open folder…')}
     <kbd>{folderShortcut}</kbd>
   </button>
 
@@ -79,7 +81,7 @@ function App() {
       {source.mode === 'changing' ? 'Updating…' : 'Checking…'}
     </button> : source.readOnly && <button className="action" disabled={!!busy}
       title="Enable editing for this session" aria-label="Read-only · Enable editing" onClick={() => source.choose(false)}>
-      Read-only
+      {!file && <FileIcon name="lock" />}Read-only
     </button>
     if (!workspace) return <>{opener}{folder}{navigation}{settings}{lock}</>
     return <>
@@ -87,7 +89,7 @@ function App() {
       {navigation}
       {!workspace.distractionFree && opener}
       {lock || (!workspace.distractionFree &&
-        <button className="action" disabled={!dirty || !!busy}
+        <button className="action save-file" disabled={!dirty || !!busy}
           onMouseDown={event => { if (document.activeElement?.matches('#primary-source .cm-content')) event.preventDefault() }}
           onClick={event => saveFromButton(event.currentTarget)}
           aria-keyshortcuts="Meta+S Control+S" data-hint={'Save changes · ' + modifier + 'S'}>Save <kbd>{modifier}S</kbd></button>)}
@@ -102,7 +104,7 @@ function App() {
       }
     }}>
     {!file && start !== 'sample' && <PinRow pins={pins} focus={() => trigger.current?.focus()} />}
-    {file ? <Suspense fallback={<span role="status">Loading editor…</span>}>
+    {file ? <Suspense fallback={<span className="reader-loading" role="status">Loading editor…</span>}>
       <ReaderPreferences value={reader}>
         <FileState value={{ dirty, busy, readOnly: source.readOnly }}>
           <DiskReview value={disk.review}>
@@ -114,14 +116,14 @@ function App() {
           </DiskReview>
         </FileState>
       </ReaderPreferences>
-    </Suspense> : start === 'sample' ? <Suspense fallback={<span role="status">Loading sample…</span>}>
+    </Suspense> : start === 'sample' ? <Suspense fallback={<span className="reader-loading" role="status">Loading sample…</span>}>
       <Sample {...sampleGuard} reader={reader} close={() => setStart('returned')} />
     </Suspense> : <main className="start">
       <img src={folio} width="84" height="84" alt="" />
       <h1>Glimpse</h1>
       {actions()}
       <button className="action explore-sample" autoFocus={start === 'returned'} disabled={!!busy}
-        onClick={() => setStart('sample')}>Explore sample</button>
+        onClick={() => setStart('sample')}><FileIcon name="book" />Explore sample</button>
     </main>}
     {pins.error && <div className="notice" role="alert">
       <span>{pins.error}</span>

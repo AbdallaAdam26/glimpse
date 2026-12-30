@@ -11,6 +11,8 @@ import { blockTreatments, contextSides, defaults, evidenceCounts, evidenceLabel,
 import type { useReaderSettings } from './useReaderSettings'
 import { Profiles } from './profiles/Profiles'
 import { useReadingSearch } from './readingSearch'
+import { ConnectionSettings } from './ConnectionSettings'
+import { SettingsHeading, SettingsIndex } from './SettingsIndex'
 import './reading.css'
 
 type Props = Omit<ReturnType<typeof useReaderSettings>, 'focus'> & {
@@ -38,7 +40,7 @@ export function Reading({ inFile, settings, status, save, fileSummaries, setFile
     if (!query.trim() || event.nativeEvent.isComposing || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
     const controls = dialog.current?.querySelectorAll<HTMLElement>(
-      'button[aria-haspopup]:enabled, select:enabled, input[type=checkbox]:enabled, div:not([hidden]) > .key-toggle')
+      'button[aria-haspopup]:enabled, select:enabled, input[type=checkbox]:enabled, div:not([hidden]) > .key-toggle, .connection-toggle')
     if (!controls?.length) return
     event.preventDefault()
     controls[event.key === 'ArrowDown' ? 0 : controls.length - 1].focus()
@@ -47,17 +49,9 @@ export function Reading({ inFile, settings, status, save, fileSummaries, setFile
   useLayoutEffect(() => {
     const panel = dialog.current
     if (!anchor || !panel) return
-    const place = () => {
-      const { right, bottom } = anchor.getBoundingClientRect()
-      panel.style.setProperty('--reading-top', bottom + 5 + 'px')
-      panel.style.setProperty('--trigger-right', window.innerWidth - right + 'px')
-      panel.querySelector(':focus')?.scrollIntoView({ block: 'nearest' })
-    }
-    place()
     panel.showModal()
-    panel.querySelector('select')?.focus()
-    window.addEventListener('resize', place)
-    return () => window.removeEventListener('resize', place)
+    panel.scrollTop = 0
+    panel.querySelector('select')?.focus({ preventScroll: true })
   }, [anchor])
 
   return <>
@@ -68,6 +62,7 @@ export function Reading({ inFile, settings, status, save, fileSummaries, setFile
     <dialog id="reading" ref={dialog} aria-labelledby="reading-title"
       onKeyDown={keydown} onClose={() => { setAnchor(undefined); setQuery(''); setKeysOpen(false) }}
       onClick={event => { if (event.target === event.currentTarget) dialog.current?.close() }}>
+      {!query && <SettingsIndex />}
       <div>
         <h2 id="reading-title">Reading settings</h2>
         <div className="profile-heading">
@@ -78,6 +73,7 @@ export function Reading({ inFile, settings, status, save, fileSummaries, setFile
         </div>
         {query && <p role="status">{count ? count + (count === 1 ? ' match' : ' matches') + ' · Enter to focus · Esc to clear'
           : 'No matching settings. Press Esc to clear or try “font” or “tabs”.'}</p>}
+        {!query && <SettingsHeading index={0} />}
         <div className="reading-pair">
           {matches('Default level') && <label>Default level
             <select value={settings.defaultLevel} aria-describedby="level-hint"
@@ -97,15 +93,15 @@ export function Reading({ inFile, settings, status, save, fileSummaries, setFile
         {matches('Default level') && <p id="level-hint">Default level applies on next open.</p>}
         {workspace && matches('Workspace level') &&
           <WorkspaceLevelControl workspace={workspace} name={workspaceName ?? 'this workspace'} />}
-        {!query && <h3>Typography</h3>}
+        {!query && <SettingsHeading index={1} />}
         <TypographyControls matches={matches} settings={settings} save={save} />
-        {!query && <h3>Editor display</h3>}
+        {!query && <SettingsHeading index={2} />}
         <DisplayControls matches={matches} tabs={query ? tabs : undefined} display={settings.display} change={display => save({ ...settings, display })} />
         {matches('Symbol breadcrumbs') && <label>Symbol breadcrumbs
           <input type="checkbox" checked={settings.symbolBreadcrumbs}
             onChange={event => save({ ...settings, symbolBreadcrumbs: event.target.checked })} />
         </label>}
-        {!query && <h3>Summaries</h3>}
+        {!query && <SettingsHeading index={3} />}
         {matches('Block summaries') && <label>Block summaries
           <input type="checkbox" checked={settings.blockSummaries}
             onChange={event => applyWithSummaryDefaults({ ...settings, blockSummaries: event.target.checked })} />
@@ -124,7 +120,7 @@ export function Reading({ inFile, settings, status, save, fileSummaries, setFile
           <input type="checkbox" checked={settings.tradeoffHints}
             onChange={event => save({ ...settings, tradeoffHints: event.target.checked })} />
         </label>}
-        {!query && <h3>Context</h3>}
+        {!query && <SettingsHeading index={4} />}
         <div className="reading-pair">
           {matches('Evidence rows') && <label>Evidence rows
             <select value={settings.evidenceRows}
@@ -145,6 +141,7 @@ export function Reading({ inFile, settings, status, save, fileSummaries, setFile
             {explanationSizes.map(size => <option key={size} value={size}>{size} px</option>)}
           </select>
         </label>}
+        {!query && <SettingsHeading index={5} />}
         {matches('Local explanations only') && <>
           <label>Local explanations only
             <input type="checkbox" checked={localOnly} aria-describedby="local-only-hint"
@@ -156,7 +153,7 @@ export function Reading({ inFile, settings, status, save, fileSummaries, setFile
           <input type="checkbox" checked={settings.peekInsights}
             onChange={event => save({ ...settings, peekInsights: event.target.checked })} />
         </label>}
-        {!query && <h3>Code & editing</h3>}
+        {!query && <SettingsHeading index={6} />}
         <div className="reading-pair">
           {matches('Block treatment') && <label>Block treatment
             <select value={settings.blockTreatment}
@@ -184,6 +181,7 @@ export function Reading({ inFile, settings, status, save, fileSummaries, setFile
           </label>
           <p id="completions-hint">Ctrl+Space lists symbols in this file.</p>
         </>}
+        {!query && <SettingsHeading index={7} />}
         <div hidden={!matches('Reading keys')}>
           <button ref={keysButton} className="action key-toggle" aria-expanded={keysOpen} onClick={() => setKeysOpen(!keysOpen)}>
             Reading keys<span aria-hidden="true">F6 · {sameKeys(settings.readingKeys) ? 'Default' : 'Custom'} {keysOpen ? '−' : '+'}</span>
@@ -194,6 +192,8 @@ export function Reading({ inFile, settings, status, save, fileSummaries, setFile
               keysButton.current?.focus()
             }} />}
         </div>
+        {!query && <SettingsHeading index={8} />}
+        {anchor && matches('OpenCode Go') && <ConnectionSettings />}
         {status === 'fallback' && <p role="status">Couldn’t load preferences. Using defaults.</p>}
         {status === 'failed' && <p id="settings-error" role="alert">Couldn’t save settings. Changes apply only to this session.
           <button className="action" onClick={() => save(settings)}>Retry save</button>

@@ -5,8 +5,8 @@
   pointer-events: none;
   background: var(--panel);
   color: var(--ink);
-  box-shadow: 0 0 0 1px var(--edge), 0 3px 10px #0002;
-  border-radius: 5px;
+  box-shadow: 0 0 0 1px var(--edge), var(--shadow-popover);
+  border-radius: var(--radius-sm);
   font-size: 12px;
   white-space: nowrap;
   padding: 5px 9px;

@@ -4,7 +4,7 @@ import { a, focused, setup } from './pinFixture.mjs'
 
 const background = button => button.evaluate(el => getComputedStyle(el).backgroundColor)
 
-test('file controls distinguish pressed, open and disabled states and Reading follows the resized bar', async t => {
+test('file controls distinguish pressed, open and disabled states and Reading stays centered on resize', async t => {
   const { page, quick, key, editor, errors } = await setup(t, 1120)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await quick(a)
@@ -29,17 +29,21 @@ test('file controls distinguish pressed, open and disabled states and Reading fo
   const done = panel.getByRole('button', { name: 'Done' })
   for (const width of [320, 768, 1120, 320]) {
     await page.setViewportSize({ width, height: 500 })
-    await page.waitForFunction(() => {
-      const trigger = document.querySelector('.reading-toggle').getBoundingClientRect()
-      const rect = document.querySelector('#reading').getBoundingClientRect()
-      return rect.top >= trigger.bottom && rect.top <= trigger.bottom + 10 &&
-        rect.bottom <= innerHeight && rect.left >= 0 && rect.right <= innerWidth
-    })
-    assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth))
+    assert.ok(await panel.evaluate(el => {
+      const rect = el.getBoundingClientRect()
+      return Math.abs(rect.left + rect.right - innerWidth) <= 1 &&
+        Math.abs(rect.top + rect.bottom - innerHeight) <= 1 &&
+        rect.left >= 0 && rect.top >= 0 && el.scrollWidth <= el.clientWidth
+    }), String(width))
     if (width === 1120) await done.focus()
   }
-  assert.ok(await done.evaluate(el => el === document.activeElement &&
-    el.getBoundingClientRect().bottom <= el.closest('dialog').getBoundingClientRect().bottom))
+  await panel.hover()
+  await page.mouse.wheel(0, 500)
+  await page.waitForFunction(() => document.querySelector('#reading').scrollTop > 0)
+  assert.ok(await done.evaluate(el => {
+    const rect = el.getBoundingClientRect()
+    return el === document.activeElement && el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2))
+  }))
   assert.ok(await panel.evaluate(el => el.scrollTop > 0 && getComputedStyle(el).scrollbarColor !== 'auto'))
   await key('Escape')
   assert.ok(await focused(reading))

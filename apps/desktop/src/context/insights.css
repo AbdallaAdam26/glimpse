@@ -39,3 +39,32 @@
 #context .insights:has([data-local-summary]) :is(.source-link, summary):hover { background: var(--hover) }
 #context .insights:has([data-local-summary]) summary { border-radius: 5px }
 #context .insights:has([data-local-summary]) :is(.source-link, summary):active { background: color-mix(in srgb, var(--ink) 16%, transparent) }
+#context .insights .local-risk:not([open]) summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 6px;
+  line-height: 1.5;
+  font-weight: 400;
+}
+.local-risk:not([open]) summary::-webkit-details-marker { display: none }
+.local-risk:not([open]) summary > span:first-child { position: absolute; clip-path: inset(50%) }
+.local-risk:not([open]) summary::before { content: '△'; color: var(--warning) }
+#context .local-risk[open] .risk-preview { display: none }
+#context .risk-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  font-size: var(--glimpse-explanation-size, 13px);
+}
+#context .risk-preview small { color: var(--accent) }
+#context .callers summary { border-radius: 5px }
+#context .callers summary:hover { background: var(--hover) }
+
+@media (max-width: 760px) and (max-height: 640px) {
+  #context .insights:has(.local-risk) { margin-top: 0 }
+  #context .insights:has(.local-risk) :is([data-local-summary], .local-risk summary, .local-risk .source-link) {
+    line-height: 1.35;
+    padding-block: 2px;
+  }
+}

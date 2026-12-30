@@ -1,0 +1,29 @@
+.git-review { min-width: 0; overflow: auto; padding: 3px }
+.git-review .action[aria-disabled=true] { color: var(--dim); cursor: progress }
+.git-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-top: 12px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.git-summary code, .git-lines small { color: var(--dim) }
+.history pre.git-lines {
+  margin: 0;
+  padding: 4px;
+  border-radius: var(--radius-sm, 6px);
+  white-space: pre-wrap;
+  height: auto;
+  max-height: 40dvh;
+}
+.git-lines > span {
+  display: grid;
+  grid-template-columns: 6ch minmax(0, 1fr);
+  overflow-wrap: anywhere;
+  padding: 3px 6px;
+  border-left: 2px solid var(--accent);
+}
+.git-lines > span[data-side=HEAD] { border-color: var(--warning); background: var(--panel) }
+.git-lines > span > small { font-size: 12px }

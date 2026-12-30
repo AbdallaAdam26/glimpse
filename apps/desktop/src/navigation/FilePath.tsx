@@ -19,7 +19,7 @@ export function FilePath({ path, name }: { path: string, name: string }) {
         if (open) event.currentTarget.focus()
         else setOpen(true)
       }}>
-      <FileIcon name="file" /><strong>{name}</strong>
+      <FileIcon name={open ? 'down' : 'file'} /><strong>{name}</strong>
     </button>
     {open && <div className="path-detail" id={id} role="region" aria-label="Full file path"
       tabIndex={0} ref={focusPath}

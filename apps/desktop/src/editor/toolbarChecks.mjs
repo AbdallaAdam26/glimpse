@@ -26,11 +26,12 @@ export async function toolbarChecks(t, page, { mount, sample, key }) {
     await t.test('320px toolbar keeps all levels and actions together, read-only=' + locked, async () => {
       await mount(sample, 'toolbar.ts', 'toolbar-' + locked, false, 4, false, false, undefined, undefined, locked)
       await resize(320)
-      assert.equal(await buttons.count(), 8)
-      for (const name of ['Symbol outline', 'Summary', 'Preview', 'Source', 'Fold all', 'Find', 'Undo', 'Redo']) {
+      assert.equal(await buttons.count(), 6)
+      for (const name of ['Symbol outline', 'Summary', 'Preview', 'Source', 'Fold all', 'Find']) {
         const button = tools.getByRole('button', { name, exact: true })
         assert.ok(await button.isVisible(), name)
-        assert.equal(await button.isDisabled(), locked && ['Undo', 'Redo'].includes(name))
+        assert.equal(await button.isDisabled(), false)
+        if (name === 'Fold all' || name === 'Find') assert.ok((await button.getAttribute('title')).startsWith(name))
       }
       await page.evaluate(() => view.focus())
       await key('F6')
@@ -48,7 +49,9 @@ export async function toolbarChecks(t, page, { mount, sample, key }) {
     })
 
     await t.test('Enlarged tools keep related actions together, read-only=' + locked, async () => {
-      await mount(sample, 'large.ts', 'large-' + locked, false, 4, false, false, undefined, undefined, locked)
+      await mount(sample, 'large.ts', 'large-' + locked, false, 4)
+      await page.evaluate(() => view.dispatch({ changes: { from: 0, insert: ' ' } }))
+      if (locked) await page.evaluate(() => lock(true))
       await resize(320)
       await page.evaluate(() => view.focus())
       await key('F6')
@@ -56,10 +59,10 @@ export async function toolbarChecks(t, page, { mount, sample, key }) {
       for (const size of [14, 24, 28]) {
         await buttons.evaluateAll((nodes, px) => nodes.forEach(el => { el.style.fontSize = px + 'px' }), size)
         const rows = await buttons.evaluateAll(nodes => nodes.map(el => el.getBoundingClientRect().top))
-        assert.deepEqual(await layout(), { width: 320, rows: size === 28 ? 3 : 2, fits: true })
+        assert.deepEqual(await layout(), { width: 320, rows: size === 14 ? 1 : 2, fits: true })
         assert.equal(rows[4], rows[5])
         assert.equal(rows[6], rows[7])
-        assert.ok(rows[4] > rows[3])
+        assert.equal(rows[4] > rows[3], size > 14)
         assert.ok(await levels.nth(1).evaluate(button => {
           const label = button.querySelector('span')
           const group = button.parentElement
@@ -75,6 +78,31 @@ export async function toolbarChecks(t, page, { mount, sample, key }) {
     })
   }
 
+  await t.test('History controls appear together on first edit and follow undo, redo and source lock', async () => {
+    await mount(sample, 'history.ts', 'history-tools', false, 4)
+    await resize(320)
+    const undo = tools.getByRole('button', { name: 'Undo' })
+    const redo = tools.getByRole('button', { name: 'Redo' })
+    const before = await positions()
+    assert.equal(await undo.count(), 0)
+    assert.equal(await redo.count(), 0)
+    await page.evaluate(() => view.focus())
+    await key('x')
+    assert.equal(await buttons.count(), 8)
+    assert.deepEqual(await layout(), { width: 320, rows: 1, fits: true })
+    assert.deepEqual(await positions(), before)
+    assert.ok(await redo.isDisabled())
+    await undo.click()
+    assert.ok(await undo.isDisabled())
+    await redo.click()
+    assert.ok(await redo.isDisabled())
+    await page.evaluate(() => lock(true))
+    assert.ok(await undo.isDisabled() && await redo.isDisabled())
+    await page.evaluate(() => lock(false))
+    assert.ok(await undo.isEnabled())
+    assert.deepEqual(await page.evaluate(() => sourceState()), ['x' + sample, 1, 0])
+  })
+
   await t.test('Compact level names follow hover and keyboard focus without switching levels', async () => {
     await mount(sample, 'compact.ts', 'toolbar-compact', false, 4)
     await resize(320)
@@ -83,6 +111,7 @@ export async function toolbarChecks(t, page, { mount, sample, key }) {
     const background = () => summary.evaluate(el => getComputedStyle(el).backgroundColor)
     const idle = await background()
     await summary.hover()
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
     const hovered = await background()
     assert.notEqual(hovered, idle)
     assert.deepEqual(await label(), ['Summary'])

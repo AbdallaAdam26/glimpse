@@ -10,11 +10,12 @@ import { CallerMap } from './CallerMap'
 import { CallPath } from './CallPath'
 import { isPython, isRust } from '../../editor/languages'
 import type { diagramViews } from './diagramViews'
+import { diagramKeys } from './diagramKeys'
 import { BranchFlow } from './BranchFlow'
 import './flow.css'
 
 type Props = {
-  resumeCallPath: boolean
+  resume?: 'Call path' | 'Relationships'
   evidence?: Pick<EvidenceHandlers, 'flow' | 'relationships' | 'callPath' | 'callers'>
   workspace?: WorkspaceFile
   block: BlockContext
@@ -41,10 +42,10 @@ function conditionLabels(block: BlockContext, guards: NonNullable<BlockContext['
   })
 }
 
-export function ContextDiagram({ resumeCallPath, path, text, views, workspace, evidence, ...props }: Props) {
+export function ContextDiagram({ resume, path, text, views, workspace, evidence, ...props }: Props) {
   const { branches, choices, initial } = views
   const [selected, show] = useState<{ block: BlockContext; view: string } | undefined>(() =>
-    resumeCallPath && choices.includes('Call path') ? { block: props.block, view: 'Call path' } : undefined)
+    resume && choices.includes(resume) ? { block: props.block, view: resume } : undefined)
   const view = selected?.block === props.block ? selected.view : initial
 
   function content() {
@@ -64,7 +65,7 @@ export function ContextDiagram({ resumeCallPath, path, text, views, workspace, e
   }
 
   return <>
-    {choices.length > 1 && <div className="diagram-choice" role="group" aria-label="Diagram type">
+    {choices.length > 1 && <div className="diagram-choice" role="group" aria-label="Diagram type" onKeyDown={event => diagramKeys(event)}>
       {choices.map(choice => <button key={choice} className="action" aria-pressed={view === choice}
         onClick={event => {
           event.currentTarget.focus({ preventScroll: true })

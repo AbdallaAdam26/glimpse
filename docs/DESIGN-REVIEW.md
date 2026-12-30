@@ -30,3 +30,14 @@ Design reviewed WebKit and a second reviewer tested Chromium against the product
 | Design | Reading lost focus after dismissal. Compact Find showed all replacement controls. | Focus returns to Reading. Compact Find saves 31 px and exposes Replace via button or shortcut. |
 
 Both reviewers approved the tested browser flows. These checks used synthetic workspace data, simulated desktop commands and simulated provider responses. They do not verify native window behavior, assistive technology, live OpenCode account compatibility or billing.
+
+## Native reader and connections
+
+On December 29, 2026, the integrated development build ran in a separate Glimpse window on macOS at 1100 × 760 in dark mode. The walkthrough used the built-in sample and the tracked TypeScript session fixture.
+
+- Opened Reading and expanded OpenCode Go under Connections. Verified that Local CLI was available and dismissed settings without entering a key.
+- Opened the sample in Preview, selected readCache, inspected Context and switched the diagram from relationships to Flow. Find revealed the folded expiresAt checks. Edit copy switched to editable Source.
+- Opened the tracked fixture with the macOS picker. History → Git reported a match with HEAD. A temporary space at end of file produced one added line. Undo restored Saved and disabled Save. The fixture stayed unchanged on disk.
+- The first walkthrough exposed a repeated JSON.parse warning when Trade-offs was expanded. A WebKit regression check at 320 px verified a single warning with its line 18 link intact. The lazy reader loading state now centers its status text.
+
+The live Go check ran through the Rust adapter with a synthetic function. Interface tests simulated provider replies, cancellation and failure. No private file was submitted during the walkthrough.

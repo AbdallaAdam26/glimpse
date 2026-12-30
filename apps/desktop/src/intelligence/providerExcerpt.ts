@@ -7,11 +7,13 @@ export type Preview = { excerpt: string; mark?: { from: number; to: number } }
 
 export function providerExcerpt(path: string, text: string, block: BlockContext,
   explanation: Explanation, row: Explanation['summary']): Preview | undefined {
-  const span = citationSpan(explanation, row)
-  if (!span) return
   const snapshot = explanationSource(path, text, block)
-  if (!snapshot || span.to > snapshot.source.length) return
-  const { source } = snapshot
+  if (snapshot) return selectionExcerpt(snapshot.source, explanation, row)
+}
+
+export function selectionExcerpt(source: string, explanation: Explanation, row: Explanation['summary']): Preview | undefined {
+  const span = citationSpan(explanation, row)
+  if (!span || span.to > source.length) return
   const start = source.lastIndexOf('\n', span.anchor) + 1
   const end = source.indexOf('\n', span.anchor)
   const line = source.slice(start, end < 0 ? undefined : end)

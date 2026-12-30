@@ -3,6 +3,7 @@
 mod checkpoint;
 mod commands;
 mod files;
+mod git_review;
 pub mod go_request;
 mod history;
 mod new_file;
@@ -23,6 +24,7 @@ fn main() {
             go_request::ipc::go_begin,
             go_request::ipc::go_status,
             go_request::ipc::go_connect,
+            go_request::ipc::go_connect_cli,
             go_request::ipc::go_disconnect,
             go_request::ipc::go_cancel,
             go_request::ipc::go_explain,
@@ -35,6 +37,7 @@ fn main() {
             files::disk::read_active_disk,
             files::disk::reload::reload_active_file,
             files::disk::save_copy,
+            git_review::compare_active_git,
             commands::list_history,
             commands::read_history,
             commands::clear_history,

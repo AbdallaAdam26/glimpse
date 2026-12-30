@@ -103,6 +103,18 @@ pub(crate) async fn go_connect(
 }
 
 #[tauri::command]
+pub(crate) async fn go_connect_cli(
+    connection: State<'_, Connection>,
+    request: Request<'_>,
+) -> Result<Status> {
+    let input: super::cli::ConnectCli = decode(request)?;
+    let job = input.begin(&connection)?;
+    tauri::async_runtime::spawn_blocking(move || super::cli::connect(job, super::cli::discover))
+        .await
+        .map_err(|_| "unavailable")?
+}
+
+#[tauri::command]
 pub(crate) async fn go_explain(app: AppHandle, request: Request<'_>) -> Result<String> {
     let input: Approval = decode(request)?;
     let job = input.begin(&app.state::<Connection>())?;

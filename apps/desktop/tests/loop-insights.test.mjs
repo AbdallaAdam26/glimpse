@@ -52,7 +52,7 @@ for (const [extension, lines, line] of [
     const behavior = claim(/^(Behavior|Block summary) .*awaits work\(item\)/)
     await behavior.waitFor()
     await local.getByText('Strengths', { exact: true }).press('Space')
-    await local.getByText('Trade-offs', { exact: true }).press('Space')
+    await local.locator('summary').filter({ hasText: 'Trade-offs' }).press('Space')
     const benefit = await strength.locator('span').innerText()
     const cost = await tradeoff.locator('span').innerText()
     assert.match(benefit, /waits.*iteration.*do not overlap/i)
@@ -87,7 +87,7 @@ for (const [extension, lines, line] of [
     await status('Saved')
     await behavior.waitFor()
     await local.getByText('Strengths', { exact: true }).waitFor()
-    await local.getByText('Trade-offs', { exact: true }).waitFor()
+    await local.locator('summary').filter({ hasText: 'Trade-offs' }).waitFor()
     await app.click('Close context')
 
     await key('ControlOrMeta+Home')

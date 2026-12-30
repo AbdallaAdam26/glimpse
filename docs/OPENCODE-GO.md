@@ -1,6 +1,6 @@
 # OpenCode Go for selection explanations
 
-**Current direction.** [Decision 05a](../DECISIONS.md#05a--provider-managed-subscription-billing) supersedes the zero-overage prerequisite below. OpenCode manages subscription billing. Glimpse must disclose the provider’s settings, respect request consent and stop on quota errors. The [desktop connection](PROVIDERS.md#connect-opencode-go) implements this decision. Verification used synthetic responses. The notes below document the original investigation.
+**Current direction.** [Decision 05a](../DECISIONS.md#05a--provider-managed-subscription-billing) supersedes the zero-overage prerequisite below. OpenCode manages subscription billing. Glimpse must disclose the provider’s settings, respect request consent and stop on quota errors. The [desktop connection](PROVIDERS.md#connect-opencode-go) implements this decision. The signed-in CLI returned a live explanation for a synthetic selection on macOS. The Console route has synthetic coverage. The notes below document the original investigation.
 
 **Original decision · 2026-12-28** — Prioritize a direct Go adapter for Qwen3.8 Flash. Keep it offline and disabled until Glimpse can enforce subscription-only use. Glimpse has no in-app Go connection.
 

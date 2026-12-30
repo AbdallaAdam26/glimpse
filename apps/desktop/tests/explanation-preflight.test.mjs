@@ -3,6 +3,14 @@ import test from 'node:test'
 import { a, b } from './pinFixture.mjs'
 import { diskCheck, identity, source, workspace } from './explanationFixture.mjs'
 
+async function openPolicy(access) {
+  const toggle = access.locator('.go-automatic > summary')
+  await toggle.waitFor()
+  assert.ok(await access.locator('dl').isHidden())
+  await toggle.press('Enter')
+  await access.getByText('ChatGPT', { exact: true }).waitFor()
+}
+
 test('F8 and Preview context stay passive, explicit review passes only current workspace identity', async t => {
   const { context, page, panel, review, access, checks, calls, click } = await workspace(t)
   await context()
@@ -14,6 +22,7 @@ test('F8 and Preview context stay passive, explicit review passes only current w
   assert.deepEqual(await checks(), [])
   await page.evaluate(() => { window.reviewCommands = [] })
   await review.press('Enter')
+  await openPolicy(access)
   await access.getByText('OpenCode Go', { exact: true }).waitFor()
   assert.deepEqual(await access.locator('dt, dd').allTextContents(), [
     'ChatGPT', 'Disabled', 'Claude', 'Unsupported', 'OpenCode ACP', 'Unsupported', 'OpenCode Go', 'Manual approval required',
@@ -46,7 +55,7 @@ test('keyboard review shows only the complete folded block with LF byte count an
   await review.waitFor()
   const beforeReview = await calls()
   await review.press('Enter')
-  await access.getByText('ChatGPT', { exact: true }).waitFor()
+  await access.locator('.go-automatic > summary').waitFor()
   await access.getByText('L3–9 · ' + Buffer.byteLength(expected) + ' UTF-8 bytes (LF)').waitFor()
   const toggle = access.getByRole('button', { name: 'Review source' })
   const content = access.getByLabel('Reviewed source')
@@ -69,6 +78,7 @@ test('keyboard review shows only the complete folded block with LF byte count an
   await key('Escape')
   assert.ok(await toggle.evaluate(el => el === document.activeElement))
   assert.equal(await content.count(), 0)
+  await openPolicy(access)
   await access.getByText('OpenCode Go', { exact: true }).waitFor()
   await key('Escape')
   assert.ok(await review.evaluate(el => el === document.activeElement))
@@ -129,13 +139,13 @@ test('switching workspace files and replacing a folder cannot carry over a polic
   const { page, key, quick, panel, click, context, access, review, checks, local } = await workspace(t)
   await context()
   await review.click()
-  await access.getByText('ChatGPT', { exact: true }).waitFor()
+  await openPolicy(access)
   await quick(b)
   await context()
   assert.equal(await review.getAttribute('aria-expanded'), 'false')
   assert.deepEqual(await checks(), [identity(a)])
   await review.click()
-  await access.getByText('ChatGPT', { exact: true }).waitFor()
+  await openPolicy(access)
   await key('Control+Shift+o')
   await page.evaluate(() => { window.root = { id: 'different', name: 'other' } })
   await click('Change folder…')
@@ -158,7 +168,7 @@ test('editing the same block invalidates a pending review and keeps unsaved sour
   await release()
   assert.equal(await review.getAttribute('aria-expanded'), 'false')
   await review.press('Enter')
-  await access.getByText('ChatGPT', { exact: true }).waitFor()
+  await openPolicy(access)
   assert.deepEqual(await checks(), [identity(a), identity(a)])
   await access.getByRole('button', { name: 'Review source' }).press('Enter')
   await access.getByText('No automatic sharing · Unsaved changes').waitFor()

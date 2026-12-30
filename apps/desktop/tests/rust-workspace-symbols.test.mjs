@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { initialLoad } from './fixture.mjs'
 import { symbolWorkspace } from './workspaceSymbolFixture.mjs'
 
 const prefix = '\t/* 🌙 */ pub fn '
@@ -32,7 +33,7 @@ test('Rust workspace search selects a Unicode method and excludes imports, calls
   assert.match(await options.innerText(), new RegExp('method.*src/lib.rs.*L3 · Col ' + (prefix.length + 1), 's'))
   assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth))
   await key('Enter')
-  await editor.waitFor()
+  await editor.waitFor(initialLoad)
   assert.equal(await page.evaluate(() => getSelection().toString()), name)
   await key('F8')
   const panel = page.getByRole('complementary', { name: 'Context' })

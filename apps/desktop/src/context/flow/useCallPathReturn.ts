@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 
 type Position = {
+  view: 'Call path' | 'Relationships'
   scope: string
   index: number
   label: string
@@ -8,11 +9,12 @@ type Position = {
   outerTop: number
 }
 
-export type Origin = { line: number; offset?: number; callPath?: Position }
+export type Origin = { line: number; offset?: number; diagramPosition?: Position }
 
 function restore(panel: HTMLElement, position: Position) {
-  const tree = panel.querySelector<HTMLElement>('.call-path')
-  const button = tree?.querySelectorAll('button')[position.index]
+  const path = position.view === 'Call path'
+  const tree = panel.querySelector<HTMLElement>(path ? '.call-path' : '.block-diagram')
+  const button = tree?.querySelectorAll<HTMLButtonElement>(path ? 'button' : '.relation-node')[position.index]
   if (!tree || !button || button.getAttribute('aria-label') !== position.label) return
   panel.scrollTop = position.outerTop
   tree.scrollTop = position.top
@@ -31,12 +33,16 @@ export function useCallPathReturn(scope: string, diagram: boolean, back?: () => 
   function capture(event: MouseEvent<HTMLDivElement>) {
     if (pending) setPending(undefined)
     clicked.current = undefined
-    const button = event.target instanceof Element && event.target.closest('button')
-    const tree = button && button.closest('.call-path')
-    const label = button && button.getAttribute('aria-label')
-    if (!tree || !label) return
+    const action = event.target instanceof Element && event.target.closest('button')
+    if (!action) return
+    const path = action.closest('.call-path')
+    const button = path ? action : action.closest('.relation-item')?.querySelector<HTMLButtonElement>('.relation-node')
+    const tree = button?.closest('.block-diagram')
+    const label = button?.getAttribute('aria-label')
+    if (!tree || !label || !button || (!path && !action.closest('.relation-actions'))) return
     clicked.current = {
-      scope, label, index: Array.from(tree.querySelectorAll('button')).indexOf(button),
+      view: path ? 'Call path' : 'Relationships',
+      scope, label, index: Array.from(tree.querySelectorAll(path ? 'button' : '.relation-node')).indexOf(button),
       top: tree.scrollTop, outerTop: event.currentTarget.scrollTop,
     }
   }
@@ -63,15 +69,15 @@ export function useCallPathReturn(scope: string, diagram: boolean, back?: () => 
   }, [pending, scope, position, diagram])
 
   return {
-    panel, capture, resume: !!position,
+    panel, capture, resume: position?.view,
     origin(line: number) {
-      const callPath = clicked.current
+      const diagramPosition = clicked.current
       clicked.current = undefined
-      return callPath?.scope === scope ? { line, callPath } : line
+      return diagramPosition?.scope === scope ? { line, diagramPosition } : line
     },
     back: back && (() => {
-      const { callPath } = back()
-      setPending(diagram && callPath ? { from: scope, position: callPath } : undefined)
+      const { diagramPosition } = back()
+      setPending(diagram && diagramPosition ? { from: scope, position: diagramPosition } : undefined)
     }),
   }
 }

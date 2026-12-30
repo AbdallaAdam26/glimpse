@@ -244,6 +244,7 @@ test('loop keywords in strings and comments cannot create a walkthrough', async 
   const { key, panel, toggle, check } = await open(t, 'js', text)
   await key('F8')
   const evidence = panel.getByRole('list', { name: 'Source evidence' })
+  await panel.getByRole('button', { name: 'Show source evidence (1)' }).press('Enter')
   await evidence.getByRole('button', { name: /return label/ }).waitFor()
   assert.equal(await toggle.count(), 0)
   await check()

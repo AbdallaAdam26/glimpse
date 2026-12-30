@@ -9,13 +9,20 @@
 
 ## Connect OpenCode Go
 
+Open **Reading → Connections → OpenCode Go** to manage a session without opening source. You can also connect from Context when reviewing a block.
+
+- **Local CLI** uses an existing OpenCode sign-in on supported Unix systems. Choose this route only if you trust the installed client. Glimpse checks the local executable when connecting. The first approved request verifies model access. The client may retain an archived session containing the submitted selection and answer. Disconnecting leaves the OpenCode sign-in and any archived history intact.
+- **Console API** uses a Console key for this Glimpse session. The catalog and usage checks below apply to this route.
+
+Both routes target Qwen3.8 Flash on OpenCode Go. Review the workspace billing policy before sending. OpenCode controls usage and may charge for overflow when Use balance is enabled.
+
 1. Open a saved file from a workspace in the desktop app. Select a supported block and choose **F8 → Review AI access → OpenCode Go · Connect or review**.
-2. Enter an [OpenCode Console key](https://opencode.ai/docs/console/api/) authorized to list and request models in your workspace. Review [Use balance](https://opencode.ai/docs/console/go/#usage-beyond-limits). OpenCode can charge your balance beyond the included allowance. Acknowledge billing and choose **Connect**. Glimpse checks the catalog and usage without sending code. The session keeps the key in memory.
+2. For **Local CLI**, review transcript retention and billing, then choose **Connect local CLI**. For **Console API**, enter an [OpenCode Console key](https://opencode.ai/docs/console/api/) authorized to list and request models in your workspace. Review [Use balance](https://opencode.ai/docs/console/go/#usage-beyond-limits). OpenCode can charge your balance beyond the included allowance. Acknowledge billing and choose **Connect**. Glimpse checks the catalog and usage without sending code. The session keeps the key in memory.
 3. Review every line, including folded text. Confirm workspace permission, privacy and regional requirements for this selection. **Send selection** sends the source, instructions, response schema, request ID, revision and UTF-16 offsets to Qwen3.8 Flash through OpenCode. Glimpse adds no filenames or paths. The source may contain them.
 4. Follow line links to check the explanation. Validation checks the cited ranges, not the truth of the claims. **Cancel** suppresses later results but cannot recall submitted data or charges. Review and approve again before retrying. Glimpse never changes providers on quota errors.
 5. **Check session** reads local state. Closing the review leaves an established session connected. **Disconnect** ends it in Glimpse without revoking the Console key at OpenCode. Exit the app to clear the in-memory session.
 
-The [native commands](../apps/desktop/src-tauri/README.md#opencode-go-session-and-reviewed-selections) and browser workflows have synthetic test coverage. No live account or billing behavior was verified in this integration.
+The [native commands](../apps/desktop/src-tauri/README.md#opencode-go-session-and-reviewed-selections) and browser workflows have synthetic test coverage. On macOS, the opt-in native test received and validated a live CLI response for a synthetic doubling function using OpenCode 2.6.7. One request timed out before a shorter prompt succeeded in 90 seconds. This verifies one account and model. Console key access and billing outcomes remain unverified.
 
 ## Disk status
 

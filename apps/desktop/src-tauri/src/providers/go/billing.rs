@@ -11,10 +11,8 @@ struct Usage<'a> {
     opencode: &'a RawValue,
     #[serde(default, borrow)]
     server_tool_use: Option<&'a RawValue>,
-    #[serde(rename = "cache_creation_input_tokens")]
-    _cache_creation: Option<u64>,
-    #[serde(rename = "cache_read_input_tokens")]
-    _cache_read: Option<u64>,
+    cache_creation_input_tokens: Option<u64>,
+    cache_read_input_tokens: Option<u64>,
     #[serde(rename = "cache_creation")]
     _cache_details: Option<CacheCreation>,
     #[serde(rename = "inference_geo")]
@@ -72,7 +70,10 @@ pub(super) fn reported_go_usage(json: &str) -> bool {
     let Some(usage) = object::<Usage>(json) else {
         return false;
     };
-    if usage.input_tokens == 0 || usage.output_tokens == 0 {
+    let has_input = usage.input_tokens > 0
+        || usage.cache_creation_input_tokens.unwrap_or_default() > 0
+        || usage.cache_read_input_tokens.unwrap_or_default() > 0;
+    if !has_input || usage.output_tokens == 0 {
         return false;
     }
     if usage

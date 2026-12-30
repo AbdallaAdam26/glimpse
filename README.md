@@ -8,7 +8,7 @@ Explore a codebase at different levels of detail, from a one-sentence descriptio
 
 ## Try the desktop reader
 
-Glimpse runs local syntax analysis for JavaScript, TypeScript, Python and Rust. The desktop preview uses Tauri 2 and Rust with React and CodeMirror 6. The screenshot shows the desktop interface running in Chromium with the [bundled sample](tests/fixtures/reader/session.ts). Live model connections and Git tools remain on the roadmap.
+Glimpse runs local syntax analysis for JavaScript, TypeScript, Python and Rust. The desktop preview uses Tauri 2 and Rust with React and CodeMirror 6. The screenshot shows the desktop interface running in Chromium with the [bundled sample](tests/fixtures/reader/session.ts). The desktop app also supports reviewed OpenCode Go requests and local Git comparisons.
 
 With Node 24.24.0, npm 11.21.3, Rust 1.96.0 and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) installed, run these commands from the repository root.
 
@@ -26,9 +26,17 @@ Choose **Explore sample**. You can follow the full example without opening a per
 
 For your own code, open a file or folder and press **F8** inside a function. Use the search icon in Context to find a block by name or behavior. **Strengths** and **Trade-offs** link observations to source lines when the parser recognizes a supported pattern. See the [desktop guide](apps/desktop/README.md) for editing, local history and settings.
 
+### Personalize the reader
+
+Open **Reading** to search settings or jump to a section. Choose **Appearance** to preview a palette before applying it. On smaller screens use the palette menu. **Connections** manages OpenCode Go independently of the selected file.
+
+### Compare a file with Git
+
+Open **History → Git → Compare with HEAD** in a standard local checkout. The comparison includes unsaved editor changes. It leaves your index and working tree untouched.
+
 ### How explanations work
 
-The summaries, diagrams and line links in the sample run locally. For a saved workspace block, choose **F8 → Review AI access → OpenCode Go → Connect or review**. [Connect with a session-only Console key](docs/PROVIDERS.md#connect-opencode-go). OpenCode may charge beyond your allowance when **Use balance** is enabled. To use a separate AI tool, open a supported file from a workspace and choose **F8 → Review AI access → Review source**. When available, **Preview AI prompt** shows exactly what you can copy. Copying puts code on your system clipboard. You decide whether to share it. See [manual handoff and privacy](docs/PROVIDERS.md#manual-handoff) for response validation and provider limits.
+The summaries, diagrams and line links in the sample run locally. For a saved workspace block, choose **F8 → Review AI access → OpenCode Go → Connect or review**. [Use the signed-in OpenCode CLI or a session-only Console key](docs/PROVIDERS.md#connect-opencode-go). OpenCode may charge beyond your allowance when **Use balance** is enabled. To use a separate AI tool, open a supported file from a workspace and choose **F8 → Review AI access → Review source**. When available, **Preview AI prompt** shows exactly what you can copy. Copying puts code on your system clipboard. You decide whether to share it. See [manual handoff and privacy](docs/PROVIDERS.md#manual-handoff) for response validation and provider limits.
 
 ## Read a file or folder in the terminal
 

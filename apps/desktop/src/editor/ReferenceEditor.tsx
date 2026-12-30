@@ -1,3 +1,4 @@
+import { compactFind } from './compactFind'
 import { readingKeymap } from './readingProgress'
 import { useLayoutEffect, useRef } from 'react'
 import { historyKeymap, standardKeymap } from '@codemirror/commands'
@@ -45,7 +46,7 @@ export function ReferenceEditor({ path, text, display, blockTreatment, focusDimm
         supported ? [
           readingLanguage(path), syntaxColors, bracketMatching(), folding, focusExtension(focusDimming), blockExtension(blockTreatment),
         ] : plainTextMetrics,
-        search({ top: true }),
+        search({ top: true }), compactFind,
         keymap.of([...searchKeymap, ...historyKeymap, ...readingKeymap, ...standardKeymap]),
         EditorView.contentAttributes.of({ 'aria-label': 'Reference · ' + path, spellcheck: 'false' }),
       ],

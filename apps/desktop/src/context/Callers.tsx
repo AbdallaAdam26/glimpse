@@ -8,7 +8,7 @@ type Props = {
 export function Callers({ block, follow }: Props) {
   if (!block.callers?.length) return null
 
-  return <details className="callers" open={block.callers.length <= 3}>
+  return <details className="callers">
     <summary>Callers in this file ({block.callers.length})</summary>
     {block.callers.map(({ name, line }, index) =>
       <button key={index} className="action source-link" onClick={() => follow(line, block.line)}

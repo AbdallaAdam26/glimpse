@@ -2,17 +2,18 @@ import { useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ReportLine } from './useEvidenceLine'
 import { useEvidenceButtons } from './useEvidenceButtons'
 import type { BlockContext } from '../editor/blockContext'
+import { defaults } from '../readerSettings'
 import { useReaderPreferences } from '../useReaderSettings'
 
 type Props = {
   onEvidenceLine: ReportLine
-  facts: BlockContext['facts']
+  block: BlockContext
   language: 'Python' | 'Rust' | 'JavaScript or TypeScript'
   jump: (line: number) => void
   follow: (target: number, origin: number, offset?: number) => void
 }
 
-function evidencePair(facts: Props['facts'], index: number) {
+function evidencePair(facts: BlockContext['facts'], index: number) {
   const first = facts[index]
   const second = facts[index + 1]
   if (!first || first.line !== second?.line || first.line === facts[index - 1]?.line || first.line === facts[index + 2]?.line) return
@@ -22,12 +23,19 @@ function evidencePair(facts: Props['facts'], index: number) {
       first.label.startsWith('return ' + second.label + '(') && first.label.endsWith(')')) return 'return'
 }
 
-export function SourceEvidence({ facts, language, jump, follow, onEvidenceLine }: Props) {
+export function SourceEvidence({ block, language, jump, follow, onEvidenceLine }: Props) {
   const { evidenceRows } = useReaderPreferences().settings
   const id = useId()
   const [expanded, setExpanded] = useState(false)
   useLayoutEffect(() => setExpanded(false), [evidenceRows])
-  const visible = expanded ? facts : facts.slice(0, evidenceRows)
+  const { facts, summary } = block
+  const initial = facts.slice(0, evidenceRows)
+  const preview = evidenceRows === defaults.evidenceRows && summary && !block.partial && !block.rangesPartial
+    ? initial.filter(item => item.kind !== 'return' && item.kind !== 'guard')
+    : initial
+  const visible = expanded ? facts : preview
+  const condensed = preview.length < initial.length
+  const firstHidden = condensed ? initial.findIndex(item => !preview.includes(item)) : evidenceRows
   const button = useEvidenceButtons(onEvidenceLine, visible.length)
   const firstExtra = useRef<HTMLButtonElement>(null)
   useLayoutEffect(() => {
@@ -37,8 +45,8 @@ export function SourceEvidence({ facts, language, jump, follow, onEvidenceLine }
   if (!facts.length) return null
   const python = language === 'Python'
   const rust = language === 'Rust'
-  const remaining = facts.length - evidenceRows
-  const toggle = evidenceRows === 0
+  const remaining = facts.length - preview.length
+  const toggle = evidenceRows === 0 || condensed
     ? (expanded ? 'Hide' : 'Show') + ' source evidence (' + facts.length + ')'
     : expanded ? 'Show fewer' : 'Show ' + remaining + ' more'
   return <>
@@ -48,10 +56,10 @@ export function SourceEvidence({ facts, language, jump, follow, onEvidenceLine }
         const keyword = kind === 'return' || kind === 'throw' || (kind === 'await' && !rust)
         const code = keyword && label.startsWith(prefix + ' ') ? label.slice(prefix.length + 1) : label
         const showKind = kind !== 'import' && !(rust && kind === 'await') && !(keyword && label === prefix)
-        const paired = (index + 1 < visible.length && evidencePair(facts, index)) ||
-          (evidencePair(facts, index - 1) && (kind === 'call' ? 'call' : 'exit'))
+        const paired = (index + 1 < visible.length && evidencePair(visible, index)) ||
+          (evidencePair(visible, index - 1) && (kind === 'call' ? 'call' : 'exit'))
         return <li key={index} data-pair={paired}>
-          <button ref={index === evidenceRows ? firstExtra : undefined} className="action evidence"
+          <button ref={index === firstHidden ? firstExtra : undefined} className="action evidence"
             {...button(line, () => jump(line))}
             aria-label={(showKind ? prefix + ' ' + code : code) + ', line ' + line}>
             {showKind && paired !== 'guard' && <span>{prefix}</span>}

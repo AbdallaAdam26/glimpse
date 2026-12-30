@@ -6,16 +6,17 @@ import './sourceReview.css'
 type Props = {
   warnings: ReturnType<typeof sourceWarnings>
   label?: string
+  hint?: string
   source: string
   line: number
   jump: (line: number) => void
 }
 
-export function SourceReview({ warnings, source, line, jump, label = 'Reviewed source' }: Props) {
+export function SourceReview({ warnings, source, line, jump, label = 'Reviewed source', hint = 'Local checks may miss sensitive text.' }: Props) {
   const numbers = useMemo(() => source.split('\n').map((_, index) => line + index).join('\n'), [source, line])
 
   return <>
-    <div>Local checks may miss sensitive text.{warnings.length === 10 && ' Only the first 10 warnings are shown.'}</div>
+    <div>{hint}{warnings.length === 10 && ' Only the first 10 warnings are shown.'}</div>
     <div className="review-lines">
       <span aria-hidden="true">{numbers}</span>
       <SourceText label={label} source={source} />

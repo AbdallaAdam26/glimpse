@@ -5,7 +5,7 @@
   color: var(--dim);
   background: transparent;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   font: inherit;
   padding: 7px;
   cursor: pointer;
@@ -20,7 +20,7 @@
   width: 560px;
   max-width: calc(100vw - 26px);
   max-height: 78dvh;
-  box-shadow: 0 12px 40px #0003, 0 2px 8px #0001;
+  box-shadow: var(--shadow-dialog);
   font-size: 14px;
 }
 .shell dialog.picker::backdrop { background: #080a103d }
@@ -33,7 +33,7 @@
   font-size: 12px;
   padding: 1px 5px;
   border: 1px solid var(--edge);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--dim);
   white-space: nowrap;
@@ -56,7 +56,7 @@
 .picker input:focus { outline: 0; border-color: var(--accent) }
 .picker input::placeholder { color: var(--dim) }
 .picker ul { margin: 0; padding: 0 6px; max-height: 46dvh; max-height: round(down, 46dvh, 1lh + 16px); overflow-y: auto; scroll-padding: 5px }
-.picker li { padding: 8px 10px; border-radius: 6px; cursor: pointer; min-width: 0 }
+.picker li { padding: 8px 10px; border-radius: var(--radius-sm); cursor: pointer; min-width: 0 }
 .picker li[aria-disabled=false]:hover { background: var(--hover) }
 .picker li[aria-selected=true] { background: var(--selection); box-shadow: inset 3px 0 var(--accent) }
 .picker li[aria-selected=true]:hover { background: color-mix(in srgb, var(--selection) 88%, var(--accent)) }

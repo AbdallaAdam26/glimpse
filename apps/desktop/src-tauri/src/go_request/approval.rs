@@ -1,15 +1,26 @@
 use super::{
-    AtomicBool, DiskRead, Dispatch, Error, Mutex, Ordering, Reply, Review, Selection, Session,
+    AtomicBool, DiskRead, Dispatch, Error, Mutex, Reply, Review, Selection, Session,
     TransportFailure, WorkspaceState,
-    account::{Account, Evidence, Result},
+    account::{Account, Backend, Evidence, Result},
     connection::Job,
     contains_selection, go, go_gate,
 };
 use serde::Deserialize;
 
+#[derive(Default, Deserialize)]
+enum Route {
+    #[default]
+    #[serde(skip)]
+    Direct,
+    #[serde(rename = "cli")]
+    Cli,
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct Approval {
+    #[serde(default)]
+    route: Route,
     attempt_id: String,
     session_id: String,
     id: String,
@@ -76,6 +87,9 @@ impl Approval {
         if !self.approved || !self.privacy_approved || self.session_id != account.id {
             return Err("approval_required");
         }
+        if matches!(self.route, Route::Cli) != matches!(account.backend, Backend::Cli(_)) {
+            return Err("disconnected");
+        }
         let review = Review {
             workspace,
             files,
@@ -99,24 +113,26 @@ impl Approval {
                 Ok(session.generation())
             })
             .map_err(reason)?;
+        let key = match &account.backend {
+            Backend::Cli(runner) => {
+                return job.checked(super::cli::explain(
+                    &review, job, selected, generation, runner,
+                ));
+            }
+            Backend::Direct(key) => key,
+        };
         {
             let mut state = account.state.lock().map_err(|_| "unavailable")?;
+            super::check_cancelled(&job.cancelled).map_err(reason)?;
             state.clear_evidence(&account.expected);
         }
         let (catalog, usage) = job.checked(fetch(account, &job.cancelled))?;
         {
             let scope = go_gate::scope(&self.id).ok_or("stale")?;
             let mut state = account.state.lock().map_err(|_| "unavailable")?;
-            if job.cancelled.load(Ordering::Acquire) {
-                return Err("cancelled");
-            }
+            state.grant_selection(&scope, &job.cancelled)?;
             state.catalog = Some(catalog);
             state.usage = Some(usage);
-            state.consent.set_scope(Some(scope.clone()));
-            let consent = state.consent.review().ok_or("approval_required")?;
-            if !state.consent.grant(consent, &scope) {
-                return Err("approval_required");
-            }
             state.bind_access(&account.expected, go::Privacy::Approved);
         }
         let request = review
@@ -132,7 +148,7 @@ impl Approval {
                 send(
                     dispatch,
                     cancelled,
-                    account.client(&self.selection.request_id),
+                    super::Client::new(&account.expected, key, &self.selection.request_id),
                 )
             },
         );
@@ -140,7 +156,7 @@ impl Approval {
     }
 }
 
-fn reason(error: Error) -> &'static str {
+pub(super) fn reason(error: Error) -> &'static str {
     use go_gate::Error as Gate;
     match error {
         Error::Cancelled => "cancelled",

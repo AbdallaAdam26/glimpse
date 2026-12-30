@@ -1,6 +1,7 @@
 import { SourceInsights } from '../context/SourceInsights'
 import type { BlockContext } from '../editor/blockContext'
 import { AccessReview, type AccessWorkspace } from './AccessReview'
+import { EvidencePreview } from './EvidencePreview'
 import { useEvidence } from './useEvidence'
 import { useExplanation, type ResolveExplanation } from './useExplanation'
 import '../context/insights.css'
@@ -46,15 +47,7 @@ export function BlockExplanation(props: BlockExplanationProps) {
   if (!local && !status && !explanation && !(review && props.resolve)) return review ?? null
   const range = block.sourceRanges?.find(item => item.kind === 'block')
   const key = JSON.stringify([props.path, block.revision, block.line, block.endLine, block.name, range?.from])
-  const mark = evidence?.mark
-  const preview = evidence && <div className="explanation-evidence">
-    <small>L{evidence.line}</small>
-    <code>{mark ? <>
-      {evidence.excerpt.slice(0, mark.from)}
-      <mark>{evidence.excerpt.slice(mark.from, mark.to)}</mark>
-      {evidence.excerpt.slice(mark.to)}
-    </> : evidence.excerpt}</code>
-  </div>
+  const preview = evidence && <EvidencePreview evidence={evidence} />
 
   return <div className="block-explanation" key={key}>
     {!!local && <div role="group" aria-label="Local parser evidence">

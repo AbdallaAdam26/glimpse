@@ -139,12 +139,24 @@ export function SourceInsights({ insights = [], summary, jump, local, imported, 
   }
 
   const behavior = rows('behavior')
-  const groupBehavior = !imported && local && summary && behavior.length >= 4
+  const groupBehavior = local && summary && behavior.length > 0
   const strengths = rows('strength').map(item => link(labels.strength, item, 'strength'))
-  const tradeoffs = rows('tradeoff').map(item => link(labels.tradeoff, item, 'tradeoff'))
+  const tradeoffs = rows('tradeoff')
+  const first = local && onEvidence && tradeoffs.find(row => row.text !== summary?.text)
+  const risk = tradeoffs.length > 0 && <details ref={expandTradeoffs ? expanded : undefined}
+    open={expandTradeoffs} onToggle={onToggle} className={first ? 'local-risk' : undefined}>
+    <summary onClick={revealFirst}>
+      {first ? <span>Trade-offs</span> : 'Trade-offs'}
+      {first && <span className="risk-preview" data-insight="tradeoff">
+        <span>{first.text}</span><small>L{first.line}</small>
+      </span>}
+    </summary>
+    {tradeoffs.map(item => link(labels.tradeoff, item, 'tradeoff'))}
+  </details>
 
   return <div className="insights" role="group" aria-label={imported ? 'Imported source insights' : 'Source insights'}>
     {sentence}
+    {local && risk}
     {imported || groupBehavior ? behavior.length > 0 && <details onToggle={onToggle}>
       <summary onClick={revealFirst}>Behavior{groupBehavior && ' (' + behavior.length + ')'}</summary>
       {behaviorLinks()}
@@ -153,9 +165,6 @@ export function SourceInsights({ insights = [], summary, jump, local, imported, 
       <summary onClick={revealFirst}>Strengths</summary>
       {strengths}
     </details>}
-    {tradeoffs.length > 0 && <details ref={expandTradeoffs ? expanded : undefined} open={expandTradeoffs} onToggle={onToggle}>
-      <summary onClick={revealFirst}>Trade-offs</summary>
-      {tradeoffs}
-    </details>}
+    {!local && risk}
   </div>
 }

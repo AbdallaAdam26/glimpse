@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { start } from './fixture.mjs'
+import { initialLoad, start } from './fixture.mjs'
 
 const source = [
   'def display(value):',
@@ -18,7 +18,7 @@ async function direct(t, level = 4, width = 960) {
   const { page, key, editor } = app
   await page.evaluate(() => { window.next.path = '/project/display.py' })
   await key('Control+o')
-  await editor.waitFor()
+  await editor.waitFor(initialLoad)
   await key('F8')
   const panel = page.getByRole('complementary', { name: 'Context' })
   const active = editor.locator('.cm-activeLine')
@@ -34,6 +34,7 @@ test('F8 follows Python definitions and folded callers by keyboard without openi
   assert.doesNotMatch(await editor.innerText(), /return format_value/)
   await definition.focus()
   await key('Enter')
+  await panel.locator('.callers summary').press('Enter')
   await caller.waitFor()
   assert.match(await active.innerText(), /def format_value/)
   assert.equal(await panel.getByRole('button', { name: /^Caller / }).count(), 1)
@@ -44,6 +45,7 @@ test('F8 follows Python definitions and folded callers by keyboard without openi
   assert.match(await active.innerText(), /return format_value/)
   assert.ok(await editor.evaluate(el => document.activeElement === el))
   await click('Back')
+  await panel.locator('.callers summary').press('Enter')
   await caller.waitFor()
   assert.match(await active.innerText(), /def format_value/)
   await click('Back')
@@ -68,6 +70,7 @@ test('Python relationships keep the call origin and incoming links on narrow scr
   await click('call str')
   assert.equal(await panel.getByRole('button', { name: /^Go to definition/ }).count(), 0)
   assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth && document.body.scrollWidth <= innerWidth))
+  await panel.locator('.callers summary').press('Enter')
   await caller.click()
   await button('function display').waitFor()
   assert.match(await active.innerText(), /return format_value/)
@@ -84,6 +87,7 @@ test('Python relationships keep the call origin and incoming links on narrow scr
 test('Python edits invalidate links and Back, and shadowed calls stay unlinked in both views', async t => {
   const { page, editor, panel, click, key, definition, button, caller, status, calls, errors } = await direct(t)
   await definition.click()
+  await panel.locator('.callers summary').press('Enter')
   await caller.waitFor()
   await editor.focus()
   await key('ControlOrMeta+a')
@@ -102,9 +106,11 @@ test('Python edits invalidate links and Back, and shadowed calls stay unlinked i
   await editor.getByText('str', { exact: true }).click()
   await button('Show format_value at line 4').waitFor()
   assert.equal(await panel.locator('.callers').count(), 0)
-  await click('Undo')
+  await editor.focus()
+  await key('ControlOrMeta+z')
   await status('Saved')
   await editor.getByText('str', { exact: true }).click()
+  await panel.locator('.callers summary').press('Enter')
   await caller.waitFor()
   await caller.click()
   await definition.waitFor()

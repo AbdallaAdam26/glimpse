@@ -1,3 +1,4 @@
+import { compactFind } from './compactFind'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { standardKeymap } from '@codemirror/commands'
 import { gotoLine, search, searchKeymap } from '@codemirror/search'
@@ -41,7 +42,7 @@ export function IsolatedBlock({ path, text, block, onJump, display = defaultDisp
       extensions: [
         sourceAccess(true), lineEndings(slice.source), readingLanguage(path), syntaxColors,
         displayExtensions(path, isolated), lineNumbers({ formatNumber: n => String(absolute(n)) }),
-        search({ top: true }),
+        search({ top: true }), compactFind,
         keymap.of([{
           key: 'Enter',
           run({ state }) {

@@ -1,9 +1,10 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { TokenButtons } from './TokenButtons'
 import { defaultStyle, isCodeKey, type CodeKey, type Styles, type TokenStyle } from './tokenStyles'
 import { groups, hex, labels, palettes, parents, type Colors, type Field, type Theme } from './palette'
 
 type Props = {
+  children?: ReactNode
   inert: boolean
   theme: Theme
   colors: Colors
@@ -15,7 +16,7 @@ type Props = {
   change: (key: Field, value?: string) => void
 }
 
-export function Fields({ inert, theme, colors, styles, changeStyle, values, query, finish, change }: Props) {
+export function Fields({ children, inert, theme, colors, styles, changeStyle, values, query, finish, change }: Props) {
   const list = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const node = list.current!
@@ -70,6 +71,7 @@ export function Fields({ inert, theme, colors, styles, changeStyle, values, quer
     </section>
   })
   return <div ref={list} inert={inert} className="palette-fields" key={query + theme}>
+    {!query.trim() && children}
     {sections.some(Boolean) ? sections : <p role="status">No matching colors or styles.</p>}
   </div>
 }

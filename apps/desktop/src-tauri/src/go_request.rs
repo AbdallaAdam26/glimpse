@@ -3,6 +3,7 @@ pub(crate) use {account::Account, approval::Approval};
 
 mod account;
 mod approval;
+pub(crate) mod cli;
 mod connection;
 pub(crate) mod ipc;
 pub(crate) use connection::Connection;

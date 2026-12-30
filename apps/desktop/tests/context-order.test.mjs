@@ -46,6 +46,8 @@ for (const [width, height] of [[1280, 860], [320, 540]]) {
     await key('Escape')
     await visibleFocus(button('Preview context'))
     const row = button('return false, line 5')
+    assert.ok(await row.isHidden())
+    await panel.getByRole('button', { name: /^Show source evidence/ }).press('Enter')
     await row.waitFor()
     assert.equal(await row.locator('code').textContent(), 'false')
     await key('Escape')

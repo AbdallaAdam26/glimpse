@@ -1,4 +1,4 @@
-use super::{Client, Consent, Mutex, State, go};
+use super::{Consent, Mutex, State, cli::Runner, go};
 use std::sync::atomic::{AtomicBool, Ordering};
 use uuid::Uuid;
 use zeroize::Zeroizing;
@@ -10,13 +10,19 @@ pub(crate) struct Account {
     pub id: String,
     pub expected: go::SessionId,
     pub state: Mutex<State>,
-    key: Zeroizing<String>,
+    pub(super) backend: Backend,
+}
+
+pub(super) enum Backend {
+    Direct(Zeroizing<String>),
+    Cli(Box<Runner>),
 }
 
 fn fetch_error(error: go::TransportError) -> &'static str {
     use go::TransportError::*;
     match error {
-        Cancelled | SessionChanged => "cancelled",
+        Cancelled => "cancelled",
+        SessionChanged => "disconnected",
         InvalidHeader | Status(401 | 403) => "invalid_key",
         LimitReached | Status(429) => "limit",
         _ => "unavailable",
@@ -29,11 +35,34 @@ fn metadata_permission_failures_are_distinct_from_quota() {
     for code in [401, 403] {
         assert_eq!(fetch_error(Status(code)), "invalid_key");
     }
+    assert_eq!(
+        fetch_error(go::TransportError::SessionChanged),
+        "disconnected"
+    );
     assert_eq!(fetch_error(Status(429)), "limit");
     assert_eq!(fetch_error(Status(503)), "unavailable");
 }
 
 impl State {
+    pub(super) fn grant_selection(
+        &mut self,
+        scope: &glimpse::consent::Scope,
+        cancelled: &AtomicBool,
+    ) -> Result<()> {
+        if cancelled.load(Ordering::Acquire) {
+            return Err("cancelled");
+        }
+        if self.policy != go::Policy::SelectionOnly {
+            return Err("approval_required");
+        }
+        self.consent.set_scope(Some(scope.clone()));
+        let approval = self.consent.review().ok_or("approval_required")?;
+        self.consent
+            .grant(approval, scope)
+            .then_some(())
+            .ok_or("approval_required")
+    }
+
     pub(super) fn bind_access(&mut self, expected: &go::SessionId, privacy: go::Privacy) {
         let facts = if self.catalog.is_some() && self.usage.is_some() {
             go::Access {
@@ -57,20 +86,13 @@ impl State {
 }
 
 impl Account {
-    pub fn connect(
-        key: Zeroizing<String>,
-        cancelled: &AtomicBool,
-        fetch: impl FnOnce(&Self, &AtomicBool) -> Result<Evidence>,
-    ) -> Result<Self> {
-        if !go::valid_key(&key) {
-            return Err("invalid_key");
-        }
+    pub(super) fn new(backend: Backend) -> Self {
         let mut session = go::Session::default();
         let expected = session.begin();
         let access = expected.bind_access(go::Access::default());
-        let mut account = Self {
+        Self {
             id: Uuid::new_v4().to_string(),
-            key,
+            backend,
             expected,
             state: Mutex::new(State {
                 consent: Consent::default(),
@@ -80,7 +102,18 @@ impl Account {
                 usage: None,
                 catalog: None,
             }),
-        };
+        }
+    }
+
+    pub fn connect(
+        key: Zeroizing<String>,
+        cancelled: &AtomicBool,
+        fetch: impl FnOnce(&Self, &AtomicBool) -> Result<Evidence>,
+    ) -> Result<Self> {
+        if !go::valid_key(&key) {
+            return Err("invalid_key");
+        }
+        let mut account = Self::new(Backend::Direct(key));
         let (catalog, usage) = fetch(&account, cancelled)?;
         if cancelled.load(Ordering::Acquire) {
             return Err("cancelled");
@@ -93,17 +126,15 @@ impl Account {
     }
 
     pub fn fetch(&self, cancelled: &AtomicBool) -> Result<Evidence> {
-        let catalog =
-            go::fetch_catalog(&self.expected, &self.key, cancelled).map_err(fetch_error)?;
+        let Backend::Direct(key) = &self.backend else {
+            return Err("disconnected");
+        };
+        let catalog = go::fetch_catalog(&self.expected, key, cancelled).map_err(fetch_error)?;
         if cancelled.load(Ordering::Acquire) {
             return Err("cancelled");
         }
-        let usage = go::fetch_usage(&self.expected, &self.key, cancelled).map_err(fetch_error)?;
+        let usage = go::fetch_usage(&self.expected, key, cancelled).map_err(fetch_error)?;
         Ok((catalog, usage))
-    }
-
-    pub fn client<'a>(&'a self, conversation: &'a str) -> Client<'a> {
-        Client::new(&self.expected, &self.key, conversation)
     }
 
     pub fn end_selection(&self) {

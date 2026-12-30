@@ -81,7 +81,7 @@ test('readCache traces the missing-entry guard to JSON.parse and links its parsi
   const statement = '  return JSON.parse(entry)'
   assert.doesNotMatch(await editor.innerText(), /JSON[.]parse/)
   const insights = page.getByRole('group', { name: 'Source insights' })
-  await insights.getByText('Trade-offs', { exact: true }).press('Space')
+  await insights.locator('summary').filter({ hasText: 'Trade-offs' }).press('Space')
   const warning = insights.getByRole('button', { name: /Trade-off .*Malformed input can make JSON[.]parse throw a SyntaxError.*line 18/ })
   await warning.press('Enter')
   assert.equal(await active.innerText(), statement)

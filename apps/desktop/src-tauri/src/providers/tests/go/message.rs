@@ -147,3 +147,24 @@ fn bounds_raw_bytes_and_decoded_utf16_units() {
     input["content"][0]["text"] = json!(exact + " ");
     assert_eq!(decode(&input), Err(MessageError::TooLarge));
 }
+
+#[test]
+fn one_native_thinking_prefix_is_discarded_before_text() {
+    let mut input = envelope();
+    let text = input["content"][0].clone();
+    let prefix = json!({"type":"thinking","signature":"fixture","thinking":"fixture"});
+    input["content"] = json!([prefix, text]);
+    assert_eq!(decode(&input).unwrap(), TEXT);
+    input["content"][0]["thinking"] = json!("");
+    assert_eq!(decode(&input).unwrap(), TEXT);
+    for bad in [
+        json!([text, prefix]),
+        json!([prefix, prefix, text]),
+        json!([{"type":"tool_use","signature":"fixture","thinking":"fixture"},text]),
+        json!([{"type":"thinking","signature":"","thinking":""},text]),
+        json!([{"type":"thinking","signature":"fixture","thinking":"","input":{}},text]),
+    ] {
+        input["content"] = bad;
+        assert!(decode(&input).is_err());
+    }
+}

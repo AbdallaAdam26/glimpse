@@ -1,7 +1,7 @@
 import { editingKeymap } from './expandSyntaxSelection'
 import { readingKeymap } from './readingProgress'
 import { useLayoutEffect, useRef, useState } from 'react'
-import { history, historyKeymap, indentWithTab } from '@codemirror/commands'
+import { history, historyKeymap, indentWithTab, redoDepth, undoDepth } from '@codemirror/commands'
 import { readingLanguage, supportsContext, supportsReading } from './languages'
 import { bracketMatching } from '@codemirror/language'
 import { search, searchKeymap } from '@codemirror/search'
@@ -96,6 +96,7 @@ export function useBuffer({
     summaries.track(value)
     report.current?.(value)
   }))
+  const [edits, setEdits] = useState({ undo: false, redo: false })
   const [review, setReview] = useState(false)
   const supported = supportsReading(path)
   const complete = supported && localCompletions && !readOnly
@@ -140,6 +141,11 @@ export function useBuffer({
             if (before.canBack !== after.canBack || before.canForward !== after.canForward) location.current?.(after)
           }
           if (update.docChanged) {
+            const undo = undoDepth(update.state) > 0
+            const redo = redoDepth(update.state) > 0
+            if (undo !== (undoDepth(update.startState) > 0) || redo !== (redoDepth(update.startState) > 0)) {
+              setEdits({ undo, redo })
+            }
             if (contextSupported) context.changed()
             notify.current(serialize(update.state))
             digest.changed(update.state)
@@ -257,5 +263,5 @@ export function useBuffer({
     return updates.cancel
   }, [outlineEnabled, supported, updates])
 
-  return { editor, host, review, supported, positions, refreshHistory, observe: digest.observe }
+  return { editor, host, edits, review, supported, positions, refreshHistory, observe: digest.observe }
 }

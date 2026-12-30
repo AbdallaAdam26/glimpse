@@ -25,7 +25,6 @@
   }
   #context:not([data-expanded]) .context-views:has(.diagram-choice) .relation-graph { margin-block: 0 }
   #context:not([data-expanded]) .diagram-choice:has(+ .block-diagram .relation-graph) { padding-block: 3px }
-  #context:not([data-expanded]) .relation-node:focus { outline: 2px solid var(--active-path); outline-offset: 2px }
 }
 #context .branch-flow { padding-top: 4px; overflow-wrap: anywhere }
 .flow-tree {
@@ -65,7 +64,7 @@
   background: var(--node-bg);
   color: var(--node-label);
   border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
-  border-radius: 16px;
+  border-radius: 10px;
   font: 600 var(--glimpse-font-size, 14px)/1.4 ui-monospace, Menlo, monospace;
   text-align: left;
   cursor: pointer;

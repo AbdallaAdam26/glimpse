@@ -64,7 +64,7 @@ for (const [extension, text, line] of [
 test('TypeScript trade-offs respect the entry action and reset on unsaved changes', async t => {
   const text = 'function decode(raw: string) {\n  if (!raw) return null\n  return JSON.parse(raw)\n}'
   const { editor, page, key, local, summary, evidence, active, status, click, check } = await open(t, 'ts', text)
-  const toggle = local.getByText('Trade-offs', { exact: true })
+  const toggle = local.locator('summary').filter({ hasText: 'Trade-offs' })
   const warning = local.getByRole('button', { name: /^Trade-off .*SyntaxError.*line 3$/ })
   await key('F8')
   await toggle.waitFor()
@@ -93,7 +93,8 @@ test('TypeScript trade-offs respect the entry action and reset on unsaved change
   await summary.filter({ hasText: 'Returns 42.' }).waitFor()
   assert.equal(await toggle.count(), 0)
   assert.doesNotMatch(await local.textContent(), /JSON|SyntaxError/)
-  await click('Undo')
+  await editor.focus()
+  await key('ControlOrMeta+z')
   await status('Saved')
   await editor.getByText('decode', { exact: true }).click()
   await toggle.waitFor()

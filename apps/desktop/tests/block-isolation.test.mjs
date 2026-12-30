@@ -119,7 +119,7 @@ test('a primary undo or definition jump invalidates the open snapshot', async t 
   await key('F8')
   await trigger.click()
   await isolated.getByText('edited', { exact: true }).waitFor()
-  await page.locator('#primary-source button').getByText('Undo', { exact: true }).evaluate(button => button.click())
+  await page.locator('#primary-source').getByRole('button', { name: 'Undo', exact: true, includeHidden: true }).evaluate(button => button.click())
   await dialog.waitFor({ state: 'hidden' })
   await status('Saved')
   await trigger.click()

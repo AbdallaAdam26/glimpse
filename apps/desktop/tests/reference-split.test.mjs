@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { start } from './fixture.mjs'
+import { initialLoad, start } from './fixture.mjs'
 
 const main = 'src/app.ts'
 const other = 'lib/helper.py'
@@ -41,10 +41,10 @@ async function setup(t, width = 1100) {
   const handle = page.getByRole('separator', { name: 'Resize source and reference' })
   const picker = page.getByRole('dialog', { name: 'Open reference file' })
   const reads = async () => (await calls()).filter(([cmd]) => cmd === 'read_workspace_reference')
-  async function quick(path) {
+  async function quick(path, load) {
     await key('Control+p')
     await page.getByRole('option', { name: path, exact: true }).click()
-    await page.getByLabel('/project/' + path, { exact: true }).waitFor()
+    await page.getByLabel('/project/' + path, { exact: true }).waitFor(load)
   }
   async function choose() {
     await key('Control+k')
@@ -60,7 +60,7 @@ async function setup(t, width = 1100) {
     await key('Enter')
     await pane.waitFor()
   }
-  await quick(main)
+  await quick(main, initialLoad)
   return { ...app, primary, reference, pane, handle, reads, picker, quick, choose, open }
 }
 

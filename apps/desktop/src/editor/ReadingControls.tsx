@@ -1,3 +1,4 @@
+import { ToolButton } from './ToolButton'
 import { useLayoutEffect, useRef, type KeyboardEvent, type RefObject } from 'react'
 import { levelActions, levels, type EditorAction } from './editorActions'
 import type { EditorView } from '@codemirror/view'
@@ -45,13 +46,14 @@ function readingKey(event: KeyboardEvent, { act, exit, readingKeys: keys, onBrow
 }
 
 type Tools = Navigation & {
+  edits: { undo: boolean, redo: boolean }
   readOnly?: boolean
   controls: RefObject<HTMLDivElement | null>
   level: Level | null
 }
 
 export function Toolbar(props: Tools) {
-  const { controls, level, act, readingKeys, readOnly } = props
+  const { controls, level, act, readingKeys, readOnly, edits } = props
   const hint = navigationHint(props)
   return (
     <div className="glimpse-tools" role="group" aria-label="Editor actions"
@@ -76,13 +78,13 @@ export function Toolbar(props: Tools) {
         </div>}
       <div className="glimpse-tool-actions">
         <div>
-          {level && <button type="button" onClick={() => act('foldAll')}>Fold all</button>}
-          <button type="button" onClick={() => act('find')}>Find</button>
+          {level && <ToolButton tool="foldAll" act={act} />}
+          <ToolButton tool="find" act={act} />
         </div>
-        <div>
-          <button type="button" disabled={readOnly} onClick={() => act('undo')}>Undo</button>
-          <button type="button" disabled={readOnly} onClick={() => act('redo')}>Redo</button>
-        </div>
+        {(edits.undo || edits.redo) && <div>
+          <ToolButton tool="undo" disabled={readOnly || !edits.undo} act={act} />
+          <ToolButton tool="redo" disabled={readOnly || !edits.redo} act={act} />
+        </div>}
       </div>
     </div>
   )
