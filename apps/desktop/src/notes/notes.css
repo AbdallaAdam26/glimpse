@@ -26,7 +26,8 @@
 #notes p, #notes small, #notes .action, #notes .note-row span { font-size: 12px; color: var(--dim) }
 #notes p { margin-block: 8px }
 #notes .action { padding: 4px 7px; min-height: 26px; white-space: normal; gap: 5px }
-#notes .note-primary, #notes .note-primary span { color: var(--accent) }
+#notes .note-primary { color: var(--accent) }
+#notes .note-primary span { color: inherit }
 #notes :is(header, .note-actions) .note-primary { background: var(--active); border-radius: var(--radius-sm) }
 #notes .action:hover:enabled:not([aria-disabled=true]) { color: var(--ink); background: var(--hover) }
 #notes .action:enabled:not([aria-disabled=true]):active { background: var(--press) }
@@ -55,7 +56,7 @@
 #notes strong { font-size: 12px; font-weight: 600 }
 #notes li strong svg { color: var(--accent) }
 #notes li[data-kind=question] strong svg { color: var(--warning) }
-#notes li .note-primary { margin-right: -5px; font-variant-numeric: tabular-nums }
+#notes li .note-primary { padding-right: 2px; font-variant-numeric: tabular-nums }
 #notes code, .note-body { display: block; margin-block: 5px; white-space: pre-wrap }
 #notes code {
   color: var(--dim);
@@ -81,12 +82,18 @@
   .note-export .action span { display: none }
 }
 @media (max-width: 760px) {
-  #notes:not([hidden]) { width: 100%; height: 48%; border: none; border-top: 1px solid var(--hairline) }
+  #notes:not([hidden]) { width: 100%; height: clamp(48%, 180px, 60%); border: none; border-top: 1px solid var(--hairline) }
+  #notes:not([hidden]):has(form [role=alert]) { height: 60% }
   #notes header, #notes .note-actions { padding: 3px 8px 3px 12px }
   .note-scroll { padding: 0 12px 6px }
   #notes p, .note-export { margin-block: 4px }
-  #notes textarea { height: clamp(46px, 42dvh - 182px, 150px); min-height: 44px; margin-block: 5px 2px }
+  #notes textarea { height: clamp(46px, 42dvh - 182px, 150px); min-height: 44px; margin-block: 4px 1px; padding-block: 2px; line-height: 1.45 }
   #notes form p { margin-block: 2px }
+  #notes form .note-scroll { scroll-padding-block: 2px; padding-bottom: 12px }
+  #notes form .note-scroll:has([role=alert]) { padding-bottom: 40px }
+  #notes form .note-anchor select { min-height: 24px; padding-block: 2px }
+  #notes form .note-export [role=alert] { line-height: 1.25 }
+  #notes form .note-export [role=alert] button { min-height: 24px; padding-block: 2px }
   #notes form .note-export { margin-block: 2px; line-height: 1.35 }
   #notes input { padding-block: 4px; font-size: 12px }
   #notes li { padding-block: 4px }

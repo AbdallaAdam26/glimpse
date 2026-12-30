@@ -82,7 +82,8 @@ export function BranchFlow({ flow, conditions, text, path, block, jump, onEviden
       <button {...preview(line)} id={id + index} className="flow-node" aria-expanded={open}
         aria-controls={open ? details : undefined} aria-describedby={open ? details + '-reason' : undefined}
         aria-label={label + (label.endsWith(':') ? ' line ' : ', line ') + line}
-        onClick={() => {
+        onClick={event => {
+          event.currentTarget.focus({ preventScroll: true })
           setTarget(open ? -1 : index)
           expand(open ? -1 : index)
         }}>

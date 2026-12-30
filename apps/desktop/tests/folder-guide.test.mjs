@@ -274,3 +274,12 @@ test('unusable manifest hints fall through to main, module and finally the filen
   assert.deepEqual(await requests('open_workspace_file'), [])
   assert.deepEqual(errors, [])
 })
+
+test('an expanded reading guide leaves folder rows and keyboard hints visible after resizing', async t => {
+  const { page, key, browser, steps } = await setup(t)
+  await key('Control+Shift+o')
+  await steps.first().waitFor()
+  await page.setViewportSize({ width: 320, height: 480 })
+  assert.ok(await browser.evaluate(node => node.scrollHeight <= node.clientHeight))
+  assert.ok(await browser.locator('.folder-results').evaluate(node => node.clientHeight >= 64))
+})

@@ -18,7 +18,8 @@
 .git-tools .lifetime { flex: 1 1 210px }
 .git-review .action[aria-disabled=true] { color: var(--dim); cursor: progress }
 .git-summary { font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
-.git-summary strong { flex-wrap: nowrap; gap: 6px; font-weight: 600 }
+.git-summary strong { min-width: 0; max-width: 100%; flex-wrap: nowrap; gap: 6px; font-weight: 600 }
+.git-summary bdi { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; user-select: all }
 .git-summary svg { flex: none; color: var(--dim) }
 .git-summary code { font-size: 12px; color: var(--dim); user-select: all }
 .git-count { margin-left: auto }

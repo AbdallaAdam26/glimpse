@@ -16,7 +16,7 @@ function Result({ snapshot, buffer }: { snapshot: Snapshot; buffer: string }) {
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4">
           <circle cx="4" cy="12" r="2" /><circle cx="12" cy="4" r="2" /><path d="M4 2v8c0-4 8 0 8-4" />
         </svg>
-        <bdi>{branch ?? 'Detached HEAD'}</bdi>
+        <bdi title={branch ?? undefined}>{branch ?? 'Detached HEAD'}</bdi>
       </strong>
       {commit ? <code title={commit}>{commit.slice(0, 10)}</code> : 'No commits yet'}
       {text === null && <span>File absent from HEAD</span>}
@@ -25,7 +25,7 @@ function Result({ snapshot, buffer }: { snapshot: Snapshot; buffer: string }) {
         : <span className="git-count">{delta.added} added · {delta.removed} removed</span>}
     </div>
     {delta && count > 0 && <>
-      <p className="git-legend"><span>− HEAD</span><span>+ Editor</span>{count > delta.rows.length && ' · First 200 changed lines'}</p>
+      <p className="git-legend"><span>− HEAD</span><span>+ Editor</span>{count > delta.rows.length && 'First 200 changed lines'}</p>
       <pre className="git-lines" tabIndex={0} aria-label="Changed lines, HEAD compared with editor">
         {delta.rows.map(row => <span key={row.side + row.line} data-side={row.side}>
           <small>{row.side === 'HEAD' ? '−' : '+'} {row.line}</small>

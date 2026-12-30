@@ -1,6 +1,8 @@
 .sample-reader .filebar.sample-bar {
   background: var(--glass-raised);
   border-color: var(--hairline);
+  user-select: none;
+  -webkit-user-select: none;
 }
 .sample-identity {
   display: flex;

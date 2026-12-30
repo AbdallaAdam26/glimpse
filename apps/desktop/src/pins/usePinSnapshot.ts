@@ -55,7 +55,7 @@ export function usePinSnapshot(id: string, restore: (pins: Pin[]) => void) {
     } catch (reason) {
       if (active.current) {
         setSaved(undefined)
-        setError('Couldn’t ' + action + ' pins. ' + String(reason) + ' Reload and review before retrying.')
+        setError('Couldn’t ' + action + ' pins. ' + String(reason))
       }
     } finally {
       if (active.current) setBusy(false)

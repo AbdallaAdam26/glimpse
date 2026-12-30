@@ -1,5 +1,5 @@
 .shell dialog.pin-manager {
-  background: var(--glass-raised);
+  background: var(--panel);
   border-color: var(--hairline);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-dialog);
@@ -20,7 +20,8 @@
 .pin-lists ol { list-style: none; padding: 0; margin: 0; max-height: min(34dvh, 260px); overflow: auto }
 .pin-lists small { display: block; font-variant-numeric: tabular-nums }
 .pin-manager .choices { flex-wrap: wrap }
-.pin-manager .danger { margin-right: auto }
+.pin-manager > .choices button { gap: .25em }
+.pin-manager > .choices .danger { margin-right: auto }
 .pin-manager > .choices button:last-child { color: var(--accent); background: var(--active); font-weight: 600 }
 .pin-manager > [role=alert] { color: var(--warning) }
 .pin-manager > [role=status] { color: var(--ink) }
@@ -49,6 +50,7 @@
 @media (max-width: 460px) {
   .pin-lists { grid-template-columns: minmax(0, 1fr); gap: 6px }
   .pin-lists ol { max-height: 21dvh }
+  .pin-manager .pin-noun { display: none }
   .pin-manager .action { padding: 5px 6px; font-size: 12px }
 }
 @media (max-height: 480px) {

@@ -31,9 +31,11 @@ function Connection({ review }: { review?: Props }) {
     if (operation) message.current?.focus()
     else {
       focus.current = false
-      if (document.activeElement === message.current) message.current?.closest('.go-details')?.querySelector('summary')?.scrollIntoView({ block: 'start' })
+      if (document.activeElement !== message.current) return
+      const details = message.current?.closest('.go-details')
+      details?.querySelector(error ? '.go-actions' : 'summary')?.scrollIntoView({ block: 'start' })
     }
-  }, [operation])
+  }, [operation, error])
 
   useLayoutEffect(() => {
     if (review || operation) return

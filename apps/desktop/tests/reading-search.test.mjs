@@ -63,6 +63,11 @@ test('language search reaches tab widths in a short window and keeps failed save
   await page.evaluate(() => { window.failSave = true })
   await width.selectOption('8')
   await dialog.getByRole('alert').waitFor()
+  await page.waitForFunction(element => {
+    const viewport = element.closest('.reading-content').getBoundingClientRect()
+    const field = element.getBoundingClientRect()
+    return document.activeElement === element && field.top >= viewport.top + 4 && field.bottom <= viewport.bottom - 4
+  }, await width.elementHandle())
   await key('Escape')
   assert.ok(await focused(search))
   await search.fill('nonexistent')

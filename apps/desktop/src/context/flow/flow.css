@@ -9,10 +9,20 @@
   padding: 4px 8px;
   border-bottom: 1px solid var(--hairline);
   color: var(--dim);
-  background: var(--glass);
-  backdrop-filter: var(--chrome-blur);
+  background: var(--panel);
 }
-#context .diagram-choice button { min-height: 28px; padding: 4px 7px; font-size: 12px; color: inherit }
+#context .diagram-choice button {
+  min-height: 28px;
+  padding: 4px 7px;
+  font-size: 12px;
+  color: inherit;
+  transition: none;
+}
+#context .diagram-choice button:hover { color: var(--ink); background: var(--hover) }
+#context .diagram-choice button[aria-pressed=true]:hover {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 23%, var(--panel));
+}
 #context .diagram-choice [aria-pressed=true] {
   background: var(--active);
   color: var(--accent);
@@ -82,6 +92,7 @@
 }
 .flow-condition small { color: var(--active-path) }
 .flow-node:hover { border-color: var(--active-path); background: color-mix(in srgb, var(--active-path) 8%, var(--diagram-bg)); color: var(--ink) }
+.flow-tree .flow-node:active { background: color-mix(in srgb, var(--active-path) 16%, var(--diagram-bg)); color: var(--ink) }
 .flow-tree [data-current=true] .flow-node { box-shadow: 0 0 0 2px var(--active-path) }
 #context .flow-source { color: var(--active-path); font-size: 12px; margin-top: 4px }
 .flow-route {
@@ -118,6 +129,8 @@
 .flow-route button[aria-pressed=false]:hover { border-color: var(--active-path); color: var(--active-path) }
 .flow-route[data-taken=true] { color: var(--active-path); stroke-width: 2 }
 .flow-route [aria-pressed=true] { background: var(--active-path); color: var(--diagram-bg); border-color: transparent }
+.flow-route [aria-pressed=true]:hover { background: color-mix(in srgb, var(--active-path) 80%, var(--ink)) }
+.flow-route button:active { box-shadow: inset 0 0 0 2px var(--diagram-bg), inset 0 0 0 3px var(--active-path) }
 .flow-tree button:focus-visible { outline: 2px solid var(--active-path); outline-offset: 3px }
 @media (max-width: 760px) {
   .flow-tree { margin-top: 12px; --route-height: 52px }
@@ -174,7 +187,8 @@
 [data-overview] .flow-tree > .flow-exit { grid-area: 4 / 2 / 6 }
 [data-overview] .flow-node {
   min-height: 26px;
-  padding: 2px 7px;
+  padding: 2px 4px;
+  gap: 4px;
   line-height: 1.22;
   border-radius: 8px;
 }

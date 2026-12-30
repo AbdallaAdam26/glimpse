@@ -49,7 +49,7 @@ function Session({ selection, workspace, jump }: Props) {
   const alert = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
-    if (error) alert.current?.scrollIntoView({ block: 'nearest' })
+    if (error) alert.current?.scrollIntoView({ block: 'end' })
   }, [error])
 
   useLayoutEffect(() => {
@@ -80,8 +80,8 @@ function Session({ selection, workspace, jump }: Props) {
     <strong>Manual AI handoff</strong>
     <div>Glimpse sends nothing. Copy to a trusted tool and paste its JSON below.</div>
     <CopyPrompt workspace={workspace} prompt={prompt} onCopied={() => {
-      input.current?.focus()
-      input.current?.scrollIntoView({ block: 'nearest' })
+      input.current?.focus({ preventScroll: true })
+      input.current?.scrollIntoView({ block: 'end' })
     }} />
     <label className="handoff-response">
       Paste JSON response

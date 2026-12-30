@@ -256,3 +256,28 @@ test('narrow sample previews both local hops without moving source and expanded 
   assert.deepEqual(await requests(), [])
   assert.deepEqual(errors, [])
 })
+
+test('selected reading level and expanded Replace retain pointer feedback inside the desktop frame', async t => {
+  const { page, click, key, errors } = await sample(t, 320)
+  async function feedback(button) {
+    const background = () => button.evaluate(node => getComputedStyle(node).backgroundColor)
+    await page.mouse.move(0, 0)
+    const idle = await background()
+    await button.hover()
+    const hover = await background()
+    await page.mouse.down()
+    const pressed = await background()
+    await page.mouse.move(0, 0)
+    await page.mouse.up()
+    assert.notEqual(hover, idle)
+    assert.notEqual(pressed, hover)
+  }
+  await feedback(page.getByRole('button', { name: 'Preview', pressed: true }))
+  await click('Edit copy')
+  await key('ControlOrMeta+f')
+  const toggle = page.locator('.replace-toggle')
+  await toggle.click()
+  await feedback(toggle)
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'true')
+  assert.deepEqual(errors, [])
+})

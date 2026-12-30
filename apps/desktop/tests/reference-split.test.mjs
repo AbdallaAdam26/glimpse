@@ -331,3 +331,28 @@ test('inline summaries stay in the primary pane and out of the source save', asy
   ])
   assert.deepEqual(errors, [])
 })
+
+test('compact reference Find keeps the first result in view at the smallest split', async t => {
+  const { page, key, handle, reference, open, pane, errors } = await setup(t, 320)
+  await open()
+  await reference.waitFor()
+  await handle.focus()
+  await key('End')
+  await reference.focus()
+  await key('ControlOrMeta+f')
+  await pane.locator('input[name=search]').fill('helper')
+  await key('Enter')
+  const match = pane.locator('.cm-searchMatch').first()
+  await match.waitFor()
+  for (const height of [540, 420, 320]) {
+    await page.setViewportSize({ width: 320, height })
+    assert.ok(await pane.locator('.cm-panels-top').evaluate(el => el.scrollHeight <= el.clientHeight))
+    assert.ok(await match.evaluate(el => {
+      const row = el.getBoundingClientRect()
+      const view = el.closest('.cm-scroller').getBoundingClientRect()
+      return row.top >= view.top && row.bottom <= view.bottom
+    }))
+    assert.ok(await pane.locator('header').evaluate(el => el.scrollWidth <= el.clientWidth && el.clientHeight <= 36))
+  }
+  assert.deepEqual(errors, [])
+})

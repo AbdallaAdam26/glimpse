@@ -1,3 +1,4 @@
+import { keepFocusVisible } from './appearance/keepFocusVisible'
 import { FileIcon } from './navigation/FileIcon'
 import { ReadingKeyControls } from './ReadingKeyControls'
 import { sameKeys } from './readingKeyLabels'
@@ -14,6 +15,8 @@ import { useReadingSearch } from './readingSearch'
 import { ConnectionSettings } from './ConnectionSettings'
 import { SettingsHeading, SettingsIndex } from './SettingsIndex'
 import './reading.css'
+
+const saveError = 'Couldn’t save settings. Changes apply only to this session.'
 
 type Props = Omit<ReturnType<typeof useReaderSettings>, 'focus'> & {
   inFile: boolean
@@ -53,7 +56,8 @@ export function Reading({ inFile, settings, status, save, fileSummaries, setFile
     panel.returnValue = ''
     panel.showModal()
     content.current?.scrollTo(0, 0)
-    panel.querySelector('select')?.focus({ preventScroll: true })
+    content.current?.querySelector('select')?.focus({ preventScroll: true })
+    return keepFocusVisible(content.current)
   }, [anchor])
 
   useLayoutEffect(() => { content.current?.scrollTo(0, 0) }, [query])
@@ -65,6 +69,7 @@ export function Reading({ inFile, settings, status, save, fileSummaries, setFile
       onClick={event => setAnchor(event.currentTarget.closest<HTMLElement>('.filebar[data-quiet]') ?? event.currentTarget)}>
       <FileIcon name="reading" />{!inFile && 'Reading'}
     </button>
+    {!anchor && status === 'failed' && <span id="settings-error" hidden>{saveError}</span>}
     {anchor && <dialog id="reading" ref={dialog} aria-labelledby="reading-title"
       onKeyDown={keydown} onClose={event => {
         setAnchor(undefined)
@@ -199,7 +204,13 @@ export function Reading({ inFile, settings, status, save, fileSummaries, setFile
         </>}
         {!query && <SettingsHeading index={7} />}
         <div hidden={!matches('Reading keys')}>
-          <button ref={keysButton} className="action key-toggle" aria-expanded={keysOpen} onClick={() => setKeysOpen(!keysOpen)}>
+          <button ref={keysButton} className="action key-toggle" aria-expanded={keysOpen} onClick={() => {
+            if (!keysOpen) requestAnimationFrame(() => {
+              const section = document.getElementById('reading-section-7') ?? keysButton.current
+              section?.scrollIntoView({ block: 'start' })
+            })
+            setKeysOpen(!keysOpen)
+          }}>
             Reading keys<span aria-hidden="true">F6 · {sameKeys(settings.readingKeys) ? 'Default' : 'Custom'} {keysOpen ? '−' : '+'}</span>
           </button>
           {keysOpen && <ReadingKeyControls key={JSON.stringify(settings.readingKeys)} keys={settings.readingKeys}
@@ -210,12 +221,12 @@ export function Reading({ inFile, settings, status, save, fileSummaries, setFile
         </div>
         {!query && <SettingsHeading index={8} />}
         {matches('OpenCode Go') && <ConnectionSettings />}
-        {status === 'fallback' && <p role="status">Couldn’t load preferences. Using defaults.</p>}
-        {status === 'failed' && <p id="settings-error" role="alert">Couldn’t save settings. Changes apply only to this session.
-          <button className="action" onClick={() => save(settings)}>Retry save</button>
-        </p>}
       </div>
       <footer>
+        {status === 'fallback' && <p role="status">Couldn’t load preferences. Using defaults.</p>}
+        {status === 'failed' && <p id="settings-error" role="alert">{saveError}
+          <button className="action" onClick={() => save(settings)}>Retry save</button>
+        </p>}
         {status === 'saving' && <span role="status">Saving…</span>}
         {matches('Appearance') && <button className="action appearance-toggle" aria-haspopup="dialog"
           onClick={() => dialog.current?.close('appearance')}>Appearance<span aria-hidden="true">›</span></button>}

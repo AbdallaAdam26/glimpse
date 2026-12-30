@@ -45,11 +45,15 @@
   .flow-tree[data-layout=fork] .flow-node { min-height: 64px; padding: 14px 18px }
 }
 
-@container (min-width: 1000px) and (min-width: 56em) {
+@container (min-width: 960px) and (min-width: 56em) {
   .flow-tree[data-layout=pair] {
     grid-template-columns: minmax(0, 1fr) 100px minmax(0, 1fr) 100px minmax(0, 1fr);
-    grid-template-rows: auto auto 84px auto;
+    --route-height: 84px;
+    grid-template-rows: auto auto var(--route-height) auto;
     margin-top: 64px;
+  }
+  @media (max-height: 640px) {
+    .flow-tree[data-layout=pair] { margin-top: 12px; --route-height: 52px }
   }
   .flow-tree[data-layout=pair] .flow-step { display: contents }
   .flow-tree[data-layout=pair] .flow-step:first-child { --step: 1; --gap: 2 }
@@ -58,7 +62,7 @@
   .flow-tree[data-layout=pair] .flow-step .flow-exit { grid-area: 4 / var(--step); display: block }
   .flow-tree[data-layout=pair] > .flow-exit { grid-area: 1 / 5 / 3; display: grid; grid-template-rows: subgrid }
   .branch-flow .flow-tree[data-layout=pair] .flow-route.no { grid-area: 1 / var(--gap); --across: 1 }
-  .flow-tree[data-layout=pair] .flow-route.yes { grid-area: 2 / var(--step) / 4; --across: 0; --route-height: 84px }
+  .flow-tree[data-layout=pair] .flow-route.yes { grid-area: 2 / var(--step) / 4; --across: 0 }
   .flow-tree[data-layout=pair] .flow-step:has(.flow-condition .branch-details) .flow-route.yes { grid-row-start: 3 }
 }
 

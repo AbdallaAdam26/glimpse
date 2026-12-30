@@ -206,13 +206,36 @@
   background: var(--panel, #181b1f);
   color: var(--ink, #d9dce2);
   border: 1px solid var(--line, #292e35);
-  border-radius: 5px;
+  border-radius: var(--radius-md, 8px);
+  box-shadow: var(--shadow-popover, 0 4px 16px #0003);
   overflow: hidden;
 }
 .glimpse-editor .cm-tooltip.cm-tooltip-autocomplete > ul {
   min-width: min(16rem, 90vw);
   max-width: min(40rem, 90vw);
   font: 13px/1.5 var(--glimpse-code-font, ui-monospace, Menlo, monospace);
+}
+.glimpse-editor .cm-tooltip.cm-tooltip-autocomplete > ul > li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 3px;
+  border-radius: var(--radius-xs, 4px);
+  padding: 4px 7px;
+  line-height: 1.4;
+}
+.glimpse-editor .cm-tooltip-autocomplete .cm-completionLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.glimpse-editor .cm-tooltip-autocomplete .cm-completionDetail {
+  margin-left: auto;
+  font: 12px/1.4 system-ui, sans-serif;
+  color: var(--dim, #a3acb7);
+}
+.glimpse-editor .cm-tooltip-autocomplete li[aria-selected] .cm-completionDetail { color: inherit; }
+.glimpse-editor .cm-tooltip.cm-tooltip-autocomplete > ul > li:hover {
+  background: var(--hover, #262b31);
 }
 .glimpse-editor .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] {
   background: var(--selection, #304663);

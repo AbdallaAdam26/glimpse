@@ -8,10 +8,11 @@
   grid-template: auto minmax(0, 1fr) / 178px minmax(0, 1fr);
   font-size: 13px;
   border-color: var(--hairline);
-  background: var(--glass-raised);
+  background: var(--panel);
   box-shadow: var(--shadow-dialog);
 }
 .history[open] { display: grid }
+.history:focus { outline: 1px solid var(--edge); outline-offset: -1px }
 .history header {
   grid-column: 1 / -1;
   display: flex;
@@ -47,15 +48,15 @@
   min-height: 0;
   overflow: auto;
 }
-.history-content > .action { align-self: flex-start; color: var(--accent); background: var(--active) }
-.history-content :is(pre, .checkpoint-diff, .recovery-review, .git-review), .history-content {
+.history-content > .action, .history-review > .action { align-self: flex-start; color: var(--accent); background: var(--active) }
+.history-content :is(pre, .checkpoint-diff, .history-review, .git-review), .history-content {
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--dim) 55%, transparent) transparent;
 }
-.history-content p { margin: 0; overflow-wrap: anywhere }
+.history-content p:not(:where(.confirm-history *)) { margin: 0; overflow-wrap: anywhere }
 .history .lifetime, .history-hint, .checkpoint-info { color: var(--dim); font-size: 12px; line-height: 1.5 }
-.history-content > p[role=status]:only-of-type, .history-content > .lifetime + p[role=status] {
+.history-content > .lifetime + p[role=status] {
   margin: auto;
   text-align: center;
   color: var(--dim);
@@ -81,7 +82,7 @@
   min-height: 78px;
   overflow: auto;
 }
-.history-content > pre, .recovery-review > pre, .checkpoint-diff { flex: 1 1 auto }
+.history-content > pre, .history-review > pre, .checkpoint-diff { flex: 1 1 auto }
 .history pre {
   padding: 12px;
   tab-size: 4;
@@ -98,13 +99,14 @@
   border-top: 1px solid var(--hairline);
   padding-top: 10px;
 }
-.history-content .choices .action:first-child { margin-right: auto }
-.history-content .action { font-size: 12px; min-height: 28px; padding: 4px 8px }
+.history-content > .choices .action:first-child { margin-right: auto }
+.history-content .action:not(:where(.confirm-history *)) { font-size: 12px; min-height: 28px; padding: 4px 8px }
 .history-content .restore { color: var(--accent); background: var(--active) }
-.history-content .restore:enabled:hover { background: color-mix(in srgb, var(--accent) 22%, transparent) }
-.history-content .restore:enabled:active { background: var(--press) }
-.recovery-review { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; overflow: auto }
-.recovery-review .action:focus-visible { outline-offset: -2px }
+.history-content .restore:enabled:not([aria-disabled=true]):hover { background: color-mix(in srgb, var(--accent) 22%, transparent) }
+.history-content .restore:enabled:not([aria-disabled=true]):active { background: var(--press) }
+.history-review { flex: 1; min-height: 120px; display: flex; flex-direction: column; gap: inherit; overflow: auto }
+.history-review > select { flex: none }
+.history-review :focus-visible { outline-offset: -2px }
 .checkpoint-diff { min-height: 146px }
 @media (max-width: 710px) {
   .shell dialog.history { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); width: calc(100vw - 20px); height: min(570px, 94dvh) }
@@ -123,13 +125,20 @@
   .history-sections :is(svg, span:first-of-type) { display: none }
   .history-sections span:last-child { display: inline }
   .history-content { padding: 10px; gap: 6px; font-size: 12px; border-top: 1px solid var(--hairline) }
-  .history-content .action { padding-inline: 5px }
+  .history-content .action:not(:where(.confirm-history *)) { padding-inline: 5px }
   .history-content > .choices { padding-top: 6px }
   .history pre { padding: 8px; font-size: 12px }
-  .history .disk-legend { padding: 4px 6px; gap: 2px 8px; font-size: 12px }
+  .history .disk-legend { padding: 3px 5px; gap: 1px 5px; font-size: 12px }
+  .history .disk-navigation { gap: 3px }
+  .history .disk-navigation button { width: 26px; height: 26px }
 }
 @media (max-height: 560px) {
   .history-content { padding-block: 8px; gap: 5px }
   .history .lifetime, .history .history-hint { line-height: 1.4 }
-  .recovery-review { gap: 4px }
+  .history-review { gap: 4px }
+}
+@media (max-width: 355px) {
+  .history .disk-legend { display: grid; grid-template-columns: 1fr auto; padding-block: 2px; line-height: 1.15 }
+  .history .disk-navigation { grid-area: 1 / 2 / 3 }
+  .history .disk-legend > span { grid-column: 1 / -1 }
 }

@@ -67,8 +67,14 @@ export function PinManager({ id, name, snapshot, restore, close }: Props) {
       {message && <p ref={result} tabIndex={-1} role="status">{message}</p>}
       <div className="choices">
         <button className="action danger" disabled={busy} onClick={() => confirm('forget')}>Forget saved pins</button>
-        <button className="action" disabled={busy || !saved.pins.length} onClick={() => confirm('restore')}>Restore pins</button>
-        <button className="action" disabled={busy || !session.length} onClick={() => confirm('save')}>Save pins</button>
+        <button className="action" disabled={busy || !saved.pins.length} aria-label="Restore pins"
+          onClick={() => confirm('restore')}>
+          Restore<span className="pin-noun">pins</span>
+        </button>
+        <button className="action" disabled={busy || !session.length} aria-label="Save pins"
+          onClick={() => confirm('save')}>
+          Save<span className="pin-noun">pins</span>
+        </button>
       </div>
     </>}
     {choice && <ConfirmHistory title={confirmations[choice][0]} details={confirmations[choice][1]}

@@ -37,6 +37,9 @@ test('Reading profiles load on demand and require confirmation to replace or del
     await click(action)
     const confirm = page.getByRole('dialog', { name: action + ' “Review”?' })
     await confirm.waitFor()
+    const actions = confirm.locator('.choices')
+    assert.ok(await actions.evaluate(row =>
+      Math.abs(row.lastElementChild.getBoundingClientRect().right - row.getBoundingClientRect().right) <= 1))
     await key('Escape')
     await confirm.waitFor({ state: 'hidden' })
     assert.equal((await log()).length, action === 'Replace' ? 2 : 3)

@@ -24,7 +24,7 @@ export function Restore({ text, buffer, dirty, controls, name = 'revision', chil
   return <>
     {(error || controls.error) && <p role="alert">{error || controls.error}</p>}
     {text !== undefined && <p className="history-hint" role="status">{controls.readOnly ? 'Enable editing to restore a ' + name + '.' : text === buffer
-      ? 'This ' + name + ' matches the editor.' : controls.pending ? 'Restoring…' : 'Restore changes the editor only. Save separately to write to disk.'}</p>}
+      ? 'This ' + name + ' matches the editor.' : controls.pending ? 'Restoring…' : 'Save after restoring to update the file.'}</p>}
     <div className="choices">
       {children}
       <button className="action restore" disabled={disabled} onClick={() => {

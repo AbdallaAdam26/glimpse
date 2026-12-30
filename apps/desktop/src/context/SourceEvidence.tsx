@@ -64,7 +64,7 @@ export function SourceEvidence({ block, language, jump, follow, onEvidenceLine }
             {...button(line, () => jump(line))}
             aria-label={(showKind ? prefix + ' ' + code : code) + ', line ' + line}>
             {showKind && paired !== 'guard' && <span>{prefix}</span>}
-            {paired !== 'call' && <code>{code}</code>}
+            {paired !== 'call' && <code title={kind === 'call' ? code : undefined}>{code}</code>}
             {paired !== 'guard' && paired !== 'return' && <small>L{line}</small>}
           </button>
           {targetLine !== undefined && <button className="action definition"

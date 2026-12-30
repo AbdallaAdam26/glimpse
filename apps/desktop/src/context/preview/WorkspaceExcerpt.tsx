@@ -60,6 +60,6 @@ export function WorkspaceExcerpt({ workspace, imports, items, change, choice, ch
           onClick={() => choose('import')}>Attach imported definition…</button>}
       </>}
     {choice === 'picker' && <WorkspacePicker title="Attach workspace excerpt" id={workspace.id} current={workspace.current}
-      exclude={paths} close={() => choose()} select={relativePath => choose({ id: workspace.id, path: workspace.path, relativePath })} />}
+      exclude={paths} close={() => finish()} select={relativePath => choose({ id: workspace.id, path: workspace.path, relativePath })} />}
   </div>
 }

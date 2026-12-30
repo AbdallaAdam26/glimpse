@@ -56,7 +56,7 @@ export function SettingsIndex() {
   }, [active])
 
   function move(event: KeyboardEvent<HTMLElement>) {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    if (event.target instanceof HTMLSelectElement || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
     const items = nav.current!.querySelectorAll('button')
     const current = [...items].indexOf(event.target as HTMLButtonElement)
     const next = { Home: 0, End: items.length - 1, ArrowUp: current - 1, ArrowDown: current + 1,
@@ -81,6 +81,11 @@ export function SettingsIndex() {
         strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5"><path d={path} /></svg>}
       {name}
     </button>)}
+    <label className="section-picker">Section
+      <select value={active} onChange={event => jump(Number(event.target.value))}>
+        {sections.map(([name], index) => <option key={name} value={index}>{name}</option>)}
+      </select>
+    </label>
   </nav>
 }
 

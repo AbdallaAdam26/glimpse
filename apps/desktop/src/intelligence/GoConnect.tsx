@@ -25,6 +25,7 @@ export function GoConnect({ route, choose, connect }: Props) {
 
 function ConnectForm({ cli, connect }: { cli: boolean; connect: Props['connect'] }) {
   const input = useRef<HTMLInputElement>(null)
+  const errorId = useId()
   const [approved, setApproved] = useState(false)
   const [archive, setArchive] = useState(false)
   const [valid, setValid] = useState(false)
@@ -47,14 +48,14 @@ function ConnectForm({ cli, connect }: { cli: boolean; connect: Props['connect']
     {!cli && <label className="go-key">Console key <span>Session only</span>
       <input ref={input} type="password" autoComplete="off" autoCapitalize="off" spellCheck={false}
         onFocus={event => event.currentTarget.scrollIntoView({ block: 'nearest' })}
-        aria-invalid={invalid} onInput={event => {
+        aria-invalid={invalid} aria-describedby={invalid ? errorId : undefined} onInput={event => {
           const value = event.currentTarget.value
           const allowed = validKey(value)
           setValid(allowed)
           setInvalid(!!value && !allowed)
         }} />
     </label>}
-    {invalid && <div role="alert">Check the key for spaces or invalid characters.</div>}
+    {invalid && <div role="alert" id={errorId}>Check the key for spaces or invalid characters.</div>}
     <GoDisclosure cli={cli} />
     <div className="go-approval">
       {cli && <label className="go-consent">

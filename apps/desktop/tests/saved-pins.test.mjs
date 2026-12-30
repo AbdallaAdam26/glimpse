@@ -259,3 +259,14 @@ for (const pinned of [false, true]) {
     assert.deepEqual(errors, [])
   })
 }
+
+test('compact pin actions share one row and keep their full accessible names', async t => {
+  const { quick, toggle, manage, view } = await snapshots(t, [saved], 320)
+  await quick(a)
+  await toggle()
+  await manage()
+  await view.getByText('Saved snapshot', { exact: false }).first().waitFor()
+  const actions = ['Forget saved pins', 'Restore pins', 'Save pins']
+  const bounds = await Promise.all(actions.map(name => view.getByRole('button', { name, exact: true }).boundingBox()))
+  assert.ok(bounds.every(rect => rect.y === bounds[0].y))
+})

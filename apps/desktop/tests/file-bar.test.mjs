@@ -98,6 +98,7 @@ test('Notes keeps its selected state and draft indicator without shifting tools'
   const before = await button.boundingBox()
   await button.press('Enter')
   await add.click()
+  assert.equal(await button.getAttribute('data-status'), 'clean')
   await body.fill('Keep this note')
   assert.equal(await button.getAttribute('aria-expanded'), 'true')
   await button.click()

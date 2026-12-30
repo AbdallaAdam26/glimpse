@@ -70,6 +70,7 @@
 .recovery [aria-disabled=true], .compare-dialog [aria-disabled=true] { opacity: .5; cursor: default }
 .notice.recovery:has([role=alert], [data-issue]) { box-shadow: inset 3px 0 0 var(--warning) }
 .shell dialog.compare-dialog {
+  background: var(--panel);
   box-sizing: border-box;
   width: min(94vw, 1160px);
   height: min(88dvh, 860px);

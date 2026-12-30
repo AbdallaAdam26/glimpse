@@ -19,7 +19,7 @@
   border-radius: var(--radius-sm);
   max-width: min(38ch, 75vw);
 }
-.pins > div:hover { background: var(--hover) }
+.pins > div:not(:has([aria-disabled=true])):hover { background: var(--hover) }
 .pins > div:has([aria-current]) {
   background: var(--active);
   box-shadow: inset 0 0 0 1px var(--hairline);
@@ -34,7 +34,8 @@
 .pins .pin-file bdi { overflow: hidden; text-overflow: ellipsis }
 .pins svg { flex: none; width: 14px }
 .pins .pin-file[aria-current] { color: var(--ink); font-weight: 550 }
-.pins .action:hover { color: var(--ink) }
+.pins .action:enabled:not([aria-disabled=true]):hover { color: var(--ink) }
+.pins .pin-file[aria-disabled=true] { cursor: default; opacity: .48 }
 .pins .unpin { padding: 0 5px; margin-right: 2px; min-height: 23px }
 .pins .unpin:hover:enabled { background: var(--hairline) }
 .pins .unpin svg { width: 13px }

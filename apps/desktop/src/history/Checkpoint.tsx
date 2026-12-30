@@ -34,24 +34,27 @@ export function Checkpoint({ path, buffer, dirty, controls }: Props) {
   }
 
   return <>
-    <p className="lifetime">{disclosure} 2 MiB maximum. Source stays unchanged.</p>
-    {(error || message) && <div tabIndex={-1} ref={result} role={error ? 'alert' : 'status'}>
-      {error ? error + ' Reload to review the latest checkpoint. Your editor text is unchanged.' : message}
-    </div>}
-    {error ?
-      <button className="action" onClick={reload}>Reload checkpoint</button>
-      : !snapshot ? <p role="status">Loading checkpoint…</p> : <>
-      <DraftPreview key={'preview-' + snapshot.revision} kind="checkpoint" path={path} snapshot={snapshot} buffer={buffer} disabled={disabled} />
-      {tooLarge && <p role="alert">The editor contains {bytes.toLocaleString()} UTF-8 bytes. Checkpoints are limited to 2 MiB.</p>}
-      {snapshot.text === null ? <>
-        <p>No checkpoint saved for this file.</p>
-        <button className="action restore" disabled={disabled || tooLarge} onClick={() => ask('save')}>Save checkpoint</button>
-      </> : <Restore key={snapshot.revision} name="checkpoint" text={snapshot.text} buffer={buffer} dirty={dirty} controls={controls}>
-        <button className="action" disabled={disabled} onClick={() => ask('clear')}>Clear checkpoint</button>
-        <button className="action" disabled={disabled || tooLarge || buffer === snapshot.text}
-          onClick={() => ask('replace')}>Replace checkpoint</button>
-      </Restore>}
-    </>}
+    <div className="history-review">
+      <p className="lifetime">{disclosure} 2 MiB maximum. Source stays unchanged.</p>
+      {(error || message) && <div tabIndex={-1} ref={result} role={error ? 'alert' : 'status'}>
+        {error ? error + ' Your editor text is unchanged.' : message}
+      </div>}
+      {error ?
+        <button className="action" onClick={reload}>Reload checkpoint</button>
+        : !snapshot ? <p role="status">Loading checkpoint…</p> : <>
+        <DraftPreview key={'preview-' + snapshot.revision} kind="checkpoint" path={path} snapshot={snapshot} buffer={buffer} disabled={disabled} />
+        {tooLarge && <p role="alert">The editor contains {bytes.toLocaleString()} UTF-8 bytes. Checkpoints are limited to 2 MiB.</p>}
+        {snapshot.text === null && <>
+          <p>No checkpoint saved for this file.</p>
+          <button className="action restore" disabled={disabled || tooLarge} onClick={() => ask('save')}>Save checkpoint</button>
+        </>}
+      </>}
+    </div>
+    {!error && snapshot && snapshot.text !== null && <Restore key={snapshot.revision} name="checkpoint" text={snapshot.text} buffer={buffer} dirty={dirty} controls={controls}>
+      <button className="action" disabled={disabled} onClick={() => ask('clear')}>Clear checkpoint</button>
+      <button className="action" disabled={disabled || tooLarge || buffer === snapshot.text}
+        onClick={() => ask('replace')}>Replace checkpoint</button>
+    </Restore>}
     {choice && <ConfirmHistory busy={busy} danger={clearing || replacing}
       title={clearing ? 'Clear local checkpoint?' : replacing ? 'Replace local checkpoint?' : 'Save local checkpoint?'}
       details={clearing ? 'This removes the saved draft permanently. Your editor text and session history stay intact.'

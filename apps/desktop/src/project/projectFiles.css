@@ -22,6 +22,7 @@
   color: var(--dim);
   margin-top: 0;
 }
+#project-files label:hover { background: color-mix(in srgb, var(--bg) 94%, var(--ink)) }
 #project-files label:focus-within { outline: 2px solid var(--accent) }
 #project-files input { font: inherit; background: transparent; color: var(--ink); width: 100%; min-width: 0; border: none; outline: none; height: 30px }
 #project-files h2 { margin: 0 6px; font-size: 13px }
@@ -33,6 +34,7 @@
 #project-files svg { flex: none; color: var(--dim); width: 16px; height: 16px }
 #project-files [data-icon=next] { margin-left: auto; width: 13px }
 #project-files [aria-current] { background: var(--active); font-weight: 550 }
-#project-files :is([aria-current], :hover) > svg { color: var(--accent) }
+#project-files [aria-current]:enabled:hover { color: var(--accent) }
+#project-files :is([aria-current], button:enabled:hover) > svg { color: var(--accent) }
 #project-files p { margin: 8px 14px; overflow-wrap: anywhere; color: var(--dim) }
 #project-files [role=alert] { color: var(--warning); overflow-y: auto; max-height: 28% }

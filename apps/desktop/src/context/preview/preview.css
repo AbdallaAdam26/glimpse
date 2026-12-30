@@ -8,7 +8,10 @@
 .preview-file { margin-bottom: 6px }
 .preview-file bdi { color: var(--ink); font-weight: 550 }
 .preview-range { display: flex; gap: 8px; padding: 5px 0; align-items: start }
-label.preview-range { cursor: pointer }
+label.preview-range { cursor: pointer; border-radius: var(--radius-sm) }
+label.preview-range:hover { background: var(--hover) }
+label.preview-range:active { background: var(--press) }
+.context-preview :is(select:enabled, .excerpt-fields input:enabled):hover { border-color: var(--accent) }
 .preview-range input { margin: 2px 0 0; accent-color: var(--accent) }
 .preview-range small { display: block; font-variant-numeric: tabular-nums }
 .preview-total { margin-top: 8px; font-variant-numeric: tabular-nums }
@@ -38,4 +41,4 @@ label.preview-range { cursor: pointer }
   border-radius: 5px;
   padding: 4px 6px;
 }
-#context .copy-context:disabled { color: var(--dim); cursor: not-allowed }
+#context .copy-context[aria-disabled=true] { color: var(--dim); cursor: not-allowed }

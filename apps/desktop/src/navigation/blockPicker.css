@@ -17,7 +17,9 @@
   opacity: 0;
 }
 .block-modes span { display: block; padding: 6px 8px; border-radius: 5px }
-.block-modes label:hover span { color: var(--ink) }
+.block-modes label:hover span { background: var(--hover); color: var(--ink) }
+.block-modes label:hover input:checked + span { background: var(--active) }
+.block-modes label input:active + span { background: var(--press) }
 .block-modes input:checked + span { background: var(--line); color: var(--ink); font-weight: 550 }
 .block-modes input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: -1px }
 @media (max-width: 390px) {

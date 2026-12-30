@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import './history/dialogs.css'
 
 export function useDiscardDialog(name: string, dirty: boolean, busy: boolean, noteDraft: boolean) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -19,7 +20,7 @@ export function useDiscardDialog(name: string, dirty: boolean, busy: boolean, no
   }
 
   const prompt = (
-    <dialog onCancel={() => respond(false)} ref={dialog} aria-labelledby="question">
+    <dialog className="discard-confirm" onCancel={() => respond(false)} ref={dialog} aria-labelledby="question">
       <h2 id="question">Discard unsaved changes to {name}?</h2>
       {noteDraft && <p>Your unsaved note draft will be discarded.</p>}
       <div className="choices">

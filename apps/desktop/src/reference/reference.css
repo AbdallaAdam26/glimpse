@@ -11,6 +11,7 @@
   min-height: 0;
   min-width: 0;
   overflow: hidden;
+  container-type: size;
   font-size: 12px;
 }
 #reference header {
@@ -21,26 +22,50 @@
   gap: 2px 8px;
   padding: 4px 6px 4px 10px;
   color: var(--dim);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--hairline);
+  background: var(--glass);
   white-space: nowrap;
   user-select: none;
 }
 .reference-title, .reference-actions { display: flex; align-items: center; gap: 6px; min-width: 0 }
 .reference-title { flex: 1 0 148px }
 .reference-actions { flex: 1 0 auto; justify-content: end }
+.reference-title span:first-child { display: none }
 .reference-actions select {
+  min-height: 26px;
   font: inherit;
   color: var(--ink);
   background: var(--panel);
   border: 1px solid var(--edge);
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   padding: 3px;
   margin-right: auto;
 }
+.reference-actions select:enabled:hover { border-color: var(--dim); background: var(--hover) }
+.reference-actions select:enabled:active { background: var(--press) }
 .reference-actions select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
 #reference strong { color: var(--ink); overflow: hidden; text-overflow: ellipsis; margin-right: auto; font-weight: 550 }
 #reference .action { padding: 4px; color: inherit; line-height: 18px }
-#reference .action[aria-disabled=true] { cursor: default; opacity: .6 }
+#reference .action[aria-disabled=true] { cursor: default; opacity: .6; background: transparent }
+#reference .action:not([aria-disabled=true]):hover { color: var(--ink) }
+.split-handle[aria-orientation=horizontal] + #reference:has(.cm-search) {
+  min-height: min(132px, 56%);
+}
+#reference .cm-panels-top { flex-shrink: 0; max-height: 70%; overflow: auto }
+@container (max-height: 135px) {
+  #reference header { padding-block: 1px }
+  #reference .cm-panel.cm-search { padding-block: 2px; row-gap: 2px }
+}
+@container (max-height: 200px) {
+  #reference .cm-content { padding-block: 4px }
+}
+@container (min-width: 300px) and (max-width: 365px) {
+  .reference-title { flex: 1 1 70px; gap: 4px }
+  .reference-title span:first-child { display: flex }
+  .reference-title span:last-child { display: none }
+  .reference-title svg { width: 15px; height: 15px }
+  .reference-actions { flex-grow: 0; gap: 4px }
+}
 #reference p { margin: 10px; color: var(--dim); overflow: auto }
 #reference [role=alert] { color: var(--warning) }
 #context .reference-link {

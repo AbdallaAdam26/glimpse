@@ -10,9 +10,9 @@
   z-index: 1;
 }
 .shell[data-mac-window]:not(:has(> .pins)) .start .reading-toggle { top: 4px; right: 8px }
-@media (min-width: 940px) {
+@media (min-width: 600px) {
   .shell[data-mac-window]:has(.filebar) .title-drag { display: none }
-  .shell[data-mac-window] .filebar {
+  .shell[data-mac-window] .filebar:is(.document-bar, .sample-bar) {
     padding-left: 88px;
     min-height: 38px;
     user-select: none;

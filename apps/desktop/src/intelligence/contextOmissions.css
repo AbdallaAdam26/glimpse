@@ -16,5 +16,8 @@
   color: var(--ink);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
+  border-radius: var(--radius-sm);
 }
 .omission-lines input { margin: 0; accent-color: var(--accent) }
+.omission-lines label:hover { background: var(--hover) }
+.omission-lines label:active { background: var(--press) }

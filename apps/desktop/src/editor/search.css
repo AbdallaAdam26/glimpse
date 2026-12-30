@@ -38,6 +38,8 @@
   white-space: normal;
   overflow-wrap: anywhere;
   cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .glimpse-buffer .cm-panel.cm-search button:has(svg) {
   width: 26px;
@@ -71,10 +73,10 @@
 .glimpse-buffer .cm-panel.cm-search [name=replaceAll] {
   box-shadow: inset 0 0 0 1px var(--hairline, var(--line, #292e35));
 }
-.glimpse-buffer .cm-panel.cm-search :is(button, label):hover {
+.glimpse-buffer .cm-editor .cm-panel.cm-search :is(button, label):hover {
   background: color-mix(in srgb, currentColor 8%, transparent);
 }
-.glimpse-buffer .cm-panel.cm-search :is(button, label):active {
+.glimpse-buffer .cm-editor .cm-panel.cm-search :is(button, label):active {
   background: color-mix(in srgb, currentColor 16%, transparent);
 }
 .glimpse-buffer .cm-panel.cm-search :is(input, button):focus-visible {

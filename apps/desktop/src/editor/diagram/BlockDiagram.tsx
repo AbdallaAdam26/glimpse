@@ -41,6 +41,8 @@ export function BlockDiagram(props: Props) {
   const { block } = props
   const preview = useRelationshipEvidence(block, props.onEvidenceLine)
   const nodes = relationships(block)
+  const kinds = new Set(nodes.map(node => node.kind))
+  const title = kinds.size === 1 ? (kinds.has('call') ? 'Calls' : 'Imports') : 'Calls and imports'
   const [choice, select] = useState<{ block: BlockContext, index: number } | null>(null)
   const selected = choice?.block === block ? choice.index : null
   const graph = useRef<HTMLDivElement>(null)
@@ -106,7 +108,7 @@ export function BlockDiagram(props: Props) {
 
   return <section className="block-diagram" aria-label={'Direct relationships for ' + block.name}>
     <div className="relation-intro">
-      <h3>Calls and imports</h3>
+      <h3>{title}</h3>
       {nodes.length > 0 && <p>Select a node for source.</p>}
     </div>
     {block.partial && <p className="partial" role="status">Partial context · Some relationships may be missing.</p>}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { launch, start } from './fixture.mjs'
+import { initialLoad, launch, start } from './fixture.mjs'
 
 async function expand({ key, click }) {
   await key('F8')
@@ -45,7 +45,7 @@ test('expanded sample fits the laptop viewport and keeps trace, details and keyb
   const { page, editor, click, key, errors } = app
   await page.setViewportSize({ width: 1050, height: 680 })
   await click('Explore sample')
-  await editor.waitFor()
+  await editor.waitFor(initialLoad)
   await expand(app)
   await checkLayout(page, 3)
   const flow = page.getByRole('region', { name: 'Branch flow for validateSession' })
@@ -63,7 +63,7 @@ test('expanded sample fits the laptop viewport and keeps trace, details and keyb
   await page.setViewportSize({ width: 1440, height: 860 })
   await checkLayout(page, 3)
   assert.ok(await binding.evaluate(el => el === document.activeElement && el.getAttribute('aria-expanded') === 'true'))
-  await key('Tab')
+  await key(page.context().browser().browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab')
   await key('Enter')
   await editor.locator('.cm-activeLine').filter({ hasText: 'const expiry = session.expiresAt' }).waitFor()
   assert.ok(await editor.evaluate(el => el === document.activeElement))
@@ -75,7 +75,7 @@ test('a wide fork routes both choices to the right with large light-theme code',
   const { page, click, key, editor, errors } = app
   await page.setViewportSize({ width: 1440, height: 860 })
   await click('Explore sample')
-  await editor.waitFor()
+  await editor.waitFor(initialLoad)
   await key('F8')
   await click('Next block')
   await click('Diagram')
@@ -99,6 +99,9 @@ test('two short guards read left to right and reflow beside their exits without 
   await checkLayout(page, 2)
   const [first, second] = await page.locator('.flow-condition button.flow-node').all()
   assert.ok((await first.boundingBox()).x < (await second.boundingBox()).x)
+  assert.ok(await page.locator('.branch-flow').evaluate(flow =>
+    [...flow.querySelectorAll('.flow-exit button')].every(button =>
+      button.getBoundingClientRect().bottom <= flow.getBoundingClientRect().bottom)))
   await page.setViewportSize({ width: 900, height: 680 })
   await page.waitForFunction(() => document.querySelectorAll('.flow-route.yes[data-across]').length === 2)
   await checkLayout(page, 2)

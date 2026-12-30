@@ -47,3 +47,8 @@
 #file-matches li[aria-selected]:active { background: color-mix(in srgb, var(--accent) 24%, transparent) }
 .match-options label:has(input:enabled):hover, .match-options label:has(input:checked) { color: var(--accent) }
 .match-options :is(select, input[type=checkbox]):disabled { cursor: default }
+.match-options select:enabled { cursor: pointer }
+.match-options :is(select:enabled, .search-path input:read-write):hover {
+  background: color-mix(in srgb, var(--bg) 94%, var(--ink));
+}
+.match-options label:has(input:checked:enabled):hover { color: var(--ink) }

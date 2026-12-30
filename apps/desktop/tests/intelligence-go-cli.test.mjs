@@ -63,7 +63,16 @@ test('CLI absence and authorization failures require reconnect, quota refusal st
   await summary.click()
   await page.evaluate(() => { go.fail = 'cli_unavailable' })
   await connectCli(access)
-  await access.getByText(/Check the local installation/).waitFor()
+  const failure = access.getByText(/Check the local installation/)
+  await failure.waitFor()
+  const visible = await failure.evaluate(el => new Promise(resolve => {
+    const observer = new IntersectionObserver(([entry]) => {
+      observer.disconnect()
+      resolve(entry.intersectionRatio)
+    })
+    observer.observe(el)
+  }))
+  assert.ok(visible > 0.99, `Connection guidance only ${visible} visible`)
   assert.equal(await button('Send selection').count(), 0)
   await page.evaluate(() => { go.fail = null })
   await connectCli(access)

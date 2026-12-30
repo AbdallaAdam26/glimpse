@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
+import { draftError } from './draftError'
 
 export type Snapshot = { revision: string } & ({ text: string; savedAt: number } | { text: null; savedAt: null })
 
@@ -32,7 +33,7 @@ export function useLocalDraft(path: string, kind: 'checkpoint' | 'recovery') {
     invoke<Snapshot>('load_' + kind, { path }).then(checked).then(value => {
       if (active) setSnapshot(value)
     }, reason => {
-      if (active) setError('Couldn’t load ' + kind + '. ' + String(reason))
+      if (active) setError(draftError('load', kind, reason))
     })
     return () => { active = false }
   }, [path, kind, attempt])
@@ -58,7 +59,7 @@ export function useLocalDraft(path: string, kind: 'checkpoint' | 'recovery') {
       setSnapshot(next)
       setResult(text === null ? 'cleared' : 'saved')
     } catch (reason) {
-      if (active.current) setError((text === null ? 'Couldn’t clear ' : 'Couldn’t save ') + kind + '. ' + String(reason))
+      if (active.current) setError(draftError(text === null ? 'clear' : 'save', kind, reason))
     } finally {
       writing.current = false
       if (active.current) setBusy(false)

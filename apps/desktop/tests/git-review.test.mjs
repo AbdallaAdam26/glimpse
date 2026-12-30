@@ -29,7 +29,7 @@ for (const width of [320, 1280]) test('Git only reads the active file on request
       if (cmd !== 'compare_active_git') return invoke(cmd, args)
       window.calls.push([cmd, args])
       if (window.unavailable) throw 'Git unavailable'
-      return { branch: 'feature/limits', commit: 'ab'.repeat(20), text: 'const limit = 10\nreturn limit\n' }
+      return { branch: window.branch ?? 'feature/limits', commit: 'ab'.repeat(20), text: 'const limit = 10\nreturn limit\n' }
     }
   })
   await page.keyboard.insertText('export ')
@@ -49,6 +49,12 @@ for (const width of [320, 1280]) test('Git only reads the active file on request
   assert.equal(await panel.locator('[contenteditable=true]').count(), 0)
   assert.ok(await panel.evaluate(el => [el, el.closest('dialog'), document.documentElement].every(
     node => node.scrollWidth <= node.clientWidth + 1)))
+  const branch = 'feature/' + 'payment-discounts-'.repeat(10)
+  await page.evaluate(branch => { window.branch = branch }, branch)
+  await click('Refresh comparison')
+  const label = panel.getByText(branch)
+  assert.equal(await label.getAttribute('title'), branch)
+  assert.ok(await label.evaluate(el => el.clientHeight <= 24 && el.scrollWidth > el.clientWidth))
   await page.evaluate(() => { window.unavailable = true })
   await click('Refresh comparison')
   await panel.getByRole('alert').waitFor()

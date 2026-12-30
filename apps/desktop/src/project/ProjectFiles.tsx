@@ -77,15 +77,20 @@ export function ProjectFiles({ project, focusEditor, disabled }: Props) {
 
   function move(event: KeyboardEvent<HTMLElement>) {
     if (event.nativeEvent.isComposing || event.ctrlKey || event.metaKey || event.shiftKey) return
+    if (event.altKey && (event.key !== 'ArrowUp' || !path)) return
     const rows = Array.from(list.current?.querySelectorAll('button') ?? [])
     const index = rows.indexOf(event.target as HTMLButtonElement)
-    if (event.key === 'Escape') {
+    if (event.altKey) browse(parent)
+    else if (event.key === 'Escape') {
       if (query) { setQuery(''); input.current?.focus() }
       else focusEditor()
     } else if (event.key === 'ArrowDown') rows[Math.min(index + 1, rows.length - 1)]?.focus()
     else if (event.key === 'ArrowUp') (rows[index - 1] ?? input.current)?.focus()
     else if (event.key === 'Enter' && event.target === input.current) rows[0]?.click()
-    else if (event.key === 'ArrowLeft' && index >= 0 && path) browse(parent)
+    else if (index < 0) return
+    else if (event.key === 'Home') rows[0]?.focus()
+    else if (event.key === 'End') rows.at(-1)?.focus()
+    else if ((event.key === 'ArrowLeft' || event.key === 'Backspace') && path) browse(parent)
     else if (event.key === 'ArrowRight' && visible[index]?.directory) rows[index].click()
     else return
     event.preventDefault()
@@ -95,12 +100,12 @@ export function ProjectFiles({ project, focusEditor, disabled }: Props) {
   return <nav id="project-files" aria-label="Project files" onKeyDown={move} inert={opening}>
     <header>
       {path ? <>
-        <button className="action" aria-label="Parent folder" onClick={() => browse(parent)}><BrowserIcon icon="back" /></button>
+        <button className="action" aria-label="Parent folder" title="Parent folder · Alt ↑" aria-keyshortcuts="Alt+ArrowUp" onClick={() => browse(parent)}><BrowserIcon icon="back" /></button>
         <button className="action project-root" title={'Return to ' + name} onClick={() => browse('')}>
           <bdi>{path.split('/').at(-1)}</bdi>
         </button>
       </> : <h2 className="project-root">Project</h2>}
-      <button className="action" aria-label="Refresh files" onClick={() => browse(path)}><BrowserIcon icon="refresh" /></button>
+      <button className="action" aria-label="Refresh files" title="Refresh files" onClick={() => browse(path)}><BrowserIcon icon="refresh" /></button>
     </header>
     <label><BrowserIcon icon="search" /><input ref={input} type="search" placeholder="Filter files" aria-label="Filter project folder"
       autoComplete="off" spellCheck={false} value={query} onChange={event => setQuery(event.target.value)} /></label>

@@ -3,7 +3,7 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  background: var(--glass-raised);
+  background: var(--panel);
   backdrop-filter: var(--chrome-blur);
   border-color: var(--hairline);
   color: var(--ink);
@@ -21,7 +21,7 @@
   background-repeat: no-repeat;
 }
 #outline .symbol small { font: 11px/1.4 system-ui; font-variant-numeric: tabular-nums }
-#outline .symbol:focus-visible { background: var(--active) }
+#outline .symbol:focus { background: var(--active); outline: 2px solid var(--accent); outline-offset: -2px }
 @media (max-width: 760px) {
   .shell #outline { scroll-padding-top: 4px; padding-block: 4px }
 }

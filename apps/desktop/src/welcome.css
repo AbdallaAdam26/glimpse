@@ -83,7 +83,7 @@
   border-width: 1.5px 1.5px 0 0;
   transform: rotate(45deg);
 }
-.shell .start:not(:has(button:not(.open-file):is(:hover, :focus-visible))) > button.open-file { background: var(--hairline) }
+.shell .start:not(:has(button:is(:hover, :focus-visible))) > button.open-file:enabled { background: var(--hairline) }
 .start > .open-file svg, .start > button:enabled:hover svg { color: var(--accent) }
 .shell .start > button:enabled:is(:hover, :focus-visible) { background: var(--hover) }
 .shell .start > button:enabled:active { background: var(--press) }

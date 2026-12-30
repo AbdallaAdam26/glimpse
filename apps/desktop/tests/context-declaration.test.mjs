@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { start } from './fixture.mjs'
+import { launch, start } from './fixture.mjs'
 import { openReader } from './readerFixture.mjs'
 
 const focused = locator => locator.evaluate(el => el === document.activeElement)
@@ -23,9 +23,10 @@ for (const width of [1120, 320]) {
     assert.equal(await code.count(), 0)
     assert.ok(await fits(heading))
     assert.ok(await heading.evaluate(el => el.offsetHeight < 40))
-    await key('Tab')
+    const tab = page.context().browser().browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab'
+    await key(tab)
     assert.ok(await focused(jump))
-    await key('Tab')
+    await key(tab)
     assert.ok(await focused(toggle))
     await key('Space')
     await code.waitFor()
@@ -92,3 +93,23 @@ for (const [file, startLine, parameter, ending, body] of [
     assert.deepEqual(errors, [])
   })
 }
+
+test('long block names leave room for context and the signature reveals the full name', async t => {
+  const name = 'longName'.repeat(11)
+  const { page, key, click, errors } = await launch(t, 'function ' + name + '() { return 1 }',
+    980, { defaultLevel: 3, fontSize: 24 })
+  await key('F8')
+  const panel = page.locator('#context')
+  const jump = panel.getByRole('button', { name: 'Show ' + name + ' at line 1' })
+  for (const width of [980, 320]) {
+    await page.setViewportSize({ width, height: 540 })
+    await jump.waitFor()
+    assert.ok(await jump.locator('code').evaluate(node =>
+      node.clientHeight <= Math.ceil(parseFloat(getComputedStyle(node).lineHeight) * 2)))
+    await click('Show signature')
+    assert.ok((await panel.locator('.declaration-signature code').innerText()).includes(name))
+    assert.ok(await fits(panel))
+    await click('Hide signature')
+  }
+  assert.deepEqual(errors, [])
+})

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
+import { draftError } from './draftError'
 import { byteCount } from './useLocalDraft'
 
 type Entry = { id: string; savedAt: number; size: number }
@@ -41,7 +42,7 @@ export function useLocalRevisions(path: string) {
     let active = true
     invoke<Listing>('list_local_revisions', { path }).then(checked).then(
       value => { if (active) setList(value) },
-      reason => { if (active) setError('Couldn’t load local revisions. ' + String(reason)) },
+      reason => { if (active) setError(draftError('load', 'local revisions', reason)) },
     )
     return () => { active = false }
   }, [path, list, error])
@@ -54,7 +55,7 @@ export function useLocalRevisions(path: string) {
       if (typeof value !== 'string' || byteCount(value) !== entry.size) throw Error('Unexpected revision text.')
       setPreview({ entry, text: value })
     }).catch(reason => {
-      if (active) setError('Couldn’t read local revision. ' + String(reason))
+      if (active) setError(draftError('read', 'local revision', reason))
     })
     return () => { active = false }
   }, [path, list, entry, error])
@@ -84,7 +85,7 @@ export function useLocalRevisions(path: string) {
       select(0)
       setMessage(deleting ? 'Local revision deleted.' : 'Local revision saved.')
     } catch (reason) {
-      setError('Couldn’t ' + (deleting ? 'delete' : 'save') + ' local revision. ' + String(reason))
+      setError(draftError(deleting ? 'delete' : 'save', 'local revision', reason))
     } finally {
       setBusy(false)
     }

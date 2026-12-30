@@ -37,6 +37,11 @@ async function studio(t) {
 test('VS Code import merges only the previewed palette in one keyboard undo step until Apply', async t => {
   const { button, click, color, dialog, field, key, writes, errors } = await studio(t)
   await field('Accent').fill('#345678')
+  assert.ok(await field('Accent').evaluate(element => {
+    const viewport = element.closest('.palette-fields').getBoundingClientRect()
+    const field = element.getBoundingClientRect()
+    return field.top >= viewport.top + 3 && field.bottom <= viewport.bottom - 3
+  }))
   await button(action).focus()
   await key('Enter')
   await dialog.getByRole('status').filter({ hasText: /light palette.*Skipped 4 unsupported entries.*Apply/ }).waitFor()

@@ -44,7 +44,7 @@
   -webkit-user-select: text;
   user-select: text;
   padding: 12px;
-  background: color-mix(in srgb, var(--glass-raised) 50%, var(--panel));
+  background: var(--panel);
   -webkit-backdrop-filter: var(--chrome-blur);
   backdrop-filter: var(--chrome-blur);
   color: var(--dim);

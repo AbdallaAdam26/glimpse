@@ -52,6 +52,29 @@ test('keyboard selection includes only confirmed whole lines, counts exact bytes
   assert.deepEqual(errors, [])
 })
 
+test('returning to a line input reveals both labels below the Context header', async t => {
+  const { page, first, last, key, choose, errors } = await setup(t, { width: 360 })
+  await choose()
+  await first.waitFor()
+  const fields = page.locator('.excerpt-fields')
+  const visible = () => fields.evaluate(node => {
+    const frame = node.closest('#context > section').getBoundingClientRect()
+    const row = node.getBoundingClientRect()
+    return row.top >= frame.top + 3 && row.bottom <= frame.bottom - 3
+  })
+  assert.ok(await visible())
+  await first.fill('2')
+  await last.fill('4')
+  await page.getByLabel('Copy limit').first().focus()
+  await last.evaluate(input => input.scrollIntoView({ block: 'start' }))
+  await last.focus()
+  assert.ok(await visible())
+  await key('Shift+Tab')
+  assert.ok(await focused(first))
+  assert.ok(await visible())
+  assert.deepEqual(errors, [])
+})
+
 test('changed text outside the excerpt and revoked access both block clipboard writes', async t => {
   const { page, include, preview, copy, copies, source, reads, errors } = await setup(t, { python: true })
   await include()

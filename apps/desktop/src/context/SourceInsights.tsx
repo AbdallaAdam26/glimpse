@@ -29,7 +29,8 @@ function revealFirst(event: SyntheticEvent<HTMLElement>) {
     if (!panel || !first) return
     const bounds = panel.getBoundingClientRect()
     const top = summary.getBoundingClientRect().top - bounds.top
-    const bottom = first.getBoundingClientRect().bottom - bounds.bottom
+    const clearance = parseFloat(getComputedStyle(group).scrollMarginBottom) || 0
+    const bottom = first.getBoundingClientRect().bottom + clearance - bounds.bottom
     if (top < 0) panel.scrollTop += top - 3
     else if (bottom > 0) panel.scrollTop += Math.min(top, bottom + 4)
   })

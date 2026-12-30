@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { initialLoad } from './fixture.mjs'
 import { setup, source } from './appearanceFixture.mjs'
 
 const saved = {
@@ -16,7 +17,7 @@ const tokenStyle = token => token.evaluate(el => {
 test('keyboard comparison keeps the same dirty editor, draft redo and source undo at narrow width', async t => {
   const { page, key, editor, open, dialog, click, field, writes, status, errors } = await setup(t, saved, 320)
   await key('Control+o')
-  await editor.waitFor()
+  await editor.waitFor(initialLoad)
   await page.keyboard.insertText('export ')
   await status('Unsaved')
   const keyword = editor.getByText('function', { exact: true })

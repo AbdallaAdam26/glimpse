@@ -48,6 +48,8 @@
   box-shadow: 0 0 0 3px var(--active, var(--hover));
 }
 :is(#context, .go-settings) .go-session a { color: var(--accent); text-underline-offset: 2px }
+:is(#context, .go-settings) .go-session a:hover { color: var(--ink) }
+:is(#context, .go-settings) .go-billing-url:hover { border-color: var(--dim) }
 :is(#context, .go-settings) .go-actions .action {
   color: var(--dim);
   font-size: 12px;
@@ -74,6 +76,7 @@
 }
 :is(#context, .go-settings) .go-session [tabindex="-1"] { border-radius: var(--radius-xs, 4px) }
 :is(#context, .go-settings) .go-session [data-next] { scroll-margin-block: 44px 8px }
+#context .go-session .go-answer { scroll-margin-block-start: 1px }
 :is(#context, .go-settings) .go-session .go-info[open] {
   margin-block: 6px;
   padding: 2px 10px 8px;

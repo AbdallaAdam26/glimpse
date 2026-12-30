@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { checkWorkspace, type ReviewWorkspace } from './checkWorkspace'
 
 async function writePrompt(workspace: ReviewWorkspace, prompt: string, signal: AbortSignal) {
@@ -35,6 +35,11 @@ export function CopyPrompt({ workspace, prompt, onCopied }: Props) {
     if (retry || (allowed && status === 'idle')) actions.current?.scrollIntoView({ block: 'nearest' })
   }, [allowed, status])
 
+  const focusResponse = useEffectEvent(onCopied)
+  useLayoutEffect(() => {
+    if (folded) focusResponse()
+  }, [folded])
+
   async function copy(button: HTMLButtonElement) {
     if (!allowed || pending.current) return
     button.focus({ preventScroll: true })
@@ -46,10 +51,7 @@ export function CopyPrompt({ workspace, prompt, onCopied }: Props) {
       if (!controller.signal.aborted) {
         setAllowed(false)
         setStatus('copied')
-        if (document.activeElement === button) {
-          setFolded(true)
-          onCopied()
-        }
+        if (document.activeElement === button) setFolded(true)
       }
     } catch {
       if (!controller.signal.aborted) setStatus('failed')

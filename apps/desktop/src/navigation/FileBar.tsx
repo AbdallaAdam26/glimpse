@@ -55,7 +55,10 @@ export function FileBar({ trail, jump, panel, panelKey, busy, noteStatus, projec
           onClick={() => toggle('notes')}><FileIcon name="notes" /></button>
         <div {...overflow.group}>
           <button className="action file-tool" aria-label="History" data-hint="History" disabled={!!busy} aria-haspopup="dialog"
-            onClick={history}><FileIcon name="history" /></button>
+            onClick={event => {
+              if (!overflow.more) event.currentTarget.focus({ preventScroll: true })
+              history()
+            }}><FileIcon name="history" /></button>
           {!projectControl && folder}
         </div>
       </>}

@@ -22,6 +22,9 @@ export function Route({ answer, condition, destination, targetId, taken, trace }
       <line x1="50%" x2="50%" y2="100%" markerEnd={'url(#' + marker + ')'} />
     </svg>
     <button aria-pressed={taken} aria-describedby={targetId} aria-label={answer + ' · ' + condition + ', to line ' + destination}
-      onClick={trace}>{answer}</button>
+      onClick={event => {
+        event.currentTarget.focus({ preventScroll: true })
+        trace()
+      }}>{answer}</button>
   </div>
 }

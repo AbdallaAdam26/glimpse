@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { initialLoad } from './fixture.mjs'
 import { setup, source } from './appearanceFixture.mjs'
 
 test('startup studio previews 28 searchable colors, keeps controls readable and cancels without writing', async t => {
@@ -109,7 +110,7 @@ test('invalid settings, incomplete colors and failed saves remain recoverable', 
 test('live file and diagram use the palette without losing editor identity, dirty text or undo', async t => {
   const { page, editor, key, status, open, click, field, errors } = await setup(t, 'reject')
   await key('Control+o')
-  await editor.waitFor()
+  await editor.waitFor(initialLoad)
   await page.keyboard.type('export ')
   await status('Unsaved')
   await key('F8')
@@ -138,7 +139,7 @@ test('live file and diagram use the palette without losing editor identity, dirt
 test('narrow file preview leaves code visible and light mode carries into folders, history and discard', async t => {
   const { page, open, click, key, editor, dialog, field, errors } = await setup(t, undefined, 360)
   await key('Control+o')
-  await editor.waitFor()
+  await editor.waitFor(initialLoad)
   await open()
   await click('Light')
   const first = await editor.locator('.cm-line').first().boundingBox()

@@ -127,3 +127,18 @@ test('same-file stale symbols keep edits and notes, and guarded switches preserv
   assert.equal(await draft.inputValue(), 'keep this')
   assert.deepEqual(errors, [])
 })
+
+test('keyboard selection stays in view when a symbol list shrinks', async t => {
+  const text = Array.from({ length: 24 }, (_, i) => 'function readEntry' + i + '() {}').join('\n')
+  const { page, search, key, dialog } = await symbolWorkspace(t, [{ relativePath: 'src/main.ts', text }], 1080)
+  await search()
+  await key('PageDown')
+  await page.setViewportSize({ width: 320, height: 480 })
+  await page.waitForFunction(() => {
+    const row = document.querySelector('#file-matches [aria-selected=true]')
+    const bounds = row.parentElement.getBoundingClientRect()
+    const selected = row.getBoundingClientRect()
+    return selected.top >= bounds.top && selected.bottom <= bounds.bottom
+  })
+  assert.match(await dialog.locator('[aria-selected=true]').innerText(), /readEntry10/)
+})

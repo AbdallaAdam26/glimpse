@@ -16,6 +16,8 @@ type Props = {
   close: () => void
 }
 
+const storage = 'Stored locally with a source line excerpt.'
+
 export default function Notes({ store, caret, text, jump, close }: Props) {
   const { busy, ready, error, full, draft } = store
 
@@ -31,15 +33,24 @@ export default function Notes({ store, caret, text, jump, close }: Props) {
     panel.current?.querySelector<HTMLElement>(draft ? 'textarea' : 'header button:enabled')?.focus()
   }, [busy, draft !== undefined])
 
+  const exportFailed = !!draft && store.markdown.result?.failed
+  useLayoutEffect(() => {
+    if (busy) return
+    const warning = error || store.changed || exportFailed
+    const selector = warning ? '[role="alert"]' : '.note-anchor'
+    panel.current?.querySelector(selector)?.scrollIntoView({ block: 'start' })
+  }, [busy, error, store.changed, exportFailed, draft?.note.id])
+
   function create() {
     if (caret) store.setDraft({ note: { id: crypto.randomUUID(), kind: 'note', body: '', anchor: caret } })
   }
 
+  const status = busy === 'saving' ? 'Saving notes…' : 'Loading notes…'
   const notices = <>
-    <p className="note-storage">Stored locally with a source line excerpt.</p>
+    {(draft || !store.notes.length) && <p className="note-storage">{storage}</p>}
     <NoteExport store={store} />
     {!busy && !caret && <p role="status">Can’t attach here. Try a nonblank line in a complete file.</p>}
-    {busy && <p role="status">{busy === 'saving' ? 'Saving notes…' : 'Loading notes…'}</p>}
+    {!draft && busy && <p role="status">{status}</p>}
     {error && <p role="alert">{error} <button className="action" type="button" onClick={store.reload}>Reload notes</button></p>}
     {!draft && full && <p role="status">Limit reached · 200 notes in this file.</p>}
   </>
@@ -53,7 +64,8 @@ export default function Notes({ store, caret, text, jump, close }: Props) {
     <header>
       <FileIcon name="notes" />
       <h2 id="notes-title">Notes</h2>
-      {ready && !!store.notes.length && <span className="note-total">{store.notes.length}</span>}
+      {ready && !!store.notes.length && <span className="note-total" title={storage}>{store.notes.length}</span>}
+      {draft && busy && <small role="status">{status}</small>}
       {!draft && <button className="action note-primary" disabled={!ready || !caret || !!busy || full}
         onClick={create}>
         <NoteIcon name="add" />New{caret && ' · L' + caret.line}

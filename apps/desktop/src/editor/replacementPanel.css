@@ -27,6 +27,7 @@
 }
 .glimpse-replacements button:last-of-type { border-color: var(--accent, #9cc5fe); }
 .glimpse-replacements button:hover { background: var(--selection, #304663); }
+.glimpse-replacements button:active { background: var(--press, #394858); }
 .glimpse-replacements :focus-visible { outline: 2px solid var(--accent, #9cc5fe); outline-offset: 1px; }
 .glimpse-replacements ol {
   margin: 5px 0 0;

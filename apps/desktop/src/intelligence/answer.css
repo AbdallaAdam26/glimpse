@@ -37,6 +37,7 @@
   color: var(--dim);
 }
 #context .review-answer details { border-top: 1px solid var(--hairline) }
+#context .go-answer details { scroll-margin-block-end: 2lh }
 #context .review-answer details > summary {
   padding: 5px 6px;
   font-weight: 550;
@@ -59,3 +60,8 @@
   border: 1px solid var(--hairline);
 }
 #context .review-answer .answer-hint { margin-top: 4px; color: var(--dim) }
+@media (max-height: 640px) {
+  #context .review-answer { padding-top: 4px }
+  #context .review-answer > strong { margin-bottom: 3px }
+  #context .review-answer .explanation-evidence { padding-block: 4px }
+}

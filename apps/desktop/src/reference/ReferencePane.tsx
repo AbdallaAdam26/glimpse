@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { FileIcon } from '../navigation/FileIcon'
 import type { Settings } from '../readerSettings'
 import { supportsReading } from '../editor/languages'
 import { ReferenceEditor } from '../editor/ReferenceEditor'
@@ -59,6 +60,7 @@ function ReferenceSnapshot({ id, path, current, request, size, settings, settled
     style={{ flexBasis: size + '%' }}>
     <header>
       <div className="reference-title">
+        <span title="Read-only"><FileIcon name="lock" /></span>
         <strong title={relativePath} dir="rtl"><bdi>{relativePath}</bdi></strong>
         <span>Read-only</span>
       </div>
@@ -70,7 +72,7 @@ function ReferenceSnapshot({ id, path, current, request, size, settings, settled
           <option value="4">Source</option>
         </select>}
         <button className="action" aria-disabled={pending} onClick={() => { if (!pending) refresh() }}>Refresh</button>
-        <button className="action" aria-label="Close reference" onClick={close} autoFocus>Close</button>
+        <button className="action" aria-label="Close reference" title="Close reference" onClick={close} autoFocus><FileIcon name="close" /></button>
       </div>
     </header>
     {pending && <p role="status">Reading reference…</p>}

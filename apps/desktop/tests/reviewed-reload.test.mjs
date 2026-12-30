@@ -62,7 +62,7 @@ test('changed text rejects a review, preserves edits and requires refresh before
   await reload.click()
   await page.evaluate(() => { window.disk = 'const newer = 4' })
   await click('Confirm reload')
-  await dialog.getByRole('alert').getByText(/changed since review/).waitFor()
+  await dialog.getByRole('alert').getByText(/changed since review\. Refresh to review again\./).waitFor()
   assert.ok(await reload.isDisabled())
   assert.ok(await prior.evaluate(el => el.isConnected))
   await status('Unsaved')

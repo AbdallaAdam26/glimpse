@@ -62,6 +62,7 @@ test('canceled, excluded and delayed pin opens preserve unsaved source and F9 dr
   await click('Discard and open…')
   await page.waitForFunction(() => !!window.finish)
   assert.ok(await pin(a).isDisabled())
+  assert.equal(await pin(a).evaluate(node => getComputedStyle(node).cursor), 'default')
   await pin(a).evaluate(node => node.click())
   await page.evaluate(() => window.finish())
   await page.getByRole('alert').getByText(/Excluded by workspace rules/).waitFor()

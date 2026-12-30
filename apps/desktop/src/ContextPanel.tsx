@@ -103,7 +103,9 @@ export function ContextPanel({ autoFocus = true, browseBlocks, workspaceFile: wo
       </button>
     </header>
     {!block ? <p>
-      <span role="status">Place the caret in a {language} function or method.</span>
+      <span role="status">{steps.position?.level === 1
+        ? 'Select a function or method in Outline.'
+        : 'Place the caret in a ' + language + ' function or method.'}</span>
       {browseBlocks && <button type="button" className="action browse-blocks" aria-haspopup="dialog"
         onClick={event => {
           event.currentTarget.focus()

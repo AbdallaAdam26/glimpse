@@ -10,7 +10,6 @@ import type { RecoveryState } from './history/useRecoveryDraft'
 import { Revision } from './history/Revision'
 import type { HistorySource } from './history/Restore'
 import './history/history.css'
-import './history/dialogs.css'
 
 type Entry = { id: string; savedAt: number; size: number }
 
@@ -61,7 +60,6 @@ export function History({ path, buffer, dirty, controls, recovery }: Props) {
       controls.resetError()
       if (name === 'Recovery draft') recovery.dismiss()
       show(name)
-      close.current?.focus()
     }} />
     <div className="history-content" key={section}>
       {section === 'Git' ? <GitReview key={path} path={path} buffer={buffer} dirty={dirty} />

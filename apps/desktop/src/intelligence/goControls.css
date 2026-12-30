@@ -36,8 +36,11 @@
   color: var(--ink);
   box-shadow: inset 0 0 0 1px var(--hairline, var(--edge)), 0 1px 3px #0002;
 }
+:is(#context, .go-settings) .go-routes label:has(:checked):hover {
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+}
 :is(#context, .go-settings) .go-routes label:has(:checked) svg { color: var(--accent) }
-:is(#context, .go-settings) .go-routes label:has(:active) { background: var(--press, var(--hover)) }
+:is(#context, .go-settings) .go-routes label:has(:active):hover { background: var(--press, var(--hover)) }
 :is(#context, .go-settings) .go-routes label:has(:focus-visible) { outline: 2px solid var(--accent) }
 :is(#context, .go-settings) .go-key {
   display: grid;
@@ -84,7 +87,7 @@
   text-wrap: pretty;
 }
 :is(#context, .go-settings) .go-consent:hover { background: var(--hover) }
-:is(#context, .go-settings) .go-consent:has(:checked) { background: var(--active, var(--hover)) }
+:is(#context, .go-settings) .go-consent:has(:checked):not(:hover) { background: var(--active, var(--hover)) }
 :is(#context, .go-settings) .go-consent:has(:disabled) { color: var(--dim); cursor: default }
 :is(#context, .go-settings) .go-consent input {
   flex: none;

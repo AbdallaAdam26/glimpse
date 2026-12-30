@@ -133,6 +133,8 @@
 @media (600px <= width <= 720px) {
   .filebar:not(.sample-bar, [data-quiet]) { padding-inline: 8px; gap: 0; font-size: 12px }
   .filebar .file-tool, .filebar .command-entry { width: 27px }
+}
+@media (600px <= width < 940px) {
   .filebar .filepath:has(.symbol-trail) { padding-right: 8px }
   .filebar .filepath .symbol-trail:has(~ .status[data-active]) { margin-right: 64px }
   .filebar .filepath .status { background: var(--toolbar); padding-left: 4px }
@@ -174,7 +176,7 @@
 .file-more svg { width: 14px; height: 14px }
 .file-more [aria-expanded=true] svg { transform: rotate(180deg) }
 .file-more .action:focus-visible { outline-offset: -2px }
-.file-more .action[aria-expanded=true] { background: var(--hover); color: var(--ink) }
+.file-more .action[aria-expanded=true]:not(:hover) { background: var(--active); color: var(--ink) }
 .file-more .action:enabled:active { background: var(--press) }
 .filebar:has(.file-more) > :is(.file-tool, .command-entry) { width: 32px }
 .filebar:has(.file-more) > .action { padding-inline: 5px }
@@ -190,7 +192,7 @@
     right: 5px;
     display: grid;
     padding: 4px;
-    background: color-mix(in srgb, var(--glass-raised) 50%, var(--panel));
+    background: var(--panel);
     -webkit-backdrop-filter: var(--chrome-blur);
     backdrop-filter: var(--chrome-blur);
     border: 1px solid var(--hairline);
@@ -212,7 +214,7 @@
     font-size: 13px;
     color: var(--ink);
   }
-  .file-extra .file-tool:focus { background: var(--active) }
+  .file-extra .file-tool:focus:not(:hover) { background: var(--active) }
   .file-extra .file-tool::before { content: attr(aria-label); order: 1 }
   .file-extra kbd { display: inline; order: 2; margin-left: auto }
   &:has(.file-extra:not([hidden])) .file-hint { clip-path: inset(50%); width: 1px; height: 1px }

@@ -80,7 +80,11 @@
     top: calc(100% + 3px + var(--rail-step) + var(--project-offset, 0px));
   }
 }
-@media (max-width: 760px) {
+@media (600px <= width <= 760px) {
+  .shell { --inset: 4px }
+  .shell .workspace { gap: 3px }
+}
+@media (max-width: 599px) {
   .shell { --inset: 0px }
   .shell .workspace { gap: 2px; border-radius: 0 }
   .shell .workspace > :is(.source-split, .source-pane, #outline, #notes, #context) { border-radius: 0 }

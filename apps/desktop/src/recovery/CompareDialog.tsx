@@ -37,7 +37,8 @@ export function CompareDialog({ path, buffer, recovery, dirty, reload, blocked, 
     try {
       await reload(reviewed)
     } catch (reason) {
-      setFailure('Couldn’t reload. ' + String(reason) + ' Refresh to review again.')
+      const detail = String(reason).trimEnd()
+      setFailure('Couldn’t reload. ' + detail + (/[.!?]$/.test(detail) ? ' ' : '. ') + 'Refresh to review again.')
       setConfirming(false)
     }
   }

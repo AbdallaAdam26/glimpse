@@ -1,8 +1,7 @@
 .shell dialog.folders {
   width: 570px;
   box-sizing: border-box;
-  background: var(--glass-raised);
-  backdrop-filter: var(--chrome-blur);
+  background: var(--panel);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-dialog);
@@ -48,6 +47,7 @@
   color: var(--dim);
   background: color-mix(in srgb, var(--bg) 75%, transparent);
 }
+.folder-filter:hover { background: color-mix(in srgb, var(--bg) 94%, var(--ink)) }
 .folder-filter:focus-within {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--active);

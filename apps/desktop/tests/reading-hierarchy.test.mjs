@@ -98,3 +98,26 @@ test('Reading search reaches either end of filtered controls and keeps Done in r
   assert.deepEqual(await page.evaluate(() => window.preferences.slice(1)), [])
   assert.deepEqual(errors, [])
 })
+
+test('save failures stay visible at every section and remain described after closing', async t => {
+  const { page, click } = await launch(t, 'const value = 1', 320, { defaultLevel: 3, fontSize: 14 })
+  await click('Reading')
+  await page.evaluate(() => { window.failSave = true })
+  const dialog = page.locator('#reading')
+  await dialog.getByLabel('Default level').selectOption('4')
+  const retry = dialog.getByRole('button', { name: 'Retry save' })
+  await retry.waitFor()
+  for (const [width, height] of [[320, 320], [680, 540], [1152, 800]]) {
+    await page.setViewportSize({ width, height })
+    for (const section of ['General', 'Connections']) {
+      if (width < 680) await dialog.getByRole('combobox', { name: 'Section', exact: true }).selectOption({ label: section })
+      else await click(section)
+      assert.ok(await exposed(retry))
+      assert.ok(await exposed(dialog.getByRole('button', { name: 'Done' })))
+      assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth))
+    }
+  }
+  await click('Done')
+  await dialog.waitFor({ state: 'detached' })
+  assert.match(await page.locator('#settings-error').textContent(), /Couldn’t save settings/)
+})

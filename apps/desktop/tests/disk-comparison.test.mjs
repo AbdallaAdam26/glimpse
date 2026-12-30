@@ -185,3 +185,27 @@ test('the recovery notice saves one snapshot and later edits remain unsaved', as
   await notice.waitFor({ state: 'hidden' })
   assert.deepEqual(errors, [])
 })
+
+test('change arrows respond only when a further change is available', async t => {
+  const { page, dialog, command } = await setup(t, 360)
+  const middle = Array.from({ length: 30 }, (_, i) => 'line ' + i).join('\n')
+  await page.evaluate(text => { window.disk = 'old start\r\n' + text + '\r\nold end' }, middle.replaceAll('\n', '\r\n'))
+  await page.keyboard.press('Control+a')
+  await page.keyboard.insertText('new start\n' + middle + '\nnew end')
+  await command('Compare with Disk')
+  const previous = dialog.getByRole('button', { name: 'Previous change' })
+  const next = dialog.getByRole('button', { name: 'Next change' })
+  const border = button => button.evaluate(node => getComputedStyle(node).borderColor)
+  await dialog.getByText('Change 1 of 2').waitFor()
+  for (const [inactive, active] of [[previous, next], [next, previous]]) {
+    await page.mouse.move(1, 1)
+    const idle = await border(inactive)
+    await inactive.hover()
+    assert.equal(await border(inactive), idle)
+    const ready = await border(active)
+    await active.hover()
+    assert.notEqual(await border(active), ready)
+    await active.click()
+  }
+  await dialog.getByText('Change 1 of 2').waitFor()
+})

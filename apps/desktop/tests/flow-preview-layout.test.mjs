@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { start } from './fixture.mjs'
+import { launch, start } from './fixture.mjs'
 
 async function sample(t, width, height, mode) {
   const app = await start(t, '', width, { defaultLevel: 3, fontSize: 14 }, { mode, dark: {}, light: {} })
@@ -36,6 +36,19 @@ async function overview(flow) {
   })
   assert.deepEqual(result, { count: 5, overflow: false, clipped: [] })
 }
+
+test('compact Flow keeps the full JSON fallback in view with enlarged explanations', async t => {
+  const text = 'function read(value) {\n  if (!value) return null\n  return JSON.parse(value)\n}'
+  const { page, key, click, errors } = await launch(t, text, 320, { defaultLevel: 4, fontSize: 14, explanationSize: 20 })
+  await key('F8')
+  await click('Diagram')
+  await click('Flow')
+  const flow = page.locator('.branch-flow[data-overview]')
+  await overview(flow)
+  assert.ok(await flow.locator('.flow-tree > .flow-exit button').evaluate(node =>
+    node.getBoundingClientRect().bottom <= innerHeight - 3))
+  assert.deepEqual(errors, [])
+})
 
 for (const [width, height, mode] of [[320, 540, 'dark'], [1280, 720, 'light']]) {
   test('first Flow shows both requireAuth outcomes at ' + width + ' without resizing Context', async t => {

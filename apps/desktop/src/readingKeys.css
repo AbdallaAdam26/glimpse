@@ -18,6 +18,12 @@
   text-align: center;
   font: 13px ui-monospace, Menlo, monospace;
 }
-.reading-keys input[aria-invalid=true] { border-color: var(--warning) }
+.reading-keys input:hover { border-color: color-mix(in srgb, var(--dim) 60%, transparent) }
+.reading-keys input[aria-invalid=true] {
+  border-color: var(--warning);
+  color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 10%, var(--bg));
+}
+.reading-keys input[aria-invalid=true]:hover { background: color-mix(in srgb, var(--warning) 18%, var(--bg)) }
 .reading-keys > div { display: flex; justify-content: space-between }
 .reading-keys button:enabled { color: var(--accent) }

@@ -39,6 +39,11 @@ test('keyboard drafts allow swaps, reject invalid keys and update hints only on 
   await field('Next block').fill('k')
   await dialog.getByRole('alert').getByText(/different key/).waitFor()
   assert.ok(await apply.isDisabled())
+  assert.ok(await dialog.getByRole('alert').evaluate(element => {
+    const viewport = element.closest('.reading-content').getBoundingClientRect()
+    const error = element.getBoundingClientRect()
+    return error.top >= viewport.top && error.bottom <= viewport.bottom
+  }))
   await field('Previous block').fill('j')
   await field('Browse block summaries').fill('g')
   assert.deepEqual(await writes(page), [])

@@ -20,6 +20,8 @@
   cursor: pointer;
 }
 #context summary:hover, #context details[open] > summary { color: var(--ink) }
+#context details.insights > summary:hover { background: var(--hover) }
+#context details.insights > summary:active { background: var(--press) }
 #context summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px }
 #context details .source-link { padding-left: 20px }
 #context .block-explanation:not(:has(> .explanation-status, > details.insights)) > div:has([data-local-summary]) > small {

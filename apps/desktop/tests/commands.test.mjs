@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { launch, start } from './fixture.mjs'
+import { initialLoad, launch, start } from './fixture.mjs'
 
 const code = ['function one() { return 1 }', 'function two() { return 2 }', 'function three() { return 3 }'].join('\n')
 
@@ -112,7 +112,7 @@ test('select next occurrence adds selections in plain text and typing replaces b
   const { page, key, editor, status, errors } = app
   await page.evaluate(() => { window.next.path = '/tmp/words.txt' })
   await key('Control+o')
-  await editor.waitFor()
+  await editor.waitFor(initialLoad)
   await key('ArrowRight')
   await run(app, 'Select next occurrence')
   await run(app, 'Select next occurrence')

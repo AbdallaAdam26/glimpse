@@ -4,6 +4,7 @@ export async function callerWorkspace(t, width, current, sources, specifier, dup
   const app = await start(t, sources[current], width, { defaultLevel: 4, fontSize: 14 })
   const { page, key, editor, calls } = app
   await page.evaluate(({ sources, current, specifier, duplicate }) => {
+    window.root = { id: 'root', name: 'project' }
     window.sources = sources
     window.pending = []
     const invoke = window.__TAURI_INTERNALS__.invoke
@@ -11,7 +12,7 @@ export async function callerWorkspace(t, width, current, sources, specifier, dup
       if (cmd === 'load_workspace_level') return invoke(cmd, args)
       if (!cmd.includes('workspace') && cmd !== 'load_notes') return invoke(cmd, args)
       window.calls.push([cmd, structuredClone(args)])
-      if (cmd === 'open_workspace') return window.root ?? { id: 'root', name: 'project' }
+      if (cmd === 'open_workspace') return window.root
       if (cmd === 'list_workspace') return { entries: [], truncated: false }
       if (cmd === 'workspace_files') return { files: [current], truncated: false }
       if (cmd === 'load_notes') return { revision: 'abc', notes: [] }

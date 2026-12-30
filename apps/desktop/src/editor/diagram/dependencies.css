@@ -46,6 +46,8 @@
 .dependency-map li > small { display: block; color: var(--dim, #a3acb7); font-size: 12px }
 .dependency-item { width: 100%; cursor: pointer; text-align: left; overflow-wrap: anywhere; white-space: normal }
 .dependency-item:hover, .dependency-item[aria-expanded=true] { border-color: var(--active-path, #99bcfa) }
+.dependency-item[aria-expanded=true]:hover { background: color-mix(in srgb, var(--active-path) 8%, var(--node-bg)) }
+.dependency-item:enabled:active { background: color-mix(in srgb, currentColor 10%, var(--node-bg)) }
 .dependency-map button:focus-visible { outline: 2px solid var(--active-path, #99bcfa); outline-offset: 2px }
 .dependency-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px }
 .dependency-actions .action { color: var(--active-path, #99bcfa); font-size: 12px }

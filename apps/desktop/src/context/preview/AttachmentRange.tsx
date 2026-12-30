@@ -37,7 +37,7 @@ export function AttachmentRange({ request, attach, cancel }: Props) {
     <bdi>{request.relativePath}</bdi>
     {error ? <div role="alert">{error}</div> : !file ? <div role="status">Reading file…</div> : <>
       <div className="excerpt-hint">On disk · {file.lines} {file.lines === 1 ? 'line' : 'lines'} · Inclusive range</div>
-      <div className="excerpt-fields">
+      <div className="excerpt-fields" onFocus={event => event.currentTarget.scrollIntoView({ block: 'nearest' })}>
         <label>First line<input autoFocus type="number" min="1" max={file.lines} value={first}
           onChange={event => setFirst(event.target.value)} /></label>
         <label>Last line<input type="number" min="1" max={file.lines} value={last}

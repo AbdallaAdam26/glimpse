@@ -39,7 +39,7 @@
   #guide-body button span:last-child { margin-left: auto }
 }
 .folders .folder-results { min-height: 36px }
-@media (max-height: 460px) {
+@media (max-height: 560px) {
   .folders .reading-guide { margin-bottom: 4px; padding-bottom: 2px }
   .folders .truncated { margin-block: 3px }
   .folders .folder-filter { margin-bottom: 4px }

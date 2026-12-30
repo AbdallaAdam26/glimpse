@@ -22,7 +22,7 @@ export function RecoveryDraft({ path, recovery, buffer, dirty, controls }: Props
   }
 
   return <>
-    <div className="recovery-review">
+    <div className="history-review">
       <p className="lifetime">For this open file only. After a pause in editing, store the entire unsaved text
         as plaintext in local app data (2 MiB maximum). One draft remains until replaced or cleared.
         Source and manual checkpoints stay unchanged.</p>

@@ -58,6 +58,7 @@
   color: var(--dim);
   box-shadow: inset 0 0 0 1px var(--hairline);
 }
+.picker-search:hover { background: color-mix(in srgb, var(--bg) 95%, var(--ink)) }
 .picker-search:focus-within {
   color: var(--accent);
   box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 3px var(--active);

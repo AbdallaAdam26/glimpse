@@ -47,8 +47,8 @@ export function GoSend({ session, checking, selection, workspace, jump, busy, ex
     if (!restore.current) return
     restore.current = false
     const next = panel.current?.querySelector<HTMLElement>('[data-next]')
-    next?.focus()
-    next?.scrollIntoView({ block: 'nearest' })
+    next?.focus({ preventScroll: true })
+    next?.scrollIntoView({ block: state && state !== 'pending' && 'summary' in state ? 'start' : 'nearest' })
   }, [state])
 
   function cancel() {

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { initialLoad } from './fixture.mjs'
 import { setup } from './appearanceFixture.mjs'
 
 const source = ['function title(name: string) {', '  const text = name.trim()', '  if (!text) return "Untitled"',
@@ -16,7 +17,7 @@ async function withRecovery(t, mode) {
       : invoke(cmd, args)
   }, source)
   await key('Control+o')
-  await editor.waitFor()
+  await editor.waitFor(initialLoad)
   const notice = page.locator('.notice').filter({ hasText: 'Recovery draft available' })
   await notice.waitFor()
   return { ...app, notice }

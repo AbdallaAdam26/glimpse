@@ -135,7 +135,7 @@ export function Picker({ title, placeholder, hint, filter, stacked, revealDetail
     <div className="picker-footer">
       <span role="status">{busy || (selected ? results.length + (results.length === 1 ? ' result' : ' results')
         : error ? '' : query ? 'No matches' : empty ?? 'No files found')}</span>
-      <span>↑ ↓ Navigate</span><span>Enter Select</span>
+      {selected && !locked && <><span>↑ ↓ Navigate</span><span>Enter Select</span></>}
     </div>
   </dialog>
 }

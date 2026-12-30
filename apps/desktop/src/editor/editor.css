@@ -93,11 +93,11 @@
   background: var(--active, color-mix(in srgb, currentColor 12%, transparent));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent);
 }
-.glimpse-levels button[aria-pressed="true"]:hover {
+.glimpse-tools .glimpse-levels button[aria-pressed="true"]:hover {
   color: var(--accent, #9cc5fe);
   background: color-mix(in srgb, currentColor 18%, transparent);
 }
-.glimpse-tools button:enabled:active {
+.glimpse-editor .glimpse-tools button:enabled:active {
   background: color-mix(in srgb, currentColor 24%, transparent);
 }
 :is(.glimpse-editor, .glimpse-reference) button:focus-visible { outline: 2px solid var(--accent, #9cc5fe); outline-offset: -2px; }
@@ -109,7 +109,8 @@
   font: italic max(12px, .9em)/1.4 system-ui, sans-serif;
   cursor: pointer;
 }
-.glimpse-buffer .glimpse-doc:hover { color: var(--accent, #9cc5fe); }
+.glimpse-buffer .glimpse-doc:hover { color: var(--accent, #9cc5fe); text-decoration: underline; }
+.glimpse-buffer .glimpse-doc:active { background: var(--press, #304663); }
 .glimpse-editor[data-reading-level="1"] .glimpse-buffer { visibility: hidden; }
 .glimpse-symbols {
   flex: 1;
@@ -118,6 +119,7 @@
   padding: 8px;
   scroll-padding: 8px;
 }
+.glimpse-symbols > p { margin: 6px 10px; color: var(--dim, #a3acb7); font: 13px/1.5 system-ui, sans-serif; }
 .glimpse-symbols button {
   display: grid;
   grid-template-columns: 8ch minmax(0, 1fr) auto;
