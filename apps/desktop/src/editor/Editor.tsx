@@ -39,7 +39,7 @@ function BufferView(props: Props) {
   const onBrowseBlocks = supportsContext(props.path) ? props.onBrowseBlocks : undefined
   const previewLines = previewLimit(props.previewLines)
   const initialLevel = props.startEditing ? 4 : initialPosition?.level ?? props.initialLevel ?? 3
-  const { host, editor, edits, review, supported, positions, refreshHistory, observe } = useBuffer({ ...props, initialPosition, initialLevel, previewLines })
+  const { host, editor, edits, collapsed, review, supported, positions, refreshHistory, observe } = useBuffer({ ...props, initialPosition, initialLevel, previewLines })
   const { level, controls, act, open, jump, navigate, exit, selected, showSource, resume } =
     useEditorActions(editor, supported, initialLevel, previewLines, props.path)
   useLayoutEffect(() => { onEditsChange?.(edits) }, [edits, onEditsChange])
@@ -83,7 +83,7 @@ function BufferView(props: Props) {
     if (editor.current) return positions.listen(editor.current.state, level, onPositionChange)
   }, [level, onPositionChange, positions])
 
-  const toolbar = <Toolbar edits={edits} readOnly={props.readOnly} controls={controls} level={supported ? level : null} {...navigation} />
+  const toolbar = <Toolbar collapsed={collapsed} edits={edits} readOnly={props.readOnly} controls={controls} level={supported ? level : null} {...navigation} />
   return (
     <div className="glimpse-editor" data-reading-level={level}
       data-distraction-free={props.distractionFree && !enteringTools || undefined}>

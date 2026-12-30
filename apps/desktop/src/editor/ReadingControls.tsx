@@ -5,7 +5,7 @@ import { levelActions, levels, type EditorAction } from './editorActions'
 import type { EditorView } from '@codemirror/view'
 import type { OutlineListener } from './bufferDigest'
 import { useOutlineRows } from './useOutlineRows'
-import type { ReadingKeys } from './readingKeys'
+import { defaultReadingKeys, type ReadingKeys } from './readingKeys'
 import type { Level } from './reading'
 
 const names = ['Symbol outline', 'Summary', 'Preview', 'Source']
@@ -47,6 +47,7 @@ function readingKey(event: KeyboardEvent, { act, exit, readingKeys: keys, onBrow
 }
 
 type Tools = Navigation & {
+  collapsed: boolean
   edits: { undo: boolean, redo: boolean }
   readOnly?: boolean
   controls: RefObject<HTMLDivElement | null>
@@ -56,6 +57,9 @@ type Tools = Navigation & {
 export function Toolbar(props: Tools) {
   const { controls, level, act, readingKeys, readOnly, edits } = props
   const hint = navigationHint(props)
+  const customNavigation = readingKeys.nextBlock !== defaultReadingKeys.nextBlock ||
+    readingKeys.previousBlock !== defaultReadingKeys.previousBlock ||
+    (props.onBrowseBlocks && readingKeys.browseBlocks !== defaultReadingKeys.browseBlocks)
   return (
     <div className="glimpse-tools" role="group" aria-label="Editor actions"
       onKeyDown={event => {
@@ -75,7 +79,7 @@ export function Toolbar(props: Tools) {
             return (
               <button key={number} type="button" data-level={number} aria-pressed={level === number}
                 aria-label={names[number - 1]} aria-keyshortcuts={shortcut}
-                title={`${shortcut} · ${names[number - 1]} (F6 to navigate, ${hint}, Esc to ${readOnly ? 'return to source' : 'edit'})`}
+                title={`${shortcut} · ${names[number - 1]} · F6 to navigate${customNavigation ? ' · ' + hint : ''}`}
                 onClick={() => act(action)}>
                 {shortcut}<span>{number === 1 ? 'Outline' : names[number - 1]}</span>
               </button>
@@ -84,7 +88,7 @@ export function Toolbar(props: Tools) {
         </div>}
       <div className="glimpse-tool-actions">
         <div>
-          {level && <ToolButton tool="foldAll" act={act} />}
+          {level && <ToolButton tool={props.collapsed ? 'unfoldAll' : 'foldAll'} act={act} />}
           <ToolButton tool="find" act={act} />
         </div>
         {(edits.undo || edits.redo) && <div>

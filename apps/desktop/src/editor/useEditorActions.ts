@@ -81,7 +81,7 @@ export function useEditorActions(editor: RefObject<EditorView | null>, supported
       if (level === 1) navigate()
       else if (!navigating) view.focus()
       blocks.move(view, action === 'nextBlock' ? 1 : -1, setSelected)
-    } else if (action === 'foldAll' || action === 'toggleFold') {
+    } else if (action === 'foldAll' || action === 'unfoldAll' || action === 'toggleFold') {
       blocks.cancel()
       if (!navigating) return run(commands[action])
       if (level !== 1) return commands[action](view)

@@ -184,6 +184,9 @@
   .glimpse-symbols button > span:first-of-type { grid-column: 1; grid-row: 1; }
   .glimpse-outline-summary { grid-column: 1 / -1; }
   .glimpse-levels button:not([aria-pressed="true"]):not(:hover) { background: var(--hairline, transparent); }
+  .glimpse-levels button[aria-pressed="false"]:hover:not(:active) {
+    background: color-mix(in srgb, currentColor 16%, transparent);
+  }
   .glimpse-levels { position: relative; --level-label-width: 4.75em; }
   .glimpse-levels button:last-child { margin-right: calc(var(--level-label-width) + .5em); }
   .glimpse-levels span {

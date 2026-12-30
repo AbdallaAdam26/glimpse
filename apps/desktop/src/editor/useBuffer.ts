@@ -1,9 +1,9 @@
 import { editingKeymap } from './expandSyntaxSelection'
-import { readingKeymap } from './readingProgress'
+import { foldedAll, readingKeymap } from './readingProgress'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { history, historyKeymap, indentWithTab, redoDepth, undoDepth } from '@codemirror/commands'
 import { readingLanguage, supportsContext, supportsReading } from './languages'
-import { bracketMatching } from '@codemirror/language'
+import { bracketMatching, foldedRanges } from '@codemirror/language'
 import { search, searchKeymap } from '@codemirror/search'
 import { EditorState } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
@@ -98,6 +98,7 @@ export function useBuffer({
     report.current?.(value)
   }))
   const [edits, setEdits] = useState({ undo: false, redo: false })
+  const [collapsed, setCollapsed] = useState(false)
   const [review, setReview] = useState(false)
   const supported = supportsReading(path)
   const complete = supported && localCompletions && !readOnly
@@ -135,6 +136,12 @@ export function useBuffer({
           },
         }),
         EditorView.updateListener.of(update => {
+          if (supported) {
+            for (const tr of update.transactions) {
+              if (tr.effects.some(effect => effect.is(foldedAll))) setCollapsed(true)
+              else if (tr.docChanged || foldedRanges(tr.startState) !== foldedRanges(tr.state)) setCollapsed(false)
+            }
+          }
           if ((location.current || refreshHistory.current) && update.startState.field(locationHistory) !== update.state.field(locationHistory)) {
             refreshHistory.current?.()
             const before = availability(update.startState)
@@ -264,5 +271,5 @@ export function useBuffer({
     return updates.cancel
   }, [outlineEnabled, supported, updates])
 
-  return { editor, host, edits, review, supported, positions, refreshHistory, observe: digest.observe }
+  return { editor, host, edits, collapsed, review, supported, positions, refreshHistory, observe: digest.observe }
 }

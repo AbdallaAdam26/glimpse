@@ -43,16 +43,18 @@ export function cancelReading(view: EditorView) {
   if (view.state.field(readingProgress, false)) view.dispatch({ effects: readingBoundary.of(null) })
 }
 
+export const foldedAll = StateEffect.define<null>()
+
 function overrideReading(command: typeof foldAll) {
   return (view: EditorView) => {
     cancelReading(view)
-    if (command !== foldAll) return command(view)
     const { scrollTop, clientHeight } = view.scrollDOM
     const top = scrollTop - view.documentPadding.top
     const caret = view.lineBlockAt(view.state.selection.main.head)
     const anchor = caret.top >= top && caret.bottom <= top + clientHeight
       ? caret : view.lineBlockAtHeight(Math.max(0, top))
     if (!command(view)) return false
+    if (command === foldAll && foldedRanges(view.state).size) view.dispatch({ effects: foldedAll.of(null) })
     view.coordsAtPos(anchor.from)
     view.scrollDOM.scrollTop = scrollTop + view.lineBlockAt(anchor.from).top - anchor.top
     return true
@@ -60,5 +62,6 @@ function overrideReading(command: typeof foldAll) {
 }
 
 export const foldEverything = overrideReading(foldAll)
+export const unfoldEverything = overrideReading(unfoldAll)
 export const readingKeymap = foldKeymap.map(binding =>
   binding.run === foldAll || binding.run === unfoldAll ? { ...binding, run: overrideReading(binding.run) } : binding)
