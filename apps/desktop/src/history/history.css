@@ -55,6 +55,7 @@
   scrollbar-color: color-mix(in srgb, var(--dim) 55%, transparent) transparent;
 }
 .history-content p:not(:where(.confirm-history *)) { margin: 0; overflow-wrap: anywhere }
+.revision-usage { display: inline-block }
 .history .lifetime, .history-hint, .checkpoint-info { color: var(--dim); font-size: 12px; line-height: 1.5 }
 .history-content > .lifetime + p[role=status] {
   margin: auto;

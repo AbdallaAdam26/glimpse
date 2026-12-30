@@ -124,10 +124,12 @@ test('an empty list can save empty text and delete the last revision without wri
   await click('Save local revision')
   await click('Save locally')
   await view.getByText('Empty local revision').waitFor()
+  await view.getByText(/1 of 10 saved · 0\sB used/).waitFor()
   await click('Delete revision')
   await click('Delete permanently')
   await view.getByText('Local revision deleted.').waitFor()
-  await view.getByText(/0 of 10/).waitFor()
+  await view.getByText(/No revisions saved for this file/).waitFor()
+  assert.equal(await view.getByRole('combobox').count(), 0)
   await key('Escape')
   assert.deepEqual(await writes(), [
     ['save_local_revision', { path, revision: 'opaque', text: '' }],

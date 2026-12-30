@@ -42,8 +42,10 @@ export function LocalRevisions({ path, buffer, dirty, controls }: Props) {
 
   return <>
     <div className="history-review">
-      <p className="lifetime">Local plaintext until deleted. Limit per path · 10 revisions and 2 MiB.
-        {list && !error && ' ' + list.entries.length + ' of 10 · ' + list.total.toLocaleString() + ' UTF-8 bytes.'}
+      <p className="lifetime">Local plaintext until deleted. Per file · {maxEntries} revisions and 2 MiB.{' '}
+        {list && !error && <span className="revision-usage">{entry
+          ? `${list.entries.length} of ${maxEntries} saved · ${list.total.toLocaleString()}\u00a0B used`
+          : 'No revisions saved for this file.'}</span>}
       </p>
       {error ? <>
         <div tabIndex={-1} ref={result} role="alert">{error} Reload and review before retrying.</div>
