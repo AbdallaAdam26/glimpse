@@ -30,19 +30,15 @@ test('workspace tools keep their order, labels, shortcuts and visible focus acro
   const button = name => bar.getByRole('button', { name, exact: true })
   const hint = bar.getByRole('tooltip')
   assert.equal(await button('Context').innerText(), 'Context')
-  assert.equal(await bar.locator('.file-tool svg[aria-hidden=true]').count(), 6)
+  assert.equal(await bar.locator('.sidebar-rail button svg[aria-hidden=true]').count(), 8)
   for (const width of [1120, 768, 320]) {
     await layout(page, width)
-    if (width >= 940) {
-      await button('File menu').focus()
-      await key('Tab')
-      assert.ok(await focused(button('Project files')))
-      await key('Tab')
-      assert.ok(await focused(bar.locator('.path-trigger')))
-    }
-    await button('Outline').focus()
-    for (const name of order) {
-      if (name !== 'Outline') await key('Tab')
+    const tools = width >= 940
+      ? ['Project files', 'Project search', 'Structure', 'Related files', 'Notes', 'More tools', 'Git comparison', 'Local history', ...order.slice(2)]
+      : order
+    await button(tools[0]).focus()
+    for (const name of tools) {
+      if (name !== tools[0]) await key('Tab')
       assert.ok(await focused(button(name)), name)
       assert.match(await hint.innerText(), new RegExp(name))
       if (name === 'Notes') assert.match(await hint.innerText(), /F9/)

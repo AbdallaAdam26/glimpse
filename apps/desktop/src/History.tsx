@@ -18,7 +18,7 @@ type Props = HistorySource & { path: string; recovery: RecoveryState }
 export function History({ path, buffer, dirty, controls, recovery }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const close = useRef<HTMLButtonElement>(null)
-  const [section, show] = useState<Section>('Session history')
+  const [section, show] = useState<Section>(controls.initial ?? 'Session history')
   const [entries, setEntries] = useState<Entry[]>()
   const [selected, select] = useState('')
   const [error, setError] = useState('')

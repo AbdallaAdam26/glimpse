@@ -1,3 +1,4 @@
+import { Folder } from 'lucide-react'
 import { useEffect, useEffectEvent, useLayoutEffect, useState } from 'react'
 import { modifier } from '../shortcuts'
 import type { Project } from './ProjectFiles'
@@ -37,10 +38,7 @@ export function useProjectPanel(project: Project | undefined, covered: boolean, 
   })
   const control = desktop && project && <button className="action file-tool" aria-label="Project files" aria-expanded={visible}
     aria-controls="project-files" aria-keyshortcuts="Meta+B Control+B" data-hint={'Project files · ' + modifier + 'B'} onClick={toggle}>
-    <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.45" aria-hidden="true">
-      <rect x="2.5" y="3.5" width="15" height="13" rx="2.5" />
-      <path d="M8 4v12M5 7h1m-1 3h1" strokeLinecap="round" />
-    </svg>
+    <Folder size={18} />
   </button>
   return { mounted, visible, control }
 }

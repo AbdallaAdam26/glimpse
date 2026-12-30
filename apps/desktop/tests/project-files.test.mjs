@@ -105,6 +105,7 @@ test('the desktop rail clears the title and yields to an inline toolbar at compa
   assert.ok(rects.every((r, i) => r.top >= title.y + title.height && r.right <= panel.x &&
     r.left === rects[0].left && (!i || r.top >= rects[i - 1].bottom)))
   await toggle.hover()
+  await bar.getByRole('tooltip').waitFor()
   const tip = await bar.getByRole('tooltip').boundingBox()
   assert.ok(tip.x > rects[0].right)
   await page.setViewportSize({ width: 939, height: 600 })

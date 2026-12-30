@@ -1,3 +1,4 @@
+import type { RailTools } from './navigation/SidebarRail'
 import { lazy, Suspense, useRef, useState, type ReactNode, type CSSProperties } from 'react'
 import { createRoot } from 'react-dom/client'
 import folio from '../../../brand/silver-folio.svg'
@@ -81,9 +82,9 @@ function App() {
     void save()
   }
 
-  function actions(workspace?: WorkspaceActions, context?: ReactNode) {
+  function actions(workspace?: WorkspaceActions, context?: ReactNode, rail?: RailTools) {
     const appearance = () => setAppearance(true)
-    const navigation = <Navigation steps={steps} pinnedPaths={pins.paths} managePins={pins.manage} pin={pins.command} source={source} workspace={workspace} check={disk.check} compare={recovery.compare} copy={recovery.copy} disabled={!!busy || pendingNotes}
+    const navigation = <Navigation rail={rail} steps={steps} pinnedPaths={pins.paths} managePins={pins.manage} pin={pins.command} source={source} workspace={workspace} check={disk.check} compare={recovery.compare} copy={recovery.copy} disabled={!!busy || pendingNotes}
       location={location} navigate={setLocation} openFile={openWorkspaceFile} openMatch={openMatch}
       open={open} create={create} save={save} dirty={dirty} browse={browse}
       focus={reader.focus} reading={() => trigger.current?.click()} appearance={appearance} />

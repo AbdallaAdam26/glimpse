@@ -1,3 +1,4 @@
+import type { RailTools } from './navigation/SidebarRail'
 import { ProjectFiles, type Project } from './project/ProjectFiles'
 import { useProjectPanel } from './project/useProjectPanel'
 import { lazy, Suspense, useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
@@ -68,7 +69,7 @@ type Props = {
   onChange: (text: string) => void
   busy: 'Creating' | 'Opening' | 'Reloading' | 'Saving' | 'Copying' | null
   folder: ReactNode
-  actions: (workspace: WorkspaceActions, context?: ReactNode) => ReactNode
+  actions: (workspace: WorkspaceActions, context?: ReactNode, rail?: RailTools) => ReactNode
 }
 
 export default function Workspace({ project, pins, visit, readOnly, workspaceFile, workspaceLevel, searchHit, peekPosition, path, initialText, startEditing, text, original, onNoteStatus, onChange, busy, folder, actions }: Props) {
@@ -251,7 +252,7 @@ export default function Workspace({ project, pins, visit, readOnly, workspaceFil
       checkBlockCommands={checkBlockCommands} {...canSelect(text, context.block)}
       startWalkthrough={walkthrough.start} openDiagram={views?.direct ? openDiagram : undefined}
       path={path} trail={distractionFree ? undefined : trail.items} jump={jump} panel={panel} panelKey={panelKey} toggle={toggle} folder={folder} actions={actions}
-      busy={!!busy} noteStatus={notes.status} history={history.show}
+      busy={!!busy} noteStatus={notes.status} history={history.show} openSection={history.openSection}
       relatedTo={relatedTo}
       reference={workspaceFile ? () => reference.choose(true) : undefined} {...reader.actions} />
     {!distractionFree && <PinRow pins={pins} focus={() => focusEditor(workspace.current)} />}

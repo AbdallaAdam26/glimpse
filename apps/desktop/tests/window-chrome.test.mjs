@@ -121,6 +121,7 @@ test('Escape dismisses a hovered hint while focus stays in the editor until poin
   await page.mouse.move(rect.x + 4, rect.y + 5)
   assert.equal(await hint.count(), 0)
   await page.locator('.filebar [aria-controls=notes]').hover()
+  await hint.waitFor()
   assert.match(await hint.innerText(), /Notes/)
   await context.hover()
   assert.match(await hint.innerText(), /Context/)

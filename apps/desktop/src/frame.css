@@ -6,7 +6,6 @@
   --well: color-mix(in srgb, var(--bg) 65%, var(--panel));
   --inset: 5px;
   --rail: 0px;
-  --rail-step: 34px;
   background: radial-gradient(ellipse 520px 180px at 145px -18px, var(--wash), transparent),
     var(--frame-material);
 }
@@ -92,26 +91,6 @@
 .shell > .pins { margin-inline: max(var(--rail), var(--inset)) var(--inset) }
 .shell:has(.filebar[data-quiet]) { --inset: 0px; background: var(--bg) }
 .shell:has(.filebar[data-quiet]) .workspace { border-radius: 0 }
-@media (min-width: 940px) and (min-height: 400px) {
-  .shell:has(.document-bar:not([data-quiet])):not(:has(#appearance[open])) { --rail: 40px }
-  .shell:not(:has(#appearance[open])) .document-bar > :is([aria-controls=project-files], [aria-controls=outline], .notes-toggle) {
-    --frame-icon: 18px;
-    position: absolute;
-    left: 5px;
-    top: calc(100% + 3px);
-    width: 30px;
-    height: 30px;
-    z-index: 1;
-  }
-  .shell .document-bar:has([aria-controls=project-files]) { --project-offset: var(--rail-step) }
-  .shell:not(:has(#appearance[open])) .document-bar > [aria-controls=outline] {
-    top: calc(100% + 3px + var(--project-offset, 0px));
-  }
-  .shell .document-bar:has([aria-controls=outline]) { --outline-offset: var(--rail-step) }
-  .shell:not(:has(#appearance[open])) .document-bar > .notes-toggle {
-    top: calc(100% + 3px + var(--outline-offset, 0px) + var(--project-offset, 0px));
-  }
-}
 @media (600px <= width <= 760px) {
   .shell { --inset: 4px }
   .shell .workspace { --workspace-gap: 3px }

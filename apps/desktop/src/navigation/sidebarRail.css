@@ -1,0 +1,51 @@
+.shell:has(.sidebar-rail):not(:has(#appearance[open])) { --rail: 32px }
+.shell:has(#appearance[open]) .sidebar-rail { display: none }
+.sidebar-rail {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 1;
+  width: var(--rail);
+  height: calc(100dvh - 100% - var(--inset));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  box-sizing: border-box;
+  padding-block: 1px 4px;
+  --rail-tint: hsl(from var(--accent) h min(s, 80) min(l, 60));
+}
+.document-bar .sidebar-rail button {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  color: color-mix(in srgb, var(--dim) 66%, var(--ink));
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 100ms, color 100ms;
+}
+.sidebar-rail svg { width: 16px; height: 16px; stroke-width: 2.25 }
+.sidebar-rail .rail-divider { width: 16px; height: 1px; background: var(--hairline); margin-block: 3px }
+.sidebar-rail .rail-git { margin-top: auto }
+.sidebar-rail .notes-toggle::after { position: absolute; top: 3px; right: 2px; box-shadow: 0 0 0 2px var(--frame) }
+.document-bar .sidebar-rail button:enabled:hover { color: var(--ink); background: var(--hover) }
+.document-bar .sidebar-rail button[aria-expanded=true] {
+  color: color-mix(in srgb, var(--ink) 78%, var(--accent));
+  background: color-mix(in srgb, var(--rail-tint) 27%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rail-tint) 42%, transparent);
+}
+.document-bar .sidebar-rail button[aria-expanded=true]:hover {
+  background: color-mix(in srgb, var(--rail-tint) 35%, transparent);
+}
+.document-bar .sidebar-rail button:enabled:active { background: var(--press); transition-duration: 70ms }
+.document-bar .sidebar-rail button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px }
+.document-bar .sidebar-rail button:disabled { cursor: default; opacity: .35 }
+@media (prefers-reduced-motion: reduce) {
+  .document-bar .sidebar-rail button { transition: none }
+}

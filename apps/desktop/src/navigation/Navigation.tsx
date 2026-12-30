@@ -1,3 +1,4 @@
+import { SidebarRail, type RailTools } from './SidebarRail'
 import type { FileSteps } from './useFileHistory'
 import type { PinCommand } from '../pins/useWorkspacePins'
 import type { SourceMode } from '../useSourceMode'
@@ -13,6 +14,7 @@ import { FilePicker } from './FilePicker'
 import { QuickOpen } from './QuickOpen'
 
 type Props = {
+  rail?: RailTools
   steps: FileSteps
   pinnedPaths: readonly string[]
   pin?: PinCommand
@@ -38,7 +40,7 @@ type Props = {
 }
 
 export function Navigation(props: Props) {
-  const [mode, setMode] = useState<'commands' | 'referenceCommands' | 'files' | 'history' | 'related' | 'search' | 'symbols'>()
+  const [mode, setMode] = useState<'tools' | 'commands' | 'referenceCommands' | 'files' | 'history' | 'related' | 'search' | 'symbols'>()
   const { open, browse, save, disabled, location, navigate, openFile } = props
   const checkBlockCommands = props.workspace?.checkBlockCommands
   useLayoutEffect(() => {
@@ -69,6 +71,15 @@ export function Navigation(props: Props) {
     workspace: disabled ? undefined : props.workspace })
 
   return <>
+    {props.rail && props.workspace && <SidebarRail {...props.rail} workspace={props.workspace} disabled={disabled}
+      search={search} related={relatedTo && location ? related : undefined} more={() => setMode('tools')} />}
+    {mode === 'tools' && props.workspace && <Picker title="More tools" placeholder="Filter tools" close={close} closeOnSelect
+      choices={[
+        { title: 'Quick Open', shortcut: modifier + 'P', run: quick },
+        { title: 'Find Workspace Symbols', shortcut: modifier + 'T', run: workspaceSymbols },
+        { title: 'Go to Bookmark', run: props.workspace.bookmarks },
+        ...(history ? [{ title: 'Workspace file history', run: fileHistory }] : []),
+      ]} />}
     <button ref={commandsButton} type="button" className="command-entry" aria-label="Commands" aria-haspopup="dialog"
       onMouseDown={event => { if (inReference()) event.preventDefault() }}
       aria-keyshortcuts="Control+K Meta+K" data-hint={props.workspace ? 'Commands · ' + modifier + 'K' : undefined}

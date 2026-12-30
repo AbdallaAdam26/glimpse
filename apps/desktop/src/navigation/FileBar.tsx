@@ -1,3 +1,4 @@
+import { useSidebarRail, type RailTools } from './SidebarRail'
 import { EntryName } from '../folders/EntryName'
 import { dragRegion } from '../macWindow'
 import { useContext, type KeyboardEvent, type ReactNode } from 'react'
@@ -20,17 +21,20 @@ type Props = WorkspaceActions & {
   busy: boolean
   noteStatus: NoteStatus
   projectControl?: ReactNode
+  openSection: RailTools['openSection']
   editorTools?: ReactNode
   folder: ReactNode
-  actions: (workspace: WorkspaceActions, context?: ReactNode) => ReactNode
+  actions: (workspace: WorkspaceActions, context?: ReactNode, rail?: RailTools) => ReactNode
 }
 
-export function FileBar({ trail, jump, panel, panelKey, busy, noteStatus, projectControl, editorTools, folder, actions, ...workspace }: Props) {
+export function FileBar({ trail, jump, panel, panelKey, busy, noteStatus, projectControl, openSection, editorTools, folder, actions, ...workspace }: Props) {
+  const wide = useSidebarRail()
   const { path, history, toggle, distractionFree } = workspace
   const { hint, events } = useFileHint()
   const { opener, projectName } = useContext(FileState)
   const overflow = useFileOverflow(busy || distractionFree, projectName)
   const noteHint = noteStatus === 'draft' ? 'Unsaved draft' : noteStatus === 'saving' ? 'Saving' : undefined
+  const rail = wide && !distractionFree ? { projectControl, panel, noteStatus, noteHint, openSection } : undefined
   const parts = path.split(/[\\/]/)
   const name = parts.pop() || path
   const parent = parts.pop()
@@ -47,7 +51,7 @@ export function FileBar({ trail, jump, panel, panelKey, busy, noteStatus, projec
             onClick={history}><FileIcon name="history" /></button>
         </div>
       </>}
-      {projectControl}
+      {!rail && projectControl}
       <div className="filepath" title={path}>
         {distractionFree ? <strong><EntryName name={name} /></strong> : <FilePath key={path} path={path} name={name} />}
         <FileStatus>
@@ -57,14 +61,14 @@ export function FileBar({ trail, jump, panel, panelKey, busy, noteStatus, projec
       </div>
       {!distractionFree && <>
         {editorTools}
-        {workspace.symbols && <button className="action file-tool" aria-label="Outline" data-hint="Outline" aria-controls="outline" aria-expanded={panel === 'outline'}
+        {!rail && workspace.symbols && <button className="action file-tool" aria-label="Outline" data-hint="Outline" aria-controls="outline" aria-expanded={panel === 'outline'}
           onClick={() => toggle('outline')}><FileIcon name="outline" /></button>}
-        <button className="action file-tool notes-toggle" aria-label="Notes" aria-description={noteHint} aria-controls="notes" aria-expanded={panel === 'notes'}
+        {!rail && <button className="action file-tool notes-toggle" aria-label="Notes" aria-description={noteHint} aria-controls="notes" aria-expanded={panel === 'notes'}
           aria-keyshortcuts="F9" data-hint={noteHint ? 'Notes · F9 · ' + noteHint : 'Notes · F9'} data-status={noteStatus}
-          onClick={() => toggle('notes')}><FileIcon name="notes" /></button>
+          onClick={() => toggle('notes')}><FileIcon name="notes" /></button>}
       </>}
       {actions(workspace, !distractionFree && workspace.canInspect && <button className="action" aria-controls="context" aria-expanded={panel === 'context'}
-          aria-keyshortcuts="F8" data-hint="Context · F8" onClick={() => toggle('context')}>Context</button>)}
+          aria-keyshortcuts="F8" data-hint="Context · F8" onClick={() => toggle('context')}>Context</button>, rail)}
       {distractionFree && <button className="action exit-reading" aria-label="Exit distraction-free mode"
         title="Exit distraction-free mode" onMouseDown={event => event.preventDefault()}
         onClick={workspace.toggleDistractionFree}>Exit</button>}

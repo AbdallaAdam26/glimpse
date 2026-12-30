@@ -92,7 +92,7 @@ export async function start(t, text, width, preferences, appearance, sourceMode 
   await page.goto(server.resolvedUrls.local[0], initialLoad)
   const key = value => page.keyboard.press(value)
   const click = async name => {
-    const target = page.getByRole('button', { name, exact: true })
+    const target = name === 'Outline' ? page.locator('.filebar [aria-controls=outline]') : page.getByRole('button', { name, exact: true })
     if (['History', 'Folder'].includes(name) && !await target.isVisible()) {
       await page.getByRole('button', { name: 'File menu', exact: true }).click()
     }

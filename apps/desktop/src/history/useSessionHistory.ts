@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { RestoreRequest } from '../editor/restoreRevision'
 
-type Session = { restore?: RestoreRequest; error?: string; restored?: boolean }
+type Destination = 'Git' | 'Local revisions'
+type Session = { initial?: Destination; restore?: RestoreRequest; error?: string; restored?: boolean }
 
 export function useSessionHistory(readOnly: boolean, focus: () => void) {
   const next = useRef(0)
@@ -30,9 +31,10 @@ export function useSessionHistory(readOnly: boolean, focus: () => void) {
   return {
     open: !!session && !session.restored,
     show: () => setSession({}),
+    openSection: (initial: Destination) => setSession({ initial }),
     editor: { restore: session?.restore, onRestoreResult },
     dialog: {
-      readOnly, apply, pending: !!session?.restore, error: session?.error,
+      initial: session?.initial, readOnly, apply, pending: !!session?.restore, error: session?.error,
       resetError: () => { if (session?.error) setSession({}) },
       close: () => setSession(undefined),
     },

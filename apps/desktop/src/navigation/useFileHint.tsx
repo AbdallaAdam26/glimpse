@@ -40,11 +40,19 @@ export function useFileHint() {
   useLayoutEffect(() => {
     const node = tip.current
     if (!button || !node) return
+    const rail = button.closest('.sidebar-rail')
     const list = button.closest('#project-files ul')
     const place = () => {
       node.removeAttribute('data-inline')
       const rect = button.getBoundingClientRect()
       if (!rect.width) return clear()
+      if (rail) {
+        const tools = document.querySelector('#primary-source .glimpse-tools')?.getBoundingClientRect()
+        const center = rect.top + (rect.height - node.offsetHeight) / 2
+        node.style.left = rail.getBoundingClientRect().right + 5 + 'px'
+        node.style.top = Math.max(center, (tools?.bottom ?? 0) + 4) + 'px'
+        return
+      }
       if (list) {
         const bounds = list.getBoundingClientRect()
         const center = rect.top + rect.height / 2
@@ -59,11 +67,6 @@ export function useFileHint() {
       const margin = 6
       const inTitle = title && title.height >= node.offsetHeight && node.offsetWidth + controls + margin <= title.width
       if (bar && !inTitle && placeInToolbar(node, rect)) return
-      if (bar && rect.top >= bar.getBoundingClientRect().bottom && rect.right <= 40) {
-        node.style.left = rect.right + 7 + 'px'
-        node.style.top = rect.top + (rect.height - node.offsetHeight) / 2 + 'px'
-        return
-      }
       const left = rect.left + (rect.width - node.offsetWidth) / 2
       node.style.left = Math.max(inTitle ? controls : margin, Math.min(innerWidth - node.offsetWidth - margin, left)) + 'px'
       const top = inTitle ? title.top + (title.height - node.offsetHeight) / 2 : rect.bottom + 5
@@ -75,6 +78,9 @@ export function useFileHint() {
       dismissed.current = button.matches(':hover') ? button : null
       clear()
     }
+    const delayed = rail && !button.matches(':focus-visible')
+    node.style.visibility = delayed ? 'hidden' : ''
+    const timer = delayed ? window.setTimeout(() => { node.style.visibility = '' }, 400) : undefined
     place()
     document.addEventListener('keydown', dismiss, true)
     list?.addEventListener('scroll', place)
@@ -82,6 +88,7 @@ export function useFileHint() {
     window.addEventListener('blur', clear)
     document.addEventListener('focusin', clear, true)
     return () => {
+      window.clearTimeout(timer)
       document.removeEventListener('keydown', dismiss, true)
       list?.removeEventListener('scroll', place)
       window.removeEventListener('resize', resize)
