@@ -90,7 +90,13 @@
 .compare-dialog header button:hover { color: var(--ink) }
 #compare-path { margin: 0 18px 10px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .comparison-body { flex: 1; min-height: 0; overflow: auto; border-block: 1px solid var(--hairline); background: var(--bg) }
-.comparison-body > p { margin: 18px; overflow-wrap: anywhere }
+.shell dialog.compare-dialog:has(.comparison-body > p) {
+  max-width: 480px;
+  height: fit-content;
+  max-height: 94dvh;
+}
+.comparison-body:has(> p) { flex: 0 1 auto }
+.comparison-body > p { margin: 16px 18px; line-height: 1.5; overflow-wrap: anywhere }
 .compare-dialog [role=alert] { color: var(--warning) }
 .compare-dialog footer {
   padding: 10px 14px;

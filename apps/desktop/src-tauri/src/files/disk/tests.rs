@@ -132,7 +132,8 @@ fn rejects_invalid_oversized_and_nonregular_disk_sources() {
     let (dir, state, path) = fixture();
     for bytes in [&[0xff][..], b"a\0b"] {
         fs::write(&path, bytes).unwrap();
-        assert!(read(&state.lock().unwrap(), &path).is_err());
+        let error = read(&state.lock().unwrap(), &path).unwrap_err();
+        assert!(error.to_string().contains("UTF-8 text"));
         assert_eq!(check(&state, &path, snapshot), Ok(Unavailable));
     }
     fs::File::create(&path)

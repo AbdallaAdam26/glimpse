@@ -49,7 +49,14 @@ fn lookup(path: &Path) -> io::Result<Option<Handle>> {
 
 fn read(session: &Session, path: &str) -> io::Result<String> {
     grant(session, path)?;
-    snapshot(Path::new(path))?
+    snapshot(Path::new(path))
+        .map_err(|error| match error.kind() {
+            io::ErrorKind::InvalidData => Error::new(
+                error.kind(),
+                "Restore a UTF-8 text file at this path, then refresh.",
+            ),
+            _ => error,
+        })?
         .map(|(_, text)| text)
         .ok_or_else(missing)
 }
