@@ -20,6 +20,7 @@ export const comparisonLabels = {
     legend: 'On disk', name: 'file on disk', region: 'Read-only differences',
     location: 'on disk', versions: 'Each version can',
   },
+  snapshot: localLabels('Disk snapshot'),
   checkpoint: localLabels('Checkpoint'),
   recovery: localLabels('Recovery draft'),
   revision: localLabels('Local revision'),

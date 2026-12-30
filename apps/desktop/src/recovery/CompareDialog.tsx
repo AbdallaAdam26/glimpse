@@ -57,8 +57,8 @@ export function CompareDialog({ path, buffer, recovery, dirty, reload, blocked, 
       <div className="comparison-body">
         {error ? <p role="alert">{error}</p>
           : disk === undefined ? <p role="status">Reading from disk…</p>
-          : disk === buffer ? <p role="status">The editor matches the file on disk.</p>
-          : <Comparison path={path} disk={disk} buffer={buffer} displayRef={displayRef} />}
+          : disk === buffer ? <p role="status">The editor matches {failure ? 'the reviewed snapshot' : 'the file on disk'}.</p>
+          : <Comparison baseline={failure ? 'snapshot' : 'disk'} path={path} disk={disk} buffer={buffer} displayRef={displayRef} />}
       </div>
       {failure && <p role="alert">{failure}</p>}
       {blocked && reviewed !== undefined && <p role="status">{blocked}</p>}
