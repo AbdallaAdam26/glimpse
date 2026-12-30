@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { pickFolder, type Location } from '../folders/pickFolder'
+import { FileIcon } from '../navigation/FileIcon'
 import { MatchOptions } from './MatchOptions'
 import { SearchResults, resultSummary } from './SearchResults'
 import { useWorkspaceSearch } from './useWorkspaceSearch'
@@ -100,7 +101,8 @@ export function FindInFiles({ symbols, location, navigate, openMatch, close }: P
       <div id="search-scope">
         <bdi>{location.trail[0].name}</bdi> · On disk · {symbols ? 'JS/TS, Python and Rust' : 'Literal'} · {options.ignoreCase ? 'Case-insensitive' : 'Case-sensitive'}
       </div>
-      <div className="search-query">
+      <div className="picker-search search-query">
+        <FileIcon name="search" />
         <input ref={input} autoFocus role="combobox" aria-label={symbols ? 'Symbol name' : 'Search text'}
           aria-describedby={options.exactName ? 'search-scope exact-name-label' : options.wholeWord ? 'search-scope whole-word-label' : 'search-scope'}
           aria-autocomplete="none" aria-controls="file-matches" aria-expanded={!!count}

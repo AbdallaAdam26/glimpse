@@ -19,8 +19,10 @@
   background: var(--bg, #111316);
   color: var(--ink, #d9dce2);
   border: 1px solid var(--edge, var(--dim, #a3acb7));
-  border-radius: 5px;
+  border-radius: var(--radius-sm, 6px);
   padding: 3px 7px;
+  font-family: var(--glimpse-code-font, ui-monospace, Menlo, monospace);
+  caret-color: var(--accent, #9cc5fe);
 }
 .glimpse-buffer .cm-panel.cm-search :is(button, label) {
   display: inline-flex;
@@ -30,7 +32,7 @@
   min-height: 26px;
   padding: 0 5px;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-xs, 4px);
   color: var(--ink, #d9dce2);
   background: transparent;
   white-space: normal;
@@ -62,6 +64,13 @@
   right: 6px;
   color: var(--dim, #a3acb7);
 }
+.glimpse-buffer .cm-panel.cm-search :is(label:has(:checked), .replace-toggle[aria-expanded=true]) {
+  background: var(--active, var(--selection, #304663));
+  color: var(--accent, #9cc5fe);
+}
+.glimpse-buffer .cm-panel.cm-search [name=replaceAll] {
+  box-shadow: inset 0 0 0 1px var(--hairline, var(--line, #292e35));
+}
 .glimpse-buffer .cm-panel.cm-search :is(button, label):hover {
   background: color-mix(in srgb, currentColor 8%, transparent);
 }
@@ -70,7 +79,7 @@
 }
 .glimpse-buffer .cm-panel.cm-search :is(input, button):focus-visible {
   outline: 2px solid var(--accent, #9cc5fe);
-  outline-offset: 0;
+  outline-offset: -1px;
 }
 .glimpse-buffer .cm-search .replace-toggle:not(:focus) { display: none }
 .cm-search .replace-toggle::before {

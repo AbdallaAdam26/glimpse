@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from 'react'
+import { FileIcon } from '../navigation/FileIcon'
 import { GoDisclosure } from './GoDisclosure'
 import { validKey, type ConnectionInput } from './goSession'
 
@@ -14,6 +15,7 @@ export function GoConnect({ route, choose, connect }: Props) {
     <div className="go-routes" role="radiogroup" aria-label="Connection method">
       {(['direct', 'cli'] as const).map(method => <label key={method}>
         <input type="radio" name={name} checked={route === method} onChange={() => choose(method)} />
+        <FileIcon name={method === 'cli' ? 'command' : 'lock'} />
         {method === 'cli' ? 'Local CLI' : 'Console API'}
       </label>)}
     </div>
@@ -40,8 +42,8 @@ function ConnectForm({ cli, connect }: { cli: boolean; connect: Props['connect']
   }
 
   return <>
-    <p>{cli ? 'Use your existing OpenCode sign-in. No key needed here. Connect checks only for the local CLI.'
-      : 'Checks models and usage at opencode.ai. No source is sent when connecting.'}</p>
+    <p>{cli ? 'Uses your OpenCode sign-in. No key needed. Connect checks only for the local CLI.'
+      : 'Checks models and usage at opencode.ai. No source is sent.'}</p>
     {!cli && <label className="go-key">Console key <span>Session only</span>
       <input ref={input} type="password" autoComplete="off" autoCapitalize="off" spellCheck={false}
         onFocus={event => event.currentTarget.scrollIntoView({ block: 'nearest' })}
@@ -54,14 +56,16 @@ function ConnectForm({ cli, connect }: { cli: boolean; connect: Props['connect']
     </label>}
     {invalid && <div role="alert">Check the key for spaces or invalid characters.</div>}
     <GoDisclosure cli={cli} />
-    {cli && <label className="go-consent">
-      <input type="checkbox" checked={archive} onChange={event => setArchive(event.currentTarget.checked)} />
-      I accept local transcript retention.
-    </label>}
-    <label className="go-consent">
-      <input type="checkbox" checked={approved} onChange={event => setApproved(event.currentTarget.checked)} />
-      I understand extra charges may apply.
-    </label>
-    <button className="action go-primary" type="button" onClick={submit} disabled={!ready}>{cli ? 'Connect local CLI' : 'Connect'}</button>
+    <div className="go-approval">
+      {cli && <label className="go-consent">
+        <input type="checkbox" checked={archive} onChange={event => setArchive(event.currentTarget.checked)} />
+        I accept local transcript retention.
+      </label>}
+      <label className="go-consent">
+        <input type="checkbox" checked={approved} onChange={event => setApproved(event.currentTarget.checked)} />
+        I understand extra charges may apply.
+      </label>
+      <button className="action go-primary" type="button" onClick={submit} disabled={!ready}>{cli ? 'Connect local CLI' : 'Connect'}</button>
+    </div>
   </>
 }

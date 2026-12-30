@@ -2,6 +2,7 @@
   position: absolute;
   top: 12px;
   right: 14px;
+  gap: 7px;
   padding: 6px 10px;
   color: var(--dim);
   background: transparent;
@@ -17,79 +18,95 @@
   inset: 0;
   margin: auto;
   padding: 0;
-  width: min(440px, 100vw - 24px);
+  box-sizing: border-box;
+  width: min(732px, 100vw - 32px);
+  height: min(656px, 100dvh - 48px);
   max-width: none;
-  max-height: min(640px, 100dvh - 24px);
-  scroll-padding-block: 60px;
-  scrollbar-width: thin;
-  font-size: 13px;
-  box-shadow: 0 18px 56px #0004, 0 2px 8px #0002;
-}
-#reading::backdrop { background: #080b114d }
-#reading > div { padding: 16px; min-width: 0 }
-#reading h2 { margin: 0; font-size: 16px; line-height: 22px; font-weight: 600 }
-#reading h3 {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink);
-  margin: 20px 0 9px;
-}
-#reading h3:focus-visible { outline: none; color: var(--accent) }
-#reading nav { display: none }
-@media (min-width: 680px) and (min-height: 460px) {
-  #reading[open] {
-    display: grid;
-    grid-template-columns: 166px minmax(0, 1fr);
-    width: min(660px, 100vw - 36px);
-    height: min(640px, 100dvh - 64px);
-    background: linear-gradient(to right, var(--bg) 166px, var(--panel) 166px);
-  }
-  #reading > div { grid-column: 2; padding: 20px 24px 16px }
-  #reading nav {
-    display: grid;
-    position: sticky;
-    top: 0;
-    align-self: start;
-    gap: 2px;
-    padding: 16px 10px;
-  }
-  #reading nav .action { justify-content: start; color: var(--dim); border-radius: 6px }
-  #reading nav .action[aria-current] { background: var(--hover); color: var(--ink) }
-  #reading nav .action:is(:hover,:focus-visible) { color: var(--ink) }
-  #reading:has(input[type=search]:not(:placeholder-shown)) {
-    grid-template-columns: 0 minmax(0, 1fr);
-    background: var(--panel);
-  }
-}
-#reading .profile-heading, #reading footer {
-  position: sticky;
-  z-index: 1;
-  background: var(--panel);
-  padding: 7px 16px;
-  margin-inline: -16px;
-}
-#reading .profile-heading { top: 0; margin-bottom: 5px; border-bottom: 1px solid var(--line) }
-#reading footer {
-  display: flex;
-  bottom: 0;
-  justify-content: flex-end;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 2px 6px;
-  padding-inline: 10px;
-  margin-block: 10px -16px;
-  border-top: 1px solid var(--line);
-}
-#reading :is(.action, select, input[type=search]) { min-height: 32px }
-#reading .action:focus-visible { outline-offset: 2px }
-#reading input[type=search] {
-  flex: 1;
-  min-width: 0;
-  padding: 5px 7px;
+  max-height: none;
+  overflow: hidden;
+  background: var(--glass-raised);
   border: 1px solid var(--edge);
-  border-radius: 5px;
+  box-shadow: var(--shadow-dialog);
+  -webkit-backdrop-filter: var(--chrome-blur);
+  backdrop-filter: var(--chrome-blur);
+  font-size: 13px;
+}
+#reading::backdrop, #profiles::backdrop { background: #07091052 }
+#reading[open] {
+  display: grid;
+  grid-template-columns: 182px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+#reading > header, #reading footer, #reading .profile-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#reading > header {
+  grid-row: 1;
+  grid-column: 1 / -1;
+  padding: 14px 18px;
+  justify-content: space-between;
+  background: var(--glass);
+  border-bottom: 1px solid var(--hairline);
+}
+#reading h2 { margin: 0; font-size: 16px; letter-spacing: -.025em; line-height: 22px; font-weight: 600 }
+#reading h3 { font-size: 14px; font-weight: 600; letter-spacing: -.015em; margin: 0 0 10px }
+#reading h3:not(:first-child) { padding-top: 16px; margin-top: 18px; border-top: 1px solid var(--hairline) }
+#reading h3:focus-visible { outline: none; color: var(--accent) }
+#reading nav, #reading .reading-content {
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  scroll-padding: 12px;
+  scrollbar-color: color-mix(in srgb, var(--dim) 48%, transparent) transparent;
+}
+#reading nav {
+  grid-area: 2 / 1;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 10px;
+  gap: 3px;
+  background: color-mix(in srgb, var(--bg) 50%, transparent);
+  border-right: 1px solid var(--hairline);
+}
+#reading nav .action {
+  justify-content: start;
+  flex: none;
+  color: var(--dim);
+  gap: 10px;
+  padding: 7px 10px;
+  font-weight: 500;
+  border-radius: var(--radius-sm);
+}
+#reading nav .action:is(:hover,:focus-visible) { color: var(--ink) }
+#reading nav button.action[aria-current] { background: var(--active); color: var(--accent); font-weight: 600 }
+#reading .reading-content {
+  padding: 18px 24px 24px;
+  min-width: 0;
+  background: var(--panel);
+}
+#reading:not(:has(nav)) .reading-content { grid-column: 1 / -1 }
+#reading footer {
+  grid-row: -2;
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+  padding: 10px 16px;
+  background: var(--glass);
+  border-top: 1px solid var(--hairline);
+}
+#reading :is(.action, select, input[type=search]) { min-height: 31px }
+#reading .action:focus-visible { outline-offset: 1px }
+#reading .profile-heading { min-width: 0; width: 330px }
+.preference-search { position: relative; min-width: 0; flex: 1 }
+.preference-search svg { position: absolute; top: calc(50% - 9px); left: 8px; pointer-events: none; color: var(--dim) }
+#reading input[type=search] {
+  width: 100%;
+  padding: 5px 7px 5px 31px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
   color: inherit;
-  background: transparent;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
   font: inherit;
 }
 #reading input::placeholder { color: var(--dim) }
@@ -100,9 +117,9 @@
   appearance: none;
   padding: 5px 23px 5px 8px;
   border: 1px solid var(--edge);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   color: var(--ink);
-  background-color: color-mix(in srgb, var(--bg) 65%, var(--panel));
+  background-color: color-mix(in srgb, var(--bg) 48%, var(--panel));
   background-image: linear-gradient(45deg, transparent 40%, var(--dim) 40% 65%, transparent 65%),
     linear-gradient(-45deg, transparent 40%, var(--dim) 40% 65%, transparent 65%);
   background-position: right 12px center, right 8px center;
@@ -121,9 +138,11 @@
 #reading button, #appearance button { -webkit-user-select: none; user-select: none }
 #reading .action { padding: 5px 8px; background: transparent }
 #reading .action:hover:enabled { background: var(--hover) }
-#reading .action:active:enabled { background: color-mix(in srgb, var(--ink) 16%, transparent) }
-#reading footer button:last-child { color: var(--accent) }
-#reading footer [role=status] { flex-basis: 100%; padding-inline: 8px }
+#reading .action:active:enabled { background: var(--press) }
+#reading footer .action:last-child { background: var(--accent); color: var(--bg); padding-inline: 18px }
+#reading footer .action:last-child:hover { filter: brightness(1.09) }
+#reading footer .action:last-child:active { filter: brightness(.92) }
+#reading footer [role=status] { padding-inline: 4px }
 #reading .appearance-toggle { margin-right: auto; gap: 6px }
 #reading .appearance-toggle span { font-size: 18px; line-height: 1 }
 
@@ -140,33 +159,86 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: end;
-  gap: 6px 12px;
+  gap: 10px 16px;
 }
 #reading :is(.reading-pair, .typography-controls, .display-controls) > label:has(select) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px }
 #reading :is(.reading-pair, .typography-controls, .display-controls) > label > select { width: 100%; min-width: 0 }
-#reading .typography-controls label:has(input) { justify-content: start; gap: 4px; min-height: 30px }
+#reading .typography-controls label:has(input) { min-height: 31px; flex-direction: row-reverse }
 #reading .display-controls > :not(label:has(select)) { grid-column: 1 / -1 }
 #reading :is(.reading-pair, .typography-controls, .display-controls) > label:only-child { grid-column: 1 / -1 }
-#reading:has(footer [role=status]) { scroll-padding-bottom: 78px }
-#reading > div > :is(label, .reading-pair, .display-controls, .typography-controls):not(:empty) + :is(label, div) { margin-top: 4px }
+#reading .reading-content > :is(label, .reading-pair, .display-controls, .typography-controls):not(:empty) + :is(label, div) { margin-top: 4px }
 #reading label:has(input) { cursor: pointer; min-height: 30px }
-#reading input[type=checkbox] { cursor: pointer; width: 16px; height: 16px; margin: 0 2px 0 0; accent-color: var(--accent) }
+#reading input[type=checkbox] { cursor: pointer; margin: 0; accent-color: var(--accent) }
+@media (forced-colors: none) {
+  #reading :is(.reading-content > label, .display-controls, .typography-controls) input[type=checkbox] {
+    appearance: none;
+    flex: none;
+    width: 30px;
+    height: 18px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--dim) 48%, transparent);
+    padding: 2px;
+    box-sizing: border-box;
+  }
+  #reading :is(.reading-content > label, .display-controls, .typography-controls) input[type=checkbox]::before {
+    content: '';
+    display: block;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: white;
+    box-shadow: 0 1px 3px #0004;
+  }
+  #reading .reading-content input[type=checkbox]:checked { background-color: var(--accent) }
+  #reading :is(.reading-content > label, .display-controls, .typography-controls) input[type=checkbox]:checked::before { transform: translateX(12px); background: var(--bg) }
+}
+#reading .reading-content > label, #reading .display-controls > label:has(input) {
+  min-height: 32px;
+  gap: 8px;
+}
+#reading label:has(input[type=checkbox]):hover { color: var(--accent) }
 #reading:has(input[type=search]:not(:placeholder-shown)) :is(select, input[type=checkbox], .action):focus,
 #reading :is(input, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+@media (max-width: 679px) {
+  #reading[open] {
+    width: min(486px, 100vw - 16px);
+    height: min(656px, 100dvh - 16px);
+    grid-template-columns: minmax(0,1fr);
+    grid-template-rows: auto auto minmax(0,1fr) auto;
+  }
+  #reading > header { flex-wrap: wrap; padding: 11px 14px }
+  #reading .profile-heading { width: 100% }
+  #reading nav {
+    flex-direction: row;
+    padding: 5px 8px;
+    scrollbar-width: none;
+    scroll-padding-inline: 18px;
+    padding-inline: 14px;
+    mask-image: linear-gradient(to right, transparent, black 12px, black calc(100% - 12px), transparent);
+    border-right: 0;
+    border-bottom: 1px solid var(--hairline);
+  }
+  #reading nav .action { padding: 4px 8px; font-size: 12px; min-height: 28px }
+  #reading nav svg { display: none }
+  #reading .reading-content { grid-row: 3; padding: 14px }
+  #reading footer { gap: 3px; padding: 8px; flex-wrap: wrap }
+  #reading footer [role=status] { flex-basis: 100% }
+  #reading :is(.reading-pair, .typography-controls, .display-controls) { column-gap: 10px }
+}
 @media (max-height: 640px) {
-  #reading > div { padding-block: 10px }
-  #reading footer { margin-bottom: -10px }
-  #reading h3 { margin: 10px 0 3px }
+  #reading h3 { margin-bottom: 6px }
+  #reading h3:not(:first-child) { padding-top: 10px; margin-top: 11px }
   #reading :is(.action, select, input[type=search]) { min-height: 28px }
   #reading p { margin: 3px 0 7px }
   #reading select { padding-block: 3px }
-  #reading .typography-controls { row-gap: 4px }
+  #reading :is(.reading-pair, .typography-controls, .display-controls) { row-gap: 5px }
   #reading :is(.reading-pair, .typography-controls, .display-controls) > label:has(select) { gap: 2px }
-  #reading label:has(input) { min-height: 26px }
+  #reading label:has(input) { min-height: 28px }
 }
-@media (max-height: 420px) {
-  #reading .profile-heading, #reading footer { position: static }
-  #reading { scroll-padding-block: 8px }
+@media (max-height: 410px) {
+  #reading[open] { height: calc(100dvh - 12px) }
+  #reading > header { padding-block: 5px; gap: 4px }
+  #reading footer { padding-block: 5px }
 }
 #reading .tab-widths summary { cursor: pointer; padding-block: 3px }
 #reading .tab-widths summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }

@@ -1,3 +1,4 @@
+import { FileIcon } from '../navigation/FileIcon'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { CopyStatus } from './RecoveryNotice'
 import type { Recovery } from './useDiskRecovery'
@@ -45,9 +46,11 @@ export function CompareDialog({ path, buffer, recovery, dirty, reload, blocked, 
     <dialog ref={dialog} className="compare-dialog" aria-labelledby="compare-heading"
       aria-describedby="compare-path" onCancel={event => { event.preventDefault(); if (!confirming) recovery.close() }}>
       <header>
+        <FileIcon name="file" />
         <h2 id="compare-heading">Compare with Disk</h2>
-        <span>Read-only</span>
-        <button className="action" autoFocus disabled={reloading} onClick={recovery.close}>Close</button>
+        <span><FileIcon name="lock" />Read-only</span>
+        <button className="action" aria-label="Close" title="Close (Esc)" autoFocus disabled={reloading}
+          onClick={recovery.close}><FileIcon name="close" /></button>
       </header>
       <div id="compare-path" title={path} dir="rtl"><bdi dir="ltr">{path}</bdi></div>
       <div className="comparison-body">
@@ -65,7 +68,7 @@ export function CompareDialog({ path, buffer, recovery, dirty, reload, blocked, 
           disabled={!!blocked || !!failure || recovery.copying || reloading} onClick={() => setConfirming(true)}>
           Reload from Disk
         </button>}
-        {!recovery.readOnly && <button className="action" aria-disabled={recovery.copying} disabled={reloading} onClick={recovery.copy}>Save a Copy</button>}
+        {!recovery.readOnly && <button className="action copy-source" aria-disabled={recovery.copying} disabled={reloading} onClick={recovery.copy}>Save a Copy</button>}
       </footer>
     </dialog>
     {confirming && <ReloadConfirm dirty={dirty} pending={reloading} cancel={() => setConfirming(false)} confirm={confirm} />}

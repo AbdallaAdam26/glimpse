@@ -1,5 +1,5 @@
 import { Fragment, useId, useRef, useState } from 'react'
-import { FileIcon } from './FileIcon'
+import { DocumentIcon, FileIcon } from './FileIcon'
 import './filePath.css'
 
 function focusPath(node: HTMLDivElement | null) {
@@ -11,6 +11,7 @@ export function FilePath({ path, name }: { path: string, name: string }) {
   const trigger = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
 
+  const parts = open ? path.split(/(?<=[\\/])/) : []
   return <>
     <button ref={trigger} className="path-trigger" aria-label={'Full path for ' + name}
       aria-expanded={open} aria-controls={open ? id : undefined}
@@ -19,7 +20,7 @@ export function FilePath({ path, name }: { path: string, name: string }) {
         if (open) event.currentTarget.focus()
         else setOpen(true)
       }}>
-      <FileIcon name={open ? 'down' : 'file'} /><strong>{name}</strong>
+      <DocumentIcon name={name} /><FileIcon name="down" /><strong>{name}</strong>
     </button>
     {open && <div className="path-detail" id={id} role="region" aria-label="Full file path"
       tabIndex={0} ref={focusPath}
@@ -30,8 +31,8 @@ export function FilePath({ path, name }: { path: string, name: string }) {
         event.stopPropagation()
         trigger.current?.focus()
       }}>
-      <bdi>{path.split(/(?<=[\\/])/).map((part, index) =>
-        <Fragment key={index}>{index > 0 && <wbr />}{part}</Fragment>)}</bdi>
+      <bdi>{parts.map((part, index) =>
+        <Fragment key={index}>{index > 0 && <wbr />}{index === parts.length - 1 ? <b>{part}</b> : part}</Fragment>)}</bdi>
     </div>}
   </>
 }

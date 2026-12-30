@@ -1,12 +1,11 @@
-.shell .start > .action:not(.reading-toggle) {
-  box-sizing: border-box;
-  width: min(238px, 90vw);
-  justify-content: space-between;
-  gap: 8px;
-}
-.start .folder-toggle { margin-top: 8px }
 .shell dialog.folders {
   width: 570px;
+  box-sizing: border-box;
+  background: var(--glass-raised);
+  backdrop-filter: var(--chrome-blur);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-dialog);
   max-width: calc(100vw - 24px);
   max-height: calc(100dvh - 32px);
   padding: 0;
@@ -24,38 +23,53 @@
 }
 .folders header {
   padding: 10px 12px 10px 20px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--hairline);
 }
 .shell .folders h2 { margin: 0 auto 0 0; font-size: 15px; font-weight: 600 }
-.folders .action { padding: 6px 8px }
+.folders .action { padding: 6px 8px; gap: 5px }
 .folders header .action, .folders nav .action { color: var(--dim) }
-.folders nav { padding: 8px 12px 4px }
-.breadcrumbs { flex: 1; overflow: auto; scrollbar-width: thin }
+.folders nav { padding: 6px 10px }
+.breadcrumbs { flex: 1; overflow: auto; gap: 0; scrollbar-width: thin }
 .breadcrumbs .action { padding: 5px; gap: 8px; outline-offset: -2px }
-.breadcrumbs .action + .action::before { content: '/'; color: var(--dim) }
+.breadcrumbs svg { flex: none; color: var(--dim) }
 .breadcrumbs .action:disabled { color: var(--ink); opacity: 1; font-weight: 600 }
 .breadcrumbs bdi { max-width: 28ch; text-overflow: ellipsis; overflow: hidden }
 .folders p { color: var(--dim); margin: 8px 20px 14px; overflow-wrap: anywhere }
 .folders [role="alert"], .folders .truncated { color: var(--warning); font-size: 12px }
 .folders [role="alert"] { max-height: 18vh; overflow: auto }
+.folder-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 14px 9px;
+  padding: 0 10px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  color: var(--dim);
+  background: color-mix(in srgb, var(--bg) 75%, transparent);
+}
+.folder-filter:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--active);
+}
+.folder-filter output { min-width: 10ch; text-align: right; font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap }
 .directory input {
-  flex: none;
-  margin: 4px 16px 10px;
-  padding: 8px 10px;
-  border: 1px solid var(--edge);
-  border-radius: 6px;
+  flex: 1;
+  min-width: 0;
+  padding: 6px 0;
+  border: none;
   color: var(--ink);
-  background: var(--bg);
+  background: transparent;
   font: inherit;
 }
 .directory input::placeholder { color: var(--dim) }
-.directory input:focus { outline: none; border-color: var(--accent) }
+.directory input:focus { outline: none }
 .directory ul {
   list-style: none;
   margin: 0;
-  padding: 0 10px 10px;
+  padding: 0 8px;
 }
-.folder-results { overflow-y: auto; max-height: 50dvh }
+.folder-results { overflow-y: auto; scroll-padding-block: 4px; max-height: 50dvh }
 .folder-no-match {
   display: flex;
   align-items: center;
@@ -70,13 +84,13 @@
   font-weight: 500;
   color: var(--accent);
 }
-.folder-no-match .action:enabled:active { background: var(--line) }
+.folder-no-match .action:enabled:active { background: var(--hairline) }
 .directory footer[aria-hidden=true] { visibility: hidden }
 .directory footer {
   display: flex;
   justify-content: space-between;
   gap: 6px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--hairline);
   padding: 9px 16px;
   font-size: 12px;
   color: var(--dim);
@@ -84,15 +98,25 @@
 .directory .action {
   width: 100%;
   text-align: left;
-  padding: 8px 10px;
+  padding: 5px 10px;
   font-weight: 400;
   outline-offset: -2px;
 }
-.directory .action:focus-visible { background: var(--line) }
-.directory svg { flex: none; color: var(--dim) }
-.directory .action:has(span) svg { color: var(--accent) }
+.directory .action:focus-visible { background: var(--active) }
+.directory svg { flex: none; color: var(--dim); width: 16px }
+.folder-results li .action { height: 32px; gap: 9px }
+.directory [data-icon=folder], .breadcrumbs [data-icon=folder] { color: var(--accent) }
+.directory [data-icon=config] { color: var(--warning) }
+.directory [data-icon=next] { margin-left: auto; width: 13px }
+.folder-results li .action:is(:hover, :focus-visible) [data-icon=next] { color: var(--ink) }
+.folders :is(header, nav) .action:enabled:is(:hover, :focus-visible) { color: var(--ink) }
+.folders .action:focus-visible { outline-offset: -2px }
+.folders .folder-pins { color: var(--accent) }
+.folders header { background: var(--glass) }
+.folders .truncated { margin: 0 16px 6px }
+.directory footer { background: var(--glass) }
 .directory bdi { overflow: hidden; text-overflow: ellipsis; white-space: pre }
-.directory .action span { margin-left: auto; font: 18px/1 system-ui; color: var(--dim) }
+
 @media (max-width: 560px) {
   .folders header { padding-inline: 12px; flex-wrap: wrap }
   .folders nav { padding-inline: 6px }
@@ -101,6 +125,7 @@
   .breadcrumbs bdi { max-width: 35vw }
 }
 @media (min-width: 310px) and (max-width: 400px) {
-  .folders header:has(.folder-pins) { flex-wrap: nowrap; font-size: 12px }
+  .folders header:has(.folder-pins) { flex-wrap: nowrap; font-size: 12px; padding: 7px 8px; gap: 1px }
+  .folders .folder-pins svg { display: none }
   .folders header:has(.folder-pins) h2 { min-width: 0; font-size: 14px }
 }

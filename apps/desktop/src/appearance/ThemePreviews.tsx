@@ -18,7 +18,8 @@ export function ThemePreviews({ theme, selected, choose }: Props) {
         <code aria-hidden="true" style={{ backgroundColor: palette.bg, color: palette.ink }}>
           <span style={{ color: palette.keyword }}>const </span>
           <span style={{ color: palette.variable }}>n</span>
-          {' = '}<span style={{ color: palette.number }}>1</span>
+          {' = '}<span style={{ color: palette.number }}>1</span><br />
+          <span style={{ color: palette.function }}>print</span>(<span style={{ color: palette.string }}>"Hi"</span>)
         </code>
         {name}
       </button>

@@ -23,6 +23,8 @@
   overflow: auto;
   max-height: min(24dvh, 18em);
   margin-top: 6px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
   background: var(--bg);
   font: var(--glimpse-font-size, 14px)/1.5 var(--glimpse-code-font, monospace);
   white-space: pre;
@@ -36,7 +38,7 @@
   text-align: right;
   user-select: none;
   background: var(--bg);
-  border-right: 1px solid var(--line);
+  border-right: 1px solid var(--hairline);
 }
 #context .review-lines pre {
   margin: 0;

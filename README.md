@@ -20,6 +20,8 @@ npm run tauri:dev
 
 Choose **Explore sample**. You can follow the full example without opening a personal project or connecting an account.
 
+To move between files, choose **Open folder**, then open a file. In a wide window, press **⌘B** on macOS or **Ctrl+B** elsewhere to show Project files. Filter the current folder, use the arrow keys to move between entries and press Enter to open a file. Escape clears a filter or returns focus to the editor.
+
 1. **Trace a request.** Press **F8**, choose **Previous block** to reach `requireAuth`, then **Diagram → Flow**. A missing cookie leads to `false`. Otherwise the function calls `validateSession`.
 2. **Follow a dependency.** Switch to **Call path** and hover over `readCache` or focus it with the keyboard. Press **Enter** to inspect its source, then **Back** to return.
 3. **Change the expiry rule.** Choose **Edit copy**. In `validateSession`, change `expiry > now` to `expiry >= now`. In Context, switch to **Evidence** if needed and open **Changes from original**. A session expiring exactly now passes the new comparison. **Reset** discards the temporary copy after confirmation.

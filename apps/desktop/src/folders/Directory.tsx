@@ -1,3 +1,4 @@
+import { BrowserIcon, EntryIcon } from './BrowserIcon'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { ReadingGuide } from './ReadingGuide'
@@ -10,14 +11,6 @@ type Props = {
   relativePath: string
   activate: (entry: Entry) => void
   back: () => void
-}
-
-function EntryIcon({ folder }: { folder: boolean }) {
-  return <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor"
-    strokeWidth="1.4" strokeLinejoin="round" aria-hidden="true">
-    {folder ? <path d="M2 5Q2 3.5 3.5 3.5H8L10 6H16.5Q18 6 18 7.5V15Q18 16.5 16.5 16.5H3.5Q2 16.5 2 15Z" />
-      : <path d="M4.5 2.5H11L15.5 7V17.5H4.5ZM11 2.5V7H15.5" />}
-  </svg>
 }
 
 export function Directory({ id, relativePath, activate, back }: Props) {
@@ -35,7 +28,7 @@ export function Directory({ id, relativePath, activate, back }: Props) {
   }, [id, relativePath])
 
   const count = listing?.entries.length ?? 0
-  const height = count ? Math.min(10, Math.max(3, count)) * 36 : undefined
+  const height = count ? Math.min(10, Math.max(3, count)) * 32 : undefined
   const query = filter.toLowerCase()
   const visible = listing?.entries.filter(entry => entry.name.toLowerCase().includes(query)) ?? []
 
@@ -58,9 +51,13 @@ export function Directory({ id, relativePath, activate, back }: Props) {
   }
 
   return <div className="directory">
-    <input ref={input} onKeyDown={move} aria-describedby={visible.length ? 'folder-keys' : undefined}
-      type="search" aria-label="Filter listed entries" placeholder="Filter this folder"
-      value={filter} autoComplete="off" spellCheck={false} onChange={event => setFilter(event.target.value)} />
+    <div className="folder-filter">
+      <BrowserIcon icon="search" />
+      <input ref={input} onKeyDown={move} aria-describedby={visible.length ? 'folder-keys' : undefined}
+        type="search" aria-label="Filter listed entries" placeholder="Filter this folder"
+        value={filter} autoComplete="off" spellCheck={false} onChange={event => setFilter(event.target.value)} />
+      {!!count && <output aria-label="Entries shown">{filter ? visible.length + ' / ' : ''}{count}</output>}
+    </div>
     {error ? <p role="alert">{error}</p> : !listing ? <p role="status">Loading folder…</p> : <>
       {!relativePath && <ReadingGuide id={id} hidden={!!filter} activate={activate} />}
       {listing.truncated && <p className="truncated" role="status">
@@ -81,9 +78,9 @@ export function Directory({ id, relativePath, activate, back }: Props) {
             {visible.map(entry => <li key={entry.relativePath}>
               <button className="action" title={entry.name} onClick={() => activate(entry)}
                 aria-label={entry.name + (entry.directory ? ', folder' : ', file')}>
-                <EntryIcon folder={entry.directory} />
+                {entry.directory ? <BrowserIcon icon="folder" /> : <EntryIcon name={entry.name} />}
                 <bdi>{entry.name}</bdi>
-                {entry.directory && <span aria-hidden="true">›</span>}
+                {entry.directory && <BrowserIcon icon="next" />}
               </button>
             </li>)}
           </ul>}

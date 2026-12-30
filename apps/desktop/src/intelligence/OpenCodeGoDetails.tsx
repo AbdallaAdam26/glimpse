@@ -6,6 +6,7 @@ import { useGoSession } from './useGoSession'
 import { GoDisclosure } from './GoDisclosure'
 import type { GoSession } from './goSession'
 import './openCodeGoDetails.css'
+import './goControls.css'
 
 type Props = GoReview & { dirty?: boolean }
 
@@ -36,8 +37,19 @@ function Connection({ review }: { review?: Props }) {
 
   useLayoutEffect(() => {
     if (review || operation) return
-    message.current?.closest('.go-settings')?.scrollIntoView({ block: 'nearest' })
-  }, [review, operation, route])
+    const settings = message.current?.closest('.go-settings')
+    if (!settings) return
+    const reveal = () => settings.scrollIntoView({ block: 'start' })
+    const frame = requestAnimationFrame(reveal)
+    const resize = () => {
+      if (settings.querySelector('.go-routes:focus-within') || settings.previousElementSibling === document.activeElement) reveal()
+    }
+    window.addEventListener('resize', resize)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('resize', resize)
+    }
+  }, [review, operation, active, route])
 
   const checking = disk?.baseline === 'checking'
   const blocked = !review ? undefined : review.selection.warnings().length ? 'Sensitive text flagged. Sending is blocked.'
@@ -47,7 +59,7 @@ function Connection({ review }: { review?: Props }) {
 
   return <div className="go-session" role="region" aria-label="OpenCode Go session">
     <div className="go-destination"><strong>qwen3.8-flash</strong> · opencode.ai{active && (active.route === 'cli' ? ' · Local CLI' : ' · Direct API')}</div>
-    <div className="go-actions">
+    <div className="go-actions" data-ready={!!active && !operation}>
       <div ref={message} role="status" tabIndex={-1}>{operation ? operation + '…'
         : active ? active.route === 'cli' ? 'CLI available' : 'Connected' : active === null ? 'Not connected' : 'Session unknown'}</div>
       {!operation && <button className="action" type="button" disabled={sending} title="Check this app session locally" onClick={() => {
@@ -69,8 +81,8 @@ function Connection({ review }: { review?: Props }) {
       void run('Connecting', input)
     }} />}
     {active && !review && <>
-      <p>{active.route === 'cli' ? 'Local CLI found. Access is checked when you send.' : 'The Console key lasts for this app session.'}</p>
-      <p>Open a saved workspace block and use F8 → Review AI access to approve a selection.</p>
+      <p>{active.route === 'cli' ? 'OpenCode checks access when you send.' : 'The Console key lasts for this app session.'}</p>
+      <p>To send a saved workspace block, use <kbd>F8</kbd> → Review AI access.</p>
       <GoDisclosure cli={active.route === 'cli'} />
     </>}
     {active && review && (blocked ? <p>{blocked}</p> : <GoSend {...review} key={active.route + active.sessionId}

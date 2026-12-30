@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { resolveAnchor, sameNoteScope, type NoteAnchor } from '../editor/noteAnchor'
 import { kinds, type Note } from './model'
+import { NoteIcon } from './NoteIcon'
 import type { useNotes } from './useNotes'
 
 type Props = {
@@ -51,9 +52,11 @@ export function NoteList({ store, symbol, current, setCurrent, text, jump }: Pro
       [body, kind, anchor.symbol, anchor.excerpt].some(part => part.toLowerCase().includes(term)))
   }, [query, notes, scope])
 
-  if (!notes.length) return <p>No notes yet. Place the caret on a line, then choose New.</p>
+  if (!notes.length) return <p className="note-empty">
+    <strong>No notes yet.</strong> Place the caret on a line, then choose New.
+  </p>
   return <>
-    <div className="note-row">
+    <div className="note-row note-search">
       <input type="search" aria-label="Search notes" placeholder={symbol ? 'Search notes' : 'Search notes and excerpts'}
         value={query} onChange={event => { setQuery(event.target.value); setRemoving(undefined) }} />
       {symbol && <select aria-label="Note scope" aria-description={symbol.symbol} title={'Current symbol · ' + symbol.symbol}
@@ -67,9 +70,12 @@ export function NoteList({ store, symbol, current, setCurrent, text, jump }: Pro
       {matches.map(note => {
         const { id, anchor, body, kind } = note
         const line = lines.get(id)
-        return <li key={id}>
+        return <li key={id} data-kind={kind}>
           <div className="note-row">
-            <strong>{kinds[kind]}</strong>
+            <strong>
+              <NoteIcon name={kind} />
+              {kinds[kind]}
+            </strong>
             <button className="action note-primary" disabled={line === null}
               onClick={() => { const target = locate(note); if (target) jump(target) }}>
               {line ? 'Jump · L' + line : 'Saved L' + anchor.line + (line === null ? '' : ' · Jump')}
@@ -79,7 +85,7 @@ export function NoteList({ store, symbol, current, setCurrent, text, jump }: Pro
           {anchor.symbol && <small>{anchor.symbol}</small>}
           <code>{anchor.excerpt}</code>
           {line === null && <p role="status">Unresolved · No confident match. Place the caret, then choose Edit → Move to caret.</p>}
-          <div className="note-row">
+          <div className="note-row note-tools">
             {removing === note ? <>
               <button className="action danger" disabled={!!busy}
                 onClick={() => { setRemoving(undefined); store.remove(note) }}>Confirm removal</button>

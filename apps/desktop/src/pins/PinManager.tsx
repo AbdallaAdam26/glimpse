@@ -1,3 +1,4 @@
+import { BrowserIcon, EntryIcon } from '../folders/BrowserIcon'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ConfirmHistory } from '../history/ConfirmHistory'
 import { pinLimit, type Pin } from './pinSnapshot'
@@ -23,7 +24,7 @@ function PinList({ title, pins, empty }: { title: string; pins: Pin[]; empty: st
     <h3>{title} <span>{pins.length} / {pinLimit}</span></h3>
     {!pins.length ? <p>{empty}</p> : <ol tabIndex={0} aria-label={title + ' files'}>
       {pins.map(({ path, position }) => <li key={path}>
-        <bdi>{path}</bdi>
+        <EntryIcon name={path} /><bdi>{path}</bdi>
         {position && <small>Line {position.line} · Column {position.column} · Level {position.level}</small>}
       </li>)}
     </ol>}
@@ -50,7 +51,7 @@ export function PinManager({ id, name, snapshot, restore, close }: Props) {
   return <dialog ref={dialog} className="pin-manager" aria-labelledby="pins-title"
     onCancel={event => { event.preventDefault(); if (!busy) close() }}>
     <header>
-      <h2 id="pins-title">Workspace pins</h2>
+      <h2 id="pins-title"><BrowserIcon icon="pin" />Workspace pins</h2>
       <button className="action" disabled={busy} onClick={close}>Close</button>
     </header>
     <p><bdi>{name}</bdi> · Pins stay in this session unless you save a snapshot. Only relative paths and positions are stored locally in plain text.</p>

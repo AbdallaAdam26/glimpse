@@ -1,0 +1,61 @@
+#context .review-answer {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hairline);
+}
+#context .review-answer > strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 5px;
+  color: var(--ink);
+  font-size: 13px;
+}
+#context .review-answer > strong svg { color: var(--accent); flex: none }
+#context .review-answer .source-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: baseline;
+  width: 100%;
+  margin: 0;
+  padding: 6px;
+  line-height: 1.5;
+  border-radius: var(--radius-sm);
+}
+#context .review-answer .source-link:has([data-insight=behavior]) {
+  background: var(--glass-raised);
+  box-shadow: inset 2px 0 var(--accent);
+  padding-left: 10px;
+  margin-bottom: 4px;
+}
+#context .review-answer .source-link small {
+  font: 500 11px/1.55 var(--glimpse-code-font, monospace);
+  padding-inline: 5px;
+  background: var(--hover);
+  border-radius: var(--radius-xs);
+  color: var(--dim);
+}
+#context .review-answer details { border-top: 1px solid var(--hairline) }
+#context .review-answer details > summary {
+  padding: 5px 6px;
+  font-weight: 550;
+  color: var(--ink);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+#context .access-review .review-answer .insights details[open] > summary::before { transform: translateY(-1px) rotate(135deg) }
+#context .review-answer :is(summary, .source-link):hover { background: var(--hover) }
+#context .review-answer .source-link:is(:hover, :focus-visible) small {
+  color: var(--accent);
+  background: var(--active);
+}
+#context .review-answer :is(summary, .source-link):active { background: var(--press) }
+#context .review-answer .explanation-evidence {
+  margin: 4px 0;
+  padding: 7px;
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--hairline);
+}
+#context .review-answer .answer-hint { margin-top: 4px; color: var(--dim) }

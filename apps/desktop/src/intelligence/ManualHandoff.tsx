@@ -1,4 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { FileIcon } from '../navigation/FileIcon'
 import { SourceInsights } from '../context/SourceInsights'
 import type { ReviewWorkspace } from './checkWorkspace'
 import { CopyPrompt } from './CopyPrompt'
@@ -69,10 +70,10 @@ function Session({ selection, workspace, jump }: Props) {
     setResult(answer)
   }
 
-  if (result) return <div ref={output} tabIndex={-1} role="group" aria-label="Pasted explanation">
-    <strong>Pasted explanation</strong>
-    <div>Source ranges checked. Verify the claims against the code.</div>
+  if (result) return <div className="review-answer" ref={output} tabIndex={-1} role="group" aria-label="Pasted explanation">
+    <strong><FileIcon name="outline" />Pasted explanation</strong>
     <SourceInsights {...result} jump={jump} />
+    <div className="answer-hint">Source ranges checked. Verify the claims against the code.</div>
   </div>
 
   return <>

@@ -15,7 +15,7 @@ export function ReloadConfirm({ dirty, pending, cancel, confirm }: Props) {
     return () => dialog.close()
   }, [])
 
-  return <dialog ref={ref} aria-labelledby="reload-title" aria-describedby="reload-detail"
+  return <dialog className="reload-confirm" ref={ref} aria-labelledby="reload-title" aria-describedby="reload-detail"
     onCancel={event => { event.preventDefault(); if (!pending) cancel() }}>
     <h2 id="reload-title">Reload from Disk?</h2>
     <p id="reload-detail">

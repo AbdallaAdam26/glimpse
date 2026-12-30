@@ -28,6 +28,12 @@ export async function outlineSummaryChecks(t, page, { mount, key }) {
     assert.ok(await list.evaluate(el => el.scrollWidth <= el.clientWidth))
     assert.ok(await summaries.last().evaluate(el => el.scrollWidth > el.clientWidth &&
       getComputedStyle(el).textOverflow === 'ellipsis' && el.clientHeight === 18))
+    assert.ok(await read.evaluate(row => {
+      const name = row.querySelector('span').getBoundingClientRect()
+      const summary = row.querySelector('.glimpse-outline-summary').getBoundingClientRect()
+      const range = row.querySelector('small:last-of-type').getBoundingClientRect()
+      return summary.left === name.left && summary.right >= range.right && summary.top >= name.bottom
+    }))
     await read.focus()
     await page.evaluate(() => fileHints(true))
     const title = items[2].summary + ' Trade-off on line 18: Malformed input can make JSON.parse throw a SyntaxError.'

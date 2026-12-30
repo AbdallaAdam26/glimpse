@@ -1,0 +1,95 @@
+.start {
+  position: relative;
+  isolation: isolate;
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 336px);
+  row-gap: 2px;
+  justify-content: center;
+  align-content: safe center;
+  padding: 60px 22px max(44px, 11vh);
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  background: radial-gradient(ellipse 62% 54% at 46% -8%, color-mix(in srgb, var(--accent) 16%, transparent), transparent),
+    radial-gradient(ellipse 40% 44% at 64% -10%, var(--hairline), transparent);
+}
+.start > img {
+  justify-self: center;
+  width: 72px;
+  height: 72px;
+  filter: drop-shadow(0 6px 10px #0002);
+}
+.start h1 {
+  margin: 8px 0 30px;
+  text-align: center;
+  font-size: 30px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -.045em;
+}
+.start::before {
+  content: '';
+  pointer-events: none;
+  grid-area: 3 / 1 / 7;
+  margin: -6px;
+  border-radius: 18px;
+  border: 1px solid var(--hairline);
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--chrome-blur);
+  backdrop-filter: var(--chrome-blur);
+  box-shadow: var(--shadow-popover);
+}
+.start > img { grid-row: 1 }
+.start h1 { grid-row: 2 }
+.start .open-file { grid-row: 3 }
+.start .folder-toggle { grid-row: 4 }
+.start .command-entry { grid-row: 5 }
+.start .explore-sample { grid-row: 6 }
+.start > .session-lock { grid-row: 7; margin-top: 16px }
+.shell .start > button:not(.reading-toggle) {
+  position: relative;
+  grid-column: 1;
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: start;
+  gap: 12px;
+  padding: 8px 13px;
+  border: 0;
+  border-radius: 11px;
+  font-size: 14px;
+  font-weight: 500;
+  background: transparent;
+  color: var(--ink);
+}
+.start > button svg { flex: none; color: var(--dim) }
+.start > button kbd {
+  margin-left: auto;
+  padding: 0;
+  border: none;
+  font: 12px/1.4 system-ui;
+  color: var(--dim);
+}
+.start > .explore-sample::after {
+  content: '';
+  margin-left: auto;
+  margin-right: 3px;
+  width: 6px;
+  height: 6px;
+  border: solid var(--dim);
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+}
+.shell .start:not(:has(button:not(.open-file):is(:hover, :focus-visible))) > button.open-file { background: var(--hairline) }
+.start > .open-file svg, .start > button:enabled:hover svg { color: var(--accent) }
+.shell .start > button:enabled:is(:hover, :focus-visible) { background: var(--hover) }
+.shell .start > button:enabled:active { background: var(--press) }
+@media (max-height: 460px) {
+  .start { padding-block: 48px 18px }
+  .start > img { width: 42px; height: 42px }
+  .start h1 { font-size: 23px; margin: 4px 0 18px }
+  .shell .start > button:not(.reading-toggle) { min-height: 38px }
+}

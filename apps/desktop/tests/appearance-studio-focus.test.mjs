@@ -128,3 +128,24 @@ test('returning from Appearance keeps Reading focus quiet until keyboard navigat
   }
   assert.deepEqual(errors, [])
 })
+
+test('Appearance takes focus after Reading closes and stays closed on the next dismissal', async t => {
+  const { page, open, dialog, click, key, errors } = await setup(t, saved)
+  await page.evaluate(() => {
+    window.transitions = []
+    document.addEventListener('close', event => window.transitions.push(event.target.id), true)
+    document.addEventListener('focusin', event => {
+      if (event.target.closest('#appearance')) window.transitions.push('studio')
+    })
+  })
+  await open()
+  assert.equal(await page.locator('#reading').count(), 0)
+  assert.deepEqual(await page.evaluate(() => window.transitions.slice(0, 2)), ['reading', 'studio'])
+  await key('Escape')
+  await dialog.waitFor({ state: 'hidden' })
+  await click('Reading')
+  await click('Done')
+  await page.waitForFunction(() => window.transitions.filter(id => id === 'reading').length === 2)
+  assert.equal(await page.locator('dialog[open]').count(), 0)
+  assert.deepEqual(errors, [])
+})

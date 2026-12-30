@@ -95,7 +95,7 @@ function Preview({ block, text, filename, workspace }: Props) {
 
 export function ContextPreview(props: Props) {
   return <ContextDisclosure className="context-preview" block={props.block} text={props.text}
-    label="Preview context" closeLabel="Close preview" region="Context preview">
+    label="Preview context" shortLabel="Preview" closeLabel="Close preview" region="Context preview">
     <Preview {...props} />
   </ContextDisclosure>
 }

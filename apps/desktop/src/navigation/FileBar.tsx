@@ -1,3 +1,4 @@
+import { dragRegion } from '../macWindow'
 import type { KeyboardEvent, ReactNode } from 'react'
 import type { OutlineItem } from '../editor/outline'
 import { FilePath } from './FilePath'
@@ -17,11 +18,12 @@ type Props = WorkspaceActions & {
   panelKey: (event: KeyboardEvent<HTMLElement>) => void
   busy: boolean
   noteStatus: NoteStatus
+  projectControl?: ReactNode
   folder: ReactNode
   actions: (workspace: WorkspaceActions) => ReactNode
 }
 
-export function FileBar({ trail, jump, panel, panelKey, busy, noteStatus, folder, actions, ...workspace }: Props) {
+export function FileBar({ trail, jump, panel, panelKey, busy, noteStatus, projectControl, folder, actions, ...workspace }: Props) {
   const { path, history, toggle, distractionFree } = workspace
   const { hint, events } = useFileHint()
   const overflow = useFileOverflow(busy || distractionFree)
@@ -31,13 +33,14 @@ export function FileBar({ trail, jump, panel, panelKey, busy, noteStatus, folder
   const parent = parts.pop()
 
   return (
-    <header {...events} className="filebar" data-quiet={distractionFree || undefined} onKeyDown={event => { overflow.keyDown(event); panelKey(event) }}>
+    <header data-tauri-drag-region={dragRegion} {...events} className="filebar document-bar" data-quiet={distractionFree || undefined} onKeyDown={event => { overflow.keyDown(event); panelKey(event) }}>
       {hint}
+      {projectControl}
       <div className="filepath" title={path}>
         {distractionFree ? <strong>{name}</strong> : <FilePath key={path} path={path} name={name} />}
         <FileStatus>
           {trail?.length ? <SymbolTrail items={trail} jump={jump} />
-            : !distractionFree && parent && <small className="path-parent">in <bdi>{parent}</bdi></small>}
+            : !distractionFree && parent && <small className="path-parent"><FileIcon name="folder" /><bdi>{parent}</bdi></small>}
         </FileStatus>
       </div>
       {!distractionFree && <>

@@ -1,3 +1,4 @@
+import { NoteIcon } from './NoteIcon'
 import type { useNotes } from './useNotes'
 
 export function NoteExport({ store }: { store: ReturnType<typeof useNotes> }) {
@@ -6,8 +7,12 @@ export function NoteExport({ store }: { store: ReturnType<typeof useNotes> }) {
 
   return <div className="note-export">
     <div className="note-row">
-      <button type="button" className="action note-primary" aria-describedby="export-scope"
-        disabled={blocked} aria-disabled={blocked || pending} onClick={run}>Export Markdown</button>
+      <button type="button" className="action note-primary" aria-label="Export Markdown"
+        aria-describedby="export-scope" title="Export Markdown"
+        disabled={blocked} aria-disabled={blocked || pending} onClick={run}>
+        <NoteIcon name="export" />
+        Export<span> Markdown</span>
+      </button>
       <small id="export-scope">All saved notes and excerpts. Drafts excluded.</small>
     </div>
     <small role="status">{pending ? 'Exporting notes…' : !result?.failed && result?.message}</small>

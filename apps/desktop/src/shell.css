@@ -3,11 +3,17 @@
   --radius-xs: 4px;
   --radius-sm: 6px;
   --radius-md: 8px;
-  --radius-lg: 12px;
-  --toolbar: color-mix(in srgb, var(--panel) 58%, var(--bg));
+  --radius-lg: 14px;
+  --glass: color-mix(in srgb, var(--panel) 75%, transparent);
+  --glass-raised: color-mix(in srgb, var(--panel) 92%, transparent);
+  --hairline: color-mix(in srgb, var(--ink) 10%, transparent);
+  --active: color-mix(in srgb, var(--accent) 14%, transparent);
+  --chrome-blur: blur(24px) saturate(135%);
+  --sheen: inset 0 1px 0 color-mix(in srgb, white 6%, transparent);
+  --toolbar: color-mix(in srgb, var(--panel) 76%, transparent);
   --press: color-mix(in srgb, var(--ink) 16%, var(--panel));
-  --shadow-popover: 0 2px 4px #0001, 0 8px 24px #0002;
-  --shadow-dialog: 0 4px 12px #0002, 0 16px 48px #0003;
+  --shadow-popover: var(--sheen), 0 2px 4px #0001, 0 12px 32px #0003;
+  --shadow-dialog: var(--sheen), 0 4px 12px #0002, 0 24px 72px #0004;
   --warning: #efc096;
   --danger: #ffa99f;
   --edge: color-mix(in srgb, var(--dim) 25%, var(--panel));
@@ -18,59 +24,45 @@
   --dim: #a3acb7;
   --line: #292e35;
   --accent: #9cc5fe;
-  background: var(--bg);
+  background: transparent;
   color: var(--ink);
   font: 14px/1.5 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 }
 
-:root[data-theme=light] { --warning: #84450f; --danger: #a42d39 }
+:root[data-theme=light] {
+  --warning: #84450f;
+  --danger: #a42d39;
+  --shadow-popover: inset 0 1px 0 #fffb, 0 2px 5px #121c300a, 0 10px 28px #121c3014;
+  --shadow-dialog: inset 0 1px 0 #fffb, 0 4px 12px #121c3010, 0 24px 72px #121c3026;
+}
 ::selection { background: var(--selection) }
-body { margin: 0 }
+body { margin: 0; background: var(--bg) }
+@media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {
+  body:has(.shell[data-mac-window]) { background: color-mix(in srgb, var(--bg) 80%, transparent) }
+}
+:where(button, input, select, textarea) { accent-color: var(--accent) }
+:where(button, summary, [role=option]) { user-select: none; -webkit-user-select: none }
+:where(button, summary, input, select, textarea):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :where(button, summary, [role=option]) {
+    transition: color 100ms ease, background-color 110ms ease, box-shadow 110ms ease;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more) {
+  :root {
+    --glass: var(--panel);
+    --glass-raised: var(--panel);
+    --toolbar: var(--panel);
+    --chrome-blur: none;
+    --hairline: var(--edge);
+  }
+  body { background: var(--bg) }
+}
 .shell { display: flex; flex-direction: column; height: 100dvh }
 .reader-loading { margin: auto; padding: 24px; color: var(--dim); font-size: 13px }
-.start {
-  position: relative;
-  flex: 1;
-  display: grid;
-  grid-template-columns: 76px minmax(0, 244px);
-  align-items: center;
-  justify-content: center;
-  align-content: safe center;
-  padding: 58px 18px max(40px, 12vh);
-  overflow-y: auto;
-  scrollbar-width: thin;
-  overscroll-behavior: contain;
-}
-.start > img { width: 64px; height: 64px; margin-left: -6px }
-.start h1 { margin: 0; font-size: 36px; letter-spacing: -.045em; font-weight: 600 }
-.shell main.start > :is(.action, .command-entry):not(.reading-toggle) {
-  grid-column: 1 / -1;
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 42px;
-  justify-content: start;
-  gap: 12px;
-  margin: var(--start-spacing, 6px) 0 0;
-  padding: 8px 14px;
-  border-radius: var(--radius-md);
-  font-size: 14px;
-  font-weight: 500;
-}
-.start > button svg { flex: none }
-.start > button kbd { margin-left: auto; font: inherit; font-size: 12px; border: 0; padding: 0 }
-.start > button.open-file {
-  --start-spacing: 24px;
-  background: var(--ink);
-  color: var(--bg);
-}
-.start .open-file kbd { color: inherit }
-.start .folder-toggle { background: var(--panel); box-shadow: inset 0 0 0 1px var(--edge) }
-.start > button.command-entry { --start-spacing: 16px }
-.start .explore-sample { color: var(--dim) }
-.start > button:not(.reading-toggle):enabled:hover { background: var(--hover); color: var(--ink) }
-.start > button.open-file:enabled:hover { background: color-mix(in srgb, var(--ink) 88%, var(--bg)); color: var(--bg) }
-.start > button:not(.reading-toggle):enabled:active { box-shadow: inset 0 0 0 1px currentColor }
-
 .action {
   display: inline-flex;
   align-items: center;
@@ -107,13 +99,15 @@ body { margin: 0 }
 .shell dialog {
   border: 1px solid var(--edge);
   border-radius: var(--radius-lg);
-  background: var(--panel);
+  background: var(--glass-raised);
+  -webkit-backdrop-filter: var(--chrome-blur);
+  backdrop-filter: var(--chrome-blur);
   color: var(--ink);
   box-shadow: var(--shadow-dialog);
   padding: 22px;
   max-width: min(380px, 75vw);
 }
-.shell dialog::backdrop { background: #0008 }
+.shell dialog::backdrop { background: #080a114d }
 .shell dialog h2 { font-size: 16px; margin: 0 0 22px; overflow-wrap: anywhere }
 .choices { justify-content: flex-end }
 .danger { color: var(--danger) }

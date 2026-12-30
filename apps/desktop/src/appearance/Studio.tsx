@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { flushSync } from 'react-dom'
 import { isTauri } from '@tauri-apps/api/core'
 import { useThemeFiles } from './useThemeFiles'
+import { ColorMode } from './ColorMode'
 import { ThemePreviews } from './ThemePreviews'
 import { Fields } from './Fields'
 import { Sample } from './Sample'
@@ -21,6 +22,7 @@ type Props = {
 
 export function Studio({ saved, status, sample, close, apply }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const search = useRef<HTMLInputElement>(null)
   const undo = useRef<HTMLButtonElement>(null)
   const redo = useRef<HTMLButtonElement>(null)
   const applyButton = useRef<HTMLButtonElement>(null)
@@ -85,8 +87,14 @@ export function Studio({ saved, status, sample, close, apply }: Props) {
     onCancel={event => { event.preventDefault(); if (!locked) dismiss() }}
     onKeyDown={event => {
       if (!(event.metaKey || event.ctrlKey) || event.altKey || event.nativeEvent.isComposing) return
-      if (event.target instanceof HTMLInputElement && event.target.type === 'search') return
       const key = event.key.toLowerCase()
+      if (key === 'f' && !event.shiftKey) {
+        event.preventDefault()
+        search.current?.focus()
+        search.current?.select()
+        return
+      }
+      if (event.target === search.current) return
       if (key !== 'z' && key !== 'y') return
       event.preventDefault()
       if (busy) return
@@ -101,16 +109,14 @@ export function Studio({ saved, status, sample, close, apply }: Props) {
           onClick={() => setComparing(!comparing)}>
           {comparing ? 'Show draft' : 'Compare'}
         </button>
-        <button ref={undo} disabled={busy || !draft.canUndo} onClick={() => history('undo')}>Undo</button>
-        <button ref={redo} disabled={busy || !draft.canRedo} onClick={() => history('redo')}>Redo</button>
+        <button ref={undo} disabled={busy || !draft.canUndo} onClick={() => history('undo')} aria-label="Undo" title="Undo">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M6 3 2 7l4 4M2 7h7a5 5 0 0 1 5 5" /></svg>
+        </button>
+        <button ref={redo} disabled={busy || !draft.canRedo} onClick={() => history('redo')} aria-label="Redo" title="Redo">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="m10 3 4 4-4 4m4-4H7a5 5 0 0 0-5 5" /></svg>
+        </button>
       </header>
-      <div className="studio-mode" role="group" aria-label="Color mode">
-        {(['dark', 'light', 'system'] as const).map(mode =>
-          <button key={mode} aria-pressed={preview.mode === mode} disabled={busy}
-            onClick={() => { if (mode !== current.mode) draft.change({ ...current, mode }) }}>
-            {mode[0].toUpperCase() + mode.slice(1)}
-          </button>)}
-      </div>
+      <ColorMode value={preview.mode} disabled={busy} change={mode => draft.change({ ...current, mode })} />
       <div className="studio-base">
         <span aria-live="polite">{comparing ? 'Applied' : point?.name ?? 'Custom'} · {theme} palette</span>
         {isTauri() && <button disabled={busy} onClick={event => files.run('vscode', event.currentTarget)}
@@ -127,7 +133,18 @@ export function Studio({ saved, status, sample, close, apply }: Props) {
           {!point && <option disabled value="">Custom</option>}
           {options.map(({ name }) => <option key={name} value={name} label={name} />)}
         </select>
-        <input type="search" disabled={locked} placeholder="Search colors and styles" aria-label="Search colors and styles"
+        <input ref={search} type="search" disabled={locked} placeholder="Search colors and styles" aria-label="Search colors and styles"
+          aria-keyshortcuts="Control+F Meta+F" aria-description="Enter or Down focuses the first match. Up focuses the last."
+          onKeyDown={event => {
+            if (busy || !query.trim() || event.nativeEvent.isComposing || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return
+            if (!['ArrowDown', 'ArrowUp', 'Enter'].includes(event.key)) return
+            event.preventDefault()
+            const results = dialog.current?.querySelectorAll<HTMLInputElement>('.color-field input[type=text]')
+            if (!results?.length) return
+            const field = results[event.key === 'ArrowUp' ? results.length - 1 : 0]
+            field.focus()
+            field.select()
+          }}
           value={query} onChange={event => setQuery(event.target.value)} />
       </div>
       {status === 'loading' ? <p role="status">Loading…</p> :

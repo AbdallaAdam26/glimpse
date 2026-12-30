@@ -1,3 +1,4 @@
+import { BrowserIcon, EntryIcon } from '../folders/BrowserIcon'
 import { useLayoutEffect, useRef, type KeyboardEvent } from 'react'
 import type { WorkspacePins } from './useWorkspacePins'
 import './pins.css'
@@ -38,7 +39,7 @@ export function PinRow({ pins, focus }: { pins: WorkspacePins; focus: () => void
         <button className="action pin-file" aria-current={current ? 'page' : undefined}
           aria-label={path} title={path} aria-disabled={disabled}
           onClick={() => !disabled && (current ? focus() : select(path))}>
-          <bdi>{label(path, paths)}</bdi>
+          <EntryIcon name={path} /><bdi>{label(path, paths)}</bdi>
         </button>
         <button className="action unpin" aria-label={'Unpin ' + path} title={'Unpin ' + path}
           disabled={disabled} onClick={() => {
@@ -47,10 +48,10 @@ export function PinRow({ pins, focus }: { pins: WorkspacePins; focus: () => void
             remove(path)
             if (neighbor) neighbor.focus()
             else focus()
-          }}>×</button>
+          }}><BrowserIcon icon="close" /></button>
       </div>
     })}
     <button className="action manage-pins" disabled={disabled} aria-haspopup="dialog"
-      onClick={pins.manage}>Manage pins</button>
+      onClick={pins.manage} aria-label="Manage pins" title="Manage pins"><BrowserIcon icon="pin" /><span>Manage pins</span></button>
   </nav>
 }

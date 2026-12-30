@@ -1,6 +1,15 @@
 import { useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent } from 'react'
 import './fileHint.css'
 
+function hintContent(button: HTMLButtonElement) {
+  if (button.dataset.hint && !button.hasAttribute('aria-keyshortcuts')) return button.dataset.hint
+  const [label, key, detail] = button.dataset.hint?.split(' · ') ?? []
+  if (key) return <>{label} · <kbd>{key}</kbd>{detail && ' · ' + detail}</>
+  const shortcut = button.querySelector('kbd')?.textContent
+  if (shortcut) return <>{button.textContent?.slice(0, -shortcut.length)}<kbd>{shortcut}</kbd></>
+  return label ?? button.textContent
+}
+
 export function useFileHint() {
   const [button, setButton] = useState<HTMLButtonElement>()
   const tip = useRef<HTMLSpanElement>(null)
@@ -34,13 +43,13 @@ export function useFileHint() {
     if (!('pointerType' in event) && target) {
       const from = event.relatedTarget
       if (from instanceof Element && from.closest('dialog')) return clear()
-      if (!from && target.getAttribute('aria-controls') === 'reading') return clear()
+      if (!from && target.matches('[aria-controls="reading"], .command-entry')) return clear()
     }
     setButton(target && !target.disabled ? target : undefined)
   }
 
   return {
-    hint: button && <span ref={tip} className="file-hint" role="tooltip">{button.dataset.hint ?? button.textContent}</span>,
+    hint: button && <span ref={tip} className="file-hint" role="tooltip">{hintContent(button)}</span>,
     events: {
       onFocus: show, onBlur: clear, onPointerMove: show, onClickCapture: clear,
       onPointerOut: (event: PointerEvent) => {

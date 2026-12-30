@@ -1,6 +1,7 @@
 #context .call-path { padding-top: 4px }
 #context .call-path .partial { color: var(--warning) }
 .call-tree, .call-tree ul { margin: 0; padding: 0; list-style: none }
+#context .call-path > p, .call-tree { margin-inline: auto; max-width: 680px }
 #context .call-tree li { position: relative; margin: 0 }
 .call-tree ul { margin-left: 12px }
 .call-tree ul > li { padding: 12px 0 0 22px }
@@ -45,10 +46,11 @@
   width: max-content;
   max-width: min(var(--tree-width, 40ch), 40ch, 100vw - 16px);
   padding: 6px 10px;
-  border-radius: 6px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  box-shadow: 0 2px 6px #0001;
+  border-radius: var(--radius-md);
+  background: var(--glass-raised);
+  backdrop-filter: var(--chrome-blur);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--shadow-popover);
   color: var(--ink);
   font-size: var(--glimpse-explanation-size, 13px);
   line-height: 1.5;

@@ -45,7 +45,7 @@ export function ContextFrame({ language, close, restore, children }: Props) {
   return <>
     {restore && <div aria-hidden="true" style={{ order: left ? -1 : undefined, flex: '0 0 ' + size + 'px' }} />}
     <aside ref={panel} id="context" data-left={left || undefined} data-language={language} aria-labelledby="context-title"
-      data-short={!enlarged && stacked && size < 180 || undefined} data-expanded={enlarged || undefined}
+      data-short={!enlarged && stacked && size < 160 || undefined} data-expanded={enlarged || undefined}
       style={{ flexBasis: extent ? size : undefined }} onKeyDownCapture={event => {
         if (!restore || event.key !== 'Escape' || event.nativeEvent.isComposing) return
         event.preventDefault()

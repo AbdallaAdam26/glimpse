@@ -1,3 +1,28 @@
+.filebar.document-bar:not([data-quiet]) {
+  background: var(--glass);
+  border-color: var(--hairline);
+}
+.document-bar > button[aria-expanded=true]:not(:hover) { background: var(--active) }
+.document-bar .quick-entry {
+  display: none;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  padding-inline: 9px;
+  font: 500 12px/1.4 system-ui, sans-serif;
+  border: 1px solid var(--hairline);
+  background: var(--glass-raised);
+  color: var(--dim);
+  cursor: pointer;
+}
+.quick-entry svg { width: 16px; height: 16px }
+.quick-entry span { margin-left: 10px }
+.quick-entry:enabled:is(:hover, :focus-visible) { background: var(--hover); color: var(--ink) }
+.quick-entry:focus-visible { outline: 2px solid var(--accent) }
+.quick-entry:disabled { cursor: default; opacity: .55 }
+@media (min-width: 961px) {
+  .document-bar .quick-entry { display: inline-flex; margin-left: 8px }
+}
 .filebar .file-tool, .filebar .command-entry {
   position: relative;
   box-sizing: border-box;
@@ -57,7 +82,7 @@
 }
 .filebar:not(.sample-bar, [data-quiet]) > .action kbd { display: none }
 .filebar > .save-file:enabled {
-  background: color-mix(in srgb, var(--accent) 14%, var(--bg));
+  background: var(--active);
   color: var(--accent);
 }
 .filebar > .save-file:enabled:hover {
@@ -76,7 +101,7 @@
   left: -7px;
   width: 1px;
   height: 16px;
-  background: var(--edge);
+  background: var(--hairline);
 }
 .filebar .save-file:disabled { color: var(--dim); opacity: .68 }
 .filebar .filepath strong { letter-spacing: -.01em }
@@ -89,7 +114,15 @@
 .filebar:has(dialog[open]) .file-hint { display: none }
 
 @media (min-width: 961px) {
-  .filebar:not([data-quiet]) :is([aria-label="History"], .reading-toggle) { margin-left: 6px }
+  .document-bar :is([aria-label="History"], .reading-toggle) { margin-left: 12px }
+  .document-bar :is([aria-label="History"], .reading-toggle)::before {
+    content: '';
+    position: absolute;
+    left: -8px;
+    width: 1px;
+    height: 14px;
+    background: var(--hairline);
+  }
   .filebar .filepath { font-size: 14px }
 }
 @media (max-width: 960px) {
@@ -157,11 +190,18 @@
     right: 5px;
     display: grid;
     padding: 4px;
-    background: var(--panel);
-    border: 1px solid var(--edge);
+    background: color-mix(in srgb, var(--glass-raised) 50%, var(--panel));
+    -webkit-backdrop-filter: var(--chrome-blur);
+    backdrop-filter: var(--chrome-blur);
+    border: 1px solid var(--hairline);
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-popover);
-    max-height: calc(100dvh - 88px);
+    box-sizing: border-box;
+    max-height: calc(100dvh - 104px);
+    @media (max-height: 180px) {
+      top: 30px;
+      max-height: calc(100dvh - 72px);
+    }
     overflow-y: auto;
   }
   .file-extra .file-tool {
@@ -172,6 +212,7 @@
     font-size: 13px;
     color: var(--ink);
   }
+  .file-extra .file-tool:focus { background: var(--active) }
   .file-extra .file-tool::before { content: attr(aria-label); order: 1 }
   .file-extra kbd { display: inline; order: 2; margin-left: auto }
   &:has(.file-extra:not([hidden])) .file-hint { clip-path: inset(50%); width: 1px; height: 1px }

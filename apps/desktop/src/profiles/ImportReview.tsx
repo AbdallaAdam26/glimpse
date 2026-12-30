@@ -25,7 +25,7 @@ export function ImportReview({ profile, profiles, input, rename, add, busy }: Pr
   const { display } = settings
   return <>
     <p>Review “{profile.name}” before adding it. Your current Reading settings will stay unchanged.</p>
-    <dl className="profile-preview">
+    <dl className="profile-preview" tabIndex={0} aria-label="Imported settings">
       <dt>Default level</dt><dd>{settings.defaultLevel} · {levels[settings.defaultLevel - 1]}</dd>
       <dt>Reading keys</dt><dd>{keySummary(settings.readingKeys)}</dd>
       <dt>Preview lines</dt><dd>{settings.previewLines}</dd>

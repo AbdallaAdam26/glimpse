@@ -1,3 +1,4 @@
+import { BrowserIcon } from './BrowserIcon'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { pickFolder, type Location } from './pickFolder'
 import { Directory, type Entry } from './Directory'
@@ -88,29 +89,29 @@ export function FolderBrowser({ location, managePins, navigate, openFile, close 
     <header>
       <h2 id="folders-title">Browse folder</h2>
       {managePins && <button className="action folder-pins" disabled={!!pending} aria-haspopup="dialog"
-        aria-label="Manage workspace pins" onClick={managePins}>Pins</button>}
+        aria-label="Manage workspace pins" onClick={managePins}><BrowserIcon icon="pin" />Pins</button>}
       <button className="action" disabled={!!pending} onClick={choose}>
         {location ? 'Change folder…' : 'Choose folder…'}
       </button>
-      <button className="action" disabled={!!pending} onClick={dismiss}>Close</button>
+      <button className="action" disabled={!!pending} onClick={dismiss} aria-label="Close" title="Close"><BrowserIcon icon="close" /></button>
     </header>
     {error && <p role="alert">{error}</p>}
     {pending && <p role="status">{pending}</p>}
     {location && current && <div className="folder-content" inert={!!pending}>
       <nav aria-label="Folder path">
         <button className="action" disabled={trail.length < 2} aria-keyshortcuts="Alt+ArrowUp"
-          onClick={() => ancestor(trail.length - 1)}>Back</button>
+          onClick={() => ancestor(trail.length - 1)} title="Back · Alt ↑"><BrowserIcon icon="back" />Back</button>
         <div className="breadcrumbs" key={current.relativePath}
           ref={node => { if (node) node.scrollLeft = node.scrollWidth }}>
           {trail.map(({ name, relativePath }, index) =>
             <button className="action" key={relativePath} title={name} aria-label={name}
               aria-current={index === trail.length - 1 ? 'location' : undefined}
               disabled={index === trail.length - 1} onClick={() => ancestor(index + 1)}>
-              <bdi>{name}</bdi>
+              <BrowserIcon icon={index ? 'next' : 'folder'} /><bdi>{name}</bdi>
             </button>
           )}
         </div>
-        <button className="action" onClick={() => { setError(''); setRefresh(value => value + 1) }}>Refresh</button>
+        <button className="action" onClick={() => { setError(''); setRefresh(value => value + 1) }} aria-label="Refresh" title="Refresh"><BrowserIcon icon="refresh" /></button>
       </nav>
       <Directory key={JSON.stringify([location.id, current.relativePath, refresh])}
         id={location.id} relativePath={current.relativePath} activate={activate}

@@ -15,6 +15,11 @@
         "identifier": "editor",
         "windows": ["main"],
         "permissions": ["core:event:allow-listen", "core:event:allow-unlisten", "core:window:allow-destroy"]
+      }, {
+        "identifier": "mac-window-chrome",
+        "platforms": ["macOS"],
+        "windows": ["main"],
+        "permissions": ["core:window:allow-start-dragging", "core:window:allow-internal-toggle-maximize"]
       }],
       "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; img-src 'self' data:; style-src 'self' 'unsafe-inline'"
     }

@@ -28,6 +28,7 @@ export function Reading({ inFile, settings, status, save, fileSummaries, setFile
   const [keysOpen, setKeysOpen] = useState(false)
   const [anchor, setAnchor] = useState<HTMLElement>()
   const [profiles, setProfiles] = useState(false)
+  const content = useRef<HTMLDivElement>(null)
   const keysButton = useRef<HTMLButtonElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
 
@@ -49,28 +50,43 @@ export function Reading({ inFile, settings, status, save, fileSummaries, setFile
   useLayoutEffect(() => {
     const panel = dialog.current
     if (!anchor || !panel) return
+    panel.returnValue = ''
     panel.showModal()
-    panel.scrollTop = 0
+    content.current?.scrollTo(0, 0)
     panel.querySelector('select')?.focus({ preventScroll: true })
   }, [anchor])
+
+  useLayoutEffect(() => { content.current?.scrollTo(0, 0) }, [query])
 
   return <>
     <button ref={trigger} className={inFile ? 'action reading-toggle file-tool' : 'action reading-toggle'}
       aria-label="Reading" data-hint={inFile ? 'Reading settings' : undefined} aria-haspopup="dialog" aria-controls="reading"
       aria-describedby={status === 'failed' ? 'settings-error' : undefined}
-      onClick={event => setAnchor(event.currentTarget.closest<HTMLElement>('.filebar[data-quiet]') ?? event.currentTarget)}>{inFile ? <FileIcon name="reading" /> : 'Reading'}</button>
-    <dialog id="reading" ref={dialog} aria-labelledby="reading-title"
-      onKeyDown={keydown} onClose={() => { setAnchor(undefined); setQuery(''); setKeysOpen(false) }}
+      onClick={event => setAnchor(event.currentTarget.closest<HTMLElement>('.filebar[data-quiet]') ?? event.currentTarget)}>
+      <FileIcon name="reading" />{!inFile && 'Reading'}
+    </button>
+    {anchor && <dialog id="reading" ref={dialog} aria-labelledby="reading-title"
+      onKeyDown={keydown} onClose={event => {
+        setAnchor(undefined)
+        setQuery('')
+        setKeysOpen(false)
+        if (event.currentTarget.returnValue === 'appearance') appearance()
+      }}
       onClick={event => { if (event.target === event.currentTarget) dialog.current?.close() }}>
       {!query && <SettingsIndex />}
-      <div>
+      <header>
         <h2 id="reading-title">Reading settings</h2>
         <div className="profile-heading">
-          <input ref={input} type="search" aria-label="Search reading settings" placeholder="Search font, privacy…"
-            aria-description="Down and Up move to the first and last search results." onKeyDown={focusMatch}
-            aria-keyshortcuts="Control+F Meta+F" value={query} onChange={event => setQuery(event.target.value)} />
+          <div className="preference-search">
+            <FileIcon name="search" />
+            <input ref={input} type="search" aria-label="Search reading settings" placeholder="Search settings"
+              aria-description="Down and Up move to the first and last search results." onKeyDown={focusMatch}
+              aria-keyshortcuts="Control+F Meta+F" value={query} onChange={event => setQuery(event.target.value)} />
+          </div>
           {matches('Profiles') && <button className="action" aria-haspopup="dialog" onClick={() => setProfiles(true)}>Profiles</button>}
         </div>
+      </header>
+      <div className="reading-content" ref={content}>
         {query && <p role="status">{count ? count + (count === 1 ? ' match' : ' matches') + ' · Enter to focus · Esc to clear'
           : 'No matching settings. Press Esc to clear or try “font” or “tabs”.'}</p>}
         {!query && <SettingsHeading index={0} />}
@@ -193,20 +209,20 @@ export function Reading({ inFile, settings, status, save, fileSummaries, setFile
             }} />}
         </div>
         {!query && <SettingsHeading index={8} />}
-        {anchor && matches('OpenCode Go') && <ConnectionSettings />}
+        {matches('OpenCode Go') && <ConnectionSettings />}
         {status === 'fallback' && <p role="status">Couldn’t load preferences. Using defaults.</p>}
         {status === 'failed' && <p id="settings-error" role="alert">Couldn’t save settings. Changes apply only to this session.
           <button className="action" onClick={() => save(settings)}>Retry save</button>
         </p>}
-        <footer>
-          {status === 'saving' && <span role="status">Saving…</span>}
-          {matches('Appearance') && <button className="action appearance-toggle" aria-haspopup="dialog"
-            onClick={() => { dialog.current?.close(); appearance() }}>Appearance<span aria-hidden="true">›</span></button>}
-          {!query && <button className="action" onClick={() => { setKeysOpen(false); applyWithSummaryDefaults(defaults) }}>Reset</button>}
-          <button className="action" onClick={() => dialog.current?.close()}>Done</button>
-        </footer>
       </div>
-    </dialog>
+      <footer>
+        {status === 'saving' && <span role="status">Saving…</span>}
+        {matches('Appearance') && <button className="action appearance-toggle" aria-haspopup="dialog"
+          onClick={() => dialog.current?.close('appearance')}>Appearance<span aria-hidden="true">›</span></button>}
+        {!query && <button className="action" onClick={() => { setKeysOpen(false); applyWithSummaryDefaults(defaults) }}>Reset</button>}
+        <button className="action" onClick={() => dialog.current?.close()}>Done</button>
+      </footer>
+    </dialog>}
     {profiles && <Profiles settings={settings} status={status} save={applyWithSummaryDefaults} close={() => setProfiles(false)} />}
   </>
 }

@@ -35,8 +35,8 @@ export function BlockIsolation({ block, path, text, jump }: Props) {
   }
 
   return <>
-    <button ref={trigger} className="action isolate-trigger" aria-haspopup="dialog"
-      onClick={() => setSnapshot({ block, path, text })}>Isolate block</button>
+    <button ref={trigger} className="action isolate-trigger" aria-haspopup="dialog" aria-label="Isolate block" title="Isolate block"
+      onClick={() => setSnapshot({ block, path, text })}>Isolate</button>
     {open && <dialog ref={dialog} className="block-isolation" aria-label="Isolated block"
       aria-describedby="isolation-title"
       onKeyDown={event => {

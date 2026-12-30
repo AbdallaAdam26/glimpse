@@ -20,7 +20,10 @@ import { useWorkspacePins } from './pins/useWorkspacePins'
 import { useWorkspaceLevel } from './useWorkspaceLevel'
 import { useFile } from './useFile'
 import { modifier } from './shortcuts'
+import { macWindow } from './macWindow'
 import './shell.css'
+import './macWindow.css'
+import './welcome.css'
 import './folders/folders.css'
 
 const Sample = lazy(() => import('./Sample'))
@@ -35,6 +38,12 @@ function App() {
   const workspaceFile = location && file?.workspaceId === location.id && file.relativePath
     ? { id: location.id, relativePath: file.relativePath, openCaller, openPeek } : undefined
   const pins = useWorkspacePins(location?.id, visit, openWorkspaceFile, !!busy || pendingNotes)
+  const [sidebar, setSidebar] = useState<string>()
+  const project = workspaceFile && location ? {
+    id: location.id, name: location.trail[0].name, current: workspaceFile.relativePath,
+    visible: sidebar === location.id, toggle: () => setSidebar(id => id === location.id ? undefined : location.id),
+    open: openWorkspaceFile,
+  } : undefined
   const [browsing, setBrowsing] = useState(false)
   function browse() {
     if (!busy && !pendingNotes) setBrowsing(true)
@@ -77,9 +86,9 @@ function App() {
       focus={reader.focus} reading={() => trigger.current?.click()} appearance={appearance} />
     const settings = <Reading inFile={!!workspace} {...reader} workspace={workspaceLevel} workspaceName={location?.trail[0].name} trigger={trigger} appearance={appearance} />
     const pending = source.mode === 'changing' || source.mode === 'checking'
-    const lock = pending ? <button className="action" disabled>
+    const lock = pending ? <button className="action session-lock" disabled>
       {source.mode === 'changing' ? 'Updating…' : 'Checking…'}
-    </button> : source.readOnly && <button className="action" disabled={!!busy}
+    </button> : source.readOnly && <button className="action session-lock" disabled={!!busy}
       title="Enable editing for this session" aria-label="Read-only · Enable editing" onClick={() => source.choose(false)}>
       {!file && <FileIcon name="lock" />}Read-only
     </button>
@@ -96,13 +105,14 @@ function App() {
     </>
   }
 
-  return <div className="shell" style={style} inert={busy === 'Creating'}
+  return <div className="shell" data-mac-window={macWindow || undefined} style={style} inert={busy === 'Creating'}
     onClickCapture={event => {
       const reading = trigger.current
       if (event.detail && event.target instanceof Node && reading?.contains(event.target)) {
         reading.focus({ preventScroll: true })
       }
     }}>
+    {macWindow && <div className="title-drag" aria-hidden="true" data-tauri-drag-region="" />}
     {!file && start !== 'sample' && <PinRow pins={pins} focus={() => trigger.current?.focus()} />}
     {file ? <Suspense fallback={<span className="reader-loading" role="status">Loading editor…</span>}>
       <ReaderPreferences value={reader}>
@@ -110,7 +120,7 @@ function App() {
           <DiskReview value={disk.review}>
             <Workspace readOnly={source.readOnly} key={file.id} path={file.path} initialText={file.initialText} startEditing={file.startEditing}
               text={file.text} original={file.original} searchHit={file.searchHit} peekPosition={file.peekPosition} onNoteStatus={setNoteStatus}
-              workspaceFile={workspaceFile} workspaceLevel={workspaceFile ? workspaceLevel?.level : undefined} pins={pins} visit={visit}
+              project={project} workspaceFile={workspaceFile} workspaceLevel={workspaceFile ? workspaceLevel?.level : undefined} pins={pins} visit={visit}
               onChange={change} busy={busy} folder={folder} actions={actions}
             />
           </DiskReview>

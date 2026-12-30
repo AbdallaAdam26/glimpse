@@ -1,4 +1,5 @@
 import { useContext, useEffect, useEffectEvent, useLayoutEffect, useId, useMemo, useState } from 'react'
+import { FileIcon } from '../navigation/FileIcon'
 import { DiskReview } from '../recovery/useDiskStatus'
 import { ContextDisclosure } from '../context/ContextDisclosure'
 import type { BlockContext } from '../editor/blockContext'
@@ -64,7 +65,8 @@ function ReviewBody({ id, relativePath, ...review }: AccessWorkspace & ReviewPro
   const manual = providers && !warnings.length
   const bytes = useMemo(() => new TextEncoder().encode(selection.source).length, [selection.source])
   return <>
-    <div role="status">
+    <div role="status" className="review-heading">
+      <FileIcon name="file" />
       {providers === undefined ? 'Checking local policy…' : providers === null ? 'Unable to verify AI access.' : 'Selection review'}
     </div>
     <div id={summary} className="review-summary">
@@ -93,7 +95,7 @@ function ReviewBody({ id, relativePath, ...review }: AccessWorkspace & ReviewPro
           <div key={name}><dt>{name}</dt><dd>{status}</dd></div>)}</dl>
       </details>
     </div>}
-    <div>This check grants no permissions.</div>
+    <div className="review-note">This check grants no permissions.</div>
   </>
 }
 
