@@ -13,6 +13,9 @@ async function openProject(t) {
       if (cmd !== 'list_workspace') return previous(cmd, args)
       window.listings.push(args)
       if (window.rejectList) throw 'No access'
+      if (window.partial) return {
+        entries: [{ name: 'other.ts', relativePath: 'src/other.ts', directory: false }], truncated: true,
+      }
       const paths = !args.relativePath ? ['src', 'tests'] : args.relativePath === 'src' ? [a] : [b]
       return { entries: paths.map(path => ({ name: path.split('/').at(-1), relativePath: path, directory: !args.relativePath })), truncated: false }
     }
@@ -55,9 +58,11 @@ test('project folder retries failed listings and yields to small windows and Con
   await page.evaluate(() => { window.rejectList = true })
   await key('Control+b')
   await files.getByRole('alert').waitFor()
+  assert.equal(await files.getByRole('searchbox').count(), 0)
   await page.evaluate(() => { window.rejectList = false })
   await files.getByRole('button', { name: 'Refresh files' }).click()
   await active.waitFor()
+  assert.ok(await files.getByRole('searchbox').evaluate(el => el === document.activeElement))
   await key('F8')
   await files.waitFor({ state: 'hidden' })
   await toggle.click()
@@ -125,6 +130,39 @@ test('project rows support the same keyboard boundaries and parent shortcut as B
   await key('ArrowRight')
   await active.waitFor()
   await filter.fill('main')
-  await key('Home')
+  await key(await filter.evaluate(() => navigator.platform.includes('Mac')) ? 'Meta+ArrowLeft' : 'Home')
   assert.equal(await filter.evaluate(node => node.selectionStart), 0)
+})
+
+test('Escape clears project search and then focuses the editor without hiding files', async t => {
+  const { files, toggle, active, key, page, errors } = await openProject(t)
+  await toggle.click()
+  await active.waitFor()
+  const filter = files.getByRole('searchbox')
+  await filter.fill('nothing')
+  await key('Escape')
+  assert.equal(await filter.inputValue(), '')
+  assert.ok(await filter.evaluate(el => el === document.activeElement))
+  await key('Escape')
+  assert.ok(await page.locator('.cm-content').evaluate(el => el === document.activeElement))
+  assert.ok(await active.isVisible())
+  assert.deepEqual(errors, [])
+})
+
+test('a partial folder distinguishes an unlisted file from a missing one', async t => {
+  const { page, files, toggle, key, errors } = await openProject(t)
+  await page.evaluate(() => { window.partial = true })
+  await toggle.click()
+  const filter = files.getByRole('searchbox')
+  await files.getByText('other.ts').waitFor()
+  await filter.fill('main.ts')
+  assert.match(await files.getByRole('status').innerText(), /No matches in this listing.*Quick Open/s)
+  await key('Control+p')
+  await page.getByRole('dialog', { name: 'Quick Open' }).waitFor()
+  await key('Escape')
+  assert.equal(await filter.inputValue(), 'main.ts')
+  await filter.fill('other')
+  assert.ok(await files.getByText('other.ts').isVisible())
+  assert.ok(await files.getByText('Partial listing').isVisible())
+  assert.deepEqual(errors, [])
 })

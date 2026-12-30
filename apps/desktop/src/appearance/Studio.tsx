@@ -136,7 +136,15 @@ export function Studio({ saved, status, sample, close, apply }: Props) {
         <input ref={search} type="search" disabled={locked} placeholder="Search colors and styles" aria-label="Search colors and styles"
           aria-keyshortcuts="Control+F Meta+F" aria-description="Enter or Down focuses the first match. Up focuses the last."
           onKeyDown={event => {
-            if (busy || !query.trim() || event.nativeEvent.isComposing || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return
+            if (event.nativeEvent.isComposing) return
+            if (event.key === 'Escape') {
+              event.preventDefault()
+              if (locked || event.repeat) return
+              if (query) setQuery('')
+              else dismiss()
+              return
+            }
+            if (busy || !query.trim() || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return
             if (!['ArrowDown', 'ArrowUp', 'Enter'].includes(event.key)) return
             event.preventDefault()
             const results = dialog.current?.querySelectorAll<HTMLInputElement>('.color-field input[type=text]')

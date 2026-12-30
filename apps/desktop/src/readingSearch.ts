@@ -63,8 +63,10 @@ export function useReadingSearch(workspace: boolean) {
       event.preventDefault()
       input.current?.focus()
       input.current?.select()
-    } else if (event.key === 'Escape' && query) {
+    } else if (event.key === 'Escape' && (query || event.target === input.current)) {
       event.preventDefault()
+      if (event.repeat) return
+      if (!query) return event.currentTarget.close()
       setQuery('')
       input.current?.focus()
     } else if (event.key === 'Enter' && event.target === input.current) {

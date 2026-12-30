@@ -58,6 +58,13 @@ export function NoteList({ store, symbol, current, setCurrent, text, jump }: Pro
   return <>
     <div className="note-row note-search">
       <input type="search" aria-label="Search notes" placeholder={symbol ? 'Search notes' : 'Search notes and excerpts'}
+        onKeyDown={event => {
+          if (event.key !== 'Escape' || event.nativeEvent.isComposing || (!query && !event.repeat)) return
+          event.preventDefault()
+          event.stopPropagation()
+          setQuery('')
+          setRemoving(undefined)
+        }}
         value={query} onChange={event => { setQuery(event.target.value); setRemoving(undefined) }} />
       {symbol && <select aria-label="Note scope" aria-description={symbol.symbol} title={'Current symbol · ' + symbol.symbol}
         value={current ? 'current' : 'all'} onChange={event => setCurrent(event.target.value === 'current')}>

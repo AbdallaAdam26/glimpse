@@ -1,4 +1,4 @@
-import { optionModifier } from '../shortcuts'
+import { modifier, optionModifier } from '../shortcuts'
 import { invoke } from '@tauri-apps/api/core'
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { BrowserIcon, EntryIcon } from '../folders/BrowserIcon'
@@ -27,6 +27,7 @@ export function ProjectFiles({ project, focusEditor, disabled }: Props) {
   const [query, setQuery] = useState('')
   const [opening, setOpening] = useState(false)
   const restore = useRef<HTMLButtonElement | null>(null)
+  const refresh = useRef<HTMLButtonElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLUListElement>(null)
   const parent = path.split('/').slice(0, -1).join('/')
@@ -36,7 +37,11 @@ export function ProjectFiles({ project, focusEditor, disabled }: Props) {
     let active = true
     invoke<Listing>('list_workspace', { id, relativePath: path }).then(
       result => { if (active) setListing(result) },
-      reason => { if (active) setError(String(reason)) },
+      reason => {
+        if (!active) return
+        if (input.current?.matches(':focus')) refresh.current?.focus()
+        setError(String(reason))
+      },
     )
     return () => { active = false }
   }, [id, path, revision])
@@ -51,13 +56,16 @@ export function ProjectFiles({ project, focusEditor, disabled }: Props) {
     restore.current = null
   }, [opening])
 
+  useLayoutEffect(() => {
+    if (revision) input.current?.focus()
+  }, [revision])
+
   function browse(next: string) {
     setListing(undefined)
     setQuery('')
     setError('')
     setPath(next)
     setRevision(value => value + 1)
-    input.current?.focus()
   }
 
   async function activate(entry: Entry, button: HTMLButtonElement) {
@@ -106,14 +114,17 @@ export function ProjectFiles({ project, focusEditor, disabled }: Props) {
           <bdi>{path.split('/').at(-1)}</bdi>
         </button>
       </> : <h2 className="project-root">Project</h2>}
-      <button className="action" aria-label="Refresh files" title="Refresh files" onClick={() => browse(path)}><BrowserIcon icon="refresh" /></button>
+      <button ref={refresh} className="action" aria-label="Refresh files" title="Refresh files" onClick={() => browse(path)}><BrowserIcon icon="refresh" /></button>
     </header>
-    <label><BrowserIcon icon="search" /><input ref={input} type="search" placeholder="Filter files" aria-label="Filter project folder"
-      autoComplete="off" spellCheck={false} value={query} onChange={event => setQuery(event.target.value)} /></label>
+    {(listing || !error) && <label><BrowserIcon icon="search" /><input ref={input} type="search" placeholder={listing?.truncated ? 'Filter listed files' : 'Filter files'} aria-label="Filter project folder"
+      autoComplete="off" spellCheck={false} value={query} onChange={event => setQuery(event.target.value)} /></label>}
     {error && <p role="alert">{error}</p>}
     {!listing && !error && <p role="status">Loading files…</p>}
-    {listing?.truncated && <p>Partial listing</p>}
-    {listing && !visible.length && <p role="status">{query ? 'No matching files' : 'Empty folder'}</p>}
+    {listing?.truncated && !!visible.length && <p>Partial listing</p>}
+    {listing && !visible.length && <p role="status">
+      {listing.truncated ? <>No matches in this listing. Try Quick Open ({modifier}P).</> :
+        query ? 'No matching files' : 'Empty folder'}
+    </p>}
     <ul ref={list}>{visible.map(entry => <li key={entry.relativePath}>
       <button className="action" aria-current={entry.relativePath === current ? 'page' : undefined}
         disabled={disabled && !entry.directory} title={entry.relativePath} onClick={event => activate(entry, event.currentTarget)}>
