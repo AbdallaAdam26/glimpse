@@ -7,9 +7,9 @@
   background: var(--bg);
   color: var(--ink);
 }
-.appearance-sample > div { width: min(92%, 440px) }
-.sample-caption { color: var(--dim); border-bottom: 1px solid var(--line); padding-bottom: 10px }
-.appearance-sample pre { font: var(--glimpse-font-size)/1.8 ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere }
+.appearance-sample > div { width: min(92%, 480px) }
+.sample-caption { font-size: 13px; font-weight: 500; color: var(--dim); border-bottom: 1px solid var(--line); padding-bottom: 10px }
+.appearance-sample pre { font: var(--glimpse-font-size)/1.8 var(--glimpse-code-font, ui-monospace, Menlo, monospace); white-space: pre-wrap; overflow-wrap: anywhere }
 .appearance-sample small { display: inline-block; width: 3ch; user-select: none; color: var(--dim) }
 .sample-diagram {
   display: flex;
@@ -17,9 +17,9 @@
   justify-content: center;
   background: var(--diagram-bg);
   padding: 20px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 }
-.sample-diagram span { background: var(--node-bg); color: var(--node-label); padding: 6px 14px; border-radius: 6px }
+.sample-diagram span { background: var(--node-bg); color: var(--node-label); padding: 6px 14px; border-radius: var(--radius-sm) }
 .sample-diagram i { width: 20%; height: 2px; background: linear-gradient(90deg, var(--active-path) 50%, var(--connector) 50%) }
 @media (max-width: 760px) {
   .appearance-sample pre { margin: 6px 0; font-size: 13px; line-height: 1.5 }

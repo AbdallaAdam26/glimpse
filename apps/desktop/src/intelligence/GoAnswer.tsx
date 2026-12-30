@@ -1,9 +1,11 @@
 import { useCallback, useState } from 'react'
+import { FileIcon } from '../navigation/FileIcon'
 import { SourceInsights } from '../context/SourceInsights'
 import { EvidencePreview } from './EvidencePreview'
 import type { Explanation } from './explanation'
 import { selectionExcerpt, type Preview } from './providerExcerpt'
 import type { ReviewedSelection } from './useExplanation'
+import './answer.css'
 
 type Props = { result: Explanation; selection: ReviewedSelection; jump: (line: number) => void }
 
@@ -14,10 +16,10 @@ export function GoAnswer({ result, selection, jump }: Props) {
     setPreview(excerpt && line !== undefined ? { line, ...excerpt } : undefined)
   }, [selection, result])
 
-  return <div className="go-answer" role="group" aria-label="OpenCode Go explanation" tabIndex={-1} data-next="">
-    <strong>OpenCode Go explanation</strong>
+  return <div className="review-answer go-answer" role="group" aria-label="OpenCode Go explanation" tabIndex={-1} data-next="">
+    <strong><FileIcon name="outline" />OpenCode Go explanation</strong>
     <SourceInsights {...result} jump={jump} onEvidence={show} />
     <div aria-live="polite">{preview && <EvidencePreview evidence={preview} />}</div>
-    <div>Check each claim against its linked line.</div>
+    <div className="answer-hint">Select a claim to check its source.</div>
   </div>
 }

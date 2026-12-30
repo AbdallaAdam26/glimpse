@@ -8,7 +8,7 @@ import { expandSyntaxSelection } from './expandSyntaxSelection'
 import { revealCurrentBlock, selectBlockMatches, selectCurrentBlock } from './selectCurrentBlock'
 import { copySelection } from './copySelection'
 import { jumpToIssue } from './syntaxIssues'
-import { blockNavigation } from './blockNavigation'
+import { blockNavigation, releaseInactiveSelection } from './blockNavigation'
 import type { PreviewLines } from './preview'
 import { changeLevel, finishReading, type Level } from './reading'
 import { jumpToLine, restoreLocation } from './navigation'
@@ -29,7 +29,10 @@ export function useEditorActions(editor: RefObject<EditorView | null>, supported
   const controls = useRef<HTMLDivElement>(null)
 
   function navigate(next = level, keyboard = true) {
-    controls.current?.querySelector<HTMLButtonElement>(`[data-level="${next}"]`)?.focus(keyboard ? { focusVisible: true } : undefined)
+    const button = controls.current?.querySelector<HTMLButtonElement>(`[data-level="${next}"]`)
+    button?.focus(keyboard ? { focusVisible: true } : undefined)
+    const view = editor.current
+    if (keyboard && button?.matches(':focus') && view && !view.state.readOnly) releaseInactiveSelection(view)
   }
 
   function run(command: Command, fromOutline: 'source' | 'jump' | 'resume' = 'source') {

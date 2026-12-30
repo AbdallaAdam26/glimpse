@@ -1,3 +1,4 @@
+import { dragRegion } from './macWindow'
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import original from '../../../tests/fixtures/reader/session.ts?raw'
 import Editor from './editor/Editor'
@@ -14,6 +15,7 @@ import { sampleInput } from './sampleInput'
 import { useBlockContext } from './useBlockContext'
 import { ReaderPreferences, type useReaderSettings } from './useReaderSettings'
 import './workspace.css'
+import './editor/sample.css'
 
 const path = 'session.ts'
 const start = workspaceSymbols(path, original, 'validateSession', 'callable', false, true)?.matches[0]
@@ -96,8 +98,12 @@ function SampleReader({ reader, close, reset, confirmDiscard, setSampleDirty }: 
 
   return <ReaderPreferences value={{ ...reader, sample: true, localOnly: true, settings, save }}>
     <div className="sample-reader" ref={root} {...sampleInput(navigation.actions)} onKeyDown={keys}>
-      <header className="filebar sample-bar">
-        <strong role="status"><FileIcon name={editing ? 'edit' : 'book'} />{editing ? (text === original ? 'Temporary copy' : 'Temporary · Unsaved') : 'Sample · Read-only'}</strong>
+      <header data-tauri-drag-region={dragRegion} className="filebar sample-bar">
+        <div className="sample-identity">
+          <FileIcon name={editing ? 'edit' : 'book'} />
+          <b>{path}</b>
+          <strong role="status">{editing ? (text === original ? 'Temporary copy' : 'Temporary · Unsaved') : 'Sample · Read-only'}</strong>
+        </div>
         {editing ? <button className="action" onClick={() => leave('reset')}>Reset</button>
           : <button className="action" title="Edit a temporary copy without saving" onClick={() => {
             setEditing(true)
@@ -106,7 +112,7 @@ function SampleReader({ reader, close, reset, confirmDiscard, setSampleDirty }: 
           }}><FileIcon name="edit" />Edit copy</button>}
         <button className="action" aria-controls="context" aria-expanded={!!panel} aria-keyshortcuts="F8"
           onClick={toggle}>Context <kbd>F8</kbd></button>
-        <button className="action" aria-label="Close sample" onClick={() => leave('close')}><FileIcon name="close" />Close<span> sample</span></button>
+        <button className="action" aria-label="Close sample" title="Close sample" onClick={() => leave('close')}><FileIcon name="close" /><span>Close sample</span></button>
       </header>
       <main className="workspace">
         <div className="source-pane" id="primary-source" inert={enlarged}>

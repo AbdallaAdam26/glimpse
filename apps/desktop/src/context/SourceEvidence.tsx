@@ -2,6 +2,7 @@ import { useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ReportLine } from './useEvidenceLine'
 import { useEvidenceButtons } from './useEvidenceButtons'
 import type { BlockContext } from '../editor/blockContext'
+import { ContextIcon } from './ContextIcon'
 import { defaults } from '../readerSettings'
 import { useReaderPreferences } from '../useReaderSettings'
 
@@ -68,7 +69,10 @@ export function SourceEvidence({ block, language, jump, follow, onEvidenceLine }
           </button>
           {targetLine !== undefined && <button className="action definition"
             aria-label={'Go to definition of ' + label + ' at line ' + targetLine}
-            {...button(targetLine, () => follow(targetLine, line, targetOffset))}>Definition · L{targetLine}</button>}
+            title={'Definition of ' + label + ' · L' + targetLine}
+            {...button(targetLine, () => follow(targetLine, line, targetOffset))}>
+            <ContextIcon name="definition" />L{targetLine}
+          </button>}
         </li>
       })}
     </ol>

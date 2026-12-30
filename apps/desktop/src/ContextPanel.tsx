@@ -5,6 +5,7 @@ import { SinceLastSave } from './context/SinceLastSave'
 import { BlockSteps, type Steps } from './context/BlockSteps'
 import { Documentation } from './context/Documentation'
 import { Declaration } from './context/Declaration'
+import { ContextIcon } from './context/ContextIcon'
 import { ContextFrame } from './context/ContextFrame'
 import { DiagramSize } from './context/flow/DiagramSize'
 import type { EvidenceHandlers } from './context/useEvidenceLine'
@@ -85,16 +86,21 @@ export function ContextPanel({ autoFocus = true, browseBlocks, workspaceFile: wo
   return <ContextFrame language={language} close={close} restore={enlarged ? toggleSize : undefined}>
     <header>
       <h2 id="context-title">Context</h2>
-      {back && <button className="action context-back" onClick={trail.back}>Back</button>}
+      {back && <button className="action context-back" aria-label="Back" title="Back" onClick={trail.back}>
+        <ContextIcon name="back" />
+      </button>}
       {!enlarged && <BlockSteps {...steps} move={move} browse={block && !(views && diagram) ? browseBlocks : undefined} />}
-      {views && <button className="action" onClick={event => {
+      {views && <button className="action context-mode" onClick={event => {
         event.currentTarget.focus({ preventScroll: true })
         toggleDiagram()
       }}>
+        <ContextIcon name={diagram ? 'evidence' : 'diagram'} />
         {diagram ? 'Evidence' : 'Diagram'}
       </button>}
       {views && diagram && <DiagramSize enlarged={enlarged} toggle={toggleSize} />}
-      <button className="action" aria-label="Close context" onClick={close} autoFocus={autoFocus}>Close</button>
+      <button className="action" aria-label="Close context" title={enlarged ? 'Close context' : 'Close context · Esc'} onClick={close} autoFocus={autoFocus}>
+        <ContextIcon name="close" />
+      </button>
     </header>
     {!block ? <p>
       <span role="status">Place the caret in a {language} function or method.</span>

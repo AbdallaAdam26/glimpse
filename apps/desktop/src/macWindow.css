@@ -1,0 +1,26 @@
+.title-drag {
+  height: 34px;
+  flex: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.shell[data-mac-window]:has(.start):not(:has(> .pins)) .title-drag {
+  position: absolute;
+  inset: 0 112px auto 0;
+  z-index: 1;
+}
+.shell[data-mac-window]:not(:has(> .pins)) .start .reading-toggle { top: 5px; right: 8px }
+@media (min-width: 940px) {
+  .shell[data-mac-window]:has(.filebar) .title-drag { display: none }
+  .shell[data-mac-window] .filebar {
+    padding-left: 92px;
+    min-height: 36px;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+}
+@media (max-width: 939px) {
+  .shell[data-mac-window] dialog:not(#appearance):not(.picker) {
+    max-height: calc(100dvh - 68px);
+  }
+}

@@ -6,15 +6,17 @@ type Props = Snapshot & {
   className: string
   label: string
   region: string
+  shortLabel?: string
   closeLabel?: string
   initiallyOpen?: boolean
   children: ReactNode
 }
 
-export function ContextDisclosure({ block, text, original, className, label, region, closeLabel, initiallyOpen, children }: Props) {
+export function ContextDisclosure({ block, text, original, className, label, region, shortLabel, closeLabel, initiallyOpen, children }: Props) {
   const [snapshot, setSnapshot] = useState<(Snapshot & { resumed?: boolean }) | undefined>(() =>
     initiallyOpen ? { block, text, original, resumed: true } : undefined)
   const open = snapshot?.block === block && snapshot.text === text && snapshot.original === original
+  const caption = open && closeLabel ? closeLabel : label
   const trigger = useRef<HTMLButtonElement>(null)
   const id = useId()
 
@@ -32,7 +34,8 @@ export function ContextDisclosure({ block, text, original, className, label, reg
     }
   }}>
     <button ref={trigger} className="action context-disclosure" aria-expanded={open} aria-controls={id}
-      onClick={() => setSnapshot(open ? undefined : { block, text, original })}>{open && closeLabel ? closeLabel : label}</button>
+      aria-label={shortLabel ? caption : undefined} title={shortLabel ? caption : undefined}
+      onClick={() => setSnapshot(open ? undefined : { block, text, original })}>{open ? caption : shortLabel ?? caption}</button>
     <div id={id} role="region" aria-label={region} hidden={!open}>
       {open && children}
     </div>

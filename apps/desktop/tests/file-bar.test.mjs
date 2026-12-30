@@ -29,7 +29,7 @@ test('workspace tools keep their order, labels, shortcuts and visible focus acro
   const button = name => bar.getByRole('button', { name, exact: true })
   const hint = bar.getByRole('tooltip')
   assert.equal(await button('Context').innerText(), 'Context')
-  assert.equal(await bar.locator('.file-tool svg[aria-hidden=true]').count(), 5)
+  assert.equal(await bar.locator('.file-tool svg[aria-hidden=true]').count(), 6)
   for (const width of [1120, 768, 320]) {
     await layout(page, width)
     await button('Outline').focus()

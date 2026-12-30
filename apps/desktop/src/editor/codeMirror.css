@@ -38,20 +38,22 @@
   background: var(--bg, #111316);
   border: none;
   font-variant-numeric: tabular-nums;
-  box-shadow: 1px 0 color-mix(in srgb, var(--line, #292e35) 42%, transparent);
+  box-shadow: 1px 0 var(--hairline, var(--line, #292e35));
 }
 .glimpse-buffer .cm-editor .cm-lineNumbers {
-  font-size: .9em;
+  font-size: .88em;
   line-height: 1lh;
 }
+.glimpse-buffer .cm-editor .cm-lineNumbers .cm-gutterElement { padding-inline-start: 8px; }
 .glimpse-buffer .cm-editor .cm-foldGutter span {
   display: block;
   width: 1.4em;
   padding: 0;
   text-align: center;
-  border-radius: 4px;
+  border-radius: var(--radius-xs, 4px);
 }
 .glimpse-buffer .cm-editor .cm-foldGutter span[data-folded] {
+  background: var(--active, transparent);
   color: var(--accent, #9cc5fe);
   font-weight: 600;
 }
@@ -63,8 +65,12 @@
   background: color-mix(in srgb, currentColor 19%, transparent);
 }
 .glimpse-buffer .cm-editor .cm-activeLineGutter { color: var(--ink, #d9dce2); }
+.glimpse-buffer .cm-editor.cm-focused .cm-lineNumbers .cm-activeLineGutter {
+  box-shadow: inset 2px 0 var(--accent, #9cc5fe);
+  font-weight: 600;
+}
 .glimpse-buffer .cm-editor :is(.cm-activeLine, .cm-activeLineGutter) {
-  background: color-mix(in srgb, var(--ink, #d9dce2) 4%, transparent);
+  background: color-mix(in srgb, var(--ink, #d9dce2) 5%, transparent);
 }
 .glimpse-buffer .cm-editor .cm-evidenceLine {
   background-image: linear-gradient(to right, var(--accent, #9cc5fe) 2px,
@@ -85,10 +91,11 @@
 .glimpse-buffer .cm-editor .cm-panels {
   background: var(--panel, #181b1f);
   color: var(--ink, #d9dce2);
-  border-color: var(--line, #292e35);
+  border-color: var(--hairline, var(--line, #292e35));
   accent-color: var(--accent, #9cc5fe);
 }
 .glimpse-buffer .cm-editor .cm-searchMatch {
+  border-radius: 2px;
   background: var(--selection, #304663);
   color: var(--ink, #d9dce2);
   box-shadow: inset 0 -1px var(--accent, #9cc5fe);
@@ -142,6 +149,7 @@
 .glimpse-buffer .cm-editor .cm-scroller .cm-selectionLayer .cm-selectionBackground,
 .glimpse-buffer .cm-editor.cm-focused .cm-scroller .cm-selectionLayer .cm-selectionBackground {
   background: var(--selection, #304663);
+  border-radius: 2px;
 }
 
 @media (forced-colors: none) {
@@ -165,9 +173,10 @@
   display: flex;
   flex-direction: column;
   border: 1px solid var(--line, #292e35);
-  border-radius: 6px;
-  box-shadow: 0 4px 16px #0003;
-  background: var(--panel, #181b1f);
+  border-radius: var(--radius-md, 8px);
+  box-shadow: var(--shadow-popover, 0 4px 16px #0003);
+  background: var(--glass-raised, var(--panel, #181b1f));
+  backdrop-filter: var(--chrome-blur, none);
   color: var(--accent, #9cc5fe);
   font: 600 12px/1.4 system-ui;
   padding: 7px 10px;

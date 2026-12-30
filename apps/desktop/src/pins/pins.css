@@ -3,18 +3,47 @@
   flex: none;
   overflow-x: auto;
   scrollbar-width: thin;
-  padding: 2px 10px;
-  border-bottom: 1px solid var(--line);
-  gap: 4px;
+  padding: 3px 8px;
+  border-bottom: 1px solid var(--hairline);
+  background: var(--glass);
+  backdrop-filter: var(--chrome-blur);
+  gap: 3px;
   font-size: 12px;
   user-select: none;
+  scroll-padding-inline: 8px;
 }
-.pins > div { display: flex; align-items: center; flex: none; border-radius: 5px }
-.pins > div:has([aria-current]) { background: var(--panel) }
-.pins .action { color: var(--dim); outline-offset: -2px }
-.pins .pin-file { padding: 4px 6px 4px 9px }
-.pins .pin-file[aria-current] { color: var(--accent) }
+.pins > div {
+  display: flex;
+  align-items: center;
+  flex: none;
+  border-radius: var(--radius-sm);
+  max-width: min(38ch, 75vw);
+}
+.pins > div:hover { background: var(--hover) }
+.pins > div:has([aria-current]) {
+  background: var(--active);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+}
+.pins .action { color: var(--dim); outline-offset: -2px; gap: 6px }
+.pins .pin-file {
+  padding: 4px 4px 4px 8px;
+  min-width: 0;
+  font-weight: 450;
+}
+.pins .pin-file:hover:enabled { background: transparent }
+.pins .pin-file bdi { overflow: hidden; text-overflow: ellipsis }
+.pins svg { flex: none; width: 14px }
+.pins .pin-file[aria-current] { color: var(--ink); font-weight: 550 }
 .pins .action:hover { color: var(--ink) }
-.pins .unpin { padding: 0 6px; font-size: 15px; height: 24px }
+.pins .unpin { padding: 0 5px; margin-right: 2px; min-height: 23px }
+.pins .unpin:hover:enabled { background: var(--hairline) }
+.pins .unpin svg { width: 13px }
 .pins .manage-pins { flex: none; margin-left: auto; padding: 4px 8px }
 .shell > .pins + .start { position: relative }
+@media (hover: hover) {
+  .pins > div:not(:hover, :focus-within, :has([aria-current])) .unpin { opacity: .55 }
+}
+@media (max-width: 520px) {
+  .pins .manage-pins span { display: none }
+  .pins .manage-pins { padding-inline: 6px }
+}

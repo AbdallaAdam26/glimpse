@@ -1,8 +1,10 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { FileIcon } from '../navigation/FileIcon'
 import { sameNoteScope, type NoteAnchor } from '../editor/noteAnchor'
 import { NoteExport } from './NoteExport'
 import { NoteForm } from './NoteForm'
 import { NoteList } from './NoteList'
+import { NoteIcon } from './NoteIcon'
 import type { useNotes } from './useNotes'
 import './notes.css'
 
@@ -34,7 +36,7 @@ export default function Notes({ store, caret, text, jump, close }: Props) {
   }
 
   const notices = <>
-    <p>Stored locally with a source line excerpt.</p>
+    <p className="note-storage">Stored locally with a source line excerpt.</p>
     <NoteExport store={store} />
     {!busy && !caret && <p role="status">Can’t attach here. Try a nonblank line in a complete file.</p>}
     {busy && <p role="status">{busy === 'saving' ? 'Saving notes…' : 'Loading notes…'}</p>}
@@ -49,10 +51,16 @@ export default function Notes({ store, caret, text, jump, close }: Props) {
     }
   }}>
     <header>
+      <FileIcon name="notes" />
       <h2 id="notes-title">Notes</h2>
+      {ready && !!store.notes.length && <span className="note-total">{store.notes.length}</span>}
       {!draft && <button className="action note-primary" disabled={!ready || !caret || !!busy || full}
-        onClick={create}>New{caret && ' · L' + caret.line}</button>}
-      <button className="action" aria-label="Close notes" autoFocus={!draft} onClick={close}>Close</button>
+        onClick={create}>
+        <NoteIcon name="add" />New{caret && ' · L' + caret.line}
+      </button>}
+      <button className="action" aria-label="Close notes" autoFocus={!draft} onClick={close} title="Close notes (Esc)">
+        <FileIcon name="close" />
+      </button>
     </header>
     {draft ? <NoteForm store={store} caret={caret}>{notices}</NoteForm> :
       <div className="note-scroll">

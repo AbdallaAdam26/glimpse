@@ -1,12 +1,15 @@
 .reading-guide {
-  margin: 0 16px 8px;
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 5px;
+  margin: 0 12px 6px;
+  border: 1px solid var(--hairline);
+  background: var(--glass);
+  border-radius: var(--radius-md);
+  padding: 2px;
   font-size: 12px;
   flex: none;
 }
 .directory .reading-guide .action {
   gap: 7px;
+  min-height: 26px;
   padding: 4px 6px;
   white-space: normal;
   overflow-wrap: anywhere;
@@ -39,6 +42,14 @@
 @media (max-height: 460px) {
   .folders .reading-guide { margin-bottom: 4px; padding-bottom: 2px }
   .folders .truncated { margin-block: 3px }
-  .folders .directory input { margin-bottom: 4px }
+  .folders .folder-filter { margin-bottom: 4px }
   #guide-body { max-height: 20dvh }
+}
+#guide-body button span:first-child {
+  font-variant-numeric: tabular-nums;
+  color: var(--dim);
+}
+#guide-body ol { margin-left: 11px; border-left: 1px solid var(--hairline) }
+@media (prefers-reduced-motion: no-preference) {
+  .reading-guide [aria-expanded] svg { transition: transform 120ms ease-out }
 }

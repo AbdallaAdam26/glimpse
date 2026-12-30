@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { ranked, type Choice } from './rank'
+import { DocumentIcon, FileIcon } from './FileIcon'
 import './picker.css'
 
 type Props = {
@@ -8,6 +9,7 @@ type Props = {
   hint?: string
   filter?: ReactNode
   stacked?: boolean
+  revealDetail?: boolean
   renderFolder?: (folder: string) => ReactNode
   choices: Choice[]
   rank?: typeof ranked
@@ -20,7 +22,7 @@ type Props = {
   close: () => void
 }
 
-export function Picker({ title, placeholder, hint, filter, stacked, renderFolder, choices, rank = ranked, empty, busy, closeOnSelect, locked, error, truncated, close }: Props) {
+export function Picker({ title, placeholder, hint, filter, stacked, revealDetail, renderFolder, choices, rank = ranked, empty, busy, closeOnSelect, locked, error, truncated, close }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLUListElement>(null)
@@ -45,10 +47,9 @@ export function Picker({ title, placeholder, hint, filter, stacked, renderFolder
   useLayoutEffect(() => {
     const reveal = () => list.current?.children[active]?.scrollIntoView({ block: 'nearest' })
     reveal()
-    if (!renderFolder) return
     window.addEventListener('resize', reveal)
     return () => window.removeEventListener('resize', reveal)
-  }, [active, query, renderFolder])
+  }, [active, query])
 
   function dismiss() {
     if (locked) return
@@ -95,21 +96,24 @@ export function Picker({ title, placeholder, hint, filter, stacked, renderFolder
       <h2 id="picker-title">{title}</h2>
       <button type="button" disabled={locked} onClick={dismiss} aria-label="Close picker">Esc</button>
     </div>
-    <input ref={input} autoFocus role="combobox" autoComplete="off" spellCheck={false}
-      aria-describedby={hint ? 'picker-hint' : undefined} aria-label={placeholder} aria-controls="picker-list" aria-expanded="true" aria-autocomplete="list"
-      aria-activedescendant={selected ? 'choice-' + active : undefined}
-      placeholder={placeholder} readOnly={locked} value={query} onKeyDown={move}
-      onChange={event => {
-        setQuery(event.target.value)
-        resetSelection()
-      }} />
+    <div className="picker-search">
+      <FileIcon name="search" />
+      <input ref={input} autoFocus role="combobox" autoComplete="off" spellCheck={false}
+        aria-describedby={hint ? 'picker-hint' : undefined} aria-label={placeholder} aria-controls="picker-list" aria-expanded="true" aria-autocomplete="list"
+        aria-activedescendant={selected ? 'choice-' + active : undefined}
+        placeholder={placeholder} readOnly={locked} value={query} onKeyDown={move}
+        onChange={event => {
+          setQuery(event.target.value)
+          resetSelection()
+        }} />
+    </div>
     {filter && <div onChange={resetSelection} onKeyDown={event => {
       if (event.key === 'Enter') move(event)
     }}>{filter}</div>}
     {hint && <p id="picker-hint">{hint}</p>}
     {truncated && <p className="partial" role="status">Partial results · Some workspace files were omitted.</p>}
     {error && <p role="alert">{error}</p>}
-    <ul id="picker-list" data-stacked={stacked} ref={list} role="listbox" aria-label={title} aria-busy={!!busy}
+    <ul id="picker-list" data-stacked={stacked} data-reveal-detail={revealDetail} ref={list} role="listbox" aria-label={title} aria-busy={!!busy}
       onScroll={({ currentTarget: node }) => {
         if (node.scrollTop + node.clientHeight >= node.scrollHeight - 100 && shown.length < results.length) {
           setLimit(shown.length + 60)
@@ -120,6 +124,7 @@ export function Picker({ title, placeholder, hint, filter, stacked, renderFolder
           aria-selected={active === i} aria-disabled={locked} aria-label={choice.path} title={choice.path ?? (choice.location && choice.detail)}
           aria-posinset={i + 1} aria-setsize={results.length}
           onMouseDown={event => event.preventDefault()} onClick={() => choose(choice)}>
+          {choice.path && <DocumentIcon name={choice.title} />}
           <bdi>{choice.title}</bdi>
           {choice.detail && (renderFolder && choice.path ? renderFolder(choice.detail) :
             <small dir={choice.path ? 'rtl' : 'ltr'}><bdi>{choice.detail}</bdi></small>)}

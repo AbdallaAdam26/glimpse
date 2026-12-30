@@ -18,7 +18,7 @@
   margin: 5px 0;
   padding: 7px 8px;
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: var(--bg);
   color: var(--ink);
   font: 12px/1.5 var(--glimpse-code-font, monospace);
@@ -51,11 +51,11 @@
   padding: 4px 9px;
   font-size: inherit;
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: var(--accent);
 }
-#context .manual-handoff button:enabled:not(.source-link):hover { background: color-mix(in srgb, var(--accent) 9%, transparent) }
-#context .manual-handoff button:enabled:not(.source-link):active { background: color-mix(in srgb, var(--accent) 17%, transparent) }
+#context .manual-handoff button:enabled:not(.source-link):hover { background: var(--active) }
+#context .manual-handoff button:enabled:not(.source-link):active { background: var(--press) }
 #context .manual-handoff button:disabled { color: var(--dim); opacity: .7; cursor: default }
 #context .handoff-error { color: var(--warning) }
 #context .handoff-response { display: block; margin-top: 10px }

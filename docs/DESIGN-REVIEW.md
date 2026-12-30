@@ -14,6 +14,8 @@ Review the combined build against [the design system](DESIGN-SYSTEM.md). Keep it
 
 ## Sign-off
 
+See the [native workspace walkthrough](#native-workspace-and-project-navigation) for the latest comparison.
+
 - [x] Compare before and after in Chromium and WebKit at 320 × 540 and a desktop width of at least 1120 px, in both light and dark themes.
 - [x] Check text contrast, icon alignment, spacing, corner radii, scrollbars, hover, pressed, disabled, focus, Escape, keyboard return and reduced motion. Check for clipped controls, unintended page scrolling and overlays obscuring the next action.
 - [x] Design and an independent reviewer inspect the integrated build. Record unresolved defects, owners and retest results. Distinguish browser fixtures from native desktop checks and simulated replies from live inference.
@@ -41,3 +43,23 @@ On December 29, 2026, the integrated development build ran in a separate Glimpse
 - The first walkthrough exposed a repeated JSON.parse warning when Trade-offs was expanded. A WebKit regression check at 320 px verified a single warning with its line 18 link intact. The lazy reader loading state now centers its status text.
 
 The live Go check ran through the Rust adapter with a synthetic function. Interface tests simulated provider replies, cancellation and failure. No private file was submitted during the walkthrough.
+
+## Native workspace and project navigation
+
+The Grok Build reference keeps project actions together and secondary tools quiet. PyCharm keeps sibling files within reach while the editor holds the visual focus. Glimpse combines those patterns with its own Silver Folio mark. On macOS, the active window uses the sidebar material behind the chrome. Source text stays on an opaque surface. Other desktops retain their system title bars.
+
+| Reading task | Earlier friction | Current behavior |
+| --- | --- | --- |
+| Start a session | Detached actions and separate window title space | A single keyboard-accessible action group with shortcuts and a compact Reading control |
+| Switch repeatedly between sibling files | Reopen a picker for each switch | Once Project files is open, each visible sibling takes one click. It loads only the requested directory. |
+| Review a branch | Panels compete for space | Context temporarily replaces Project files. The expanded flow links back to the exact line. |
+| Cancel a switch with edits | Focus could disappear while the file list was inactive | Cancel retains the buffer and restores the requested row. Undo returns to a clean state. |
+| Work in a narrow window | Window buttons could overlap the first action | A separate drag strip protects the controls below 940 px. Project files gives way to the folder picker. |
+
+The project panel is optional and scoped to the current session. A fresh project starts with the editor unobstructed. It trades a persistent multi-level tree for a single directory, parent navigation and a local filter. Quick Open remains available for project-wide lookup.
+
+The production frontend walkthrough covered launch, Commands, Reading, sample preview, Context, Flow, Find, editing a copy, opening a file, the command palette and Outline in both Chromium and WebKit. The viewport matrix was 320 × 540 and 1140 × 750 in light mode, 375 × 600 and 1280 × 760 in dark mode. Browser checks used a simulated desktop bridge. See the [sample flow](desktop-preview.png) and the regression cases in [window chrome](../apps/desktop/tests/window-chrome.test.mjs) and [project files](../apps/desktop/tests/project-files.test.mjs).
+
+On macOS the native walkthrough used the reader fixture. It covered the folder picker, switching files, Command-B, Cancel with a dirty buffer, Escape to source, Undo, the empty Notes panel and an explicit read-only comparison reporting that the editor matched HEAD. The expanded diagram also returned to the selected source line. The settings review exposed a closed Reading dialog interfering with the native accessibility tree. Unmounting that dialog restored the Appearance heading, theme selectors and focus on the active color mode. The [transition test](../apps/desktop/tests/appearance-studio-focus.test.mjs) verifies dismissal order and reopening.
+
+This comparison evaluates navigation steps, focus, hierarchy and available reading space. The local Cursor installation identified itself as Grok Build. These checks do not establish a general preference over a separate Cursor release. OpenCode Go answer and approval visuals used synthetic responses in this pass.

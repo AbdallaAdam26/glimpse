@@ -1,0 +1,133 @@
+:is(#context, .go-settings) .go-routes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  padding: 3px;
+  margin: 8px 0;
+  background: color-mix(in srgb, var(--bg) 83%, var(--ink) 5%);
+  border: 1px solid var(--hairline, var(--edge));
+  border-radius: var(--radius-md, 8px);
+}
+:is(#context, .go-settings) .go-routes label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  gap: 6px;
+  min-height: 28px;
+  line-height: 1.25;
+  cursor: pointer;
+  border-radius: var(--radius-sm, 6px);
+  font-weight: 550;
+}
+:is(#context, .go-settings) .go-routes svg { flex: none; width: 15px; height: 15px }
+:is(#context, .go-settings) .go-routes input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+  opacity: 0;
+}
+:is(#context, .go-settings) .go-routes label:hover { color: var(--ink); background: var(--hover) }
+:is(#context, .go-settings) .go-routes label:has(:checked) {
+  background: var(--glass-raised, var(--panel));
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--hairline, var(--edge)), 0 1px 3px #0002;
+}
+:is(#context, .go-settings) .go-routes label:has(:checked) svg { color: var(--accent) }
+:is(#context, .go-settings) .go-routes label:has(:active) { background: var(--press, var(--hover)) }
+:is(#context, .go-settings) .go-routes label:has(:focus-visible) { outline: 2px solid var(--accent) }
+:is(#context, .go-settings) .go-key {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px;
+  margin: 10px 0;
+  font-weight: 550;
+  color: var(--ink);
+}
+:is(#context, .go-settings) .go-key span { color: var(--dim); font-size: 12px; font-weight: 400 }
+:is(#context, .go-settings) .go-key input {
+  box-sizing: border-box;
+  grid-column: 1 / -1;
+  min-width: 0;
+  width: 100%;
+  padding: 6px 9px;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid var(--edge);
+  color: var(--ink);
+  background: var(--bg);
+  font: inherit;
+  scroll-margin-block: 40px 80px;
+}
+:is(#context, .go-settings) .go-key input:hover { border-color: var(--dim) }
+:is(#context, .go-settings) .go-key input[aria-invalid=true] { border-color: var(--warning) }
+
+:is(#context, .go-settings) .go-approval {
+  display: grid;
+  gap: 2px;
+  padding-top: 5px;
+  margin-top: 4px;
+  border-top: 1px solid var(--hairline, var(--line));
+}
+:is(#context, .go-settings) .go-consent {
+  display: flex;
+  align-items: start;
+  justify-content: flex-start;
+  gap: 8px;
+  color: var(--ink);
+  padding: 5px 4px;
+  box-sizing: border-box;
+  border-radius: var(--radius-sm, 6px);
+  cursor: pointer;
+  text-wrap: pretty;
+}
+:is(#context, .go-settings) .go-consent:hover { background: var(--hover) }
+:is(#context, .go-settings) .go-consent:has(:checked) { background: var(--active, var(--hover)) }
+:is(#context, .go-settings) .go-consent:has(:disabled) { color: var(--dim); cursor: default }
+:is(#context, .go-settings) .go-consent input {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+  scroll-margin-block: 42px 100px;
+}
+:is(#context, .go-settings) .go-session .go-primary {
+  justify-content: center;
+  font-size: inherit;
+  font-weight: 600;
+  color: var(--bg);
+  background: var(--ink);
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid transparent;
+  margin-top: 5px;
+  padding: 6px 12px;
+  min-height: 32px;
+  gap: 8px;
+  white-space: normal;
+}
+:is(#context, .go-settings) .go-session .go-primary:disabled {
+  color: var(--dim);
+  background: var(--glass, var(--toolbar));
+  border-color: var(--hairline, var(--line));
+  opacity: 1;
+  cursor: default;
+}
+:is(#context, .go-settings) .go-session .go-primary:enabled:hover {
+  background: color-mix(in srgb, var(--ink) 78%, var(--accent));
+  box-shadow: 0 2px 6px #0002;
+}
+:is(#context, .go-settings) .go-session .go-primary:enabled:active {
+  background: color-mix(in srgb, var(--ink) 84%, var(--bg));
+  box-shadow: inset 0 1px 3px #0003;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(#context, .go-settings) :is(.go-primary, .go-routes label, .go-consent) {
+    transition: background-color 100ms, color 100ms, box-shadow 100ms;
+  }
+}
+@media (forced-colors: active) {
+  :is(#context, .go-settings) .go-routes label:has(:checked) { outline: 1px solid Highlight }
+}

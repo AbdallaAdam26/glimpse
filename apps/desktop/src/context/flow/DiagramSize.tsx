@@ -14,9 +14,10 @@ export function DiagramSize({ enlarged, toggle }: Props) {
       if (!viewport) return
       const bounds = viewport.getBoundingClientRect()
       const rect = focused.getBoundingClientRect()
-      if (rect.top < bounds.top || rect.bottom > bounds.bottom) {
-        focused.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-      }
+      const above = rect.top - bounds.top - 4
+      const below = rect.bottom - bounds.bottom + 4
+      if (above < 0) viewport.scrollTop += Math.floor(above)
+      else if (below > 0) viewport.scrollTop += Math.ceil(below)
     })
     observer.observe(panel)
     return () => observer.disconnect()

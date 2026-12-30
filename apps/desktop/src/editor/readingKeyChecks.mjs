@@ -108,6 +108,8 @@ export async function readingKeyChecks(t, page, { mount, key, latest }) {
     assert.deepEqual(await state(), before)
     await key('s')
     await key('Shift+x')
+    assert.equal(await active(), '4')
+    assert.deepEqual(await state(), before)
     assert.ok(await page.evaluate(() => [{ isComposing: true }, { keyCode: 229 }, { ctrlKey: true }, { altKey: true }, { metaKey: true }]
       .every(options => document.activeElement.dispatchEvent(new KeyboardEvent('keydown',
         { key: 'x', bubbles: true, cancelable: true, ...options })))))

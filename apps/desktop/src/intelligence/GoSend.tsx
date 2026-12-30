@@ -105,24 +105,24 @@ export function GoSend({ session, checking, selection, workspace, jump, busy, ex
       cancel()
     }
   }}>
-    <strong>Review selection · L{line}{end !== line && '–' + end}</strong>
+    <div className="go-selection"><strong>Review selection</strong><span>L{line}{end !== line && '–' + end}</span></div>
     <SourceReview source={source} line={line} jump={jump} warnings={[]} label="OpenCode Go selection"
-      hint="Check for paths and secrets. Local checks can miss them." />
+      hint="Local checks can miss paths and secrets." />
     <GoDisclosure cli={session.route === 'cli'} sending />
-    {pending ? <div className="go-actions">
+    {pending ? <div className="go-actions go-progress">
       <RequestProgress />
       <button type="button" data-next="" className="action" onClick={cancel}>Cancel</button>
     </div> : <>
       {error && <div role="alert" data-next="" tabIndex={-1}>{error.error}</div>}
-      {(!error || error.retry) && <>
+      {(!error || error.retry) && <div className="go-approval">
         <label className="go-consent">
           <input type="checkbox" disabled={checking} checked={approved} onChange={event => setApproved(event.currentTarget.checked)} />
-          I have workspace permission to send this selection and have checked privacy and regional requirements.
+          I have workspace permission to send this code and meet privacy and regional requirements.
         </label>
         <button className="action go-primary" type="button" disabled={checking || !approved} onClick={send}>
           {error ? 'Retry' : 'Send selection'}
         </button>
-      </>}
+      </div>}
     </>}
   </div>
 }

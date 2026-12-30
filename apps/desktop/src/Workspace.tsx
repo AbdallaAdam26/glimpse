@@ -1,3 +1,5 @@
+import { ProjectFiles, type Project } from './project/ProjectFiles'
+import { useProjectPanel } from './project/useProjectPanel'
 import { lazy, Suspense, useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { EditorView } from '@codemirror/view'
 import { useNoteCaret } from './notes/useNoteCaret'
@@ -49,6 +51,7 @@ function focusEditor(workspace: HTMLElement | null) {
 }
 
 type Props = {
+  project?: Project
   pins: WorkspacePins
   visit?: ReadingVisit
   workspaceFile?: WorkspaceFile
@@ -68,7 +71,7 @@ type Props = {
   actions: (workspace: WorkspaceActions) => ReactNode
 }
 
-export default function Workspace({ pins, visit, readOnly, workspaceFile, workspaceLevel, searchHit, peekPosition, path, initialText, startEditing, text, original, onNoteStatus, onChange, busy, folder, actions }: Props) {
+export default function Workspace({ project, pins, visit, readOnly, workspaceFile, workspaceLevel, searchHit, peekPosition, path, initialText, startEditing, text, original, onNoteStatus, onChange, busy, folder, actions }: Props) {
   const { settings, save, fileSummaries, setFileSummaries } = useReaderPreferences()
   const { defaultLevel, display, blockSummaries, summaryPlacement, focusDimming } = settings
   const [initialLevel] = useState(startEditing ? 4 : workspaceLevel ?? defaultLevel)
@@ -233,8 +236,11 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
     else focusPanel(target)
   }
 
+  const files = useProjectPanel(distractionFree || fullDiagram || reference.request ? undefined : project,
+    !!panel, () => setPanel(null), () => focusEditor(workspace.current))
+
   return <>
-    <FileBar browseJumps={jumps.open} bookmarks={bookmarks.open} readingKeys={settings.readingKeys}
+    <FileBar projectControl={files.control} browseJumps={jumps.open} bookmarks={bookmarks.open} readingKeys={settings.readingKeys}
       wrap={display.wrap} toggleWrap={() => save({ ...settings, display: { ...display, wrap: !display.wrap } })}
       fileSummaries={fileSummaries} toggleFileSummaries={() => setFileSummaries(!fileSummaries)}
       listIssues={syntax.listIssues} browseBlocks={blocks.browseBlocks}
@@ -248,6 +254,8 @@ export default function Workspace({ pins, visit, readOnly, workspaceFile, worksp
     {!distractionFree && <PinRow pins={pins} focus={() => focusEditor(workspace.current)} />}
     <main ref={mount} className="workspace" inert={busy === 'Opening' || busy === 'Reloading'}
       onKeyDown={panelKey}>
+      {files.visible && project && <ProjectFiles project={project} focusEditor={() => focusEditor(workspace.current)}
+        disabled={!!busy || notes.status !== 'clean'} />}
       <Outline items={reader.items ?? []} expanded={expanded} jump={jump} />
       <div className="source-split" inert={fullDiagram}>
         <div className="source-pane" id="primary-source">

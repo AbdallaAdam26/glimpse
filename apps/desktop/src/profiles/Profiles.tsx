@@ -101,24 +101,24 @@ export function Profiles({ settings, save, status, close }: Props) {
                 {profiles.map(p => <option key={p.name} value={p.name}>{p.name}</option>)}
               </select>
             </label>
-            <p aria-live="polite">{selected.name} · Level {selected.settings.defaultLevel} · {selected.settings.fontSize} px
-              <br />Reading keys · {keySummary(selected.settings.readingKeys)}
-              <br />Preview lines · {selected.settings.previewLines}
-              <br />Symbol breadcrumbs · {selected.settings.symbolBreadcrumbs ? 'On' : 'Off'}
-              <br />Summary placement · {summaryPlacements[selected.settings.summaryPlacement]}
-              {!selected.settings.blockSummaries && ' (summaries off)'}
-              <br />Trade-off hints · {selected.settings.tradeoffHints ? 'On' : 'Off'}
-              <br />Evidence rows · {evidenceLabel(selected.settings.evidenceRows)}
-              <br />Context side · {contextSides[selected.settings.contextSide]}
-              <br />Explanation size · {selected.settings.explanationSize} px
-              <br />Peek insights · {selected.settings.peekInsights ? 'On' : 'Off'}
-              <br />Block treatment · {blockTreatments[selected.settings.blockTreatment]}
-              <br />Auto-close pairs · {selected.settings.smartPairs ? 'On' : 'Off'}
-              <br />Local completions · {selected.settings.localCompletions ? 'On' : 'Off'}
-              <br />Cursor appearance · {cursorLabel(selected.settings.display.cursorStyle)}
-              <br />Reading width · {widthLabel(selected.settings.display.readingWidth)}
-              <br />Tab widths · {tabSummary(selected.settings.display.tabWidths)}
-            </p>
+            <div className="profile-facts" key={selected.name} role="region" aria-label="Saved settings" tabIndex={0}>
+              <span>{selected.name} · Level {selected.settings.defaultLevel} · {selected.settings.fontSize} px</span>
+              <span>Reading keys · {keySummary(selected.settings.readingKeys)}</span>
+              <span>Preview lines · {selected.settings.previewLines}</span>
+              <span>Symbol breadcrumbs · {selected.settings.symbolBreadcrumbs ? 'On' : 'Off'}</span>
+              <span>Summary placement · {summaryPlacements[selected.settings.summaryPlacement]} {!selected.settings.blockSummaries && ' (summaries off)'}</span>
+              <span>Trade-off hints · {selected.settings.tradeoffHints ? 'On' : 'Off'}</span>
+              <span>Evidence rows · {evidenceLabel(selected.settings.evidenceRows)}</span>
+              <span>Context side · {contextSides[selected.settings.contextSide]}</span>
+              <span>Explanation size · {selected.settings.explanationSize} px</span>
+              <span>Peek insights · {selected.settings.peekInsights ? 'On' : 'Off'}</span>
+              <span>Block treatment · {blockTreatments[selected.settings.blockTreatment]}</span>
+              <span>Auto-close pairs · {selected.settings.smartPairs ? 'On' : 'Off'}</span>
+              <span>Local completions · {selected.settings.localCompletions ? 'On' : 'Off'}</span>
+              <span>Cursor appearance · {cursorLabel(selected.settings.display.cursorStyle)}</span>
+              <span>Reading width · {widthLabel(selected.settings.display.readingWidth)}</span>
+              <span>Tab widths · {tabSummary(selected.settings.display.tabWidths)}</span>
+            </div>
             <div className="choices">
               <button className="action danger" disabled={busy} onClick={() => setConfirm('Delete')}>Delete</button>
               <button className="action" disabled={busy || status === 'loading'} onClick={() => setConfirm('Replace')}>Replace</button>
