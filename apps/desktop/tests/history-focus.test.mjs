@@ -75,3 +75,31 @@ test('a delayed revision reload respects focus moved to Close', async t => {
   await select.waitFor()
   await focused(close)
 })
+
+test('reload focuses the size limit when an empty list cannot accept a revision', async t => {
+  const source = '//' + 'x'.repeat(2 * 1024 * 1024)
+  const { page, open, view, key, writes } = await local(t, { source, texts: [], width: 320 })
+  await page.evaluate(() => {
+    const invoke = window.__TAURI_INTERNALS__.invoke
+    let failed = false
+    window.__TAURI_INTERNALS__.invoke = async (cmd, args) => {
+      if (cmd === 'list_local_revisions' && !failed) {
+        failed = true
+        throw 'Local revision directory unavailable.'
+      }
+      return invoke(cmd, args)
+    }
+  })
+  await page.getByRole('button', { name: 'More', exact: true }).click()
+  await open()
+  const reload = view.getByRole('button', { name: 'Reload local revisions' })
+  await reload.press('Enter')
+  const hint = view.getByText('The editor text exceeds 2 MiB.')
+  await hint.waitFor()
+  await focused(hint)
+  assert.equal(await hint.evaluate(node => getComputedStyle(node).outlineStyle), 'solid')
+  assert.ok(await view.getByRole('button', { name: 'Save local revision' }).isDisabled())
+  await key('Escape')
+  await view.waitFor({ state: 'hidden' })
+  assert.deepEqual(await writes(), [])
+})

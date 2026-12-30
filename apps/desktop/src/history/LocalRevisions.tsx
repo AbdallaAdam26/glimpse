@@ -14,11 +14,14 @@ export function LocalRevisions({ path, buffer, dirty, controls }: Props) {
   const [choice, confirm] = useState<'save' | { id: string; label: string }>()
   const retrying = useRef(false)
   const picker = useRef<HTMLSelectElement>(null)
+  const limitNotice = useRef<HTMLParagraphElement>(null)
   const saveButton = useRef<HTMLButtonElement>(null)
   useLayoutEffect(() => {
     if (!retrying.current || !list || error) return
     retrying.current = false
-    if (document.activeElement === document.body) (picker.current ?? saveButton.current)?.focus()
+    if (document.activeElement !== document.body) return
+    const target = picker.current ?? limitNotice.current ?? saveButton.current
+    target?.focus()
   }, [list, error])
   const result = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -59,7 +62,7 @@ export function LocalRevisions({ path, buffer, dirty, controls }: Props) {
         <div tabIndex={-1} ref={result} role="alert">{error} Reload and review before retrying.</div>
         <button className="action" onClick={() => { retrying.current = true; reload() }}>Reload local revisions</button>
       </> : !list ? <p role="status">Loading local revisions…</p> : <>
-        {limit && <p className="history-hint">{limit}</p>}
+        {limit && <p className="history-hint revision-limit" ref={limitNotice} tabIndex={-1}>{limit}</p>}
         {message && <div tabIndex={-1} ref={result} role="status">{message}</div>}
         {!entry ? save : <>
           <select ref={picker} aria-label="Local revision" value={entry.id} disabled={disabled} onChange={event => {
