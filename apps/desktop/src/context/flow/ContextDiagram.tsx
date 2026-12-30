@@ -6,6 +6,7 @@ import type { EvidenceHandlers } from '../useEvidenceLine'
 import { Callers } from '../Callers'
 import type { WorkspaceFile } from '../../search/search'
 import { Dependencies } from './Dependencies'
+import type { Position } from './useCallPathReturn'
 import { CallerMap } from './CallerMap'
 import { CallPath } from './CallPath'
 import { isPython, isRust } from '../../editor/languages'
@@ -15,7 +16,7 @@ import { BranchFlow } from './BranchFlow'
 import './flow.css'
 
 type Props = {
-  resume?: 'Call path' | 'Relationships'
+  resume?: Position
   evidence?: Pick<EvidenceHandlers, 'flow' | 'relationships' | 'callPath' | 'callers'>
   workspace?: WorkspaceFile
   block: BlockContext
@@ -45,11 +46,12 @@ function conditionLabels(block: BlockContext, guards: NonNullable<BlockContext['
 export function ContextDiagram({ resume, path, text, views, workspace, evidence, ...props }: Props) {
   const { branches, choices, initial } = views
   const [selected, show] = useState<{ block: BlockContext; view: string } | undefined>(() =>
-    resume && choices.includes(resume) ? { block: props.block, view: resume } : undefined)
+    resume && choices.includes(resume.view) ? { block: props.block, view: resume.view } : undefined)
   const view = selected?.block === props.block ? selected.view : initial
 
   function content() {
-    if (view === 'Callers') return <CallerMap {...props} onEvidenceLine={evidence?.callers} incoming={views.incoming} />
+    if (view === 'Callers') return <CallerMap {...props} resume={resume?.view === 'Callers' ? resume : undefined}
+      onEvidenceLine={evidence?.callers} incoming={views.incoming} />
     if (view === 'Dependencies' && workspace) return <Dependencies workspace={workspace} path={path}
       block={props.block} jump={props.jump} />
     if (view === 'Call path') return <CallPath {...props} onEvidenceLine={evidence?.callPath} path={path} text={text} />

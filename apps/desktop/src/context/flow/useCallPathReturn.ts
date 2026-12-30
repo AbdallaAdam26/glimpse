@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 
-type Position = {
-  view: 'Call path' | 'Relationships'
+export type Position = {
+  view: 'Call path' | 'Relationships' | 'Callers'
   scope: string
   index: number
   label: string
@@ -39,9 +39,11 @@ export function useCallPathReturn(scope: string, diagram: boolean, back?: () => 
     const button = path ? action : action.closest('.relation-item')?.querySelector<HTMLButtonElement>('.relation-node')
     const tree = button?.closest('.block-diagram')
     const label = button?.getAttribute('aria-label')
-    if (!tree || !label || !button || (!path && !action.closest('.relation-actions'))) return
+    if (!tree || !label || !button) return
+    const caller = tree.classList.contains('caller-map')
+    if (!path && !action.closest(caller ? '.flow-source' : '.relation-actions')) return
     clicked.current = {
-      view: path ? 'Call path' : 'Relationships',
+      view: path ? 'Call path' : caller ? 'Callers' : 'Relationships',
       scope, label, index: Array.from(tree.querySelectorAll(path ? 'button' : '.relation-node')).indexOf(button),
       top: tree.scrollTop, outerTop: event.currentTarget.scrollTop,
     }
@@ -69,7 +71,7 @@ export function useCallPathReturn(scope: string, diagram: boolean, back?: () => 
   }, [pending, scope, position, diagram])
 
   return {
-    panel, capture, resume: position?.view,
+    panel, capture, resume: position,
     origin(line: number) {
       const diagramPosition = clicked.current
       clicked.current = undefined

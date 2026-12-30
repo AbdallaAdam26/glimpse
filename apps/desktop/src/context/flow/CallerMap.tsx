@@ -8,6 +8,7 @@ import { IncomingEdges } from './IncomingEdges'
 import './callerMap.css'
 
 type Props = {
+  resume?: { index: number; label: string }
   onEvidenceLine?: ReportLine
   block: BlockContext
   incoming: ReturnType<typeof incomingCalls>
@@ -15,10 +16,17 @@ type Props = {
   jump: (line: number) => void
 }
 
-export function CallerMap({ block, incoming: { sites, partial }, follow, jump, onEvidenceLine }: Props) {
+function callerLabel(site: { name: string; line: number }) {
+  return 'Caller ' + site.name + ' at line ' + site.line
+}
+
+export function CallerMap({ resume, block, incoming: { sites, partial }, follow, jump, onEvidenceLine }: Props) {
   const preview = useEvidenceButtons(onEvidenceLine)
   const id = useId()
-  const [choice, select] = useState<{ block: BlockContext; index: number }>()
+  const [choice, select] = useState<{ block: BlockContext; index: number } | undefined>(() => {
+    const site = resume && sites[resume.index]
+    if (resume && site && resume.label === callerLabel(site)) return { block, index: resume.index }
+  })
   const selected = choice?.block === block ? choice.index : -1
   const details = useRef<HTMLDivElement>(null)
 
@@ -38,7 +46,7 @@ export function CallerMap({ block, incoming: { sites, partial }, follow, jump, o
   function node(index: number) {
     const site = sites[index]
     const { name, line } = site ?? block
-    const label = (site ? 'Caller ' : 'Declaration ') + name + ' at line ' + line
+    const label = site ? callerLabel(site) : 'Declaration ' + name + ' at line ' + line
     const expanded = selected === index
     return <div key={index} className="relation-item">
       <button {...preview(line)} className="relation-node" aria-label={label} title={label} aria-expanded={expanded}
