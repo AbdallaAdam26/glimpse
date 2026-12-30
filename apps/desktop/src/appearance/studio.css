@@ -187,7 +187,7 @@
   .studio footer { padding-top: 6px; gap: 4px }
 }
 .studio ::selection { background: var(--selection); color: var(--ink) }
-.shell:has(#appearance[open]) .filebar > :is(button, .file-extra, .file-more) { display: none }
+.shell:has(#appearance[open]) .filebar > :is(button, .file-extra, .file-more, .text-tools) { display: none }
 .shell:has(#appearance[open]) .filebar::after { display: none }
 @media (min-width: 761px) {
   .shell:has(#appearance[open]) :is(.workspace, .filebar) { margin-right: 378px }

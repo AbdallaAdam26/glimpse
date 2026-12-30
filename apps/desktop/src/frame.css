@@ -41,6 +41,15 @@
   background-color: var(--well);
 }
 .shell .workspace > :is(.source-split, .source-pane) { overflow: clip; background: var(--bg) }
+.text-tools .glimpse-tools {
+  background: transparent;
+  border: none;
+  padding: 0;
+  flex-wrap: nowrap;
+}
+.text-tools .glimpse-tool-actions { flex-wrap: nowrap; }
+.text-tools button:focus-visible { outline-offset: -2px }
+.text-tools .glimpse-tools button:enabled:active { background: var(--press) }
 .shell .workspace .glimpse-tools {
   background: var(--well);
   border-bottom-color: color-mix(in srgb, var(--ink) 7%, transparent);
@@ -76,8 +85,9 @@
   .shell:not(:has(#appearance[open])) .document-bar > [aria-controls=outline] {
     top: calc(100% + 3px + var(--project-offset, 0px));
   }
+  .shell .document-bar:has([aria-controls=outline]) { --outline-offset: var(--rail-step) }
   .shell:not(:has(#appearance[open])) .document-bar > .notes-toggle {
-    top: calc(100% + 3px + var(--rail-step) + var(--project-offset, 0px));
+    top: calc(100% + 3px + var(--outline-offset, 0px) + var(--project-offset, 0px));
   }
 }
 @media (600px <= width <= 760px) {

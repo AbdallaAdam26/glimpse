@@ -219,3 +219,8 @@
   .file-extra kbd { display: inline; order: 2; margin-left: auto }
   &:has(.file-extra:not([hidden])) .file-hint { clip-path: inset(50%); width: 1px; height: 1px }
 }
+
+@media (max-width: 720px) {
+  .document-bar:has(.text-tools) .path-parent { display: none }
+}
+.document-bar:has(.text-tools) .filepath .status { background: transparent }

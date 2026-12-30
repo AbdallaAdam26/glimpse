@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { EditorAction } from './editorActions'
 import type { JumpHistoryItem } from './locationHistory'
@@ -15,6 +16,7 @@ import { supportsContext } from './languages'
 import './editor.css'
 
 type Props = BufferProps & SearchHitProps & {
+  toolsHost?: HTMLElement | null
   onEditsChange?: (edits: { undo: boolean, redo: boolean }) => void
   distractionFree?: boolean
   readingKeys?: ReadingKeys
@@ -81,10 +83,11 @@ function BufferView(props: Props) {
     if (editor.current) return positions.listen(editor.current.state, level, onPositionChange)
   }, [level, onPositionChange, positions])
 
+  const toolbar = <Toolbar edits={edits} readOnly={props.readOnly} controls={controls} level={supported ? level : null} {...navigation} />
   return (
     <div className="glimpse-editor" data-reading-level={level}
       data-distraction-free={props.distractionFree && !enteringTools || undefined}>
-      <Toolbar edits={edits} readOnly={props.readOnly} controls={controls} level={supported ? level : null} {...navigation} />
+      {props.toolsHost ? createPortal(toolbar, props.toolsHost) : toolbar}
       {review && level !== 1 && <div className="glimpse-review">{reviewMessage}</div>}
       {level === 1 && <SymbolList editor={editor} observe={observe} {...navigation} selected={selected} open={open} />}
       <div className="glimpse-buffer" ref={host} inert={level === 1}

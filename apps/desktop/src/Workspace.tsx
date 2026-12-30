@@ -236,11 +236,14 @@ export default function Workspace({ project, pins, visit, readOnly, workspaceFil
     else focusPanel(target)
   }
 
+  const [toolsHost, setToolsHost] = useState<HTMLDivElement | null>(null)
   const files = useProjectPanel(distractionFree || fullDiagram || reference.request ? undefined : project,
     !!panel, () => setPanel(null), () => focusEditor(workspace.current))
 
   return <>
-    <FileBar projectControl={files.control} browseJumps={jumps.open} bookmarks={bookmarks.open} readingKeys={settings.readingKeys}
+    <FileBar editorTools={!reader.actions.symbols &&
+      <div className="text-tools" ref={setToolsHost} inert={busy === 'Opening' || busy === 'Reloading'} />}
+      projectControl={files.control} browseJumps={jumps.open} bookmarks={bookmarks.open} readingKeys={settings.readingKeys}
       wrap={display.wrap} toggleWrap={() => save({ ...settings, display: { ...display, wrap: !display.wrap } })}
       fileSummaries={fileSummaries} toggleFileSummaries={() => setFileSummaries(!fileSummaries)}
       listIssues={syntax.listIssues} browseBlocks={blocks.browseBlocks}
@@ -259,7 +262,7 @@ export default function Workspace({ project, pins, visit, readOnly, workspaceFil
       <Outline items={reader.items ?? []} expanded={expanded} jump={jump} />
       <div className="source-split" inert={fullDiagram}>
         <div className="source-pane" id="primary-source">
-          <Editor readingKeys={settings.readingKeys} distractionFree={distractionFree} startEditing={startEditing} readOnly={readOnly} {...reader.props} {...history.editor} initialText={initialText} path={path} onChange={change}
+          <Editor toolsHost={toolsHost} readingKeys={settings.readingKeys} distractionFree={distractionFree} startEditing={startEditing} readOnly={readOnly} {...reader.props} {...history.editor} initialText={initialText} path={path} onChange={change}
             localCompletions={localCompletions} initialPosition={initialPosition} {...trail.props}
             searchHit={searchHit} onSearchHitResult={onSearchHitResult}
             onJumpHistory={jumps.onJumpHistory} onSyntaxIssues={syntax.onSyntaxIssues} onBlockDigest={blocks.onBlockDigest}

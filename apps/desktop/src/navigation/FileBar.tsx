@@ -19,11 +19,12 @@ type Props = WorkspaceActions & {
   busy: boolean
   noteStatus: NoteStatus
   projectControl?: ReactNode
+  editorTools?: ReactNode
   folder: ReactNode
   actions: (workspace: WorkspaceActions) => ReactNode
 }
 
-export function FileBar({ trail, jump, panel, panelKey, busy, noteStatus, projectControl, folder, actions, ...workspace }: Props) {
+export function FileBar({ trail, jump, panel, panelKey, busy, noteStatus, projectControl, editorTools, folder, actions, ...workspace }: Props) {
   const { path, history, toggle, distractionFree } = workspace
   const { hint, events } = useFileHint()
   const overflow = useFileOverflow(busy || distractionFree)
@@ -46,8 +47,9 @@ export function FileBar({ trail, jump, panel, panelKey, busy, noteStatus, projec
       </div>
       {!distractionFree && <>
         {overflow.more}
-        <button className="action file-tool" aria-label="Outline" data-hint="Outline" aria-controls="outline" aria-expanded={panel === 'outline'}
-          onClick={() => toggle('outline')}><FileIcon name="outline" /></button>
+        {editorTools}
+        {workspace.symbols && <button className="action file-tool" aria-label="Outline" data-hint="Outline" aria-controls="outline" aria-expanded={panel === 'outline'}
+          onClick={() => toggle('outline')}><FileIcon name="outline" /></button>}
         {workspace.canInspect && <button className="action" aria-controls="context" aria-expanded={panel === 'context'}
           aria-keyshortcuts="F8" data-hint="Context · F8" onClick={() => toggle('context')}>Context</button>}
         <button className="action file-tool notes-toggle" aria-label="Notes" aria-description={noteHint} aria-controls="notes" aria-expanded={panel === 'notes'}

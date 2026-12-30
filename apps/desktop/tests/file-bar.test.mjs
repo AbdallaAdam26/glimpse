@@ -113,3 +113,40 @@ test('Notes keeps its selected state and draft indicator without shifting tools'
   assert.equal(await body.inputValue(), 'Keep this note')
   assert.deepEqual(errors, [])
 })
+
+test('plain text shares the header with Find and edit history without losing focus on resize', async t => {
+  const { page, key, click, editor, status, errors } = await start(t, 'first\n  middle\nlast', 1100)
+  await page.evaluate(() => { window.next.path = '/tmp/notes-for-the-next-release.txt' })
+  await key('Control+o')
+  await editor.waitFor()
+  const bar = page.locator('.document-bar')
+  const tools = bar.getByRole('group', { name: 'Editor actions' })
+  const find = tools.getByRole('button', { name: 'Find', exact: true })
+  assert.equal(await page.getByRole('button', { name: 'Outline', exact: true }).count(), 0)
+  assert.equal(await page.locator('.workspace .glimpse-tools').count(), 0)
+  await page.keyboard.insertText('!')
+  await status('Unsaved')
+  await find.focus()
+  for (const width of [1100, 940, 720, 600, 599, 337, 320, 961]) {
+    await page.setViewportSize({ width, height: 520 })
+    await page.waitForFunction(() => !!document.querySelector('.file-more') === (innerWidth <= 336))
+    assert.ok(await find.evaluate(el => document.activeElement === el))
+    assert.ok(await bar.evaluate(el => {
+      const path = el.querySelector('.filepath').getBoundingClientRect()
+      const tools = el.querySelector('.glimpse-tools').getBoundingClientRect()
+      return el.scrollWidth <= el.clientWidth && path.right <= tools.left && tools.right <= innerWidth &&
+        tools.bottom <= el.getBoundingClientRect().bottom && path.width > 80
+    }), String(width))
+  }
+  await key('Escape')
+  assert.ok(await editor.evaluate(el => el === document.activeElement))
+  await click('Undo')
+  await status('Saved')
+  await click('Redo')
+  await status('Unsaved')
+  await click('Find')
+  await page.locator('.cm-search input').first().waitFor()
+  await key('Escape')
+  assert.ok(await editor.evaluate(el => el === document.activeElement))
+  assert.deepEqual(errors, [])
+})
