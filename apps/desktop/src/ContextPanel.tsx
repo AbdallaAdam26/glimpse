@@ -89,7 +89,6 @@ export function ContextPanel({ autoFocus = true, browseBlocks, workspaceFile: wo
       {back && <button className="action context-back" aria-label="Back" title="Back" onClick={trail.back}>
         <ContextIcon name="back" />
       </button>}
-      {!enlarged && <BlockSteps {...steps} move={move} browse={block && !(views && diagram) ? browseBlocks : undefined} />}
       {views && <button className="action context-mode" onClick={event => {
         event.currentTarget.focus({ preventScroll: true })
         toggleDiagram()
@@ -98,6 +97,7 @@ export function ContextPanel({ autoFocus = true, browseBlocks, workspaceFile: wo
         {diagram ? 'Evidence' : 'Diagram'}
       </button>}
       {views && diagram && <DiagramSize enlarged={enlarged} toggle={toggleSize} />}
+      {!enlarged && <BlockSteps {...steps} move={move} browse={block && !(views && diagram) ? browseBlocks : undefined} />}
       <button className="action" aria-label="Close context" title={enlarged ? 'Close context' : 'Close context · Esc'} onClick={close} autoFocus={autoFocus}>
         <ContextIcon name="close" />
       </button>

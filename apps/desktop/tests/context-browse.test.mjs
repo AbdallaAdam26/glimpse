@@ -139,7 +139,6 @@ for (const width of [320, 900]) {
     assert.ok(await focused(panel.getByRole('button', { name: 'Close context' })))
     assert.ok(await singleRow())
     await key('Shift+Tab')
-    await key('Shift+Tab')
     assert.ok(await focused(panel.getByRole('button', { name: 'Next block' })))
     await key('Shift+Tab')
     assert.ok(await focused(browse))
