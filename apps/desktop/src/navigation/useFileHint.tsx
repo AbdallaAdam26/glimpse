@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type FocusEvent, type PointerEvent } from 'react'
 import './fileHint.css'
 
 function hintContent(button: HTMLButtonElement) {
@@ -12,6 +12,7 @@ function hintContent(button: HTMLButtonElement) {
 
 export function useFileHint() {
   const [button, setButton] = useState<HTMLButtonElement>()
+  const dismissed = useRef<HTMLButtonElement | null>(null)
   const tip = useRef<HTMLSpanElement>(null)
   const clear = () => setButton(undefined)
 
@@ -46,12 +47,19 @@ export function useFileHint() {
       node.style.top = top + 'px'
     }
     const resize = () => document.activeElement === button ? place() : clear()
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      dismissed.current = button.matches(':hover') ? button : null
+      clear()
+    }
     place()
+    document.addEventListener('keydown', dismiss, true)
     list?.addEventListener('scroll', place)
     window.addEventListener('resize', resize)
     window.addEventListener('blur', clear)
     document.addEventListener('focusin', clear, true)
     return () => {
+      document.removeEventListener('keydown', dismiss, true)
       list?.removeEventListener('scroll', place)
       window.removeEventListener('resize', resize)
       window.removeEventListener('blur', clear)
@@ -62,6 +70,8 @@ export function useFileHint() {
   function show(event: FocusEvent | PointerEvent) {
     if ('pointerType' in event && event.pointerType === 'touch') return
     const target = event.target instanceof Element && event.target.closest<HTMLButtonElement>('button[data-hint], button:has(> kbd)')
+    if ('pointerType' in event && target === dismissed.current) return
+    dismissed.current = null
     if (!('pointerType' in event) && target) {
       const from = event.relatedTarget
       if (from instanceof Element && from.closest('dialog')) return clear()
@@ -75,9 +85,12 @@ export function useFileHint() {
     events: {
       onFocus: show, onBlur: clear, onPointerMove: show, onClickCapture: clear,
       onPointerOut: (event: PointerEvent) => {
-        if (event.target instanceof Node && button?.contains(event.target)) clear()
+        const current = dismissed.current ?? button
+        if (!current || !(event.target instanceof Node) || !current.contains(event.target)) return
+        if (event.relatedTarget instanceof Node && current.contains(event.relatedTarget)) return
+        dismissed.current = null
+        clear()
       },
-      onKeyDownCapture: (event: KeyboardEvent) => { if (event.key === 'Escape') clear() },
     },
   }
 }

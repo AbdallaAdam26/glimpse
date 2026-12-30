@@ -129,7 +129,7 @@ export function ProjectFiles({ project, visible: shown, focusEditor, disabled }:
         query ? 'No matching files' : 'Empty folder'}
     </p>}
     {hint}
-    <ul ref={list} onBlur={events.onBlur} onKeyDownCapture={events.onKeyDownCapture} onClickCapture={events.onClickCapture}
+    <ul ref={list} onBlur={events.onBlur} onClickCapture={events.onClickCapture}
       onFocus={event => {
         const row = event.target
         if (!row.matches('button:focus-visible')) return
