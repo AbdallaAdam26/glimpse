@@ -51,7 +51,7 @@ export function Picker({ title, placeholder, hint, filter, stacked, revealDetail
     reveal()
     window.addEventListener('resize', reveal)
     return () => window.removeEventListener('resize', reveal)
-  }, [active, query])
+  }, [active, query, error])
 
   function dismiss() {
     if (locked) return
@@ -128,7 +128,11 @@ export function Picker({ title, placeholder, hint, filter, stacked, revealDetail
         <li role="option" id={'choice-' + i} key={choice.id ?? choice.path ?? choice.title}
           aria-selected={active === i} aria-disabled={locked} aria-label={choice.path} title={choice.path ?? (choice.location && choice.detail)}
           aria-posinset={i + 1} aria-setsize={results.length}
-          onMouseDown={event => event.preventDefault()} onClick={() => choose(choice)}>
+          onMouseDown={event => event.preventDefault()} onClick={() => {
+            if (locked) return
+            setIndex(i)
+            choose(choice)
+          }}>
           {choice.path && <DocumentIcon name={choice.title} />}
           {choice.point === undefined ? <bdi>{choice.title}</bdi> :
             <bdi className="source-point" dir="ltr" title={choice.title}>

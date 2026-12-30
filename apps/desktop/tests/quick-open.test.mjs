@@ -174,3 +174,51 @@ test('listing failures offer keyboard retry and explicit folder change without r
   assert.equal(await editor.innerText(), 'original')
   assert.deepEqual(errors, [])
 })
+
+test('Quick Open keeps the clicked file marked during a slow open and after failure', async t => {
+  const app = await start(t, '', 320)
+  const { page, key } = app
+  await page.setViewportSize({ width: 320, height: 360 })
+  const { dialog, input, options } = await picker(app)
+  await page.evaluate(() => {
+    const invoke = window.__TAURI_INTERNALS__.invoke
+    window.__TAURI_INTERNALS__.invoke = async (cmd, args) => {
+      if (cmd === 'open_workspace_file' && !window.requested) {
+        window.requested = args.relativePath
+        await new Promise(resolve => { window.resumeOpen = resolve })
+        window.unreadable = true
+      }
+      return invoke(cmd, args)
+    }
+  })
+  await key('Meta+k')
+  await page.getByRole('combobox').fill('quick open')
+  await key('Enter')
+  const row = options.nth(1)
+  await row.waitFor()
+  const path = await row.getAttribute('aria-label')
+  const fill = () => row.evaluate(el => getComputedStyle(el).backgroundColor)
+  const rest = await fill()
+  await row.hover()
+  assert.notEqual(await fill(), rest)
+  await row.click()
+  await dialog.getByText('Opening…').waitFor()
+  assert.equal(await page.evaluate(() => window.requested), path)
+  assert.equal(await row.getAttribute('aria-selected'), 'true')
+  const opening = await fill()
+  await options.first().hover()
+  assert.equal(await fill(), opening)
+  await page.evaluate(() => window.resumeOpen())
+  await dialog.getByRole('alert').waitFor()
+  assert.equal(await row.getAttribute('aria-selected'), 'true')
+  assert.ok(await input.evaluate(el => el === document.activeElement))
+  await key('ArrowDown')
+  assert.equal(await options.nth(2).getAttribute('aria-selected'), 'true')
+  assert.equal(await dialog.getByRole('alert').count(), 0)
+  await key('ArrowUp')
+  await page.evaluate(() => { window.unreadable = false })
+  await key('Enter')
+  await dialog.waitFor({ state: 'hidden' })
+  const opens = (await app.calls()).filter(([cmd]) => cmd === 'open_workspace_file')
+  assert.deepEqual(opens.map(([, args]) => args.relativePath), [path, path])
+})
