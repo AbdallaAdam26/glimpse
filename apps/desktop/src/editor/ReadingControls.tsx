@@ -1,3 +1,4 @@
+import { currentSymbol, outlineTarget } from './outline'
 import { ToolButton } from './ToolButton'
 import { useLayoutEffect, useRef, type KeyboardEvent, type RefObject } from 'react'
 import { levelActions, levels, type EditorAction } from './editorActions'
@@ -93,7 +94,7 @@ export function Toolbar(props: Tools) {
 type ListProps = Navigation & {
   editor: RefObject<EditorView | null>
   observe: (listener: OutlineListener) => () => void
-  open: (line: number) => void
+  open: (line: number, offset?: number) => void
   selected?: number
 }
 
@@ -108,18 +109,19 @@ export function SymbolList(props: ListProps) {
   }, [ready, selected])
   const state = editor.current?.state
   const line = state?.doc.lineAt(state.selection.main.head).number ?? 1
-  const current = selected !== undefined ? items?.[selected] : items?.filter(item => item.line <= line && item.endLine >= line).at(-1)
+  const current = selected !== undefined ? items?.[selected] : currentSymbol(items ?? [], line, state?.selection.main.head ?? 0)
   return (
     <div role="group" aria-label="Symbols and line ranges" aria-description={navigationHint(props)}
       ref={list} className="glimpse-symbols" onKeyDown={event => readingKey(event, props)}>
       {items?.length === 0 && <p>No named symbols. Choose Source to read the file.</p>}
       {items?.map((item, index) => {
+        const { range, offset } = outlineTarget(items, index)
         const detail = describe(item, state?.doc)
         return (
-          <button type="button" key={index} onClick={() => open(item.line)}
+          <button type="button" key={index} onClick={() => open(item.line, offset)}
             ref={current === item ? active : null} aria-current={current === item} aria-description={detail?.title}>
             <small>{item.kind}</small><span>{item.name}</span>
-            <small>{item.line === item.endLine ? item.line : `${item.line}–${item.endLine}`}</small>
+            <small>{range}</small>
             {detail && <span className="glimpse-outline-summary" aria-hidden="true"
               data-tradeoff={detail.marked || undefined} title={detail.title}>{detail.text}</span>}
           </button>

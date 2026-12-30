@@ -1,13 +1,13 @@
 import type { KeyboardEvent } from 'react'
 import { scopedSymbols } from './navigation/symbolScopes'
-import type { OutlineItem } from './editor/outline'
+import { outlineTarget, type OutlineItem } from './editor/outline'
 import { BrowserIcon } from './folders/BrowserIcon'
 import './folders/outline.css'
 
 type Props = {
   items: OutlineItem[]
   expanded: boolean
-  jump: (line: number) => void
+  jump: (line: number, offset?: number) => void
 }
 
 function navigate(event: KeyboardEvent<HTMLElement>) {
@@ -33,13 +33,13 @@ export function Outline({ items, expanded, jump }: Props) {
   return <nav id="outline" aria-label="Outline" onKeyDown={navigate}>
     <h2>Outline <small>{items.length}</small></h2>
     {items.length === 0 && <p>No symbols found</p>}
-    {scopedSymbols(items).map(({ item: { name, kind, line, endLine }, scope }, index) => {
+    {scopedSymbols(items).map(({ item: { name, kind, line }, scope }, index) => {
       const indent = Math.min(scope.length, 5) * 12
-      const range = line === endLine ? line : line + '–' + endLine
-      return <button key={index} className="action symbol" onClick={() => jump(line)}
+      const { start, range, offset } = outlineTarget(items, index)
+      return <button key={index} className="action symbol" onClick={() => jump(line, offset)}
         title={kind + ' ' + name + ' · ' + range}>
         <span data-nested={indent > 0 || undefined} style={{ marginLeft: indent }}><BrowserIcon icon={icon(kind)} />{name}</span>
-        <small>{line}</small>
+        <small>{start}</small>
       </button>
     })}
   </nav>
