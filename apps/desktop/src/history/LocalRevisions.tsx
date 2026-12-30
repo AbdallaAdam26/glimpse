@@ -12,6 +12,14 @@ type Props = HistorySource & { path: string }
 export function LocalRevisions({ path, buffer, dirty, controls }: Props) {
   const { list, entry, index, text, busy, error, message, select, reload, write, dismiss } = useLocalRevisions(path)
   const [choice, confirm] = useState<'save' | { id: string; label: string }>()
+  const retrying = useRef(false)
+  const picker = useRef<HTMLSelectElement>(null)
+  const saveButton = useRef<HTMLButtonElement>(null)
+  useLayoutEffect(() => {
+    if (!retrying.current || !list || error) return
+    retrying.current = false
+    if (document.activeElement === document.body) (picker.current ?? saveButton.current)?.focus()
+  }, [list, error])
   const result = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     if (!choice) result.current?.focus()
@@ -38,7 +46,7 @@ export function LocalRevisions({ path, buffer, dirty, controls }: Props) {
     confirm(undefined)
   }
 
-  const save = <button className="action" disabled={disabled || !!limit} onClick={() => ask('save')}>Save local revision</button>
+  const save = <button ref={saveButton} className="action" disabled={disabled || !!limit} onClick={() => ask('save')}>Save local revision</button>
 
   return <>
     <div className="history-review">
@@ -49,12 +57,12 @@ export function LocalRevisions({ path, buffer, dirty, controls }: Props) {
       </p>
       {error ? <>
         <div tabIndex={-1} ref={result} role="alert">{error} Reload and review before retrying.</div>
-        <button className="action" onClick={reload}>Reload local revisions</button>
+        <button className="action" onClick={() => { retrying.current = true; reload() }}>Reload local revisions</button>
       </> : !list ? <p role="status">Loading local revisions…</p> : <>
         {limit && <p className="history-hint">{limit}</p>}
         {message && <div tabIndex={-1} ref={result} role="status">{message}</div>}
         {!entry ? save : <>
-          <select aria-label="Local revision" value={entry.id} disabled={disabled} onChange={event => {
+          <select ref={picker} aria-label="Local revision" value={entry.id} disabled={disabled} onChange={event => {
             controls.resetError()
             select(event.currentTarget.selectedIndex)
           }}>
