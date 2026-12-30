@@ -1,5 +1,6 @@
 #context :is(.insights, .callers, .block-docs, .changed-insights, .manual-handoff, .copied-prompt) summary { list-style: none; border-radius: var(--radius-sm) }
 #context :is(.insights, .callers, .block-docs, .changed-insights, .manual-handoff, .copied-prompt) summary::-webkit-details-marker { display: none }
+.studio-notices summary::before,
 #reading .tab-widths summary::before,
 #context .context-disclosure::before,
 #context :is(details.insights, .insights details, .callers, .block-docs, .changed-insights, .manual-handoff, .copied-prompt):where(:not(.local-risk:not([open]))) > summary::before {
@@ -14,6 +15,7 @@
   transform: rotate(45deg);
 }
 #context .context-disclosure::before { margin-right: 2px }
+.studio-notices details[open] > summary::before,
 #reading .tab-widths[open] summary::before,
 #context .context-disclosure[aria-expanded=true]::before,
 #context :is(details.insights, .insights details, .callers, .block-docs, .changed-insights, .manual-handoff, .copied-prompt)[open] > summary::before { transform: translateY(-1px) rotate(135deg) }

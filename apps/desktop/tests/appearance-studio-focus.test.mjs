@@ -168,3 +168,33 @@ test('Escape clears Appearance search without dropping edits, then cancels the d
   assert.deepEqual(await writes(), [['load_appearance', {}]])
   assert.deepEqual(errors, [])
 })
+
+test('contrast warning distinguishes hover and press without shifting its disclosure', async t => {
+  const { page, open, dialog, field } = await setup(t, saved, 320)
+  await open()
+  await field('Accent').fill('#112233')
+  const summary = dialog.locator('.studio-notices summary')
+  const state = () => summary.evaluate(node => ({
+    background: getComputedStyle(node).backgroundColor,
+    arrow: getComputedStyle(node, '::before').transform,
+    height: node.offsetHeight,
+  }))
+  await summary.waitFor()
+  await page.mouse.move(0, 0)
+  const idle = await state()
+  await summary.hover()
+  const hover = await state()
+  await page.mouse.down()
+  const press = await state()
+  await page.mouse.up()
+  const expanded = await state()
+  assert.notEqual(idle.background, hover.background)
+  assert.notEqual(hover.background, press.background)
+  assert.notEqual(idle.arrow, expanded.arrow)
+  assert.equal(expanded.height, idle.height)
+  assert.ok(await dialog.locator('.studio-notices details').evaluate(node => node.open))
+  await page.setViewportSize({ width: 720, height: 813 })
+  const notices = dialog.locator('.studio-notices')
+  assert.equal(await notices.locator('details > div').count(), 2)
+  assert.ok(await notices.evaluate(node => node.scrollHeight <= node.clientHeight))
+})

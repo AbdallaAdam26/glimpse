@@ -168,14 +168,17 @@
 .studio-notices summary {
   cursor: pointer;
   border-radius: var(--radius-xs);
-  padding-block: 3px;
+  padding: 3px 6px;
+  list-style: none;
   position: sticky;
   top: 0;
   background: var(--panel);
 }
-.studio-notices summary:focus-visible { outline-offset: -2px }
-.studio-notices summary:hover { background: var(--line) }
-.studio-notices details > div { color: var(--ink); padding-left: 13px }
+.studio-notices summary::-webkit-details-marker { display: none }
+.studio-notices summary:focus-visible { outline: 2px solid currentColor; outline-offset: -2px }
+.studio-notices summary:hover { background: var(--hover) }
+.studio-notices summary:active { background: var(--press) }
+.studio-notices details > div { color: var(--ink); padding-left: 21px }
 .studio-notices p[role=status] { color: var(--dim) }
 .theme-files { display: flex; gap: 2px; margin-right: auto }
 .theme-files button { padding-inline: 5px; color: var(--accent); font-size: 12px }
@@ -192,7 +195,6 @@
   .palette-fields section:first-of-type h3 { margin-top: 8px }
   .color-field { padding-block: 3px }
   .color-field input[type=text] { padding-block: 4px }
-  .studio-notices { max-height: 48px }
   .studio footer { padding-top: 6px; gap: 4px }
 }
 .studio ::selection { background: var(--selection); color: var(--ink) }
