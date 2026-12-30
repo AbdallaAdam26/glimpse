@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { initialLoad } from './fixture.mjs'
+import { initialLoad, launch } from './fixture.mjs'
 import { setup } from './appearanceFixture.mjs'
 
 const source = ['function title(name: string) {', '  const text = name.trim()', '  if (!text) return "Untitled"',
@@ -77,4 +77,66 @@ test('a live file preview resizes from wide to short without losing the draft, v
   assert.equal(await page.locator('html').getAttribute('data-theme'), 'light')
   assert.deepEqual(await writes(), [['load_appearance', {}]])
   assert.deepEqual(errors, [])
+})
+
+test('live palette switches repaint the selected mode and actions in the same frame', async t => {
+  const { page, open, dialog, key, editor } = await withRecovery(t, 'dark')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.setViewportSize({ width: 720, height: 813 })
+  await open()
+  const colors = await dialog.evaluate(async node => {
+    const light = node.querySelector('.studio-mode button:nth-child(2)')
+    light.click()
+    await new Promise(resolve => requestAnimationFrame(resolve))
+    const paint = selector => getComputedStyle(node.querySelector(selector))
+    return {
+      active: getComputedStyle(light).backgroundColor,
+      previous: paint('.studio-mode button').backgroundColor,
+      compare: paint('.studio-compare').color,
+      icon: paint('.studio-mode button[aria-pressed=true] svg').color,
+    }
+  })
+  assert.equal(colors.active, 'rgb(255, 255, 255)')
+  assert.equal(colors.previous, 'rgba(0, 0, 0, 0)')
+  assert.equal(colors.compare, colors.icon)
+  await key('Escape')
+  await editor.waitFor()
+  assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark')
+})
+
+test('a hidden expanded diagram yields the entire preview area after resizing', async t => {
+  const { page, click, key, dialog, open } = await withRecovery(t, 'dark')
+  await page.setViewportSize({ width: 720, height: 813 })
+  await key('F8')
+  await click('Diagram')
+  await click('Expand diagram')
+  await open()
+  for (const width of [720, 1280, 720, 320]) {
+    await page.setViewportSize({ width, height: 813 })
+    const pane = await dialog.locator('.studio').boundingBox()
+    const source = await page.locator('.source-split').boundingBox()
+    if (width <= 760) {
+      assert.ok(source.height > 0)
+      assert.ok(Math.abs(source.y + source.height - pane.y) < 1)
+    }
+  }
+  await key('Escape')
+  await click('Restore diagram size')
+  await page.getByRole('button', { name: 'Expand diagram' }).waitFor()
+})
+
+test('folded code changes palette alongside the preview', async t => {
+  const { page, click } = await launch(t, source, 720, { defaultLevel: 2, fontSize: 14 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const fold = page.locator('.glimpse-fold').first()
+  await fold.waitFor()
+  await click('Reading')
+  await click('Appearance')
+  await page.getByRole('button', { name: 'Light', exact: true }).waitFor()
+  const painted = await fold.evaluate(async marker => {
+    document.querySelector('.studio-mode button:nth-child(2)').click()
+    await new Promise(resolve => requestAnimationFrame(resolve))
+    return getComputedStyle(marker).backgroundColor
+  })
+  assert.equal(painted, 'rgb(243, 244, 246)')
 })

@@ -34,6 +34,7 @@
   cursor: pointer;
 }
 .glimpse-buffer .glimpse-fold {
+  transition: none;
   padding: 0 5px;
   box-shadow: inset 0 0 0 1px var(--hairline, transparent);
   margin-inline: 3px;

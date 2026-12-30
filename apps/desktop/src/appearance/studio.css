@@ -43,7 +43,7 @@
   border-radius: var(--radius-sm);
   background: transparent;
 }
-.studio button { padding: 6px 9px; cursor: pointer; font-weight: 500 }
+.studio button { padding: 6px 9px; transition: none; cursor: pointer; font-weight: 500 }
 .studio button:disabled { opacity: .46; cursor: default }
 .studio button:enabled:hover { background: var(--hover) }
 .studio button:enabled:active { background: var(--press) }
@@ -200,7 +200,7 @@
   .shell:has(#appearance[open]) .workspace { margin-bottom: 62dvh }
   .shell:has(#appearance[open]) .filebar { padding-block: 4px }
   .shell:has(#appearance[open]) > .notice,
-  .shell:has(#appearance[open]) :is(#context, #outline, #notes, .glimpse-tools, .block-summary) { display: none }
+  .shell:has(#appearance[open]) :is(#context, .context-placeholder, #outline, #notes, .glimpse-tools, .block-summary) { display: none }
 }
 .color-field:has(.token-buttons) { grid-template-columns: 28px minmax(0, 1fr) 54px 86px 48px; gap: 7px }
 .token-buttons { display: flex; gap: 2px }
