@@ -20,24 +20,21 @@
   display: flex;
   flex-direction: column;
   width: clamp(276px, 29vw, 400px);
-  border-left: 1px solid var(--hairline);
   background: color-mix(in srgb, var(--panel) 76%, var(--bg));
   font-size: 13px;
   overflow-wrap: anywhere;
 }
 #context[data-left]:not([data-expanded]) {
   order: -1;
-  border-left: none;
-  border-right: 1px solid var(--hairline);
 }
-#context[data-left] > .split-handle { inset: 0 -1px 0 auto }
+#context[data-left] > .split-handle { inset: 0 0 0 auto }
 #context > .split-handle {
   position: absolute;
   z-index: 1;
-  inset: 0 auto 0 -1px;
+  inset: 0 auto 0 0;
   background: transparent;
 }
-#context > .split-handle[aria-orientation=horizontal] { inset: -1px 0 auto 0 }
+#context > .split-handle[aria-orientation=horizontal] { inset: 0 0 auto 0 }
 #context > .split-handle[aria-orientation=horizontal] + header { padding-top: 8px }
 .context-views { display: contents }
 #context[data-short] .context-views { display: block; overflow: auto }
@@ -99,7 +96,7 @@
 #context .definition svg { width: 12px; height: 12px }
 #context .source-facts li:not([data-pair]):has(.definition) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center }
 @media (max-width: 760px) {
-  #context { width: 100%; height: 38%; border: none; border-top: 1px solid var(--hairline) }
+  #context { width: 100%; height: 38% }
   #context section { padding-block: 6px }
 }
 @media (max-width: 760px) and (max-height: 640px) {

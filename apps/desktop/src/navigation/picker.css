@@ -18,7 +18,7 @@
   margin: min(12dvh, 108px) auto auto;
   padding: 0;
   width: 580px;
-  background: color-mix(in srgb, var(--glass-raised) 50%, var(--panel));
+  background: var(--panel);
   -webkit-backdrop-filter: var(--chrome-blur);
   backdrop-filter: var(--chrome-blur);
   border-color: var(--hairline);

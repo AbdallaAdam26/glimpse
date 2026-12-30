@@ -14,9 +14,11 @@ for (const [mode, width, separator] of [['light', 320, '/'], ['dark', 1280, '\\'
     assert.ok(await startup.evaluate(el => {
       const buttons = [...el.querySelectorAll(':scope > button:not(.reading-toggle)')]
       const rects = buttons.map(node => node.getBoundingClientRect())
-      return rects.length === 4 && rects.every((r, i) => r.width === rects[0].width && r.left === rects[0].left &&
+      const columns = innerWidth >= 761 && innerHeight >= 510 ? 2 : 1
+      return rects.length === 4 && rects.every((r, i) => r.width === rects[0].width && r.left === rects[i % columns].left &&
         buttons[i].contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) &&
-        r.height >= 40 && r.right <= innerWidth && r.bottom <= innerHeight && (!i || r.top > rects[i - 1].bottom))
+        r.height >= 40 && r.right <= innerWidth && r.bottom <= innerHeight && (i < columns || r.top > rects[i - columns].bottom) &&
+        (i % columns === 0 || (r.left > rects[i - 1].right && r.top === rects[i - 1].top)))
     }))
     await page.setViewportSize({ width, height: 265 })
     const sample = startup.getByRole('button', { name: 'Explore sample' })

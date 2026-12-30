@@ -21,6 +21,12 @@ export function useFileHint() {
     const place = () => {
       const rect = button.getBoundingClientRect()
       if (!rect.width) return clear()
+      const bar = button.closest('.document-bar')
+      if (bar && rect.top >= bar.getBoundingClientRect().bottom && rect.right <= 40) {
+        node.style.left = rect.right + 7 + 'px'
+        node.style.top = rect.top + (rect.height - node.offsetHeight) / 2 + 'px'
+        return
+      }
       const left = rect.left + (rect.width - node.offsetWidth) / 2
       node.style.left = Math.max(6, Math.min(innerWidth - node.offsetWidth - 6, left)) + 'px'
       node.style.top = rect.bottom + 5 + 'px'

@@ -20,9 +20,10 @@ test('Mac window controls have space on launch, in the sample and while editing'
   const check = async () => {
     const bar = page.locator('.filebar')
     assert.equal(await bar.getAttribute('data-tauri-drag-region'), 'deep')
-    for (const width of [1100, 940, 939, 560, 320]) {
+    for (const width of [1100, 940, 939, 600, 599, 560, 460, 459, 320]) {
       await page.setViewportSize({ width, height: 570 })
-      assert.equal(await drag.isVisible(), width < 940)
+      const merged = width >= 460 && width < 600 && await bar.evaluate(el => el.classList.contains('document-bar'))
+      assert.equal(await drag.isVisible(), width < 940 && !merged)
       assert.ok(await bar.evaluate(node => {
         const controls = node.querySelectorAll('button, .filepath, .sample-identity')
         return document.body.scrollWidth <= innerWidth && [...controls].every(el => {

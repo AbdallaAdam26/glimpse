@@ -16,7 +16,8 @@ async function layout(page, width) {
     const rects = buttons.map(node => node.getBoundingClientRect())
     return el.scrollWidth <= el.clientWidth && document.body.scrollWidth <= innerWidth &&
       rects.every((r, i) => r.left >= 0 && r.right <= innerWidth && r.width >= 24 && r.height >= 24 &&
-        (!i || r.left >= rects[i - 1].right)) && el.clientHeight <= (innerWidth >= 768 ? 52 : 80)
+        r.bottom <= innerHeight && rects.slice(0, i).every(other =>
+          r.left >= other.right || r.right <= other.left || r.top >= other.bottom || r.bottom <= other.top)) && el.clientHeight <= (innerWidth >= 768 ? 52 : 80)
   }), 'header at ' + width)
   assert.ok(await bar.locator('.filepath strong').evaluate(el => el.scrollWidth <= el.clientWidth))
 }
@@ -32,8 +33,15 @@ test('workspace tools keep their order, labels, shortcuts and visible focus acro
   assert.equal(await bar.locator('.file-tool svg[aria-hidden=true]').count(), 6)
   for (const width of [1120, 768, 320]) {
     await layout(page, width)
+    if (width >= 940) {
+      await button('Folder').focus()
+      await key('Tab')
+      assert.ok(await focused(button('Project files')))
+      await key('Tab')
+      assert.ok(await focused(bar.locator('.path-trigger')))
+    }
     await button('Outline').focus()
-    for (const name of order) {
+    for (const name of order.filter(name => width < 940 || name !== 'Folder')) {
       if (name !== 'Outline') await key('Tab')
       assert.ok(await focused(button(name)), name)
       assert.match(await hint.innerText(), new RegExp(name))

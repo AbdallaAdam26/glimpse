@@ -24,6 +24,7 @@ import { macWindow } from './macWindow'
 import './shell.css'
 import './macWindow.css'
 import './welcome.css'
+import './frame.css'
 import './folders/folders.css'
 
 const Sample = lazy(() => import('./Sample'))
@@ -60,6 +61,7 @@ function App() {
 
   const folderShortcut = modifier === '⌘' ? '⇧⌘O' : 'Ctrl+Shift+O'
   const folder = <button className={file ? 'action folder-toggle file-tool' : 'action folder-toggle'}
+    data-project={project?.name}
     aria-label={file ? 'Folder' : undefined} data-hint={file ? 'Folder · ' + folderShortcut : undefined} disabled={!!busy || pendingNotes} onClick={browse}
     aria-haspopup="dialog" aria-keyshortcuts="Meta+Shift+O Control+Shift+O" title={file ? undefined : `Browse folder (${folderShortcut})`}>
     <FileIcon name="folder" />

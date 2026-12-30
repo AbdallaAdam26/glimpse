@@ -38,7 +38,7 @@
 ::selection { background: var(--selection) }
 body { margin: 0; background: var(--bg) }
 @media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {
-  body:has(.shell[data-mac-window]) { background: color-mix(in srgb, var(--bg) 80%, transparent) }
+  body:has(.shell[data-mac-window]) { background: transparent }
 }
 :where(button, input, select, textarea) { accent-color: var(--accent) }
 :where(button, summary, [role=option]) { user-select: none; -webkit-user-select: none }

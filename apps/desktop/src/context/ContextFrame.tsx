@@ -13,8 +13,11 @@ export function ContextFrame({ language, close, restore, children }: Props) {
   useLayoutEffect(() => {
     const workspace = panel.current!.parentElement!
     function measure() {
-      const stacked = getComputedStyle(workspace).flexDirection === 'column'
-      setLayout({ stacked, extent: stacked ? workspace.clientHeight : workspace.clientWidth })
+      const style = getComputedStyle(workspace)
+      const stacked = style.flexDirection === 'column'
+      const gap = parseFloat(stacked ? style.rowGap : style.columnGap) || 0
+      const available = stacked ? workspace.clientHeight : workspace.clientWidth
+      setLayout({ stacked, extent: Math.max(0, available - gap) })
     }
     measure()
     const observer = new ResizeObserver(measure)
