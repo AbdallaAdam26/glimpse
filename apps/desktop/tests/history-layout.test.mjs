@@ -110,3 +110,14 @@ test('pending note save and export conflict keep the second line and count above
   await inView(panel.locator('#note-count'))
   assert.equal(await body.inputValue(), 'One\nTwo')
 })
+
+test('saving a revision leaves the preview visible below the confirmation in a short window', async t => {
+  const { page, open, click, preview, view } = await local(t, { width: 360, texts: [] })
+  await page.setViewportSize({ width: 360, height: 420 })
+  await open()
+  await click('Save local revision')
+  await click('Save locally')
+  await view.getByText('Local revision saved.').waitFor()
+  await inView(preview)
+  await inView(view.getByRole('button', { name: 'Delete revision' }))
+})
