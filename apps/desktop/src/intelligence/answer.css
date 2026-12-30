@@ -65,3 +65,29 @@
   #context .review-answer > strong { margin-bottom: 3px }
   #context .review-answer .explanation-evidence { padding-block: 4px }
 }
+#context .access-review > [role=region]:has(.go-answer) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+#context .go-answer .explanation-evidence {
+  position: absolute;
+  inset: auto calc(100% + 8px) 8px auto;
+  width: min(420px, 45vw);
+  box-sizing: border-box;
+  z-index: 2;
+  margin: 0;
+  padding: 7px 10px;
+  background: var(--panel);
+  border-color: var(--edge);
+  box-shadow: 0 4px 16px #0002;
+  pointer-events: none;
+}
+#context[data-left] .go-answer .explanation-evidence {
+  inset-inline: calc(100% + 8px) auto;
+}
+@media (max-width: 760px) {
+  #context .go-answer .explanation-evidence {
+    inset: auto 8px calc(100% + 4px);
+    width: auto;
+  }
+}
