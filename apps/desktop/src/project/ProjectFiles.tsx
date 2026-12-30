@@ -1,3 +1,4 @@
+import { EntryName } from '../folders/EntryName'
 import { modifier, optionModifier } from '../shortcuts'
 import { invoke } from '@tauri-apps/api/core'
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
@@ -17,12 +18,6 @@ export type Project = {
 
 type Listing = { entries: Entry[]; truncated: boolean }
 type Props = { project: Project; visible: boolean; focusEditor: () => void; disabled: boolean }
-
-function EntryName({ name }: { name: string }) {
-  const tail = name.match(/[a-zA-Z0-9._-]{1,8}$/)?.[0]
-  if (!tail || name.length <= 12) return <bdi>{name}</bdi>
-  return <bdi className="project-name"><span>{name.slice(0, -tail.length)}</span>{tail}</bdi>
-}
 
 export function ProjectFiles({ project, visible: shown, focusEditor, disabled }: Props) {
   const { id, name, current, open } = project
@@ -138,7 +133,7 @@ export function ProjectFiles({ project, visible: shown, focusEditor, disabled }:
       onFocus={event => {
         const row = event.target
         if (!row.matches('button:focus-visible')) return
-        const label = row.querySelector('bdi span, bdi:not(.project-name)')
+        const label = row.querySelector('bdi span') ?? row.querySelector('bdi')
         if (label && label.scrollWidth > label.clientWidth) events.onFocus(event)
       }}>{visible.map(entry => <li key={entry.relativePath}>
       <button className="action" aria-label={entry.name} data-hint={entry.name} aria-current={entry.relativePath === current ? 'page' : undefined}

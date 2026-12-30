@@ -279,7 +279,9 @@ test('an expanded reading guide leaves folder rows and keyboard hints visible af
   const { page, key, browser, steps } = await setup(t)
   await key('Control+Shift+o')
   await steps.first().waitFor()
-  await page.setViewportSize({ width: 320, height: 480 })
-  assert.ok(await browser.evaluate(node => node.scrollHeight <= node.clientHeight))
-  assert.ok(await browser.locator('.folder-results').evaluate(node => node.clientHeight >= 64))
+  for (const height of [480, 420, 380]) {
+    await page.setViewportSize({ width: 320, height })
+    assert.ok(await browser.evaluate(node => node.scrollHeight <= node.clientHeight))
+    assert.ok(await browser.locator('.folder-results').evaluate(node => node.clientHeight >= 64))
+  }
 })

@@ -128,3 +128,17 @@ test('a failed Quick Open clears its warning on a new selection or search', asyn
   assert.equal(await active.getAttribute('aria-label'), 'tools/session.ts')
   assert.ok(await focused(input))
 })
+
+test('root filenames use the space available when there is no folder label', async t => {
+  const { page, key } = await setup(t, 720)
+  const name = 'resolveCustomerAccountPermissionsForDepartment74.ts'
+  await page.evaluate(name => { window.files = { [name]: 'const item = 1' } }, name)
+  await key('Control+p')
+  const label = page.getByRole('option', { name, exact: true }).locator('bdi').first()
+  await label.waitFor()
+  assert.ok(await label.evaluate(node => {
+    const range = document.createRange()
+    range.selectNodeContents(node)
+    return range.getClientRects().length === 1 && node.scrollWidth <= node.clientWidth
+  }))
+})

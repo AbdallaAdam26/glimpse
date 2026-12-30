@@ -1,3 +1,4 @@
+import { EntryName } from './EntryName'
 import { optionModifier } from '../shortcuts'
 import { BrowserIcon, EntryIcon } from './BrowserIcon'
 import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
@@ -11,7 +12,7 @@ type Props = {
   refreshButton: RefObject<HTMLButtonElement | null>
   id: string
   relativePath: string
-  activate: (entry: Entry) => void
+  activate: (entry: Entry, trigger: HTMLButtonElement) => void
   back: () => void
   dismiss: () => void
 }
@@ -36,14 +37,22 @@ export function Directory({ refreshButton, id, relativePath, activate, back, dis
   const query = filter.toLowerCase()
   const visible = listing?.entries.filter(entry => entry.name.toLowerCase().includes(query)) ?? []
 
+  function clearFilter() {
+    setFilter('')
+    input.current?.focus()
+  }
+
+  function escape(event: KeyboardEvent) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing) return
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      if (filter) clearFilter()
+      else dismiss()
+    }
+  }
+
   function move(event: KeyboardEvent) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing) return
-    if (event.key === 'Escape' && event.target === input.current) {
-      event.preventDefault()
-      if (filter) setFilter('')
-      else dismiss()
-      return
-    }
     if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'Backspace', 'Enter'].includes(event.key)) return
     const rows = Array.from(list.current?.querySelectorAll('button') ?? [])
     const index = rows.indexOf(event.target as HTMLButtonElement)
@@ -60,7 +69,7 @@ export function Directory({ refreshButton, id, relativePath, activate, back, dis
     event.preventDefault()
   }
 
-  return <div className="directory">
+  return <div className="directory" onKeyDown={escape}>
     {!error && <div className="folder-filter">
       <BrowserIcon icon="search" />
       <input ref={input} onKeyDown={move} aria-describedby={visible.length ? 'folder-keys' : undefined}
@@ -79,17 +88,14 @@ export function Directory({ refreshButton, id, relativePath, activate, back, dis
           : 'Refresh or choose another folder.'}</p>
           : !visible.length ? <div className="folder-no-match">
             <p role="status">No matches in this listing.</p>
-            <button type="button" className="action" onClick={() => {
-              setFilter('')
-              input.current?.focus()
-            }}>Clear filter</button>
+            <button type="button" className="action" onClick={clearFilter}>Clear filter</button>
           </div>
           : <ul ref={list} onKeyDown={move} aria-label="Folder contents">
             {visible.map(entry => <li key={entry.relativePath}>
-              <button className="action" title={entry.name} onClick={() => activate(entry)}
+              <button className="action" title={entry.name} onClick={event => activate(entry, event.currentTarget)}
                 aria-label={entry.name + (entry.directory ? ', folder' : ', file')}>
                 {entry.directory ? <BrowserIcon icon="folder" /> : <EntryIcon name={entry.name} />}
-                <bdi>{entry.name}</bdi>
+                <EntryName name={entry.name} />
                 {entry.directory && <BrowserIcon icon="next" />}
               </button>
             </li>)}

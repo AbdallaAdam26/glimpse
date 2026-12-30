@@ -59,14 +59,14 @@ export function FolderBrowser({ location, managePins, navigate, openFile, close 
     navigate({ id: location.id, trail: trail.slice(0, depth) })
   }
 
-  async function activate(entry: Entry) {
+  async function activate(entry: Entry, trigger: HTMLButtonElement) {
     if (!location || pending) return
     setError('')
     if (entry.directory) {
       navigate({ id: location.id, trail: [...trail, entry] })
       return
     }
-    restore.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    restore.current = trigger
     setPending(`Opening ${entry.name}…`)
     try {
       if (await openFile(location.id, entry.relativePath)) dismiss()

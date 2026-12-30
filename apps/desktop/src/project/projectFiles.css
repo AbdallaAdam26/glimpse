@@ -31,8 +31,7 @@
 #project-files .project-root { flex: 1; min-width: 0; color: var(--ink); font-weight: 600 }
 #project-files ul { margin: 0; list-style: none; padding: 2px 7px 10px; overflow: auto; scrollbar-width: thin; overscroll-behavior: contain }
 #project-files li button { width: 100%; gap: 8px; padding: 5px 8px; min-height: 30px; font-weight: 400 }
-#project-files .project-name { display: flex }
-#project-files .project-name span, #project-files bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+#project-files bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 #project-files svg { flex: none; color: var(--dim); width: 16px; height: 16px }
 #project-files [data-icon=next] { margin-left: auto; width: 13px }
 #project-files [aria-current] { background: var(--active); font-weight: 550 }

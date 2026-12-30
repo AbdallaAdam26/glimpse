@@ -53,3 +53,8 @@
 @media (prefers-reduced-motion: no-preference) {
   .reading-guide [aria-expanded] svg { transition: transform 120ms ease-out }
 }
+@media (max-height: 490px) {
+  .folders .directory footer { padding-block: 4px }
+  .shell .folders nav { padding-block: 2px }
+  #guide-body { max-height: clamp(40px, 100dvh - 356px, 20dvh) }
+}

@@ -14,7 +14,7 @@ type Overview = {
   skipped: number
 }
 
-type Props = { id: string; hidden: boolean; activate: (entry: Entry) => void }
+type Props = { id: string; hidden: boolean; activate: (entry: Entry, trigger: HTMLButtonElement) => void }
 
 async function loadGuide(id: string, current: () => boolean) {
   const overview = await workspaceScan<Overview>('workspace_overview', { id }, current)
@@ -64,9 +64,9 @@ export function ReadingGuide({ id, hidden, activate }: Props) {
           {!!guide.steps.length && <ol aria-label="Suggested reading order">
             {guide.steps.map(({ relativePath, reason }, index) =>
               <li key={relativePath}>
-                <button className="action" onClick={() => activate({
+                <button className="action" onClick={event => activate({
                   relativePath, name: relativePath.split('/').at(-1)!, directory: false,
-                })}>
+                }, event.currentTarget)}>
                   <span aria-hidden="true">{index + 1}</span>
                   <bdi>{relativePath}</bdi>
                   <span>{reason}</span>
