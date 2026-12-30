@@ -197,6 +197,7 @@
     border: 1px solid var(--hairline);
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-popover);
+    :root[data-theme=light] & { box-shadow: inset 0 1px 0 #fffb, 0 4px 14px #121c3010 }
     box-sizing: border-box;
     max-height: calc(100dvh - 104px);
     @media (max-height: 180px) {
