@@ -120,3 +120,9 @@
   .glimpse-buffer .cm-panel.cm-search .replace-toggle:not(:focus) { display: inline-flex; }
   .cm-search .replace-toggle[aria-expanded=false] + .replace-fields { display: none }
 }
+.cm-search .find-feedback {
+  color: var(--dim);
+  flex-basis: 100%;
+}
+.cm-search .find-feedback:empty { display: none }
+.cm-search:has([aria-invalid=true]) .find-feedback { color: var(--warning) }
