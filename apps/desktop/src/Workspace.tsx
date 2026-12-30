@@ -257,7 +257,7 @@ export default function Workspace({ project, pins, visit, readOnly, workspaceFil
     {!distractionFree && <PinRow pins={pins} focus={() => focusEditor(workspace.current)} />}
     <main ref={mount} className="workspace" inert={busy === 'Opening' || busy === 'Reloading'}
       onKeyDown={panelKey}>
-      {files.visible && project && <ProjectFiles project={project} focusEditor={() => focusEditor(workspace.current)}
+      {files.mounted && project && <ProjectFiles project={project} visible={files.visible} focusEditor={() => focusEditor(workspace.current)}
         disabled={!!busy || notes.status !== 'clean'} />}
       <Outline items={reader.items ?? []} expanded={expanded} jump={jump} />
       <div className="source-split" inert={fullDiagram}>

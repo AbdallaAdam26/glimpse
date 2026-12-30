@@ -1,16 +1,21 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useState } from 'react'
 import { modifier } from '../shortcuts'
 import type { Project } from './ProjectFiles'
 
 const wide = matchMedia('(min-width: 940px)')
-function subscribe(change: () => void) {
-  wide.addEventListener('change', change)
-  return () => wide.removeEventListener('change', change)
-}
 
 export function useProjectPanel(project: Project | undefined, covered: boolean, reveal: () => void, focus: () => void) {
-  const desktop = useSyncExternalStore(subscribe, () => wide.matches)
-  const visible = !!project?.visible && desktop && !covered
+  const [{ desktop, retain }, setLayout] = useState(() => ({ desktop: wide.matches, retain: false }))
+  const mounted = !!project?.visible && !covered && (desktop || retain)
+  const visible = mounted && desktop
+  const resize = useEffectEvent(() => {
+    if (!wide.matches && document.activeElement?.closest('#project-files, [aria-controls="project-files"]')) focus()
+    setLayout({ desktop: wide.matches, retain: visible })
+  })
+  useLayoutEffect(() => {
+    wide.addEventListener('change', resize)
+    return () => wide.removeEventListener('change', resize)
+  }, [])
   function toggle() {
     if (!project) return
     if (covered) reveal()
@@ -37,5 +42,5 @@ export function useProjectPanel(project: Project | undefined, covered: boolean, 
       <path d="M8 4v12M5 7h1m-1 3h1" strokeLinecap="round" />
     </svg>
   </button>
-  return { visible, control }
+  return { mounted, visible, control }
 }

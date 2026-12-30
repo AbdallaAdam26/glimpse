@@ -18,9 +18,18 @@ export function useFileHint() {
   useLayoutEffect(() => {
     const node = tip.current
     if (!button || !node) return
+    const list = button.closest('#project-files ul')
     const place = () => {
       const rect = button.getBoundingClientRect()
       if (!rect.width) return clear()
+      if (list) {
+        const bounds = list.getBoundingClientRect()
+        const center = rect.top + rect.height / 2
+        node.hidden = center < bounds.top || center > bounds.bottom
+        node.style.left = bounds.right + 6 + 'px'
+        node.style.top = Math.max(6, Math.min(center - node.offsetHeight / 2, innerHeight - node.offsetHeight - 6)) + 'px'
+        return
+      }
       const bar = button.closest('.document-bar')
       if (bar && rect.top >= bar.getBoundingClientRect().bottom && rect.right <= 40) {
         node.style.left = rect.right + 7 + 'px'
@@ -33,10 +42,12 @@ export function useFileHint() {
     }
     const resize = () => document.activeElement === button ? place() : clear()
     place()
+    list?.addEventListener('scroll', place)
     window.addEventListener('resize', resize)
     window.addEventListener('blur', clear)
     document.addEventListener('focusin', clear, true)
     return () => {
+      list?.removeEventListener('scroll', place)
       window.removeEventListener('resize', resize)
       window.removeEventListener('blur', clear)
       document.removeEventListener('focusin', clear, true)

@@ -3,6 +3,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { BrowserIcon, EntryIcon } from '../folders/BrowserIcon'
 import type { Entry } from '../folders/Directory'
+import { useFileHint } from '../navigation/useFileHint'
 import './projectFiles.css'
 
 export type Project = {
@@ -15,9 +16,15 @@ export type Project = {
 }
 
 type Listing = { entries: Entry[]; truncated: boolean }
-type Props = { project: Project; focusEditor: () => void; disabled: boolean }
+type Props = { project: Project; visible: boolean; focusEditor: () => void; disabled: boolean }
 
-export function ProjectFiles({ project, focusEditor, disabled }: Props) {
+function EntryName({ name }: { name: string }) {
+  const tail = name.match(/[a-zA-Z0-9._-]{1,8}$/)?.[0]
+  if (!tail || name.length <= 12) return <bdi>{name}</bdi>
+  return <bdi className="project-name"><span>{name.slice(0, -tail.length)}</span>{tail}</bdi>
+}
+
+export function ProjectFiles({ project, visible: shown, focusEditor, disabled }: Props) {
   const { id, name, current, open } = project
   const home = current.split('/').slice(0, -1).join('/')
   const [path, setPath] = useState(home)
@@ -30,6 +37,7 @@ export function ProjectFiles({ project, focusEditor, disabled }: Props) {
   const refresh = useRef<HTMLButtonElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLUListElement>(null)
+  const { events, hint } = useFileHint()
   const parent = path.split('/').slice(0, -1).join('/')
   const visible = listing?.entries.filter(entry => entry.name.toLowerCase().includes(query.toLowerCase())) ?? []
 
@@ -106,7 +114,7 @@ export function ProjectFiles({ project, focusEditor, disabled }: Props) {
     event.stopPropagation()
   }
 
-  return <nav id="project-files" aria-label="Project files" onKeyDown={move} inert={opening}>
+  return <nav id="project-files" hidden={!shown} aria-label="Project files" onKeyDown={move} inert={opening}>
     <header>
       {path ? <>
         <button className="action" aria-label="Parent folder" title={'Parent folder · ' + optionModifier + '↑'} aria-keyshortcuts="Alt+ArrowUp" onClick={() => browse(parent)}><BrowserIcon icon="back" /></button>
@@ -125,11 +133,18 @@ export function ProjectFiles({ project, focusEditor, disabled }: Props) {
       {listing.truncated ? <>No matches in this listing. Try Quick Open ({modifier}P).</> :
         query ? 'No matching files' : 'Empty folder'}
     </p>}
-    <ul ref={list}>{visible.map(entry => <li key={entry.relativePath}>
-      <button className="action" aria-current={entry.relativePath === current ? 'page' : undefined}
+    {hint}
+    <ul ref={list} onBlur={events.onBlur} onKeyDownCapture={events.onKeyDownCapture} onClickCapture={events.onClickCapture}
+      onFocus={event => {
+        const row = event.target
+        if (!row.matches('button:focus-visible')) return
+        const label = row.querySelector('bdi span, bdi:not(.project-name)')
+        if (label && label.scrollWidth > label.clientWidth) events.onFocus(event)
+      }}>{visible.map(entry => <li key={entry.relativePath}>
+      <button className="action" aria-label={entry.name} data-hint={entry.name} aria-current={entry.relativePath === current ? 'page' : undefined}
         disabled={disabled && !entry.directory} title={entry.relativePath} onClick={event => activate(entry, event.currentTarget)}>
         {entry.directory ? <BrowserIcon icon="folder" /> : <EntryIcon name={entry.name} />}
-        <bdi>{entry.name}</bdi>
+        <EntryName name={entry.name} />
         {entry.directory && <BrowserIcon icon="next" />}
       </button>
     </li>)}</ul>
