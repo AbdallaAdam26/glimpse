@@ -2,7 +2,6 @@
   background: var(--glass);
   border-color: var(--hairline);
 }
-.document-bar > button[aria-expanded=true]:not(:hover) { background: var(--active) }
 .document-bar .quick-entry {
   display: none;
   flex: none;
@@ -82,8 +81,8 @@
 }
 .filebar:not(.sample-bar, [data-quiet]) > .action kbd { display: none }
 .filebar > .save-file:enabled {
-  background: var(--active);
-  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+  color: color-mix(in srgb, var(--accent) 72%, var(--ink));
 }
 .filebar > .save-file:enabled:hover {
   background: color-mix(in srgb, var(--accent) 21%, var(--bg));

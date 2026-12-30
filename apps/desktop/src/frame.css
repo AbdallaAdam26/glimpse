@@ -1,7 +1,8 @@
 .shell {
   --frame: color-mix(in srgb, var(--panel) 93%, var(--ink));
   --frame-material: var(--frame);
-  --wash: color-mix(in srgb, var(--accent) 17%, transparent);
+  --frame-label: color-mix(in srgb, var(--ink) 55%, var(--dim));
+  --wash: color-mix(in srgb, var(--accent) 12%, transparent);
   --well: color-mix(in srgb, var(--bg) 65%, var(--panel));
   --inset: 5px;
   --rail: 0px;
@@ -11,11 +12,12 @@
 }
 @media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
   .shell[data-mac-window] {
-    --frame-material: color-mix(in srgb, var(--frame) 76%, transparent);
+    --frame-material: color-mix(in srgb, var(--frame) 90%, transparent);
     box-shadow: inset 0 1px 0 color-mix(in srgb, white 8%, transparent);
   }
 }
 .shell .filebar:is(.document-bar, .sample-bar):not([data-quiet]) {
+  --dim: var(--frame-label);
   box-sizing: border-box;
   background: transparent;
   border: none;
@@ -26,9 +28,12 @@
 .shell .filebar .filepath { font-size: 13px }
 .shell .filebar .quick-entry { background: var(--hairline); border-color: transparent }
 .shell .filebar .quick-entry:enabled:hover { background: var(--hover) }
-.shell .filebar .file-tool[aria-expanded=true]:not(:hover) {
-  background: color-mix(in srgb, var(--accent) 22%, var(--frame));
+.filebar > button[aria-expanded=true] {
+  background: color-mix(in srgb, var(--accent) 18%, var(--panel));
   color: var(--ink);
+}
+.filebar > button[aria-expanded=true]:hover:not(:active) {
+  background: color-mix(in srgb, var(--accent) 26%, var(--panel));
 }
 .shell .workspace {
   margin: 0 var(--inset) var(--inset) max(var(--rail), var(--inset));

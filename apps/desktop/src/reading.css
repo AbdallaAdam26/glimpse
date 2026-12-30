@@ -6,7 +6,7 @@
   right: 14px;
   gap: 7px;
   padding: 6px 10px;
-  color: var(--dim);
+  color: var(--ink);
   background: transparent;
 }
 .reading-toggle[aria-describedby]::after {

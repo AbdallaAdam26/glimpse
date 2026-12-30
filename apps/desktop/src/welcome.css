@@ -1,6 +1,7 @@
 .start {
   position: relative;
   isolation: isolate;
+  --dim: var(--frame-label);
   flex: 1;
   display: grid;
   grid-template-columns: minmax(0, 336px);
@@ -11,7 +12,7 @@
   overflow: auto;
   scrollbar-width: thin;
   overscroll-behavior: contain;
-  background: radial-gradient(ellipse 62% 54% at 46% -8%, color-mix(in srgb, var(--accent) 16%, transparent), transparent),
+  background: radial-gradient(ellipse 62% 54% at 46% -8%, color-mix(in srgb, var(--accent) 9%, transparent), transparent),
     radial-gradient(ellipse 40% 44% at 64% -10%, var(--hairline), transparent);
 }
 .start > img {

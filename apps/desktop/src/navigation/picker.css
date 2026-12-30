@@ -120,7 +120,7 @@
 }
 .picker [data-reveal-detail] li { padding-block: 4px }
 .picker [data-reveal-detail] li:not(:hover, [aria-selected=true]) small { clip-path: inset(50%) }
-.picker li[aria-selected=true] :is(.quick-folder, kbd) { color: inherit }
+.picker li[aria-selected=true] :is(small, kbd) { color: inherit }
 .picker kbd { margin-left: auto; line-height: 16px }
 .picker p { margin: 5px 16px; font-size: 13px; color: var(--warning); overflow-wrap: anywhere }
 .picker #picker-hint { color: var(--dim); font-size: 12px }

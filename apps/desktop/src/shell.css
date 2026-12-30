@@ -90,8 +90,6 @@ body { margin: 0; background: var(--bg) }
 .filepath strong { flex-shrink: 0; max-width: 100%; color: var(--ink); font-weight: 600 }
 .status { margin-inline: 8px; color: var(--dim); font-size: 12px }
 .filebar:not([data-quiet]) > button { padding-block: 4px; min-height: 30px; border-radius: var(--radius-sm) }
-.filebar > button[aria-expanded=true] { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent) }
-.filebar > button[aria-expanded=true]:hover { background: color-mix(in srgb, var(--accent) 18%, transparent) }
 .filebar > button:focus-visible { outline-offset: -2px }
 .filebar > button:enabled:active { background: var(--press) }
 .notice { padding: 8px 16px; justify-content: space-between; color: var(--warning); background: var(--panel) }
