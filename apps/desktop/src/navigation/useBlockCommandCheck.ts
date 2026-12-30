@@ -1,6 +1,8 @@
 import { useCallback, useState, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import { EditorView } from '@codemirror/view'
+import { lineActions } from '../editor/lineEdits'
+import { completionRange } from '../editor/localSymbols'
 import type { BlockContext } from '../editor/blockContext'
 import { expandSyntaxSelection } from '../editor/expandSyntaxSelection'
 import { isolatedSource, matchesSnapshot } from '../editor/contextSnapshot'
@@ -28,21 +30,35 @@ export function showDeclaration(root: HTMLElement | null, path: string, block: B
   jump(block.line, offset)
 }
 
-export function useBlockCommandCheck(workspace: RefObject<HTMLElement | null>, path: string, supported: boolean) {
-  const [eligible, setEligible] = useState<{ block: boolean; reveal: boolean; matches: boolean; syntax: boolean }>()
+type AvailableCommands = {
+  block: boolean
+  reveal: boolean
+  matches: boolean
+  syntax: boolean
+  lines?: ReturnType<typeof lineActions>
+  complete: boolean
+}
+
+export function useBlockCommandCheck(workspace: RefObject<HTMLElement | null>, path: string, supported: boolean, completions: boolean) {
+  const [eligible, setEligible] = useState<AvailableCommands>()
   const checkBlockCommands = useCallback((open: boolean) => {
-    if (!open || !supported) return setEligible(undefined)
+    if (!open) return setEligible(undefined)
     const state = primaryView(workspace.current)?.state
-    const reveal = !!state && canRevealCurrentBlock(state, path)
-    const block = !!state && (reveal || !!selectCurrentBlock(state, path))
+    if (!state) return setEligible(undefined)
+    const lines = state.readOnly ? undefined : lineActions(state)
+    const complete = completions && !!completionRange(state)
+    const reveal = supported && canRevealCurrentBlock(state, path)
+    const block = supported && (reveal || !!selectCurrentBlock(state, path))
     const matches = block && !state.selection.main.empty && !!selectBlockMatches(state, path)
-    const syntax = !!state && !!expandSyntaxSelection(state, path)
-    setEligible({ block, reveal, matches, syntax })
-  }, [workspace, path, supported])
+    const syntax = supported && !!expandSyntaxSelection(state, path)
+    setEligible({ block, reveal, matches, syntax, lines, complete })
+  }, [workspace, path, supported, completions])
 
   function canSelect(text: string, block: BlockContext | null) {
     const canSelectBlock = !!(eligible?.block && block && isolatedSource(path, text, block))
     return {
+      lines: eligible?.lines,
+      canComplete: !!eligible?.complete,
       canSelectBlock,
       canRevealBlock: canSelectBlock && !!eligible?.reveal && !block?.partial && !block?.rangesPartial,
       canSelectBlockMatches: canSelectBlock && !!eligible?.matches,
@@ -50,5 +66,5 @@ export function useBlockCommandCheck(workspace: RefObject<HTMLElement | null>, p
     }
   }
 
-  return { checkingBlock: eligible !== undefined, checkBlockCommands, canSelect }
+  return { checkingBlock: supported && eligible !== undefined, checkBlockCommands, canSelect }
 }

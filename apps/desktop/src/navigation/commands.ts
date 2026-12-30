@@ -12,7 +12,8 @@ export type WorkspaceActions = {
   path: string
   readingKeys: Settings['readingKeys']
   distractionFree: boolean
-  localCompletions: boolean
+  canComplete: boolean
+  lines?: { up: boolean, down: boolean, outdent: boolean }
   toggleDistractionFree: () => void
   relatedTo?: string
   reference?: () => void
@@ -123,15 +124,15 @@ export function commands(actions: Commands) {
   if (!source.readOnly) {
     if (workspace.edits.undo) add('Undo', 'Editor', () => editor('undo'), modifier + 'Z')
     if (workspace.edits.redo) add('Redo', 'Editor', () => editor('redo'), modifier === '⌘' ? '⇧⌘Z' : 'Ctrl+Y')
-    if (workspace.localCompletions) add('Show file completions', 'Editor', () => editor('completeSymbol'),
+    if (workspace.canComplete) add('Show file completions', 'Editor', () => editor('completeSymbol'),
       'Ctrl+Space', 'local symbols autocomplete suggestions')
     if (symbols) add('Toggle comment', 'Editor', () => editor('toggleComment'), undefined, 'uncomment line')
-    add('Move line up', 'Editor', () => editor('moveLineUp'))
-    add('Move line down', 'Editor', () => editor('moveLineDown'))
+    if (workspace.lines?.up) add('Move line up', 'Editor', () => editor('moveLineUp'))
+    if (workspace.lines?.down) add('Move line down', 'Editor', () => editor('moveLineDown'))
     add('Copy line up', 'Editor', () => editor('copyLineUp'), undefined, 'duplicate')
     add('Copy line down', 'Editor', () => editor('copyLineDown'), undefined, 'duplicate')
     add('Indent more', 'Editor', () => editor('indentMore'), undefined, 'increase indentation')
-    add('Indent less', 'Editor', () => editor('indentLess'), undefined, 'decrease indentation outdent unindent')
+    if (workspace.lines?.outdent) add('Indent less', 'Editor', () => editor('indentLess'), undefined, 'decrease indentation outdent unindent')
   }
   if (canBack) add('Go Back', 'Editor', () => editor('back'), optionModifier + '←', 'previous location')
   if (canForward) add('Go Forward', 'Editor', () => editor('forward'), optionModifier + '→', 'next location')

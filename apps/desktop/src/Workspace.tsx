@@ -140,7 +140,7 @@ export default function Workspace({ project, pins, visit, readOnly, workspaceFil
   }
 
   const { canInspect } = reader.actions
-  const { checkingBlock, checkBlockCommands, canSelect } = useBlockCommandCheck(workspace, path, canInspect)
+  const { checkingBlock, checkBlockCommands, canSelect } = useBlockCommandCheck(workspace, path, canInspect, localCompletions)
   const showSummary = canInspect && blockSummaries && summaryPlacement !== 'file' && !fileSummaries && !inspecting
   const context = useBlockContext(inspecting || showSummary || checkingBlock || checkingPeek, jump, reader.travels + jumps.restored)
   const blocks = useBlockPicker(jump, workspace, inspecting ? context.follow : undefined, () => setPanel('context'))
@@ -248,7 +248,7 @@ export default function Workspace({ project, pins, visit, readOnly, workspaceFil
       checkBlockCommands={checkBlockCommands} {...canSelect(text, context.block)}
       startWalkthrough={walkthrough.start} openDiagram={views?.direct ? openDiagram : undefined}
       path={path} trail={distractionFree ? undefined : trail.items} jump={jump} panel={panel} panelKey={panelKey} toggle={toggle} folder={folder} actions={actions}
-      localCompletions={localCompletions} busy={!!busy} noteStatus={notes.status} history={history.show}
+      busy={!!busy} noteStatus={notes.status} history={history.show}
       relatedTo={relatedTo}
       reference={workspaceFile ? () => reference.choose(true) : undefined} {...reader.actions} />
     {!distractionFree && <PinRow pins={pins} focus={() => focusEditor(workspace.current)} />}

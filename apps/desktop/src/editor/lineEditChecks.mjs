@@ -67,6 +67,26 @@ export async function lineEditChecks(t, page, { mount, selection, sample }) {
     }
   })
 
+  await t.test('adjacent palette edits have independent undo and redo steps', async () => {
+    const original = '  middle\nfirst\nlast'
+    const moved = 'first\n  middle\nlast'
+    const edited = 'first\nmiddle\nlast'
+    await mount(original, 'move.ts', ++id, false, 4)
+    await selectRanges([[0, 2]])
+    await run('moveLineDown')
+    await run('indentLess')
+    assert.equal(await source(), edited)
+    await run('undo')
+    assert.equal(await source(), moved)
+    assert.deepEqual(await positions(), [[6, 8]])
+    await run('undo')
+    assert.equal(await source(), original)
+    await run('redo')
+    assert.equal(await source(), moved)
+    await run('redo')
+    assert.equal(await source(), edited)
+  })
+
   await t.test('palette uses language comments from Outline and keeps plain text actions available', async () => {
     for (const [path, text, prefix] of [
       ['a.py', 'def f(): pass', '# '], ['a.rs', 'fn f() {}', '// '], ['a.js', 'function f() {}', '// '],
