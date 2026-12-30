@@ -10,6 +10,8 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [ ] [Whole-window walkthrough](docs/DESIGN-REVIEW.md#whole-window-walkthrough). Half-width Mac chrome, focus, scrolling and compact dialogs have targeted fixes. Native coverage and final visual sign-off remain open.
+
 - [x] [Window composition](docs/DESIGN-SYSTEM.md#window-composition). The Mac frame uses native sidebar material, inset reading panes and a desktop tool rail. Verified live refresh with the selected file retained, the reversible light preview and Outline → Context → Flow. The compact layouts use browser fixtures.
 
 - [x] [Native workspace and project navigation](docs/DESIGN-REVIEW.md#native-workspace-and-project-navigation). The macOS window integrates the file bar and Silver Folio welcome screen. Project files stays available across file changes in wide windows. Compact layouts keep the existing folder picker.

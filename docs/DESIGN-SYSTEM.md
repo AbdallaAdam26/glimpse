@@ -18,12 +18,12 @@ The welcome recording used the same outer frame around a much quieter view. The 
 
 | Layer | Treatment | Behavior |
 | --- | --- | --- |
-| Mac title | 38 pt band, native lights inset 12 pt on each axis, 88 pt reserved before desktop controls | Drag empty space. Keep controls clickable and leave room for the macOS sharing indicator. Other systems keep their standard title bars. |
+| Mac title | 38 pt band, native lights inset 12 pt on each axis, 88 pt reserved before desktop controls | At 600 px and above, share the title band with the file controls. Drag empty space. Keep controls clickable and leave room for the macOS sharing indicator. Other systems keep their standard title bars. |
 | Outer frame | 93% panel and 7% foreground, with the theme accent fading from near the project. On supported Macs use 76% opacity over native sidebar material. | Only the outer frame picks up the desktop. Increased contrast or reduced transparency gives it a solid base. |
-| Pane | 8 px radius, 4 px channel and 5 px outer inset. The secondary surface mixes 65% background with 35% panel. | Keep the editor opaque. At 760 px or below use a 2 px channel, square edges and no outer inset. |
+| Pane | 8 px radius, 4 px channel and 5 px outer inset. The secondary surface mixes 65% background with 35% panel. | Keep the editor opaque. At 600–760 px use a 3 px channel and 4 px outer inset. Below 600 px use a 2 px channel, square edges and no outer inset. |
 | Navigation | 40 px left rail at 940 × 400 and above. Use 30 px targets on 34 px centers. File rows are at least 26 px high. | Show the active tool with a tint. Place its hint next to the rail. Return the controls to the header in smaller windows. |
 | Type | System UI for controls, 13 px file and folder labels, smaller shortcuts and metadata. Keep the user's editor font independent. | Emphasize selection through weight and fill. Reserve saturated syntax colors for source and semantic details. |
-| Movement | 100–110 ms changes for foreground, fill and shadow. Keep pane resizing synchronous with the pointer. | Never slide the source under a selection. Respect reduced motion. Return focus to the invoking control or source on dismissal. |
+| Movement | 100–110 ms changes for foreground, fill and shadow. Keep pane resizing synchronous with the pointer. Paint selected diagram tabs immediately. | Never slide the source under a selection. Respect reduced motion. Return focus to the invoking control or source on dismissal. |
 
 ### Screen-by-screen rules
 

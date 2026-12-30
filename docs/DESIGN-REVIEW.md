@@ -71,3 +71,22 @@ The [window composition guide](DESIGN-SYSTEM.md#window-composition) records the 
 The native sharing indicator occupied the traffic-light region during inspection. The configuration sets the native position and browser geometry checks reserve the clearance. The indicator prevented a direct visual measurement of all three colored buttons.
 
 The resize pass caught two regressions. The panel limit originally included the 4 px channel, which let Context grow wider than source. The limit now uses the space left after the channel. A single compact title row also crowded long filenames, the unsaved marker and nested breadcrumbs at the smallest widths. Below 460 px the native controls retain a separate strip. Project layouts were checked at 320, 375, 459, 460, 599, 600, 939, 940 and 1100 px.
+
+## Whole-window walkthrough
+
+Review status is open. The comparison uses PyCharm’s compact title row, quiet separators and stable editor surface as references. At 720 points the previous Mac layout spent a second 38-point row on window chrome. The file toolbar now shares that space with the window controls. Opaque popovers preserve text contrast above the editor.
+
+| Surface | Observed problem and retest path | Evidence scope |
+| --- | --- | --- |
+| Welcome, files, commands | Open the sample or a folder. Check the path, read-only mark, long filename and an empty picker. | Mac sample and folder chooser, window-chrome and navigation-feedback tests |
+| Editor and reference | Open Find in a short split. Keep the first line visible and close Find without losing the selection. | Browser reference-split tests |
+| Outline, Context, Flow | Select a block, switch to Flow and expand it. Confirm the selection paint changes immediately and the exit fits. | Native selection retest and browser geometry checks |
+| Settings and Appearance | Filter settings, tab through results and fail a save. Keep focus clear of the footer. | Mac settings navigation, browser failure simulation |
+| History, Git and recovery | Check the file against HEAD. Escape should return to History. Try a short comparison with multiple changed lines. | Mac clean comparison and focus retest, simulated revisions |
+| Notes | Open a blank note and leave it untouched. Type several lines, then simulate a slow save and a failure. Keep the last line and actions visible. | Native initial finding, browser layout and draft checks |
+| Project, pins and search | Resize a long list with a selection. Trigger a stale pin update. Check that recovery instructions appear once. | Isolated workspace fixtures |
+| OpenCode Go and manual review | Resize the excerpt and test failed connection feedback. Keep the suggested action in view. | Synthetic provider responses only |
+
+Run the desktop tests from `apps/desktop` with `npm test`. Use the reader fixture in `tests/fixtures/reader` for native checks. Inspect both palettes, hover, keyboard focus, scroll limits, disabled controls and dismissal after resizing. Record failures against their exact state. The presence of a control in a screenshot or a passing workflow test alone cannot establish visual sign-off.
+
+Still open are simultaneous native window placement, the full Mac interaction matrix, and confirmation of live service states. Keep local screenshots and machine-specific paths outside the repository.
