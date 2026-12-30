@@ -14,7 +14,8 @@
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: 16px;
-  margin-block: 14px;
+  margin: 14px auto;
+  max-width: 680px;
 }
 .relation-branches { display: grid; gap: 10px; padding-left: 38px; min-width: 0 }
 .relation-item { min-width: 0 }
@@ -35,28 +36,28 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 1px;
   width: 100%;
-  min-height: 46px;
-  padding: 7px 14px 9px;
+  min-height: 40px;
+  padding: 7px 12px;
   background: var(--node-bg, #3f1919);
   color: var(--node-label, #ffa0a0);
-  font: 600 var(--glimpse-font-size, 14px)/1.35 system-ui, sans-serif;
+  font: 550 var(--glimpse-font-size, 14px)/1.35 var(--glimpse-code-font, ui-monospace, monospace);
   text-align: left;
-  border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
-  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, currentColor 34%, transparent);
+  border-radius: 10px;
   cursor: pointer;
   overflow-wrap: anywhere;
 }
-.relation-node small { color: var(--node-label, #ffa0a0); font-weight: 450; text-transform: capitalize }
+.relation-node small { color: var(--node-label, #ffa0a0); font-family: system-ui, sans-serif; font-weight: 500; text-transform: capitalize }
 .relation-graph > .relation-item > .relation-node { width: fit-content; max-width: 100%; min-width: min(118px, 100%) }
 .relation-node:hover, .relation-node[aria-expanded=true] { border-color: var(--active-path, #99bcfa) }
-.relation-node:focus-visible, #context .block-diagram .action:focus-visible { outline: 2px solid var(--active-path, #99bcfa); outline-offset: 2px }
+.relation-node:focus, #context .block-diagram .action:focus-visible { outline: 2px solid var(--active-path, #99bcfa); outline-offset: 2px }
 .relation-details { margin: 6px 0 4px; padding-left: 6px }
 .relation-graph > .relation-item .relation-details { margin-left: 32px }
 #context .relation-details code { display: block; padding: 3px 6px; color: var(--ink, #d9dce2); overflow-wrap: anywhere }
 .relation-actions { display: flex; flex-wrap: wrap; gap: 2px }
 #context .relation-actions .action { color: var(--active-path, #99bcfa); font-size: 12px; padding: 5px 6px }
 @container (min-width: 440px) {
-  .relation-graph { grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); gap: 48px }
+  .relation-graph { grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); gap: 56px }
   .relation-branches { padding: 0 }
   .relation-graph > .relation-item > .relation-node { width: 100% }
   .relation-graph > .relation-item .relation-details { margin-left: 0 }
@@ -67,6 +68,10 @@
   -webkit-line-clamp: 2;
   overflow: hidden;
 }
+#context .relation-intro { max-width: 680px; margin-inline: auto }
+.relation-node[aria-expanded=true] span { display: block }
+.relation-node:active { background: color-mix(in srgb, currentColor 10%, var(--node-bg)) }
+#context .relation-actions .action { min-height: 30px }
 @media (max-width: 760px) {
   #context .block-diagram { padding: 8px 12px }
   .relation-intro { display: flex; align-items: baseline; gap: 0 12px; flex-wrap: wrap }

@@ -28,14 +28,21 @@
   .glimpse-buffer .cm-editor.cm-focused { outline-color: Highlight; }
 }
 .glimpse-buffer .cm-content { padding-block: 14px; caret-color: var(--ink, #d9dce2); }
-.glimpse-buffer :is(.cm-scroller, .glimpse-definition-peek pre) {
-  scrollbar-color: color-mix(in srgb, var(--dim, #a3acb7) 70%, transparent) transparent;
+.glimpse-buffer .cm-editor .cm-line { padding-inline: 6px 2px; }
+.glimpse-buffer :is(.cm-scroller, .cm-panels, .glimpse-definition-peek pre), .glimpse-symbols {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--dim, #a3acb7) 58%, transparent) transparent;
 }
 .glimpse-buffer .cm-editor .cm-gutters {
   color: var(--dim, #a3acb7);
   background: var(--bg, #111316);
   border: none;
-  box-shadow: 1px 0 color-mix(in srgb, var(--line, #292e35) 60%, transparent);
+  font-variant-numeric: tabular-nums;
+  box-shadow: 1px 0 color-mix(in srgb, var(--line, #292e35) 42%, transparent);
+}
+.glimpse-buffer .cm-editor .cm-lineNumbers {
+  font-size: .9em;
+  line-height: 1lh;
 }
 .glimpse-buffer .cm-editor .cm-foldGutter span {
   display: block;
@@ -46,11 +53,7 @@
 }
 .glimpse-buffer .cm-editor .cm-foldGutter span[data-folded] {
   color: var(--accent, #9cc5fe);
-  background: color-mix(in srgb, currentColor 8%, transparent);
-  background-clip: content-box;
-  box-sizing: border-box;
-  padding: 2px;
-  line-height: calc(1lh - 4px);
+  font-weight: 600;
 }
 .glimpse-buffer .cm-editor .cm-foldGutter span:hover {
   color: var(--ink, #d9dce2);
@@ -84,32 +87,6 @@
   color: var(--ink, #d9dce2);
   border-color: var(--line, #292e35);
   accent-color: var(--accent, #9cc5fe);
-}
-.glimpse-buffer .cm-panel.cm-search { padding: 5px 26px 5px 10px; font: 14px/1.5 system-ui; }
-.glimpse-reference .cm-search .cm-textfield { max-width: calc(100% - .6em); }
-.glimpse-buffer .cm-search :is(.cm-textfield, .cm-button) {
-  background: var(--bg, #111316);
-  color: var(--ink, #d9dce2);
-  border: 1px solid var(--dim, #a3acb7);
-  border-radius: 4px;
-  font: 12px/1.5 system-ui;
-  padding: 3px 7px;
-  box-sizing: border-box;
-  max-width: 100%;
-}
-.glimpse-buffer .cm-panel.cm-search [name=close] {
-  color: var(--ink, #d9dce2);
-  padding: 2px 5px;
-  font-size: 18px;
-}
-.glimpse-buffer .cm-search button { cursor: pointer; }
-.glimpse-buffer .cm-search button:is(:hover, :active) {
-  color: var(--ink, #d9dce2);
-  background: var(--selection, #304663);
-}
-.glimpse-buffer .cm-search :is(input, button):focus-visible {
-  outline: 2px solid var(--accent, #9cc5fe);
-  outline-offset: 1px;
 }
 .glimpse-buffer .cm-editor .cm-searchMatch {
   background: var(--selection, #304663);

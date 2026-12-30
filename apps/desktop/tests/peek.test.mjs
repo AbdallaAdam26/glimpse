@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { start } from './fixture.mjs'
+import { initialLoad, start } from './fixture.mjs'
 
 const source = [
   "import render, { format as show } from '../lib/view'",
@@ -45,15 +45,15 @@ async function open(t, width = 980) {
   const panel = page.locator('#context')
   const peek = name => panel.getByRole('button', { name: 'Peek ' + name, exact: true })
   const requests = async () => (await calls()).filter(([cmd]) => cmd.startsWith('peek'))
-  async function inspect() {
-    await editor.waitFor()
+  async function inspect(options) {
+    await editor.waitFor(options)
     await editor.getByText('run', { exact: true }).click()
     await key('F8')
     await panel.getByRole('button', { name: /Show run/ }).waitFor()
   }
   await key('Control+Shift+o')
   await click('index.ts, file')
-  await inspect()
+  await inspect(initialLoad)
   await peek('show').waitFor()
   return { ...app, peek, panel, requests, inspect }
 }

@@ -97,7 +97,7 @@ function SampleReader({ reader, close, reset, confirmDiscard, setSampleDirty }: 
   return <ReaderPreferences value={{ ...reader, sample: true, localOnly: true, settings, save }}>
     <div className="sample-reader" ref={root} {...sampleInput(navigation.actions)} onKeyDown={keys}>
       <header className="filebar sample-bar">
-        <strong role="status">{editing ? (text === original ? 'Temporary copy' : 'Temporary · Unsaved') : 'Sample · Read-only'}</strong>
+        <strong role="status"><FileIcon name={editing ? 'edit' : 'book'} />{editing ? (text === original ? 'Temporary copy' : 'Temporary · Unsaved') : 'Sample · Read-only'}</strong>
         {editing ? <button className="action" onClick={() => leave('reset')}>Reset</button>
           : <button className="action" title="Edit a temporary copy without saving" onClick={() => {
             setEditing(true)

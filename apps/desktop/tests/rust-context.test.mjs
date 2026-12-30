@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { initialLoad } from './fixture.mjs'
 import { openReader } from './readerFixture.mjs'
 import { setup } from './pinFixture.mjs'
 
@@ -29,9 +30,10 @@ test('folded Rust method previews exact attributes and optional docs and jumps t
   await click('Close preview')
   await click('Show read at line 6')
   assert.match(await active.innerText(), /pub async fn read/)
+  await click('Show source evidence (6)')
   await click('guard if empty(), line 7')
   assert.match(await active.innerText(), /if empty/)
-  await click('Show 1 more')
+  assert.ok(await panel.getByRole('button', { name: 'Hide source evidence (6)' }).isVisible())
   await click('.await, line 8')
   assert.match(await active.innerText(), /return fetch/)
   assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth && document.body.scrollWidth <= innerWidth))
@@ -43,7 +45,7 @@ test('Rust workspace evidence and call diagram track unsaved edits without unrel
   const text = '#[inline] pub fn run() {\n    use crate::fetch;\n    return fetch();\n}'
   await page.evaluate(text => { window.files = { 'lib.rs': text } }, text)
   await quick('lib.rs')
-  await editor.waitFor()
+  await editor.waitFor(initialLoad)
   await key('F8')
   const panel = context(page)
   await panel.getByRole('button', { name: 'return fetch(), line 3' }).waitFor()

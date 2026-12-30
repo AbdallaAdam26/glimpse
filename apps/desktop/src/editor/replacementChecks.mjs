@@ -3,6 +3,7 @@ import { searchPresentationChecks } from './searchPresentationChecks.mjs'
 
 export async function replacementChecks(t, page, { mount, sample, selection, key, click }) {
   await searchPresentationChecks(t, page, { mount, key, click })
+  const tab = page.context().browser().browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab'
   const panel = page.getByRole('region', { name: 'Review replacements' })
   const find = page.locator('.cm-search [name=search]')
   const replace = page.locator('.cm-search input[name=replace]')
@@ -21,7 +22,7 @@ export async function replacementChecks(t, page, { mount, sample, selection, key
     const toggle = page.getByRole('button', { name: 'Replace', exact: true })
     if (await toggle.isVisible()) await toggle.click()
     await replace.fill(replacement)
-    await replace.press('Tab')
+    await replace.press(tab)
   }
 
   await t.test('short editors keep source, replacement samples and focused controls visible', async () => {
@@ -37,7 +38,7 @@ export async function replacementChecks(t, page, { mount, sample, selection, key
         await page.setViewportSize({ width, height })
         await start(text, 'red', 'blue')
         await page.locator('.glimpse-buffer').evaluate((el, size) => { el.style.height = size + 'px' }, available)
-        await key('Tab')
+        await key(tab)
         assert.ok(await inPanel(trigger))
         await key('Enter')
         assert.ok(await inPanel(cancel))
@@ -49,7 +50,7 @@ export async function replacementChecks(t, page, { mount, sample, selection, key
             first.bottom <= group.getBoundingClientRect().bottom &&
             scroller.clientHeight >= 2 * parseFloat(getComputedStyle(scroller).lineHeight) + 28
         }))
-        await key('Tab')
+        await key(tab)
         assert.ok(await inPanel(apply))
         const expanded = await page.locator('.glimpse-buffer').evaluate(el => new Promise(resolve => {
           const group = el.querySelector('.cm-panels-top')
@@ -67,7 +68,7 @@ export async function replacementChecks(t, page, { mount, sample, selection, key
           return group.querySelector('li').getBoundingClientRect().bottom <= group.getBoundingClientRect().bottom
         })
         assert.ok(await inPanel(apply))
-        await key('Tab')
+        await key(tab)
         assert.ok(await focused(panel.getByRole('list')))
         await key('Escape')
         assert.ok(await inPanel(trigger))
@@ -92,7 +93,7 @@ export async function replacementChecks(t, page, { mount, sample, selection, key
     assert.equal(await focused(trigger), true)
     assert.deepEqual(await state(), [text, 0, 0])
     await trigger.press('Space')
-    await key('Tab')
+    await key(tab)
     assert.equal(await focused(apply), true)
     await key('Enter')
     assert.equal(await focused(trigger), true)

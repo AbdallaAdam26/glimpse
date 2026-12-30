@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { start } from './fixture.mjs'
+import { initialLoad, start } from './fixture.mjs'
 
 async function setup(t, text, { name = 'reader.py', level = 4, width = 960, workspace = false, blockSummaries = true } = {}) {
   const app = await start(t, text, width, { defaultLevel: level, fontSize: 14, blockSummaries })
@@ -22,7 +22,7 @@ async function setup(t, text, { name = 'reader.py', level = 4, width = 960, work
     await key('Control+p')
     await page.getByRole('option', { name }).click()
   } else await key('Control+o')
-  await editor.waitFor()
+  await editor.waitFor(initialLoad)
   const panel = page.getByRole('complementary', { name: 'Context' })
   const active = editor.locator('.cm-activeLine')
   const sentence = page.locator('.block-summary button')
@@ -100,7 +100,7 @@ test('unsaved Python edits replace summary, documentation and preview, and undo 
   assert.equal(await preview.textContent(), edited)
   await click('Close context')
   await sentence.getByText(/updated_count/).waitFor()
-  await click('Undo')
+  await editor.press('ControlOrMeta+z')
   await sentence.getByText(/current_count/).waitFor()
   await status('Saved')
   assert.deepEqual(await calls(), [['open_file', {}]])

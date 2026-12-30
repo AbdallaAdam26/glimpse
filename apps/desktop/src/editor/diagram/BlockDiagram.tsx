@@ -18,11 +18,15 @@ function Evidence({ block, jump, follow, relation, preview }: Props & {
 }) {
   const sites = relation?.sites ?? [{ line: block.line, count: 1 }]
   return <>
-    <code>{relation?.label ?? block.signature}</code>
+    {!relation && <code>{block.signature}</code>}
     {sites.map(({ line, count, targetLine, targetOffset }) => (
       <div className="relation-actions" key={line}>
         <button type="button" className="action" {...preview.button(line)}
-          onClick={() => { preview.clear(); jump(line) }}
+          onClick={() => {
+            preview.clear()
+            if (line < block.line || line > block.endLine) follow(line, block.line)
+            else jump(line)
+          }}
           aria-label={'Show source at line ' + line}>Source · L{line}{count > 1 && ' ×' + count}</button>
         {targetLine !== undefined && <button type="button" className="action"
           aria-label={`Go to definition at line ${targetLine} from line ${line}`}
@@ -87,7 +91,10 @@ export function BlockDiagram(props: Props) {
       <button type="button" className="relation-node" aria-expanded={expanded} {...preview.button(line)}
         aria-controls={expanded ? details : undefined}
         aria-label={`${kind} ${label}${count > 1 ? ', ' + count + ' occurrences' : ''}`}
-        title={label} onClick={() => select(expanded ? null : { block, index })}>
+        title={label} onClick={event => {
+          event.currentTarget.focus({ preventScroll: true })
+          select(expanded ? null : { block, index })
+        }}>
         <small>{kind}{count > 1 && ' ×' + count}</small>
         <span dir="auto">{label}</span>
       </button>

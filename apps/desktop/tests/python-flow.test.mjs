@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { start } from './fixture.mjs'
+import { initialLoad, start } from './fixture.mjs'
 
 const source = [
   'def price(user):',
@@ -16,7 +16,7 @@ async function open(t, text, { level = 4, width = 1040, fontSize = 14 } = {}) {
   const { page, editor, key, click } = app
   await page.evaluate(() => { window.next.path = '/tmp/example.py' })
   await key('Control+o')
-  await editor.waitFor()
+  await editor.waitFor(initialLoad)
   await key('F8')
   await click('Diagram')
   const flow = page.getByRole('region', { name: /^Branch flow for / })
@@ -122,6 +122,7 @@ test('decorated methods keep elif syntax and mixed line endings aligned with evi
   const { page, key, click, editor, errors } = await start(t, text, 390, { defaultLevel: 4, fontSize: 14 })
   await page.evaluate(() => { window.next.path = '/tmp/method.py' })
   await key('Control+o')
+  await editor.waitFor(initialLoad)
   await editor.getByText('choose', { exact: true }).click()
   await key('F8')
   await click('Diagram')
@@ -146,7 +147,7 @@ test('stub declarations and branches with intervening work never offer a specula
   ]) {
     await page.evaluate(next => { window.next = next }, { path, text })
     await key('Control+o')
-    await editor.and(page.getByLabel(path, { exact: true })).waitFor()
+    await editor.and(page.getByLabel(path, { exact: true })).waitFor(initialLoad)
     await key('F8')
     await click('Diagram')
     await page.getByRole('region', { name: 'Direct relationships for price' }).waitFor()

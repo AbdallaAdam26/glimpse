@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { start } from './fixture.mjs'
+import { initialLoad, start } from './fixture.mjs'
 
 const source = 'function read() { return 1 }\nfunction F8() { return 2 }'
 
@@ -25,7 +25,7 @@ for (const platform of ['MacIntel', 'Win32']) {
   test(platform + ' resolves shortcut aliases without mixing shifted and plain commands', async t => {
     const { key, editor, page, open, search, options, status, calls, errors } = await setup(t, platform)
     await key('Control+o')
-    await editor.waitFor()
+    await editor.waitFor(initialLoad)
     await open()
     for (const query of ['Ctrl+P', 'cmd+p', '⌘P', 'Control + p']) await search(query, ['Quick Open'])
     assert.equal(await options.locator('kbd').innerText(), platform === 'MacIntel' ? '⌘P' : 'Ctrl+P')
@@ -73,7 +73,7 @@ test('unavailable shortcuts stay absent and shared F6 prefixes retain keyboard o
   await input.waitFor()
   await key('Escape')
   await key('Control+o')
-  await editor.waitFor()
+  await editor.waitFor(initialLoad)
   await open()
   await search('Ctrl+Z', [])
   await search('Ctrl+S', [])

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
+import { FileIcon } from './FileIcon'
 
 const narrow = window.matchMedia('(max-width: 336px)')
 
@@ -82,7 +83,7 @@ export function useFileOverflow(disabled: boolean) {
 
   const more = compact && <span className="file-more">
     <button ref={trigger} className="action" aria-expanded={open} aria-controls="file-extra"
-      disabled={disabled} onClick={() => open ? close() : reveal()}>More</button>
+      disabled={disabled} onClick={() => open ? close() : reveal()}>More<FileIcon name="down" /></button>
   </span>
   const groupProps = {
     ref: group, id: 'file-extra', className: 'file-extra', hidden: compact && !open,

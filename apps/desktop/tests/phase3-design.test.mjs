@@ -15,14 +15,20 @@ for (const [mode, width, separator] of [['light', 320, '/'], ['dark', 1280, '\\'
       const buttons = [...el.querySelectorAll(':scope > button:not(.reading-toggle)')]
       const rects = buttons.map(node => node.getBoundingClientRect())
       return rects.length === 4 && rects.every((r, i) => r.width === rects[0].width && r.left === rects[0].left &&
+        buttons[i].contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) &&
         r.height >= 40 && r.right <= innerWidth && r.bottom <= innerHeight && (!i || r.top > rects[i - 1].bottom))
     }))
     await page.setViewportSize({ width, height: 265 })
     const sample = startup.getByRole('button', { name: 'Explore sample' })
     await sample.focus()
     assert.ok(await startup.evaluate(el => el.scrollTop > 0))
+    const open = startup.getByRole('button', { name: /Open file/ })
+    assert.ok(await open.evaluate(el => {
+      const rect = el.getBoundingClientRect()
+      return el.contains(document.elementFromPoint(rect.right - 16, rect.top + 5))
+    }))
     await page.setViewportSize({ width, height: 540 })
-    await startup.getByRole('button', { name: /Open file/ }).press('Enter')
+    await open.click()
     await editor.waitFor(initialLoad)
     const header = page.locator('.filebar')
     const trigger = header.getByRole('button', { name: 'Full path for session.ts' })
@@ -67,11 +73,11 @@ test('the read-only action stays beside Open across toolbar breakpoints', async 
   const bar = page.locator('.filebar')
   const lock = bar.getByRole('button', { name: /Read-only/ })
   const open = bar.getByRole('button', { name: /^Open/ })
-  for (const width of [320, 336, 337, 375, 376, 420, 421, 460, 461, 720, 721, 1280]) {
+  for (const width of [320, 336, 337, 375, 376, 420, 421, 460, 461, 599, 600, 640, 720, 721, 1280]) {
     await page.setViewportSize({ width, height: 540 })
     await bar.getByRole('button', { name: 'More' }).waitFor({ state: width <= 336 ? 'visible' : 'hidden' })
     assert.equal((await lock.boundingBox()).y, (await open.boundingBox()).y, String(width))
-    assert.ok(await bar.evaluate(el => el.offsetHeight <= (innerWidth > 720 ? 52 : 80) && el.scrollWidth <= el.clientWidth))
+    assert.ok(await bar.evaluate(el => el.offsetHeight <= (innerWidth >= 600 ? 52 : 80) && el.scrollWidth <= el.clientWidth))
   }
   assert.deepEqual(errors, [])
 })

@@ -1,3 +1,4 @@
+import { searchIcons } from './searchIcons'
 import { openSearchPanel, searchPanelOpen } from '@codemirror/search'
 import { EditorView, keymap } from '@codemirror/view'
 
@@ -49,7 +50,10 @@ function openReplace(view: EditorView) {
 
 export const compactFind = [
   EditorView.updateListener.of(({ view, startState, state }) => {
-    if (searchPanelOpen(state) && !searchPanelOpen(startState)) addDisclosure(view)
+    if (!searchPanelOpen(state) || searchPanelOpen(startState)) return
+    const panel = view.dom.querySelector('.cm-search')
+    if (panel) searchIcons(panel)
+    addDisclosure(view)
   }),
   keymap.of([{ key: 'Ctrl-h', mac: 'Alt-Mod-f', scope: 'editor search-panel', run: openReplace }]),
 ]

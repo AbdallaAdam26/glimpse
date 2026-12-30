@@ -5,8 +5,14 @@ import { launch } from './fixture.mjs'
 test('file commands preserve unsaved edits and advance only confirmed writes', async t => {
   const text = 'const msg = "🌙"\r\n'
   const { page, path, editor, key, click, status, calls, errors } = await launch(t, text)
+  const tools = page.getByRole('group', { name: 'Editor actions' })
+  const undo = tools.getByRole('button', { name: 'Undo', exact: true })
+  const redo = tools.getByRole('button', { name: 'Redo', exact: true })
+  assert.ok(await tools.getByRole('button', { name: 'Find', exact: true }).isVisible())
+  assert.ok(await undo.isHidden() && await redo.isHidden())
   await page.keyboard.type('x')
   await status('Unsaved')
+  assert.ok(await undo.isEnabled() && await redo.isDisabled())
   await page.evaluate(() => { void window.closeRequest({ event: 'tauri://close-requested' }) })
   await page.getByRole('dialog').waitFor()
   await key('Escape')
@@ -27,9 +33,9 @@ test('file commands preserve unsaved edits and advance only confirmed writes', a
     ['save_file', { path, original: text, text: 'x' + text }],
     ['save_file', { path, original: 'x' + text, text: 'yx' + text }],
   ])
-  await click('Undo')
+  await undo.click()
   await status('Saved')
-  await click('Redo')
+  await redo.click()
   await status('Unsaved')
   await key('Control+o')
   await click('Cancel')
@@ -43,7 +49,8 @@ test('file commands preserve unsaved edits and advance only confirmed writes', a
   await key('Control+o')
   await click('Discard and open…')
   await status('Saved')
-  await click('Undo')
+  assert.ok(await undo.isHidden() && await redo.isHidden())
+  await editor.press('ControlOrMeta+z')
   assert.equal(await editor.innerText(), 'external')
   assert.equal(await page.evaluate(() => document.body.scrollWidth), 440)
   await page.evaluate(() => { window.conflict = false })

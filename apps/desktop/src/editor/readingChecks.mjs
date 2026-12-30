@@ -88,7 +88,9 @@ export async function readingChecks(t, page, { mount, click, latest, sample, sel
     assert.doesNotMatch(await body.innerText(), /Second sentence/)
     await page.locator('.glimpse-doc').click()
     assert.equal(await body.innerText(), original)
-    await click('Undo')
+    assert.equal(await page.getByRole('button', { name: 'Undo', exact: true }).count(), 0)
+    await page.evaluate(() => view.focus())
+    await key('ControlOrMeta+z')
     assert.equal(await latest(), undefined)
   })
 

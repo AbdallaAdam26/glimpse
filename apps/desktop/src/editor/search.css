@@ -1,26 +1,54 @@
 .glimpse-buffer .cm-editor .cm-panel.cm-search {
-  padding: 5px 32px 5px 10px;
-}
-.glimpse-buffer .cm-panel.cm-search :is(.cm-textfield, .cm-button, label) {
-  vertical-align: middle;
-  margin: 2px 6px 2px 0;
-  max-width: calc(100% - 6px);
-}
-.glimpse-buffer .cm-panel.cm-search .cm-textfield {
-  width: clamp(7.5em, 100% - 8em - 56px, 16em);
-  min-width: 0;
-}
-.glimpse-buffer .cm-panel.cm-search .cm-button { padding-inline: 6px; }
-.glimpse-buffer .cm-panel.cm-search label {
-  display: inline-flex;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
+  padding: 6px 40px 6px 10px;
+  font: 12px/1.5 system-ui, sans-serif;
+}
+.glimpse-buffer .cm-panel.cm-search :is(input, button, label) {
+  margin: 0;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+}
+.glimpse-buffer .cm-panel.cm-search .cm-textfield {
+  flex: 1 1 9em;
+  max-width: min(100%, 24em);
+  background: var(--bg, #111316);
+  color: var(--ink, #d9dce2);
+  border: 1px solid var(--edge, var(--dim, #a3acb7));
+  border-radius: 5px;
+  padding: 3px 7px;
+}
+.glimpse-buffer .cm-panel.cm-search :is(button, label) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   min-height: 26px;
-  font-size: 12px;
-  line-height: 1.2;
+  padding: 0 5px;
+  border: none;
+  border-radius: 4px;
+  color: var(--ink, #d9dce2);
+  background: transparent;
   white-space: normal;
   overflow-wrap: anywhere;
   cursor: pointer;
+}
+.glimpse-buffer .cm-panel.cm-search button:has(svg) {
+  width: 26px;
+  padding: 0;
+}
+.glimpse-buffer .cm-panel.cm-search svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .glimpse-buffer .cm-panel.cm-search input[type=checkbox] {
   margin: 0;
@@ -31,33 +59,20 @@
 }
 .glimpse-buffer .cm-editor .cm-panel.cm-search [name=close] {
   top: 6px;
-  right: 5px;
-  min-width: 28px;
-  min-height: 28px;
-  padding: 0;
-  border-radius: 4px;
+  right: 6px;
+  color: var(--dim, #a3acb7);
 }
-.glimpse-buffer .cm-panel.cm-search button:hover {
+.glimpse-buffer .cm-panel.cm-search :is(button, label):hover {
   background: color-mix(in srgb, currentColor 8%, transparent);
 }
-.glimpse-buffer .cm-panel.cm-search button:active {
+.glimpse-buffer .cm-panel.cm-search :is(button, label):active {
   background: color-mix(in srgb, currentColor 16%, transparent);
 }
-
-.cm-search .replace-toggle {
-  display: none;
-  align-items: center;
-  gap: 5px;
-  min-height: 26px;
-  margin: 2px 0;
-  padding: 0 5px;
-  font: 500 12px/1.5 system-ui;
-  color: var(--ink);
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  vertical-align: middle;
+.glimpse-buffer .cm-panel.cm-search :is(input, button):focus-visible {
+  outline: 2px solid var(--accent, #9cc5fe);
+  outline-offset: 0;
 }
+.glimpse-buffer .cm-search .replace-toggle:not(:focus) { display: none }
 .cm-search .replace-toggle::before {
   content: '';
   width: 5px;
@@ -67,17 +82,27 @@
   transform: rotate(-45deg);
 }
 .cm-search .replace-toggle[aria-expanded=true]::before { transform: translateY(-1px) rotate(45deg) }
-.cm-search .replace-fields { display: contents }
-.cm-search .replace-toggle:focus { display: inline-flex }
+.cm-search .replace-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: inherit;
+  flex: 1 1 23em;
+  min-width: 0;
+}
+.cm-search .replace-fields br { display: none }
+.cm-search .replace-fields button { text-transform: capitalize }
 
 @container (max-width: 540px) {
-  .glimpse-buffer .cm-editor .cm-panel.cm-search:has(.replace-toggle) {
-    padding: 4px 8px;
+  .glimpse-buffer .cm-editor .cm-panel.cm-search {
+    padding: 5px 8px;
+    gap: 4px 2px;
   }
-  .glimpse-buffer .cm-panel.cm-search:has(.replace-toggle) input[name=search] {
-    width: max(7.5em, 100% - 8em - 84px);
-  }
-  .glimpse-buffer .cm-panel.cm-search:has(.replace-toggle) [name=select] { margin-right: 32px }
-  .cm-search .replace-toggle { display: inline-flex }
+  .glimpse-buffer .cm-panel.cm-search .cm-textfield { max-width: 100%; }
+  .glimpse-buffer .cm-panel.cm-search input[name=search] { flex-basis: max(6em, 100% - 116px); }
+  .glimpse-buffer .cm-panel.cm-search [name=select] { margin-right: 30px; }
+  .glimpse-buffer .cm-panel.cm-search label { padding-inline: 2px; gap: 4px; }
+  .glimpse-buffer .cm-panel.cm-search .replace-toggle { margin-left: auto; }
+  .glimpse-buffer .cm-panel.cm-search .replace-toggle:not(:focus) { display: inline-flex; }
   .cm-search .replace-toggle[aria-expanded=false] + .replace-fields { display: none }
 }

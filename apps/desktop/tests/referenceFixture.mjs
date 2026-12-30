@@ -1,4 +1,4 @@
-import { start } from './fixture.mjs'
+import { initialLoad, start } from './fixture.mjs'
 
 const path = '/project/api.ts'
 const source = "import { helper as work } from './lib'\nexport function run() { return work() }"
@@ -52,7 +52,7 @@ export async function openReferenceWorkspace(t, width, relativePath, text, targe
   }
   await key('Control+p')
   await page.getByRole('option').first().click()
-  await primary.waitFor()
+  await primary.waitFor(initialLoad)
   return { ...app, requests, primary, pane, reference, peek, results, selected, refresh, scan }
 }
 

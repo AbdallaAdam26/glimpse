@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { start } from './fixture.mjs'
+import { initialLoad, start } from './fixture.mjs'
 
 const source = [
   'total = 7',
@@ -32,7 +32,7 @@ test('F9 distinguishes identical Python lines by method and preserves legacy lin
   }, path)
   assert.equal(legacy.anchor.fingerprint, '1034f40c07d696350d811c9dc500001505')
   await key('Control+o')
-  await editor.waitFor()
+  await editor.waitFor(initialLoad)
   for (let i = 0; i < 3; i++) await key('ArrowDown')
   await key('F9')
   const panel = page.getByRole('complementary', { name: 'Notes' })

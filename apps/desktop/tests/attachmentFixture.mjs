@@ -1,4 +1,4 @@
-import { start } from './fixture.mjs'
+import { initialLoad, start } from './fixture.mjs'
 
 const block = 'function read() { return helper() }'
 const helper = 'function helper() { return 7 }'
@@ -69,7 +69,7 @@ export async function setup(t, {
     await key('Control+p')
     await page.getByRole('option', { name: file }).click()
   }
-  await editor.waitFor()
+  await editor.waitFor(initialLoad)
   if (symbol) await editor.getByText(symbol, { exact: true }).click()
   await key('F8')
   await click('Preview context')
