@@ -127,7 +127,7 @@
   box-shadow: inset 0 1px 3px #0003;
 }
 @media (prefers-reduced-motion: no-preference) {
-  :is(#context, .go-settings) :is(.go-primary, .go-routes label, .go-consent) {
+  :is(#context, .go-settings) :is(.go-primary, .go-consent) {
     transition: background-color 100ms, color 100ms, box-shadow 100ms;
   }
 }

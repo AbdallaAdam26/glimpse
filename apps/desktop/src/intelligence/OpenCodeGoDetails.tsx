@@ -42,15 +42,12 @@ function Connection({ review }: { review?: Props }) {
     const settings = message.current?.closest('.go-settings')
     if (!settings) return
     const reveal = () => settings.scrollIntoView({ block: 'start' })
-    const frame = requestAnimationFrame(reveal)
+    reveal()
     const resize = () => {
       if (settings.querySelector('.go-routes:focus-within') || settings.previousElementSibling === document.activeElement) reveal()
     }
     window.addEventListener('resize', resize)
-    return () => {
-      cancelAnimationFrame(frame)
-      window.removeEventListener('resize', resize)
-    }
+    return () => window.removeEventListener('resize', resize)
   }, [review, operation, active, route])
 
   const checking = disk?.baseline === 'checking'

@@ -38,6 +38,12 @@ export function Reading({ inFile, settings, status, save, fileSummaries, setFile
   const keysButton = useRef<HTMLButtonElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
 
+  useLayoutEffect(() => {
+    if (!keysOpen) return
+    const section = document.getElementById('reading-section-7') ?? keysButton.current
+    section?.scrollIntoView({ block: 'start' })
+  }, [keysOpen])
+
   function applyWithSummaryDefaults(next: Settings) {
     setFileSummaries(undefined)
     save(next)
@@ -221,13 +227,7 @@ export function Reading({ inFile, settings, status, save, fileSummaries, setFile
         </>}
         {!query && <SettingsHeading index={7} />}
         <div hidden={!matches('Reading keys')}>
-          <button ref={keysButton} className="action key-toggle" aria-expanded={keysOpen} onClick={() => {
-            if (!keysOpen) requestAnimationFrame(() => {
-              const section = document.getElementById('reading-section-7') ?? keysButton.current
-              section?.scrollIntoView({ block: 'start' })
-            })
-            setKeysOpen(!keysOpen)
-          }}>
+          <button ref={keysButton} className="action key-toggle" aria-expanded={keysOpen} onClick={() => setKeysOpen(!keysOpen)}>
             Reading keys<span aria-hidden="true">F6 · {sameKeys(settings.readingKeys) ? 'Default' : 'Custom'} {keysOpen ? '−' : '+'}</span>
           </button>
           {keysOpen && <ReadingKeyControls key={JSON.stringify(settings.readingKeys)} keys={settings.readingKeys}
