@@ -21,7 +21,7 @@ export function FindInFiles({ symbols, location, navigate, openMatch, close }: P
   const [opening, setOpening] = useState(false)
   const id = location?.id
   const {
-    query, edit, path, kind, changeKind, options, toggle, submit, results, error, setError, pending, index, setIndex,
+    query, edit, path, kind, changeKind, options, toggle, submit, results, error, setError, pending, index, selectMatch,
   } = useWorkspaceSearch(id, symbols)
   const count = results?.matches.length ?? 0
   const choosing = !id && !error
@@ -53,7 +53,7 @@ export function FindInFiles({ symbols, location, navigate, openMatch, close }: P
   async function choose(row: number) {
     const match = results?.matches[row]
     if (!id || locked || !match) return
-    setIndex(row)
+    selectMatch(row)
     setOpening(true)
     setError('')
     try {
@@ -81,10 +81,10 @@ export function FindInFiles({ symbols, location, navigate, openMatch, close }: P
       else void submit()
     } else if (count && !locked && (event.key === 'PageDown' || event.key === 'PageUp')) {
       event.preventDefault()
-      setIndex(Math.max(0, Math.min(count - 1, index + (event.key === 'PageDown' ? 10 : -10))))
+      selectMatch(Math.max(0, Math.min(count - 1, index + (event.key === 'PageDown' ? 10 : -10))))
     } else if (count && !locked && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
       event.preventDefault()
-      setIndex((index + (event.key === 'ArrowDown' ? 1 : -1) + count) % count)
+      selectMatch((index + (event.key === 'ArrowDown' ? 1 : -1) + count) % count)
     }
   }
 

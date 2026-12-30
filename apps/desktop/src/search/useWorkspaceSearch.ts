@@ -28,6 +28,12 @@ export function useWorkspaceSearch(id: string | undefined, symbols: boolean) {
     setPending(false)
   }
 
+  function selectMatch(next: number) {
+    if (next === index) return
+    setError('')
+    setIndex(next)
+  }
+
   function changeKind(next: SymbolFilter) {
     setKind(next)
     edit(query)
@@ -63,5 +69,5 @@ export function useWorkspaceSearch(id: string | undefined, symbols: boolean) {
     }
   }
 
-  return { query, edit, path, kind, changeKind, options, toggle, submit, results, error, setError, pending, index, setIndex }
+  return { query, edit, path, kind, changeKind, options, toggle, submit, results, error, setError, pending, index, selectMatch }
 }

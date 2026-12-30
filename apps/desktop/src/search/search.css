@@ -18,7 +18,7 @@
 .file-search .search-path input[aria-invalid=true] { border-color: var(--warning) }
 .file-search .search-query button { padding: 6px 10px; color: var(--accent); background: var(--active); border-color: var(--hairline); font-weight: 550 }
 .file-search button:disabled { opacity: .55; cursor: default }
-#file-matches li { display: block; overflow-wrap: anywhere; scroll-margin-block: 2px }
+#file-matches li { display: block; overflow-wrap: anywhere }
 #file-matches li > div { display: flex; align-items: baseline; gap: 8px; font-size: 13px; font-weight: 550 }
 #file-matches li span { margin-left: auto; font-weight: 400; color: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap }
 #file-matches code { display: block; color: var(--dim); white-space: pre-wrap; tab-size: 2; font: 12px/1.6 var(--glimpse-code-font, ui-monospace, Menlo, monospace); font-variant-ligatures: var(--glimpse-code-ligatures, none) }
@@ -41,7 +41,7 @@
 .search-path { display: flex; flex: 1 1 260px; min-width: 0; align-items: center; gap: 8px }
 .search-path label { cursor: text }
 #path-hint { color: var(--dim) }
-#file-matches { padding-block: 4px; border-block: 1px solid var(--hairline); background: var(--panel) }
+#file-matches { scroll-padding: 0; padding-block: 4px; border-block: 1px solid var(--hairline); background: var(--panel) }
 #file-matches:not([hidden]) + .picker-footer { margin-top: 0; border: 0 }
 #file-matches li[aria-selected]:active { background: color-mix(in srgb, var(--accent) 24%, transparent) }
 .match-options label:has(input:enabled):hover, .match-options label:has(input:checked) { color: var(--accent) }
@@ -51,3 +51,10 @@
   background: color-mix(in srgb, var(--bg) 94%, var(--ink));
 }
 .match-options label:has(input:checked:enabled):hover { color: var(--ink) }
+
+@media (max-height: 520px) {
+  .shell dialog.picker.file-search { margin-top: 3dvh; max-height: 94dvh }
+  #file-matches:not([hidden]) + .picker-footer > :last-child { display: none }
+  #file-matches:not([hidden]) { min-height: 60px }
+  .file-search .picker-footer { padding-block: 5px }
+}

@@ -35,12 +35,19 @@ export function SearchResults({ symbols, ignoreCase, wholeWord, results, query, 
   const folded = symbols && ignoreCase && results ? new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'iu') : undefined
   const list = useRef<HTMLUListElement>(null)
   useLayoutEffect(() => {
-    const row = list.current?.children[index]
-    if (!row) return
-    const reveal = () => row.scrollIntoView({ block: 'nearest' })
+    const container = list.current
+    const row = container?.children[index]
+    if (!container || !row) return
+    const reveal = () => {
+      const clipped = row.getBoundingClientRect().height > container.clientHeight
+      const target = clipped ? row.querySelector('mark') ?? row : row
+      target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    }
     reveal()
-    window.addEventListener('resize', reveal)
-    return () => window.removeEventListener('resize', reveal)
+    const observer = new ResizeObserver(reveal)
+    observer.observe(container)
+    observer.observe(row)
+    return () => observer.disconnect()
   }, [results, index])
 
   return <ul ref={list} id="file-matches" hidden={!results?.matches.length} role="listbox" aria-label={symbols ? 'Matching declarations' : 'Matching lines'}>
