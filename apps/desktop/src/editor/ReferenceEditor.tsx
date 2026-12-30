@@ -6,6 +6,7 @@ import { bracketMatching, foldedRanges } from '@codemirror/language'
 import { search, searchKeymap } from '@codemirror/search'
 import { EditorState } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
+import { mountEditor } from './mountEditor'
 import { blockExtension, updateTreatment, type BlockTreatment } from './blockTreatment'
 import { focusExtension, updateFocus, type FocusDimming } from './focusDimming'
 import { dispatchSafely, folding } from './folds'
@@ -51,7 +52,7 @@ export function ReferenceEditor({ path, text, display, blockTreatment, focusDimm
         EditorView.contentAttributes.of({ 'aria-label': 'Reference · ' + path, spellcheck: 'false' }),
       ],
     })
-    const view = new EditorView({ parent: host.current!, state, dispatchTransactions: dispatchSafely })
+    const view = mountEditor({ parent: host.current!, state, dispatchTransactions: dispatchSafely })
     editor.current = view
     lastTarget.current = undefined
     return () => {

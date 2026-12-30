@@ -79,6 +79,7 @@ Review status is open. The comparison uses PyCharm’s compact title row, quiet 
 | Surface | Observed problem and retest path | Evidence scope |
 | --- | --- | --- |
 | Welcome, files, commands | Open the sample or a folder. Check the path, read-only mark, long filename and an empty picker. | Mac sample and folder chooser, window-chrome and navigation-feedback tests |
+| Line numbers | Open JSON and return to TypeScript. Compare the gutter with the first, sixth and fifteenth lines. CodeMirror initially estimated shorter rows when animation frames were suspended. Measure the mounted editor before displaying the gutter. | Native file switch, suspended-frame regression in editor-gutter and isolated WebKit checks for reference, block and comparison views |
 | Editor and reference | Open Find in a short split. Keep the first line visible and close Find without losing the selection. | Browser reference-split tests |
 | Outline, Context, Flow | Select a block, switch to Flow and expand it. Confirm the selection paint changes immediately and the exit fits. | Native selection retest and browser geometry checks |
 | Callers | Expand a caller, follow Show source and use Back. Keep the caller expanded and focused even when two sites have the same name. Escape collapses the excerpt. | Native reader fixture and repeated-site keyboard regression in caller-map |

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { EditorView } from '@codemirror/view'
+import type { EditorView } from '@codemirror/view'
+import { mountEditor } from './mountEditor'
 import { comparisonLabels, enableExpansion, prepareComparison, type Baseline } from './diskDiff'
 import { revealChange } from './changeNavigation'
 import './diskComparison.css'
@@ -15,7 +16,7 @@ export function DiskComparison({ path, disk, buffer, baseline = 'disk' }: Props)
 
   useLayoutEffect(() => {
     if (!host.current || typeof data === 'string') return
-    const view = new EditorView({ parent: host.current, state: data.state })
+    const view = mountEditor({ parent: host.current, state: data.state })
     editor.current = view
     setIndex(0)
     if (data.chunks.length) revealChange(view, data.chunks[0])

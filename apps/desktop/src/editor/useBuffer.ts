@@ -7,6 +7,7 @@ import { bracketMatching } from '@codemirror/language'
 import { search, searchKeymap } from '@codemirror/search'
 import { EditorState } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
+import { mountEditor } from './mountEditor'
 import { anchorUpdates } from './anchorUpdates'
 import { commandFeedback } from './commandFeedback'
 import { compactFind } from './compactFind'
@@ -165,7 +166,7 @@ export function useBuffer({
         }),
       ],
     })
-    const view = new EditorView({
+    const view = mountEditor({
       parent: host.current!,
       ...openingState(state, supported ? initialLevel : 4, initialPosition, previewLines),
       dispatchTransactions: dispatchSafely,

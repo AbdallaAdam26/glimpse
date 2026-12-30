@@ -3,6 +3,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react'
 import { standardKeymap } from '@codemirror/commands'
 import { gotoLine, search, searchKeymap } from '@codemirror/search'
 import { EditorView, keymap, lineNumbers } from '@codemirror/view'
+import { mountEditor } from './mountEditor'
 import type { BlockContext } from './blockContext'
 import { isolatedSource } from './contextSnapshot'
 import { lineEndings } from './endings'
@@ -35,7 +36,7 @@ export function IsolatedBlock({ path, text, block, onJump, display = defaultDisp
   useLayoutEffect(() => {
     if (!slice) return
     const absolute = (n: number) => slice.line + n - 1
-    const view = new EditorView({
+    const view = mountEditor({
       parent: host.current!,
       doc: slice.source,
       dispatchTransactions: dispatchSafely,
