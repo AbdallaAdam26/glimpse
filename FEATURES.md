@@ -10,6 +10,12 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [x] OpenCode Go via an existing local CLI sign-in on macOS. The opt-in Rust test `live_cli_double` passed with a synthetic selection and Qwen3.8 Flash. The session requires explicit approval for each send. CLI sessions may be archived. Billing and direct Console inference remain unverified.
+- [x] Reading settings include desktop section navigation, searchable connection controls and theme previews. Chromium tests verify keyboard navigation, cancellation without saving the draft and clearing unfinished credentials on close.
+- [x] Native macOS walkthrough of the reader, grouped Context, diagrams, compact Find, temporary editing, Connections and file comparison. [Review notes](docs/DESIGN-REVIEW.md#native-reader-and-connections).
+- [x] Read-only Git comparison of the active file with HEAD in a standard checkout on macOS. Verified a clean match, one added line without saving and return to a clean editor via Undo.
+- [ ] Exercise a complete live send from the desktop controls. The native adapter and interface have been tested separately. Git staging, commits and hosting remain planned.
+
 - [x] Compact Find reveals replacement controls on demand, with a keyboard shortcut to focus the replacement field. The production build and seven focused Find and Replace tests passed. Chromium and WebKit walkthroughs covered narrow and wide editors.
 
 - [x] The editor preserves the reading position through Fold all and keeps a previously visible caret in view when the viewport shrinks. Compact relationship diagrams expose the first child. The Context resize test now waits for the new orientation before measuring both links together. An isolated build and 744 tests passed. Four Chromium walkthroughs verified the last line remained visible after a simulated save failure.
@@ -848,7 +854,7 @@ Start with polished defaults. Offer a searchable visual settings page with live 
 - [ ] Unified, side-by-side, inline and purpose-grouped semantic review with scoped accept and reject actions
 - [ ] Initial providers use eligible connected subscriptions and explicitly budgeted API access. Show provider capabilities and usage limits. Track shared spend across agents.
 
-Provider candidates are research directions. No accounts or inference calls have been tested.
+The table below tracks additional provider options. See the desktop preview for the tested OpenCode Go CLI route.
 
 | Candidate | Integration to investigate | Live verification |
 | --- | --- | --- |
