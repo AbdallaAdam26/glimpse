@@ -68,3 +68,18 @@ test('Closing the welcome palette restores a usable keyboard target', async t =>
   await close.click()
   assert.ok(await commands.evaluate(el => el === document.activeElement))
 })
+
+test('File commands keep a consistent row height and return focus to the toolbar after a click', async t => {
+  const { page, key, editor } = await start(t, 'fn main() {}', 720)
+  await key('Control+o')
+  await editor.waitFor()
+  const commands = page.getByRole('button', { name: 'Commands' })
+  await commands.click()
+  const rows = page.getByRole('option')
+  await rows.first().waitFor()
+  const heights = await rows.evaluateAll(items => items.map(el => el.getBoundingClientRect().height))
+  assert.ok(heights.length > 10)
+  assert.deepEqual([...new Set(heights)], [28])
+  await key('Escape')
+  assert.ok(await commands.evaluate(el => el === document.activeElement))
+})

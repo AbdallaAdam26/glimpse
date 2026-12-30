@@ -1,3 +1,4 @@
+import { optionModifier } from '../shortcuts'
 import { invoke } from '@tauri-apps/api/core'
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { BrowserIcon, EntryIcon } from '../folders/BrowserIcon'
@@ -100,7 +101,7 @@ export function ProjectFiles({ project, focusEditor, disabled }: Props) {
   return <nav id="project-files" aria-label="Project files" onKeyDown={move} inert={opening}>
     <header>
       {path ? <>
-        <button className="action" aria-label="Parent folder" title="Parent folder · Alt ↑" aria-keyshortcuts="Alt+ArrowUp" onClick={() => browse(parent)}><BrowserIcon icon="back" /></button>
+        <button className="action" aria-label="Parent folder" title={'Parent folder · ' + optionModifier + '↑'} aria-keyshortcuts="Alt+ArrowUp" onClick={() => browse(parent)}><BrowserIcon icon="back" /></button>
         <button className="action project-root" title={'Return to ' + name} onClick={() => browse('')}>
           <bdi>{path.split('/').at(-1)}</bdi>
         </button>

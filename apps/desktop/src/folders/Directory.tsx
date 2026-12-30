@@ -1,3 +1,4 @@
+import { optionModifier } from '../shortcuts'
 import { BrowserIcon, EntryIcon } from './BrowserIcon'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { invoke } from '@tauri-apps/api/core'
@@ -65,7 +66,7 @@ export function Directory({ id, relativePath, activate, back }: Props) {
       </p>}
       <div className="folder-results" style={{ height }}>
         {!count ? <p role="status">No visible entries. {relativePath
-          ? 'Use Back or Alt ↑ for the parent folder.'
+          ? 'Use Back or ' + optionModifier + '↑ for the parent folder.'
           : 'Refresh or choose another folder.'}</p>
           : !visible.length ? <div className="folder-no-match">
             <p role="status">No matches in this listing.</p>
@@ -87,7 +88,7 @@ export function Directory({ id, relativePath, activate, back }: Props) {
       </div>
     </>}
     {count > 0 && <footer id="folder-keys" aria-hidden={!visible.length}>
-      <span>↑ ↓ Navigate</span><span>Enter Open</span>{relativePath && <span>Alt ↑ Parent</span>}
+      <span>↑ ↓ Navigate</span><span>Enter Open</span>{relativePath && <span>{optionModifier}↑ Parent</span>}
     </footer>}
   </div>
 }

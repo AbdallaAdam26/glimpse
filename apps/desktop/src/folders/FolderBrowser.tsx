@@ -1,3 +1,4 @@
+import { optionModifier } from '../shortcuts'
 import { BrowserIcon } from './BrowserIcon'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { pickFolder, type Location } from './pickFolder'
@@ -100,7 +101,7 @@ export function FolderBrowser({ location, managePins, navigate, openFile, close 
     {location && current && <div className="folder-content" inert={!!pending}>
       <nav aria-label="Folder path">
         <button className="action" disabled={trail.length < 2} aria-keyshortcuts="Alt+ArrowUp"
-          onClick={() => ancestor(trail.length - 1)} title="Back · Alt ↑"><BrowserIcon icon="back" />Back</button>
+          onClick={() => ancestor(trail.length - 1)} title={'Back · ' + optionModifier + '↑'}><BrowserIcon icon="back" />Back</button>
         <div className="breadcrumbs" key={current.relativePath}
           ref={node => { if (node) node.scrollLeft = node.scrollWidth }}>
           {trail.map(({ name, relativePath }, index) =>

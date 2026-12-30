@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent } from 'react'
 import type { WorkspaceActions } from './navigation/commands'
 
 export const modifier = /Mac/.test(navigator.platform) ? '⌘' : 'Ctrl+'
+export const optionModifier = modifier === '⌘' ? '⌥' : 'Alt+'
 export const wrapShortcut = /^(Win|Linux)/.test(navigator.platform) ? 'Alt+Z' : undefined
 
 type Actions = Record<'create' | 'open' | 'save' | 'browse' | 'palette' | 'quick' | 'search' | 'workspaceSymbols', () => void> & {

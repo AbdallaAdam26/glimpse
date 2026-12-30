@@ -113,6 +113,12 @@
 .picker :is(button:enabled, li:not([aria-disabled=true])):active { background: color-mix(in srgb, var(--accent) 24%, transparent) }
 .picker li > bdi { overflow-wrap: anywhere }
 .picker li small { font-size: 12px; min-width: 0; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; color: var(--dim) }
+.picker [data-reveal-detail] {
+  font-size: 13px;
+  line-height: 20px;
+  max-height: round(down, 46dvh, 1lh + 8px);
+}
+.picker [data-reveal-detail] li { padding-block: 4px }
 .picker [data-reveal-detail] li:not(:hover, [aria-selected=true]) small { clip-path: inset(50%) }
 .picker li[aria-selected=true] :is(.quick-folder, kbd) { color: inherit }
 .picker kbd { margin-left: auto; line-height: 16px }

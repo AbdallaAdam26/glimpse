@@ -4,7 +4,7 @@ import type { PinCommand } from '../pins/useWorkspacePins'
 import type { SourceMode } from '../useSourceMode'
 import { isTauri } from '@tauri-apps/api/core'
 import type { EditorAction } from '../editor/editorActions'
-import { modifier, wrapShortcut } from '../shortcuts'
+import { modifier, optionModifier, wrapShortcut } from '../shortcuts'
 import type { Choice } from './rank'
 
 export type Panel = 'outline' | 'notes' | 'context'
@@ -132,8 +132,8 @@ export function commands(actions: Commands) {
     add('Indent more', 'Editor', () => editor('indentMore'), undefined, 'increase indentation')
     add('Indent less', 'Editor', () => editor('indentLess'), undefined, 'decrease indentation outdent unindent')
   }
-  if (canBack) add('Go Back', 'Editor', () => editor('back'), 'Alt+←', 'previous location')
-  if (canForward) add('Go Forward', 'Editor', () => editor('forward'), 'Alt+→', 'next location')
+  if (canBack) add('Go Back', 'Editor', () => editor('back'), optionModifier + '←', 'previous location')
+  if (canForward) add('Go Forward', 'Editor', () => editor('forward'), optionModifier + '→', 'next location')
   if (canBack || canForward) add('Browse jump history', 'Editor', workspace.browseJumps, undefined, 'locations in this file')
   if (symbols) {
     const readingKey = (action: keyof Settings['readingKeys']) => 'F6 ' + workspace.readingKeys[action].toUpperCase()

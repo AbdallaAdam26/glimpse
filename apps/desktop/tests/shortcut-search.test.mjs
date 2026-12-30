@@ -96,3 +96,22 @@ test('unavailable shortcuts stay absent and shared F6 prefixes retain keyboard o
   assert.deepEqual(await calls(), [['open_file', {}]])
   assert.deepEqual(errors, [])
 })
+
+for (const platform of ['MacIntel', 'Win32']) {
+  test(platform + ' shows platform navigation keys and accepts either modifier name', async t => {
+    const { page, editor, key, open, options, search } = await setup(t, platform)
+    await key('Control+o')
+    await editor.waitFor(initialLoad)
+    await key('Control+Shift+p')
+    await page.getByRole('combobox').fill('F8')
+    await key('Enter')
+    await editor.locator('.cm-activeLine').filter({ hasText: 'function F8' }).waitFor()
+    for (const [name, arrow, direction] of [['Go Back', '←', 'left'], ['Go Forward', '→', 'right']]) {
+      await open()
+      for (const query of ['alt+' + direction, 'option ' + direction, '⌥' + arrow]) await search(query, [name])
+      assert.equal(await options.locator('kbd').innerText(), (platform === 'MacIntel' ? '⌥' : 'Alt+') + arrow)
+      await key('Enter')
+      await editor.locator('.cm-activeLine').filter({ hasText: name === 'Go Back' ? 'function read' : 'function F8' }).waitFor()
+    }
+  })
+}
