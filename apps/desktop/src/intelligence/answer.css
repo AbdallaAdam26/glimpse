@@ -32,7 +32,7 @@
 #context .review-answer .source-link small {
   font: 500 11px/1.55 var(--glimpse-code-font, monospace);
   padding-inline: 5px;
-  background: var(--hover);
+  background: color-mix(in srgb, var(--panel) 94%, var(--dim));
   border-radius: var(--radius-xs);
   color: var(--dim);
 }
@@ -49,7 +49,7 @@
 #context .review-answer :is(summary, .source-link):hover { background: var(--hover) }
 #context .review-answer .source-link:is(:hover, :focus-visible) small {
   color: var(--accent);
-  background: var(--active);
+  background: var(--bg);
 }
 #context .review-answer :is(summary, .source-link):active { background: var(--press) }
 #context .review-answer .explanation-evidence {
@@ -60,6 +60,10 @@
   border: 1px solid var(--hairline);
 }
 #context .review-answer .answer-hint { margin-top: 4px; color: var(--dim) }
+#context[data-short] .review-answer .source-link {
+  padding-block: 4px;
+  line-height: 1.4;
+}
 @media (max-height: 640px) {
   #context .review-answer { padding-top: 4px }
   #context .review-answer > strong { margin-bottom: 3px }

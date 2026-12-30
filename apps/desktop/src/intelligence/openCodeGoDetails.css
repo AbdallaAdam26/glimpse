@@ -121,7 +121,9 @@
   background: var(--active);
   border-radius: var(--radius-sm);
 }
+#context .go-send > p { color: color-mix(in srgb, var(--dim) 85%, var(--ink)) }
 #context .go-progress .action { color: var(--accent) }
+#context[data-short] .go-progress [data-next] { scroll-margin-block-start: 32px }
 #context .go-elapsed { color: var(--dim); font-variant-numeric: tabular-nums }
 :is(#context .provider-policy, .go-settings) summary {
   list-style: none;

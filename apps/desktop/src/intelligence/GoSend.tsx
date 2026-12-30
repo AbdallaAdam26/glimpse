@@ -50,7 +50,7 @@ export function GoSend({ session, checking, selection, workspace, jump, busy, ex
     next?.focus({ preventScroll: true })
     next?.scrollIntoView({ block: state && state !== 'pending' && 'summary' in state ? 'start' : 'nearest' })
     if (next?.matches('#context[data-short] .go-answer')) {
-      next.querySelector('.source-link')?.scrollIntoView({ block: 'nearest' })
+      next.querySelector('.source-link')?.scrollIntoView({ block: 'start' })
     }
   }, [state])
 

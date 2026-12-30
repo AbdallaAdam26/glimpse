@@ -30,7 +30,9 @@ export function ContextFrame({ language, close, restore, children }: Props) {
   const axis = stacked ? 'height' : 'width'
   const largest = Math.floor(extent * (stacked ? 0.46 : 0.5))
   const smallest = stacked ? Math.min(148, Math.floor(extent * 0.35)) : Math.min(largest, 256)
-  const initial = stacked ? extent * 0.38 : Math.max(276, Math.min(400, extent * 0.29))
+  const initial = stacked
+    ? Math.max(extent * 0.38, Math.min(148, extent * 0.44))
+    : Math.max(276, Math.min(400, extent * 0.29))
   const size = Math.max(smallest, Math.min(largest, sizes[axis] ?? Math.round(initial)))
   const handle = useSplitHandle({
     stacked, pixels: true, size: left ? size : extent - size,
@@ -43,7 +45,7 @@ export function ContextFrame({ language, close, restore, children }: Props) {
   useLayoutEffect(() => {
     const focused = document.activeElement
     if (focused && panel.current?.contains(focused)) focused.scrollIntoView({ block: 'nearest' })
-  }, [enlarged])
+  }, [enlarged, size, stacked])
 
   return <>
     {restore && <div className="context-placeholder" aria-hidden="true" style={{ order: left ? -1 : undefined, flex: '0 0 ' + size + 'px' }} />}

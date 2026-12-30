@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { setup as goReview } from './intelligence-go-fixture.mjs'
 import { original } from './diskStatusFixture.mjs'
 import { reloadFixture } from './reloadFixture.mjs'
 import { initialLoad, start } from './fixture.mjs'
@@ -83,5 +84,23 @@ test('highlighted comment changes stay readable in all starting palettes', async
   const { failures, verify } = await themeContrast(page)
   await verify('.disk-diff .cm-deletedText')
   await verify('.disk-diff .cm-changedText span')
+  assert.deepEqual(failures, [])
+})
+
+test('answer line badges remain legible at rest and on hover in all starting palettes', async t => {
+  const { page, summary, send } = await goReview(t)
+  await page.setViewportSize({ width: 1120, height: 720 })
+  await summary.press('Enter')
+  await send()
+  await page.waitForFunction(() => go.replies.length === 1)
+  await page.evaluate(() => go.replies[0].resolve(go.replies[0].answer))
+  const selector = '.go-answer .source-link[aria-label^="Block summary"] small'
+  const badge = page.locator(selector)
+  await badge.waitFor()
+  await page.mouse.move(1, 1)
+  const { failures, verify } = await themeContrast(page)
+  await verify(selector)
+  await badge.hover()
+  await verify(selector)
   assert.deepEqual(failures, [])
 })

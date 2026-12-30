@@ -97,6 +97,8 @@
   accent-color: var(--accent);
   scroll-margin-block: 42px 100px;
 }
+#context[data-short] .go-consent { padding-block: 2px }
+#context[data-short] .go-consent input { scroll-margin-block: 8px 50px }
 :is(#context, .go-settings) .go-session .go-primary {
   justify-content: center;
   font-size: inherit;
