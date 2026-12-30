@@ -51,6 +51,7 @@ fn early_cancel_never_dispatches_or_disables_other_requests() {
 fn refresh_cannot_reuse_old_evidence_or_revive_stale_reviews() {
     for (case, reason) in [
         ("unauthorized", "invalid_key"),
+        ("revoked", "disconnected"),
         ("expired", "unavailable"),
         ("quota", "limit"),
         ("cancel", "cancelled"),
@@ -75,6 +76,7 @@ fn refresh_cannot_reuse_old_evidence_or_revive_stale_reviews() {
                 );
                 match case {
                     "unauthorized" => return Err("invalid_key"),
+                    "revoked" => return Err("disconnected"),
                     "quota" => return Err("limit"),
                     "cancel" => c.cancel(f.selection().request_id),
                     "reopen" => {
@@ -93,7 +95,7 @@ fn refresh_cannot_reuse_old_evidence_or_revive_stale_reviews() {
         assert_eq!(result, Err(reason));
         let account = job.account.clone().unwrap();
         drop(job);
-        if case == "unauthorized" {
+        if matches!(case, "unauthorized" | "revoked") {
             assert_eq!(json!(c.status().unwrap())["connected"], false);
             connect(&c);
         }
@@ -247,4 +249,41 @@ fn reservation_is_one_use_and_bound_to_the_exact_request() {
     assert_eq!(approval.begin(&c).err(), Some("cancelled"));
     drop(job);
     assert_eq!(approval.begin(&c).err(), Some("cancelled"));
+}
+
+#[test]
+fn cancellation_releases_consent_before_transport_unwinds() {
+    let c = Connection::default();
+    let f = Fixture::new();
+    let id = connect(&c);
+    let approval = reserve(&c, payload(&f, &id)).unwrap();
+    let job = approval.begin(&c).unwrap();
+    let account = job.account.clone().unwrap();
+    let mut replacement = None;
+    let result = approval.run(
+        &job,
+        &f.workspace,
+        &f.files,
+        || NOW,
+        evidence,
+        |dispatch, flag, _| {
+            dispatch.send_with(flag, |_, _, _| {
+                assert_eq!(policy_with_consent(&account), Ok(()));
+                c.cancel(f.selection().request_id);
+                assert!(account.state.lock().unwrap().consent.review().is_none());
+                assert_eq!(
+                    policy_with_consent(&account),
+                    Err(go::Block::PrivacyUnverified)
+                );
+                let mut next = payload(&f, &id);
+                next["selection"]["requestId"] = json!("1-2-3-4");
+                replacement = Some(reserve(&c, next).unwrap());
+                Ok::<_, ()>((403, Vec::new()))
+            })
+        },
+    );
+    assert_eq!(result, Err("cancelled"));
+    drop(job);
+    let next = replacement.unwrap();
+    assert!(next.begin(&c).is_ok());
 }

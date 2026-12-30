@@ -16,6 +16,19 @@ use crate::{
     reviewed_selection::ReviewedSelection,
 };
 
+pub fn cli_scope(workspace_id: &str) -> Option<Scope> {
+    Scope::new(
+        workspace_id,
+        Provider::OpenCodeGo,
+        Capability::GoPlanPreview,
+        "opencode-go/qwen3.8-flash",
+    )
+}
+
+pub fn valid_cli_candidate(selection: &Selection<'_>, candidate: &str) -> bool {
+    ReviewedSelection::new(selection).matches_candidate(candidate)
+}
+
 pub fn scope(verified_workspace_id: &str) -> Option<Scope> {
     Scope::new(
         verified_workspace_id,

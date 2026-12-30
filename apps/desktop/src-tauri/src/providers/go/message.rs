@@ -37,7 +37,7 @@ struct Message<'a> {
     #[serde(default, rename = "container")]
     _container: (),
     #[serde(borrow)]
-    content: [&'a RawValue; 1],
+    content: Vec<&'a RawValue>,
     usage: &'a RawValue,
 }
 
@@ -49,6 +49,31 @@ struct Text {
     text: String,
     #[serde(default, rename = "citations")]
     _citations: Option<[(); 0]>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Thinking {
+    #[serde(rename = "type")]
+    kind: String,
+    signature: String,
+    #[serde(rename = "thinking")]
+    _thinking: String,
+}
+
+fn final_text(content: &[&RawValue]) -> Option<Text> {
+    let text = match content {
+        [text] => text,
+        [prefix, text] => {
+            let thinking: Thinking = object(prefix.get())?;
+            if thinking.kind != "thinking" || thinking.signature.trim().is_empty() {
+                return None;
+            }
+            text
+        }
+        _ => return None,
+    };
+    object(text.get())
 }
 
 pub fn parse_message(http_status: u16, body: &[u8]) -> Result<String, MessageError> {
@@ -77,7 +102,7 @@ pub fn parse_message(http_status: u16, body: &[u8]) -> Result<String, MessageErr
     if message.stop_reason != "end_turn" {
         return Err(Incomplete);
     }
-    let block: Text = object(message.content[0].get()).ok_or(InvalidEnvelope)?;
+    let block: Text = final_text(&message.content).ok_or(InvalidEnvelope)?;
     if block.kind != "text" {
         return Err(InvalidEnvelope);
     }

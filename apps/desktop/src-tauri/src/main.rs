@@ -24,6 +24,7 @@ fn main() {
             go_request::ipc::go_begin,
             go_request::ipc::go_status,
             go_request::ipc::go_connect,
+            go_request::ipc::go_connect_cli,
             go_request::ipc::go_disconnect,
             go_request::ipc::go_cancel,
             go_request::ipc::go_explain,

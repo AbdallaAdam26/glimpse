@@ -1,3 +1,4 @@
+mod local_cli;
 mod races;
 
 use super::*;
@@ -211,10 +212,16 @@ fn connection_and_completed_or_failed_jobs_do_not_authorize_privacy() {
         });
         if code == 200 {
             assert_eq!(result, Ok(f.sample["answer"].to_string()));
+            assert_eq!(policy_with_consent(&account), denied);
         } else {
             assert_eq!(result, Err("limit"));
+            assert_eq!(
+                policy_with_consent(&account),
+                Err(go::Block::PermissionRequired)
+            );
+            assert!(account.state.lock().unwrap().usage.is_none());
+            assert!(account.state.lock().unwrap().consent.review().is_none());
         }
-        assert_eq!(policy_with_consent(&account), denied);
     }
     assert_eq!(
         execute(&f, &c, input, |_| {

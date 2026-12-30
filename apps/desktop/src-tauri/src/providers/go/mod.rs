@@ -1,5 +1,6 @@
 mod billing;
 mod catalog;
+pub mod cli;
 mod message;
 mod request;
 mod session;

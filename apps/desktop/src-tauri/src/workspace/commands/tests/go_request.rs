@@ -48,6 +48,10 @@ impl Fixture {
         let sample: Value =
             serde_json::from_str(include_str!("../../../../tests/fixtures/selection.json"))
                 .unwrap();
+        Self::with_sample(sample)
+    }
+
+    fn with_sample(sample: Value) -> Self {
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path().canonicalize().unwrap().join("project");
         fs::create_dir(&root).unwrap();

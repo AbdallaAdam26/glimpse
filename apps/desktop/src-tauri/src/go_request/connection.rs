@@ -1,6 +1,6 @@
 use super::{
     Arc, AtomicBool, Mutex, Ordering,
-    account::{Account, Evidence, Result},
+    account::{Account, Backend, Evidence, Result},
 };
 use serde::Serialize;
 use uuid::Uuid;
@@ -27,12 +27,19 @@ struct Operation {
 pub(crate) struct Status {
     connected: bool,
     session_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    route: Option<&'static str>,
 }
 
 impl Slot {
     fn status(&self) -> Status {
         Status {
             connected: self.account.is_some(),
+            route: self
+                .account
+                .as_ref()
+                .filter(|a| matches!(a.backend, Backend::Cli(_)))
+                .map(|_| "cli"),
             session_id: self.account.as_ref().map(|a| a.id.clone()),
         }
     }
@@ -80,9 +87,11 @@ impl Connection {
         {
             if let Some(flag) = &op.running {
                 flag.store(true, Ordering::Release);
-            } else {
-                slot.operation = None;
+                if let Some(account) = &slot.account {
+                    account.end_selection();
+                }
             }
+            slot.operation = None;
         }
     }
 
@@ -152,11 +161,22 @@ impl Job {
     }
 
     pub(super) fn checked<T>(&self, result: Result<T>) -> Result<T> {
-        if matches!(result, Err("invalid_key")) {
+        if matches!(
+            result,
+            Err("invalid_key" | "disconnected" | "cli_auth" | "cli_unavailable")
+        ) {
             let mut slot = self.connection.0.lock().map_err(|_| "unavailable")?;
             if self.current(&slot) {
                 slot.disconnect();
-                return Err("invalid_key");
+                return result;
+            }
+        }
+        if matches!(result, Err("limit"))
+            && let Some(account) = &self.account
+        {
+            let mut state = account.state.lock().map_err(|_| "unavailable")?;
+            if !self.cancelled.load(Ordering::Acquire) {
+                state.clear_evidence(&account.expected);
             }
         }
         if self.cancelled.load(Ordering::Acquire) {
@@ -170,10 +190,17 @@ impl Job {
         key: Zeroizing<String>,
         fetch: impl FnOnce(&Account, &AtomicBool) -> Result<Evidence>,
     ) -> Result<Status> {
+        self.install(|flag| Account::connect(key, flag, fetch))
+    }
+
+    pub(super) fn install(
+        self,
+        create: impl FnOnce(&AtomicBool) -> Result<Account>,
+    ) -> Result<Status> {
         if self.cancelled.load(Ordering::Acquire) {
             return Err("cancelled");
         }
-        let account = Account::connect(key, &self.cancelled, fetch);
+        let account = create(&self.cancelled);
         let mut slot = self.connection.0.lock().map_err(|_| "unavailable")?;
         if !self.current(&slot) || self.cancelled.load(Ordering::Acquire) {
             return Err("cancelled");

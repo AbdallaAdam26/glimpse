@@ -153,3 +153,16 @@ fn native_metadata_is_inert_and_cannot_mask_actions_or_conflicting_counts() {
     input["diagnostics"] = json!({"action":"fixture"});
     assert_eq!(decode(&input), Err(MessageError::InvalidEnvelope));
 }
+
+#[test]
+fn cached_requests_can_report_zero_uncached_input() {
+    let mut input = envelope();
+    input["usage"]["input_tokens"] = json!(0);
+    assert_eq!(decode(&input), Err(MessageError::BillingUnverified));
+    for field in ["cache_read_input_tokens", "cache_creation_input_tokens"] {
+        input["usage"][field] = json!(1);
+        assert_eq!(decode(&input).unwrap(), TEXT);
+        input["usage"][field] = json!(0);
+        assert_eq!(decode(&input), Err(MessageError::BillingUnverified));
+    }
+}
