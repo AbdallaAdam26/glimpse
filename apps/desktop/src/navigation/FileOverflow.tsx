@@ -2,31 +2,12 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { FileIcon } from './FileIcon'
 
-const narrow = window.matchMedia('(max-width: 336px)')
-
-export function useFileOverflow(disabled: boolean) {
+export function useFileOverflow(disabled: boolean, projectName?: string) {
   const trigger = useRef<HTMLButtonElement>(null)
   const group = useRef<HTMLDivElement>(null)
-  const [compact, setCompact] = useState(narrow.matches)
   const [expanded, setExpanded] = useState(false)
-  const open = compact && expanded && !disabled
+  const open = expanded && !disabled
   const items = () => Array.from(group.current?.querySelectorAll<HTMLButtonElement>('button:enabled') ?? [])
-
-  useEffect(() => {
-    function resize() {
-      const focused = document.activeElement
-      const returning = group.current?.contains(focused)
-      const leaving = focused === trigger.current
-      flushSync(() => {
-        setExpanded(false)
-        setCompact(narrow.matches)
-      })
-      if (narrow.matches && returning) trigger.current?.focus()
-      if (!narrow.matches && leaving) items()[0]?.focus()
-    }
-    narrow.addEventListener('change', resize)
-    return () => narrow.removeEventListener('change', resize)
-  }, [])
 
   useEffect(() => {
     if (disabled) setExpanded(false)
@@ -54,15 +35,8 @@ export function useFileOverflow(disabled: boolean) {
   }
 
   function keyDown(event: KeyboardEvent<HTMLElement>) {
-    if (!compact || disabled || !(event.target instanceof Element)) return
-    const { key, target, shiftKey } = event
-    if (key === 'Tab' && !event.ctrlKey && !event.metaKey) {
-      if (target.matches(shiftKey ? '.reading-toggle' : '.notes-toggle')) {
-        event.preventDefault()
-        reveal(shiftKey)
-      }
-      return
-    }
+    if (disabled || !(event.target instanceof Element)) return
+    const { key, target } = event
     if (open && key === 'Escape') {
       event.preventDefault()
       event.stopPropagation()
@@ -81,14 +55,21 @@ export function useFileOverflow(disabled: boolean) {
     buttons.at(next % buttons.length)?.focus()
   }
 
-  const more = compact && <span className="file-more">
+  const more = <span className="file-more">
     <button ref={trigger} className="action" aria-expanded={open} aria-controls="file-extra"
-      disabled={disabled} onClick={() => open ? close() : reveal()}>More<FileIcon name="down" /></button>
+      aria-label="File menu" data-hint={projectName ? projectName + ' · File menu' : 'File menu'}
+      disabled={disabled} onClick={() => open ? close() : reveal()}>
+      <FileIcon name="folder" />
+      <span data-project={projectName}>{projectName || 'File'}</span>
+      <FileIcon name="down" />
+    </button>
   </span>
   const groupProps = {
-    ref: group, id: 'file-extra', className: 'file-extra', hidden: compact && !open,
-    role: compact ? 'group' : undefined, 'aria-label': compact ? 'More file actions' : undefined,
-    onClickCapture: open ? close : undefined,
+    ref: group, id: 'file-extra', className: 'file-extra', hidden: !open,
+    role: 'group', 'aria-label': 'File actions',
+    onClickCapture: (event: React.MouseEvent) => {
+      if (event.target instanceof Element && event.target.closest('button:enabled')) close()
+    },
   }
   return { more, keyDown, group: groupProps }
 }

@@ -36,7 +36,7 @@ for (const [mode, width, separator] of [['light', 320, '/'], ['dark', 1280, '\\'
     const trigger = header.getByRole('button', { name: 'Full path for session.ts' })
     const detail = header.getByRole('region', { name: 'Full file path' })
     const save = header.getByRole('button', { name: /^Save/ })
-    assert.ok(await save.isDisabled())
+    assert.equal(await save.count(), 0)
     await page.keyboard.insertText('export ')
     await status('Unsaved')
     const original = await header.boundingBox()
@@ -68,17 +68,17 @@ for (const [mode, width, separator] of [['light', 320, '/'], ['dark', 1280, '\\'
   })
 }
 
-test('the read-only action stays beside Open across toolbar breakpoints', async t => {
+test('the read-only action stays beside settings across toolbar breakpoints', async t => {
   const { page, editor, errors } = await start(t, 'const sample = 1', 320, settings, undefined, true)
   await page.getByRole('button', { name: /Open file/ }).click()
   await editor.waitFor(initialLoad)
   const bar = page.locator('.filebar')
   const lock = bar.getByRole('button', { name: /Read-only/ })
-  const open = bar.getByRole('button', { name: /^Open/ })
+  const settingsButton = bar.getByRole('button', { name: 'Reading' })
   for (const width of [320, 336, 337, 375, 376, 420, 421, 460, 461, 599, 600, 640, 720, 721, 1280]) {
     await page.setViewportSize({ width, height: 540 })
-    await bar.getByRole('button', { name: 'More' }).waitFor({ state: width <= 336 ? 'visible' : 'hidden' })
-    assert.equal((await lock.boundingBox()).y, (await open.boundingBox()).y, String(width))
+    await bar.getByRole('button', { name: 'File menu' }).waitFor()
+    assert.equal((await lock.boundingBox()).y, (await settingsButton.boundingBox()).y, String(width))
     assert.ok(await bar.evaluate(el => el.offsetHeight <= (innerWidth >= 600 ? 52 : 80) && el.scrollWidth <= el.clientWidth))
   }
   assert.deepEqual(errors, [])

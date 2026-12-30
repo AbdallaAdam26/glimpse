@@ -90,7 +90,7 @@ test('reload focuses the size limit when an empty list cannot accept a revision'
       return invoke(cmd, args)
     }
   })
-  await page.getByRole('button', { name: 'More', exact: true }).click()
+  await page.getByRole('button', { name: 'File menu', exact: true }).click()
   await open()
   const reload = view.getByRole('button', { name: 'Reload local revisions' })
   await reload.press('Enter')

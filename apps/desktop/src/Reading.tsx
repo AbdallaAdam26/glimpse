@@ -80,7 +80,7 @@ export function Reading({ inFile, settings, status, save, fileSummaries, setFile
       aria-label="Reading" data-hint={inFile ? 'Reading settings' : undefined} aria-haspopup="dialog" aria-controls="reading"
       aria-describedby={status === 'failed' ? 'settings-error' : undefined}
       onClick={event => setAnchor(event.currentTarget.closest<HTMLElement>('.filebar[data-quiet]') ?? event.currentTarget)}>
-      <FileIcon name="reading" />{!inFile && 'Reading'}
+      <FileIcon name={inFile ? "settings" : "reading"} />{!inFile && 'Reading'}
     </button>
     {!anchor && status === 'failed' && <span id="settings-error" hidden>{saveError}</span>}
     {anchor && <dialog id={profiles ? 'profiles' : 'reading'} ref={dialog}

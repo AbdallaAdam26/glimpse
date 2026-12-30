@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState, type CSSProperties } from 'react'
+import { lazy, Suspense, useRef, useState, type ReactNode, type CSSProperties } from 'react'
 import { createRoot } from 'react-dom/client'
 import folio from '../../../brand/silver-folio.svg'
 import { FileState } from './navigation/FileStatus'
@@ -57,13 +57,12 @@ function App() {
 
   const openButton = useRef<HTMLButtonElement>(null)
   const opener = <button ref={openButton} className="action open-file" disabled={!!busy || pendingNotes} onClick={open}>
-    {!file && <FileIcon name="file" />}
-    {file ? 'Open…' : busy ? busy + '…' : 'Open file…'} <kbd>{modifier}O</kbd>
+    <FileIcon name="file" />
+    {!file && busy ? busy + '…' : 'Open file…'} <kbd>{modifier}O</kbd>
   </button>
 
   const folderShortcut = modifier === '⌘' ? '⇧⌘O' : 'Ctrl+Shift+O'
   const folder = <button className={file ? 'action folder-toggle file-tool' : 'action folder-toggle'}
-    data-project={project?.name}
     aria-label={file ? 'Folder' : undefined} data-hint={file ? 'Folder · ' + folderShortcut : undefined} disabled={!!busy || pendingNotes} onClick={browse}
     aria-haspopup="dialog" aria-keyshortcuts="Meta+Shift+O Control+Shift+O" title={file ? undefined : `Browse folder (${folderShortcut})`}>
     <FileIcon name="folder" />
@@ -82,7 +81,7 @@ function App() {
     void save()
   }
 
-  function actions(workspace?: WorkspaceActions) {
+  function actions(workspace?: WorkspaceActions, context?: ReactNode) {
     const appearance = () => setAppearance(true)
     const navigation = <Navigation steps={steps} pinnedPaths={pins.paths} managePins={pins.manage} pin={pins.command} source={source} workspace={workspace} check={disk.check} compare={recovery.compare} copy={recovery.copy} disabled={!!busy || pendingNotes}
       location={location} navigate={setLocation} openFile={openWorkspaceFile} openMatch={openMatch}
@@ -98,14 +97,10 @@ function App() {
     </button>
     if (!workspace) return <>{opener}{folder}{navigation}{settings}{lock}</>
     return <>
-      {settings}
       {navigation}
-      {!workspace.distractionFree && opener}
-      {lock || (!workspace.distractionFree &&
-        <button className="action save-file" disabled={!dirty || !!busy}
-          onMouseDown={event => { if (document.activeElement?.matches('#primary-source .cm-content')) event.preventDefault() }}
-          onClick={event => saveFromButton(event.currentTarget)}
-          aria-keyshortcuts="Meta+S Control+S" data-hint={'Save changes · ' + modifier + 'S'}>Save <kbd>{modifier}S</kbd></button>)}
+      {context}
+      {settings}
+      {lock}
     </>
   }
 
@@ -120,7 +115,7 @@ function App() {
     {!file && start !== 'sample' && <PinRow pins={pins} focus={() => trigger.current?.focus()} />}
     {file ? <Suspense fallback={<span className="reader-loading" role="status">Loading editor…</span>}>
       <ReaderPreferences value={reader}>
-        <FileState value={{ dirty, busy, readOnly: source.readOnly }}>
+        <FileState value={{ dirty, busy, readOnly: source.readOnly, opener, projectName: project?.name, save: saveFromButton }}>
           <DiskReview value={disk.review}>
             <Workspace readOnly={source.readOnly} key={file.id} path={file.path} initialText={file.initialText} startEditing={file.startEditing}
               text={file.text} original={file.original} searchHit={file.searchHit} peekPosition={file.peekPosition} onNoteStatus={setNoteStatus}

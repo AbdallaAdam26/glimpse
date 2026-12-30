@@ -29,8 +29,7 @@
   font-size: 11px;
   padding-block: 3px;
 }
-.shell .filebar:not([data-quiet]) > button,
-.shell .filebar .file-extra:not([role=group]) .file-tool {
+.shell .filebar:not([data-quiet]) > button {
   min-height: 26px;
   height: 26px;
   font-size: 11px;
@@ -41,14 +40,12 @@
 .shell .filebar:not([data-quiet]) .filepath strong { font-weight: 500 }
 .shell .sample-identity > svg,
 .shell .filebar:not([data-quiet]) .path-trigger svg,
-.shell .filebar:not([data-quiet]) > button svg,
-.shell .filebar .file-extra:not([role=group]) svg {
+.shell .filebar:not([data-quiet]) > button svg {
   width: var(--frame-icon, 15px);
   height: var(--frame-icon, 15px);
 }
 @media (min-width: 721px) {
-  .shell .filebar > :is(.file-tool, .command-entry),
-  .shell .filebar .file-extra .file-tool { width: 28px }
+  .shell .filebar > :is(.file-tool, .command-entry) { width: 28px }
 }
 .shell .filebar .quick-entry { background: var(--hairline); border-color: transparent }
 .shell .filebar .quick-entry:enabled:hover { background: var(--hover) }
@@ -128,29 +125,6 @@
   .shell, .shell .start { background: var(--frame) }
   .shell .workspace { outline: 1px solid var(--edge) }
 }
-.shell .document-bar > .folder-toggle[data-project] {
-  width: auto;
-  max-width: min(16vw, 200px);
-  padding-inline: 6px;
-  gap: 7px;
-  margin-right: 12px;
-  color: var(--ink);
-}
-.document-bar > .folder-toggle[data-project] svg { color: var(--accent) }
-.shell .document-bar > .folder-toggle[data-project]::after {
-  position: static;
-  content: attr(data-project);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  box-shadow: none;
-  font-size: 11px;
-}
-.shell .document-bar > .folder-toggle[data-project] kbd { display: none }
-.shell .document-bar:has(> .folder-toggle[data-project]) .path-parent { display: none }
-.shell .document-bar:has(> .folder-toggle[data-project]) .path-trigger {
-  padding-inline: 8px;
-  background: var(--hairline);
-  border-radius: var(--radius-sm);
-}
+.shell .document-bar:has(.file-more [data-project]) .path-parent { display: none }
 .shell .document-bar .filepath .path-trigger:is(:hover, [aria-expanded=true]) { background: var(--hover) }
 .shell .document-bar .filepath .path-trigger:active { background: var(--press) }

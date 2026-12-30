@@ -8,7 +8,7 @@ import { initialLoad, start } from './fixture.mjs'
 async function contrast(page, selector) {
   const label = page.locator(selector)
   await label.waitFor()
-  const hidden = await page.addStyleTag({ content: '* { -webkit-text-fill-color: transparent !important }' })
+  const hidden = await page.addStyleTag({ content: '* { -webkit-text-fill-color: transparent !important } .save-file::before { visibility: hidden }' })
   const screenshot = await page.screenshot()
   await hidden.evaluate(node => node.remove())
   return label.evaluate(async (node, png) => {

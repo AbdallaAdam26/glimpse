@@ -6,7 +6,7 @@ import { setup as notes } from './notesFixture.mjs'
 
 const source = 'class TokenValidator {\n  validateSession(cookie: string) {\n    return cookie\n  }\n}'
 const settings = { defaultLevel: 4, fontSize: 14, symbolBreadcrumbs: true }
-const order = ['Outline', 'Context', 'Notes', 'History', 'Folder', 'Reading', 'Commands']
+const order = ['Outline', 'Notes', 'Commands', 'Context', 'Reading']
 
 async function layout(page, width) {
   await page.setViewportSize({ width, height: 600 })
@@ -34,20 +34,19 @@ test('workspace tools keep their order, labels, shortcuts and visible focus acro
   for (const width of [1120, 768, 320]) {
     await layout(page, width)
     if (width >= 940) {
-      await button('Folder').focus()
+      await button('File menu').focus()
       await key('Tab')
       assert.ok(await focused(button('Project files')))
       await key('Tab')
       assert.ok(await focused(bar.locator('.path-trigger')))
     }
     await button('Outline').focus()
-    for (const name of order.filter(name => width < 940 || name !== 'Folder')) {
+    for (const name of order) {
       if (name !== 'Outline') await key('Tab')
       assert.ok(await focused(button(name)), name)
       assert.match(await hint.innerText(), new RegExp(name))
       if (name === 'Notes') assert.match(await hint.innerText(), /F9/)
       if (name === 'Context') assert.match(await hint.innerText(), /F8/)
-      if (name === 'Folder') assert.match(await hint.innerText(), /Ctrl\+Shift\+O|⇧⌘O/)
       assert.ok(await hint.evaluate(el => {
         const rect = el.getBoundingClientRect()
         return rect.left >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight
@@ -131,7 +130,7 @@ test('plain text shares the header with Find and edit history without losing foc
   await find.focus()
   for (const width of [1100, 940, 720, 600, 599, 337, 320, 961]) {
     await page.setViewportSize({ width, height: 520 })
-    await page.waitForFunction(() => !!document.querySelector('.file-more') === (innerWidth <= 336))
+    assert.ok(await bar.getByRole('button', { name: 'File menu' }).isVisible())
     assert.ok(await find.evaluate(el => document.activeElement === el))
     assert.ok(await bar.evaluate(el => {
       const path = el.querySelector('.filepath').getBoundingClientRect()
@@ -141,16 +140,15 @@ test('plain text shares the header with Find and edit history without losing foc
     }), String(width))
   }
   await page.setViewportSize({ width: 320, height: 520 })
-  const more = bar.getByRole('button', { name: 'More', exact: true })
+  const more = bar.getByRole('button', { name: 'File menu', exact: true })
   await more.waitFor()
-  const tab = page.context().browser().browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab'
-  await key(tab)
+  await more.focus()
   assert.ok(await focused(more))
   const anchor = await more.boundingBox()
   const path = await bar.locator('.path-trigger strong').boundingBox()
-  assert.ok(path.width >= 72 && path.y + path.height <= anchor.y)
+  assert.ok(path.width >= 72 && path.x >= anchor.x + anchor.width, JSON.stringify({ path, anchor }))
   await key('Enter')
-  const group = bar.getByRole('group', { name: 'More file actions' })
+  const group = bar.getByRole('group', { name: 'File actions' })
   await group.waitFor()
   const menu = await group.boundingBox()
   const history = await group.getByRole('button', { name: 'History' }).boundingBox()

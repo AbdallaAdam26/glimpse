@@ -91,7 +91,13 @@ export async function start(t, text, width, preferences, appearance, sourceMode 
   }, { file: { path, text }, preferences, appearance, sourceMode })
   await page.goto(server.resolvedUrls.local[0], initialLoad)
   const key = value => page.keyboard.press(value)
-  const click = name => page.getByRole('button', { name, exact: true }).click()
+  const click = async name => {
+    const target = page.getByRole('button', { name, exact: true })
+    if (['History', 'Folder'].includes(name) && !await target.isVisible()) {
+      await page.getByRole('button', { name: 'File menu', exact: true }).click()
+    }
+    await target.click()
+  }
   const status = value => page.locator('.status').getByText(value, { exact: true }).waitFor()
   const calls = () => page.evaluate(() => window.calls)
   const editor = page.locator('.cm-content')

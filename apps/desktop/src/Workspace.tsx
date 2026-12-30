@@ -68,7 +68,7 @@ type Props = {
   onChange: (text: string) => void
   busy: 'Creating' | 'Opening' | 'Reloading' | 'Saving' | 'Copying' | null
   folder: ReactNode
-  actions: (workspace: WorkspaceActions) => ReactNode
+  actions: (workspace: WorkspaceActions, context?: ReactNode) => ReactNode
 }
 
 export default function Workspace({ project, pins, visit, readOnly, workspaceFile, workspaceLevel, searchHit, peekPosition, path, initialText, startEditing, text, original, onNoteStatus, onChange, busy, folder, actions }: Props) {

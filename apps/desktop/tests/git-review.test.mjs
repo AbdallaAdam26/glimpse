@@ -34,7 +34,7 @@ for (const width of [320, 1280]) test('Git only reads the active file on request
   })
   await page.keyboard.insertText('export ')
   const before = await editor.innerText()
-  if (width === 320) await click('More')
+  if (width === 320) await click('File menu')
   await click('History')
   await click('Git')
   const panel = page.getByRole('region', { name: 'Local Git comparison' })

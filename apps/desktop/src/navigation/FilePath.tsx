@@ -1,6 +1,6 @@
 import { EntryName } from '../folders/EntryName'
 import { Fragment, useId, useRef, useState } from 'react'
-import { DocumentIcon, FileIcon } from './FileIcon'
+import { FileTypeIcon, FileIcon } from './FileIcon'
 import './filePath.css'
 
 function focusPath(node: HTMLDivElement | null) {
@@ -21,7 +21,7 @@ export function FilePath({ path, name }: { path: string, name: string }) {
         if (open) event.currentTarget.focus()
         else setOpen(true)
       }}>
-      <DocumentIcon name={name} /><FileIcon name="down" /><strong><EntryName name={name} /></strong>
+      <FileTypeIcon name={name} /><FileIcon name="down" /><strong><EntryName name={name} /></strong>
     </button>
     {open && <div className="path-detail" id={id} role="region" aria-label="Full file path"
       tabIndex={0} ref={focusPath}

@@ -47,14 +47,7 @@ export function Navigation(props: Props) {
     return () => checkBlockCommands(false)
   }, [mode, checkBlockCommands])
   const commandsButton = useRef<HTMLButtonElement>(null)
-  const quickTrigger = useRef<HTMLButtonElement | null>(null)
   const close = () => setMode(undefined)
-  useLayoutEffect(() => {
-    if (mode) return
-    const trigger = quickTrigger.current
-    quickTrigger.current = null
-    if (trigger && !trigger.offsetWidth && document.activeElement === document.body) commandsButton.current?.focus()
-  }, [mode])
   const inReference = () => document.activeElement?.closest('[data-reference]')
   function palette() {
     if (disabled) return
@@ -80,17 +73,9 @@ export function Navigation(props: Props) {
       onMouseDown={event => { if (inReference()) event.preventDefault() }}
       aria-keyshortcuts="Control+K Meta+K" data-hint={props.workspace ? 'Commands · ' + modifier + 'K' : undefined}
       title={props.workspace ? undefined : 'Commands (' + modifier + 'K)'} disabled={disabled} onClick={palette}>
-      <FileIcon name="command" />
-      <span>Commands</span><kbd>{modifier}K</kbd>
+      <FileIcon name={props.workspace ? "search" : "command"} />
+      <span>{props.workspace ? 'Search' : 'Commands'}</span><kbd>{modifier}K</kbd>
     </button>
-    {location && props.workspace && !props.workspace.distractionFree &&
-      <button type="button" className="quick-entry" aria-label="Quick Open" aria-haspopup="dialog"
-        aria-keyshortcuts="Control+P Meta+P" disabled={disabled} onClick={event => {
-          quickTrigger.current = event.currentTarget
-          quick()
-        }}>
-        <FileIcon name="search" />Quick Open<span aria-hidden="true">{modifier}P</span>
-      </button>}
     {(mode === 'commands' || mode === 'referenceCommands') && <Picker title="Command palette" placeholder="Search commands"
       close={close} closeOnSelect revealDetail choices={commands({ ...props,
         inReference: mode === 'referenceCommands', quick, fileHistory, related, search, workspaceSymbols, save: props.dirty ? save : undefined })} />}

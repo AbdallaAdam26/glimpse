@@ -33,13 +33,17 @@
   .shell[data-mac-window]:has(.document-bar:not([data-quiet])) .title-drag { display: none }
   .shell[data-mac-window] .document-bar:not([data-quiet]) .filepath {
     min-height: 32px;
-    margin-left: 80px;
+    margin-left: 0;
   }
-  .shell[data-mac-window] .document-bar:not([data-quiet]) .path-detail { left: -80px }
+  .shell[data-mac-window] .file-more { margin-left: 80px }
+  .shell[data-mac-window] .filepath .path-detail { left: -80px }
 }
 @media (max-width: 939px) and (max-height: 490px) {
   .shell[data-mac-window] dialog.folders {
     margin-block: 38px auto;
     --dialog-clearance: 48px;
   }
+}
+@media (min-width: 460px) {
+  .shell[data-mac-window] .file-extra { left: 84px }
 }
