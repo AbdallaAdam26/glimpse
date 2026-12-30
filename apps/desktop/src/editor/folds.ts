@@ -22,7 +22,6 @@ export const folding = [
   foldGutter({
     markerDOM(open) {
       const marker = document.createElement('span')
-      marker.textContent = open ? '▾' : '▸'
       marker.title = open ? 'Fold line' : 'Unfold line'
       marker.toggleAttribute('data-folded', !open)
       return marker

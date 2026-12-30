@@ -110,7 +110,7 @@ Chromium and WebKit comparisons used synthetic production builds in both themes 
 
 | Element | Rule |
 | --- | --- |
-| Type | System UI sans, 14/21 body, 13/19.5 tools, 12/18 secondary, 16/22 section titles. Use 400 for prose, 500 for actions and 600 for names and titles. Reserve 36 px for launch. Code defaults to ui-monospace, Menlo, monospace at 14 px with 1.65 leading. Respect reading settings. |
+| Type | System UI sans, 14/21 body, 13/19.5 tools, 12/18 secondary, 16/22 section titles. Use 400 for prose, 500 for actions and 600 for names and titles. Reserve 36 px for launch. Code defaults to ui-monospace, Menlo, monospace at 14 px with 1.5 leading and 6 px of padding above and below the code. Compact uses 1.4 and Relaxed uses 1.9. Keep the active line marker in the gutter. Show the top focus mark for split panes or when the active number is absent. |
 | Color | Use theme roles bg, panel, ink, dim, line, accent, warning and danger. Default to graphite and silver or paper and charcoal. Keep syntax independent. Aim for at least 4.5:1 text and 3:1 essential marks and focus against adjacent surfaces. Pair color with shape or words. Check both palettes and warn on low-contrast overrides. |
 | Icons and targets | Extend the existing FileIcon outline family. Use a 20-unit grid, 18 px drawing, 1.5-unit round strokes and currentColor. Label the control and hide decorative SVG. Aim for 32–34 px targets, 24 px minimum. Keep uncommon actions named. |
 | Rhythm and depth | Use 2–4 px inside tool groups, 8–12 between groups, 16–24 around sections. Use 5–6 px control corners and 12 px dialogs. Flat code canvas, one hairline between regions, a fine edge and short soft shadow for floating surfaces. |

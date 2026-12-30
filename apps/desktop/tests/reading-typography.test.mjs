@@ -17,7 +17,7 @@ test('live typography reaches the editor and reset preserves edits, level and un
   const { page, editor, key, click, status, errors } = await launch(t, text, 360, legacy)
   await page.setViewportSize({ width: 360, height: 540 })
   const initial = await editor.elementHandle()
-  assert.deepEqual(await rootType(page), [system, '1.65', 'none'])
+  assert.deepEqual(await rootType(page), [system, '1.5', 'none'])
   await page.keyboard.insertText('export ')
   await status('Unsaved')
   await click('Reading')
@@ -35,7 +35,7 @@ test('live typography reaches the editor and reset preserves edits, level and un
     { settings: { ...legacy, fontFamily: 'monaco', lineSpacing: 'relaxed', ligatures: true } }])
   assert.ok(await group.evaluate(el => el.scrollWidth <= el.clientWidth))
   await click('Reset')
-  assert.deepEqual(await rootType(page), [system, '1.65', 'none'])
+  assert.deepEqual(await rootType(page), [system, '1.5', 'none'])
   assert.deepEqual(await page.evaluate(() => window.preferences.at(-1)), ['save_reader_settings',
     { settings: { defaultLevel: 3, fontSize: 14 } }])
   await click('Done')
@@ -72,7 +72,7 @@ test('invalid typography falls back without injecting arbitrary CSS or rewriting
   const { page, click, errors } = await start(t, text, 720, { ...legacy, fontFamily: 'serif' })
   await click('Reading')
   await page.getByText(/Using defaults/).waitFor()
-  assert.deepEqual(await rootType(page), [system, '1.65', 'none'])
+  assert.deepEqual(await rootType(page), [system, '1.5', 'none'])
   assert.ok(await page.evaluate(async base => {
     const { readSettings } = await import('/src/readerSettings.ts')
     return [{ fontFamily: 'constructor' }, { fontFamily: ['menlo'] }, { fontFamily: null },
@@ -82,3 +82,45 @@ test('invalid typography falls back without injecting arbitrary CSS or rewriting
   assert.deepEqual(await page.evaluate(() => window.preferences), [['load_reader_settings', {}]])
   assert.deepEqual(errors, [])
 })
+
+test('standard source fits 33 aligned lines at half width and keeps a single gutter focus cue', async t => {
+  const source = Array.from({ length: 33 }, (_, i) => 'const row' + i + ' = ' + i).join('\n')
+  const { page, editor, errors } = await launch(t, source, 720, { defaultLevel: 4, fontSize: 14 })
+  await page.setViewportSize({ width: 720, height: 813 })
+  await editor.locator('.cm-line').nth(32).waitFor()
+  const layout = await editor.evaluate(node => {
+    const frame = node.closest('.cm-editor')
+    const scroller = frame.querySelector('.cm-scroller').getBoundingClientRect()
+    const rows = Array.from(node.querySelectorAll('.cm-line'), line => line.getBoundingClientRect())
+    const numbers = Array.from(frame.querySelectorAll('.cm-lineNumbers .cm-gutterElement'))
+      .filter(line => line.offsetHeight > 0 && line.style.visibility !== 'hidden')
+    const active = frame.querySelector('.cm-lineNumbers .cm-activeLineGutter')
+    return {
+      visible: rows.filter(row => row.top >= scroller.top && row.bottom <= scroller.bottom).length,
+      aligned: numbers.length === rows.length && numbers.every((line, i) =>
+        Math.abs(line.getBoundingClientRect().top - rows[i].top) < 1),
+      marker: getComputedStyle(active).boxShadow,
+      top: getComputedStyle(frame, '::after').content,
+    }
+  })
+  assert.equal(layout.visible, 33)
+  assert.ok(layout.aligned)
+  assert.notEqual(layout.marker, 'none')
+  assert.equal(layout.top, 'none')
+  assert.deepEqual(errors, [])
+})
+
+for (const [lineNumbers, activeLine] of [['off', true], ['absolute', false]]) {
+  test('source keeps a focus mark without an active gutter number · ' + lineNumbers, async t => {
+    const display = { lineNumbers, activeLine, wrap: false, whitespace: 'off' }
+    const { page, errors } = await launch(t, text, 720, { defaultLevel: 4, fontSize: 14, display })
+    assert.equal(await page.locator('.cm-lineNumbers .cm-activeLineGutter').count(), 0)
+    const mark = await page.locator('.cm-editor.cm-focused').evaluate(el => {
+      const style = getComputedStyle(el, '::after')
+      return [style.content, style.height, style.pointerEvents]
+    })
+    assert.notEqual(mark[0], 'none')
+    assert.deepEqual(mark.slice(1), ['2px', 'none'])
+    assert.deepEqual(errors, [])
+  })
+}

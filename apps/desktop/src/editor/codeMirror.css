@@ -23,11 +23,14 @@
     background: var(--accent, #9cc5fe);
     pointer-events: none;
   }
+  .source-split:not(:has([data-reference])) .glimpse-editor .cm-editor.cm-focused:has(.cm-lineNumbers .cm-activeLineGutter)::after {
+    content: none;
+  }
 }
 @media (forced-colors: active) {
   .glimpse-buffer .cm-editor.cm-focused { outline-color: Highlight; }
 }
-.glimpse-buffer .cm-content { padding-block: 14px; caret-color: var(--ink, #d9dce2); }
+.glimpse-buffer .cm-content { padding-block: 6px; caret-color: var(--ink, #d9dce2); }
 .glimpse-buffer .cm-editor .cm-line { padding-inline: 6px 2px; }
 .glimpse-buffer :is(.cm-scroller, .cm-panels, .glimpse-definition-peek pre), .glimpse-symbols {
   scrollbar-width: thin;
@@ -46,12 +49,23 @@
 }
 .glimpse-buffer .cm-editor .cm-lineNumbers .cm-gutterElement { padding-inline-start: 8px; }
 .glimpse-buffer .cm-editor .cm-foldGutter span {
-  display: block;
+  display: grid;
+  place-items: center;
   width: 1.4em;
+  height: 1lh;
   padding: 0;
   text-align: center;
   border-radius: var(--radius-xs, 4px);
 }
+.cm-foldGutter span::before {
+  content: '';
+  width: .36em;
+  height: .36em;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+.cm-foldGutter span[data-folded]::before { transform: translateX(-1px) rotate(-45deg); }
 .glimpse-buffer .cm-editor .cm-foldGutter span[data-folded] {
   background: var(--active, transparent);
   color: var(--accent, #9cc5fe);

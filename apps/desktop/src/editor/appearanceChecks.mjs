@@ -120,7 +120,7 @@ export async function appearanceChecks(t, page, { mount, click, sample, selectio
       view.dom.closest('.glimpse-editor').style.setProperty('--glimpse-font-size', '20px')
       view.requestMeasure()
     })
-    await page.waitForFunction(() => view.contentDOM.querySelector('.cm-line').getBoundingClientRect().height >= 32)
+    await page.waitForFunction(() => view.contentDOM.querySelector('.cm-line').getBoundingClientRect().height >= 30)
     assert.equal(await style(gutter), rgb(light.accent))
     assert.equal(await style('.glimpse-fold', 'fontSize'), '18px')
     const marker = await page.locator(gutter).first().boundingBox()

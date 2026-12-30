@@ -15,14 +15,14 @@ export async function navigationChecks(t, page, { mount, click, latest, sample }
   }))
 
   await t.test('Context return jump reveals the entire first line before paint and allows subsequent scrolling', async () => {
-    const source = 'export function start(value: string) { return check(value) }\n' + '\n'.repeat(4) + sample.repeat(6)
+    const source = 'export function start(value: string) { return check(value) }\n' + '\n'.repeat(14) + sample.repeat(6)
     await mount(source, 'return.ts', 'context-return', false, 3)
     await page.evaluate(() => {
       const root = view.dom.closest('.glimpse-editor')
       root.style.width = '320px'
       root.style.height = '260px'
     })
-    await jump(6, 1)
+    await jump(16, 1)
     await page.waitForFunction(() => view.scrollDOM.scrollTop > 20)
     const visible = await page.evaluate(async () => {
       view.scrollDOM.scrollLeft = 6

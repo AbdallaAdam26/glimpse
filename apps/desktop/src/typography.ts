@@ -9,7 +9,7 @@ export const fonts = {
 
 export const spacing = {
   compact: { label: 'Compact', leading: '1.4' },
-  standard: { label: 'Standard', leading: '1.65' },
+  standard: { label: 'Standard', leading: '1.5' },
   relaxed: { label: 'Relaxed', leading: '1.9' },
 }
 

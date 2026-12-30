@@ -49,7 +49,7 @@ export async function typographyChecks(t, page, { mount, key, selection, latest,
       view.constructor.findFromDOM(document.querySelector('.glimpse-reference .cm-content')))
     const refSelection = await reference.evaluate(ref => ref.state.selection.toJSON())
     assert.equal(await page.locator('.glimpse-fold').count(), 2)
-    await check('.cm-line', 'ui-monospace, Menlo, monospace', 1.65, 'none')
+    await check('.cm-line', 'ui-monospace, Menlo, monospace', 1.5, 'none')
     await apply(family, '1.9', 'normal')
     await measured(1.9)
     for (const host of ['.glimpse-editor', '.glimpse-reference']) {
@@ -108,13 +108,13 @@ export async function typographyChecks(t, page, { mount, key, selection, latest,
       return [block.from, top - block.top]
     })
     try {
-      await measured(1.65)
+      await measured(1.5)
       await page.evaluate(() => { view.scrollDOM.scrollTop = 3540 })
       await page.waitForFunction(() => view.viewport.from > 0)
       const [from, offset] = await anchor()
       assert.ok(from > 0)
       for (const [font, leading] of [[family, 1.9], ['Monaco, ui-monospace, Menlo, monospace', 1.4],
-        ['Menlo, ui-monospace, monospace', 1.65]]) {
+        ['Menlo, ui-monospace, monospace', 1.5]]) {
         await apply(font, String(leading), 'none')
         await measured(leading)
         await check('.cm-line', font, leading, 'none')
@@ -152,7 +152,7 @@ export async function typographyChecks(t, page, { mount, key, selection, latest,
       assert.ok(await next.evaluate(node => node === document.activeElement))
       assert.deepEqual(await page.evaluate(() => [diff.state.selection.main.head, diff.state.readOnly]), [before, true])
       await apply()
-      await measured(1.65)
+      await measured(1.5)
     }
     await page.evaluate(() => compare(null))
   })
