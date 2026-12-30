@@ -14,6 +14,18 @@ type Props = {
   follow: (target: number, origin: number, offset?: number) => void
 }
 
+function pythonEvidence(facts: BlockContext['facts']) {
+  const rows: BlockContext['facts'] = []
+  for (const fact of facts) {
+    const previous = rows.at(-1)
+    if (fact.kind === 'call' && fact.targetLine === undefined && previous?.kind === 'return' &&
+        previous.line === fact.line && previous.label === 'return ' + fact.label) {
+      rows[rows.length - 1] = { ...previous, label: previous.label + '(…)' }
+    } else rows.push(fact)
+  }
+  return rows
+}
+
 function evidencePair(facts: BlockContext['facts'], index: number) {
   const first = facts[index]
   const second = facts[index + 1]
@@ -29,7 +41,8 @@ export function SourceEvidence({ block, language, jump, follow, onEvidenceLine }
   const id = useId()
   const [expanded, setExpanded] = useState(false)
   useLayoutEffect(() => setExpanded(false), [evidenceRows])
-  const { facts, summary } = block
+  const { summary } = block
+  const facts = language === 'Python' && block.partial ? pythonEvidence(block.facts) : block.facts
   const initial = facts.slice(0, evidenceRows)
   const preview = evidenceRows === defaults.evidenceRows && summary && !block.partial && !block.rangesPartial
     ? initial.filter(item => item.kind !== 'return' && item.kind !== 'guard')

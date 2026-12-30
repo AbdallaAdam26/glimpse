@@ -30,8 +30,10 @@ export function BlockIsolation({ block, path, text, jump }: Props) {
   function dismiss(line?: number) {
     dialog.current?.close()
     setSnapshot(undefined)
-    if (line === undefined) trigger.current?.focus({ preventScroll: true })
-    else jump(line)
+    if (line === undefined) {
+      trigger.current?.focus({ preventScroll: true })
+      trigger.current?.scrollIntoView({ block: 'nearest' })
+    } else jump(line)
   }
 
   return <>

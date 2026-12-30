@@ -32,7 +32,8 @@
 }
 .shell .workspace {
   margin: 0 var(--inset) var(--inset) max(var(--rail), var(--inset));
-  gap: 4px;
+  --workspace-gap: 4px;
+  gap: var(--workspace-gap);
   border-radius: var(--radius-md);
 }
 .shell .workspace > :is(.source-split, .source-pane, #project-files, #outline, #notes, #context) {
@@ -92,11 +93,11 @@
 }
 @media (600px <= width <= 760px) {
   .shell { --inset: 4px }
-  .shell .workspace { gap: 3px }
+  .shell .workspace { --workspace-gap: 3px }
 }
 @media (max-width: 599px) {
   .shell { --inset: 0px }
-  .shell .workspace { gap: 2px; border-radius: 0 }
+  .shell .workspace { --workspace-gap: 2px; border-radius: 0 }
   .shell .workspace > :is(.source-split, .source-pane, #outline, #notes, #context) { border-radius: 0 }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {

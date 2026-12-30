@@ -36,6 +36,13 @@
   background: transparent;
 }
 #context > .split-handle[aria-orientation=horizontal] { inset: 0 0 auto 0 }
+#context > .split-handle::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 calc(-1 * var(--workspace-gap));
+}
+#context[data-left] > .split-handle::before { inset: 0 calc(-1 * var(--workspace-gap)) 0 0 }
+#context > .split-handle[aria-orientation=horizontal]::before { inset: calc(-1 * var(--workspace-gap)) 0 0 }
 #context > .split-handle[aria-orientation=horizontal] + header { padding-top: 8px }
 .context-views { display: contents }
 #context[data-short] .context-views { display: block; overflow: auto }
@@ -110,6 +117,9 @@
 }
 @media (max-width: 760px) and (max-height: 640px) {
   #context > section { padding-block: 2px }
+  #context .block-tools:has(+ .partial) { margin-block: 3px }
+  #context > section > .partial { margin-block: 4px }
+  #context .partial + .source-facts { margin-top: 4px }
 }
 #context .context-disclosure { min-height: 28px; gap: 7px; font-size: 12px; color: var(--dim) }
 #context .context-disclosure:hover, #context .context-disclosure[aria-expanded=true] { color: var(--ink) }

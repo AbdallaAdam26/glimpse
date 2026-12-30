@@ -188,3 +188,32 @@ test('moving a live diagram left preserves the source, divider direction and nar
   assert.equal(await editor.innerText(), source)
   assert.deepEqual(errors, [])
 })
+
+test('the visible seam between Context and source accepts dragging in both orientations', async t => {
+  const { page, panel, handle } = await open(t, 1440)
+  for (const width of [1440, 720, 320]) {
+    await page.setViewportSize({ width, height: 900 })
+    const stacked = width <= 760
+    await panel.locator('[aria-orientation=' + (stacked ? 'horizontal' : 'vertical') + ']').waitFor()
+    await page.waitForFunction(() => {
+      const panel = document.querySelector('#context')
+      const source = document.querySelector('#primary-source')
+      const gap = parseFloat(getComputedStyle(panel.parentElement).gap)
+      const a = panel.getBoundingClientRect()
+      const b = source.getBoundingClientRect()
+      return (innerWidth <= 760 ? a.top - b.bottom : a.left - b.right) === gap
+    }, undefined, { timeout: 3000 })
+    const box = await panel.boundingBox()
+    const x = stacked ? box.x + box.width / 2 : box.x - 1
+    const y = stacked ? box.y - 1 : box.y + box.height / 2
+    await page.mouse.move(x, y)
+    assert.ok(await handle.evaluate(el => el.matches(':hover')), 'gap at ' + width)
+    await page.mouse.down()
+    await page.mouse.move(x - (stacked ? 0 : 24), y - (stacked ? 24 : 0), { steps: 4 })
+    await page.mouse.up()
+    const axis = stacked ? 'height' : 'width'
+    assert.equal((await panel.boundingBox())[axis], box[axis] + 24)
+    await handle.press('Enter')
+    assert.equal((await panel.boundingBox())[axis], box[axis])
+  }
+})
