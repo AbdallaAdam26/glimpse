@@ -46,8 +46,8 @@ export function FileBar({ trail, jump, panel, panelKey, busy, noteStatus, projec
         </FileStatus>
       </div>
       {!distractionFree && <>
-        {overflow.more}
         {editorTools}
+        {overflow.more}
         {workspace.symbols && <button className="action file-tool" aria-label="Outline" data-hint="Outline" aria-controls="outline" aria-expanded={panel === 'outline'}
           onClick={() => toggle('outline')}><FileIcon name="outline" /></button>}
         {workspace.canInspect && <button className="action" aria-controls="context" aria-expanded={panel === 'context'}

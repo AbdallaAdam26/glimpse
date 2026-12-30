@@ -165,6 +165,7 @@
 .file-extra kbd { display: none }
 .file-extra .file-tool:focus-visible { outline-offset: -2px }
 .file-more { display: flex }
+.text-tools + .file-more { order: 2 }
 .file-more .action {
   padding: 2px 4px;
   gap: 2px;
@@ -206,6 +207,7 @@
     }
     overflow-y: auto;
   }
+  .text-tools ~ .file-extra:not([hidden]) { left: 5px; right: auto }
   .file-extra .file-tool {
     width: min(180px, 90vw);
     justify-content: start;

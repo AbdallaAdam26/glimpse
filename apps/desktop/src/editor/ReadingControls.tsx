@@ -87,14 +87,14 @@ export function Toolbar(props: Tools) {
           })}
         </div>}
       <div className="glimpse-tool-actions">
-        <div>
-          {level && <ToolButton tool={props.collapsed ? 'unfoldAll' : 'foldAll'} act={act} />}
-          <ToolButton tool="find" act={act} />
-        </div>
         {(edits.undo || edits.redo) && <div>
           <ToolButton tool="undo" disabled={readOnly || !edits.undo} act={act} />
           <ToolButton tool="redo" disabled={readOnly || !edits.redo} act={act} />
         </div>}
+        <div>
+          {level && <ToolButton tool={props.collapsed ? 'unfoldAll' : 'foldAll'} act={act} />}
+          <ToolButton tool="find" act={act} />
+        </div>
       </div>
     </div>
   )
