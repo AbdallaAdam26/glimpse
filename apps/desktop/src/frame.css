@@ -82,12 +82,6 @@
 }
 .shell .workspace .block-summary .action { background: var(--well) }
 .shell .workspace .block-summary .action:hover { background: var(--hover) }
-.shell .workspace #project-files header { margin-block: 4px }
-.shell .workspace #project-files [aria-current] {
-  background: color-mix(in srgb, var(--ink) 12%, var(--well));
-}
-.shell .workspace #project-files:focus-within [aria-current] { background: var(--active) }
-.shell .workspace #project-files li button { min-height: 26px; padding-block: 3px }
 .shell > .pins { margin-inline: max(var(--rail), var(--inset)) var(--inset) }
 .shell:has(.filebar[data-quiet]) { --inset: 0px; background: var(--bg) }
 .shell:has(.filebar[data-quiet]) .workspace { border-radius: 0 }

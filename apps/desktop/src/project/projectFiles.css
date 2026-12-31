@@ -1,46 +1,117 @@
-#project-files[hidden] { display: none }
 #project-files {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  width: clamp(200px, 19vw, 280px);
   flex: none;
-  background: var(--glass);
-  border-right: 1px solid var(--hairline);
-  font-size: 13px;
+  flex-direction: column;
+  min-height: 0;
+  font: 400 11.5px/16px -apple-system, system-ui, sans-serif;
   color: var(--ink);
+  user-select: none;
 }
-#project-files header, #project-files label {
+#project-files :is(header, label, button) {
   display: flex;
   align-items: center;
-  margin: 5px 8px;
-  gap: 3px;
+  gap: 6px;
 }
+#project-files button {
+  font: inherit;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  padding: 0 5px;
+  height: 23px;
+  min-width: 0;
+  transition: background-color 90ms ease, color 90ms ease;
+}
+#project-files button:enabled:hover { background: color-mix(in srgb, var(--ink) 6%, transparent) }
+#project-files button:enabled:active { background: color-mix(in srgb, var(--ink) 12%, transparent) }
+#project-files button:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px }
+#project-files header { flex: none; height: 42px; margin: 0 5px; gap: 0 }
+#project-files header button { color: var(--dim); justify-content: center; width: 24px }
+#project-files header button:first-child {
+  width: auto;
+  margin-right: auto;
+  gap: 2px;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+}
+#project-files svg { flex: none; width: 14px; height: 14px; color: var(--dim); stroke-width: 1.7 }
+#project-files header button:enabled:hover svg { color: var(--ink) }
+#project-files header button:disabled { opacity: .45 }
 #project-files label {
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--bg) 65%, transparent);
+  flex: none;
+  margin: 0 6px 5px;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: var(--bg);
   box-shadow: inset 0 0 0 1px var(--hairline);
-  padding: 0 8px;
-  color: var(--dim);
-  margin-top: 0;
 }
-#project-files label:hover { background: color-mix(in srgb, var(--bg) 94%, var(--ink)) }
-#project-files label:focus-within { outline: 2px solid var(--accent) }
-#project-files input { font: inherit; background: transparent; color: var(--ink); width: 100%; min-width: 0; border: none; outline: none; height: 30px }
-#project-files h2 { margin: 0 6px; font-size: 13px }
-#project-files header button { padding: 5px; color: var(--dim) }
-#project-files .project-root { flex: 1; min-width: 0; color: var(--ink); font-weight: 600 }
-#project-files ul { margin: 0; list-style: none; padding: 2px 7px 10px; overflow: auto; scrollbar-width: thin; overscroll-behavior: contain }
-#project-files li button { width: 100%; gap: 8px; padding: 5px 8px; min-height: 30px; font-weight: 400 }
-#project-files bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-#project-files svg { flex: none; color: var(--dim); width: 16px; height: 16px }
-#project-files [data-icon=next] { margin-left: auto; width: 13px }
-#project-files [aria-current] { background: var(--active); font-weight: 550 }
-#project-files [aria-current]:enabled:hover { color: var(--accent) }
-#project-files :is([aria-current], button:enabled:hover) > svg { color: var(--accent) }
-#project-files p { margin: 8px 14px; overflow-wrap: anywhere; color: var(--dim) }
-#project-files [role=alert] { color: var(--warning); overflow-y: auto; max-height: 28% }
-#project-files .file-hint {
-  max-width: min(420px, 50vw);
-  overflow-wrap: anywhere;
-  white-space: normal;
+#project-files label:focus-within { box-shadow: inset 0 0 0 1px var(--accent) }
+#project-files input { min-width: 0; flex: 1; font: inherit; background: transparent; color: inherit; border: none; outline: none }
+#project-files ul {
+  flex: 1;
+  margin: 0;
+  padding: 0 5px 8px;
+  list-style: none;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  outline: none;
+  scrollbar-color: transparent transparent;
+  scrollbar-width: thin;
+  transition: scrollbar-color 90ms;
+}
+#project-files ul:focus-visible { outline: 1px solid var(--hairline); outline-offset: -1px }
+#project-files ul:hover { scrollbar-color: color-mix(in srgb, var(--ink) 24%, transparent) transparent }
+#project-files ul::-webkit-scrollbar { width: 5px }
+#project-files ul::-webkit-scrollbar-thumb { border-radius: 5px; background: transparent }
+#project-files ul:hover::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ink) 24%, transparent) }
+#project-files li button { width: 100%; overflow: hidden; text-align: left; justify-content: start }
+#project-files li .disclosure { display: flex; width: 12px; flex: none; margin-right: -4px }
+#project-files .disclosure svg { width: 12px; stroke-width: 2 }
+#project-files [data-path=""] { font-weight: 550 }
+#project-files [data-path$=".ts" i] > svg, #project-files [data-path$=".tsx" i] > svg { color: var(--accent) }
+#project-files [data-path$=".js" i] > svg, #project-files [data-path$=".json" i] > svg { color: var(--warning) }
+#project-files :is(bdi, small) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+#project-files small { color: var(--dim); font-size: 10px; max-width: 40% }
+#project-files li i { flex: none; margin-left: auto; width: 5px; height: 5px; border-radius: 50%; background: currentColor }
+#project-files li strong { margin-left: auto; font: 500 10px system-ui; color: var(--accent) }
+#project-files li i + strong { margin-left: 0 }
+#project-files li button[aria-current] { background: color-mix(in srgb, var(--ink) 11%, transparent) }
+#project-files:focus-within li button[aria-current] { background: var(--active) }
+#project-files p { margin: 3px 10px 6px; overflow-wrap: anywhere; color: var(--dim); max-height: 25%; overflow: auto }
+#project-files p button { color: var(--accent) }
+#project-files .file-hint { max-width: min(420px, 65vw); overflow-wrap: anywhere; white-space: normal }
+#project-files [role=menu] {
+  position: fixed;
+  z-index: 10;
+  padding: 4px;
+  max-height: calc(100vh - 10px);
+  overflow: auto;
+  background: var(--panel);
+  backdrop-filter: var(--chrome-blur);
+  border-radius: 7px;
+  box-shadow: 0 0 0 1px var(--hairline), var(--shadow-popover);
+}
+#project-files [role=menu] button { width: 100%; min-width: 130px; padding: 0 8px; justify-content: space-between }
+#project-files [role=separator] {
+  position: absolute;
+  inset: 4px -4px 4px auto;
+  width: 7px;
+  cursor: col-resize;
+  touch-action: none;
+  z-index: 1;
+}
+#project-files [role=separator]:is(:hover,:active,:focus-visible) { background: linear-gradient(90deg, transparent 3px, var(--accent) 3px 5px, transparent 5px) }
+@media (max-width: 799px) {
+  .workspace:has(> #project-files) { position: relative }
+  .shell .workspace > #project-files { position: absolute; inset: 0 auto 0 0; z-index: 4; background: var(--well); box-shadow: var(--shadow-popover) }
+}
+@media (max-width: 599px) {
+  .shell .workspace > #project-files { box-shadow: 0 0 0 100vw #0005, var(--shadow-popover) }
+}
+@media (prefers-reduced-motion: reduce) {
+  #project-files :is(button, ul) { transition: none }
 }

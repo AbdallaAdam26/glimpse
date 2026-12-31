@@ -1,30 +1,19 @@
 import { Folder } from 'lucide-react'
-import { useEffect, useEffectEvent, useLayoutEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { modifier } from '../shortcuts'
 import type { Project } from './ProjectFiles'
 
-const wide = matchMedia('(min-width: 940px)')
-
 export function useProjectPanel(project: Project | undefined, covered: boolean, reveal: () => void, focus: () => void) {
-  const [{ desktop, retain }, setLayout] = useState(() => ({ desktop: wide.matches, retain: false }))
-  const mounted = !!project?.visible && !covered && (desktop || retain)
-  const visible = mounted && desktop
-  const resize = useEffectEvent(() => {
-    if (!wide.matches && document.activeElement?.closest('#project-files, [aria-controls="project-files"]')) focus()
-    setLayout({ desktop: wide.matches, retain: visible })
-  })
-  useLayoutEffect(() => {
-    wide.addEventListener('change', resize)
-    return () => wide.removeEventListener('change', resize)
-  }, [])
+  const visible = !!project?.visible && !covered
   function toggle() {
     if (!project) return
     if (covered) reveal()
     if (!project.visible || visible) project.toggle()
     if (visible) focus()
+    else requestAnimationFrame(() => document.querySelector<HTMLElement>('#project-files [role=tree]')?.focus())
   }
   useEffect(() => {
-    if (!desktop || !project) return
+    if (!project) return
     function shortcut(event: KeyboardEvent) {
       if (event.key.toLowerCase() !== 'b' || !(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey ||
         event.isComposing || event.repeat || document.querySelector('dialog[open]')) return
@@ -36,9 +25,9 @@ export function useProjectPanel(project: Project | undefined, covered: boolean, 
     window.addEventListener('keydown', shortcut, true)
     return () => window.removeEventListener('keydown', shortcut, true)
   })
-  const control = desktop && project && <button className="action file-tool" aria-label="Project files" aria-expanded={visible}
+  const control = project && <button className="action file-tool" aria-label="Project files" aria-expanded={visible}
     aria-controls="project-files" aria-keyshortcuts="Meta+B Control+B" data-hint={'Project files · ' + modifier + 'B'} onClick={toggle}>
     <Folder size={18} />
   </button>
-  return { mounted, visible, control }
+  return { mounted: visible, control }
 }

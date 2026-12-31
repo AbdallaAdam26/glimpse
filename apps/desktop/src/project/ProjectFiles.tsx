@@ -1,10 +1,11 @@
-import { EntryName } from '../folders/EntryName'
-import { modifier, optionModifier } from '../shortcuts'
 import { invoke } from '@tauri-apps/api/core'
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { BrowserIcon, EntryIcon } from '../folders/BrowserIcon'
-import type { Entry } from '../folders/Directory'
+import { ChevronDown, ChevronsDownUp, Crosshair, EllipsisVertical, Minus, Search } from 'lucide-react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useFileHint } from '../navigation/useFileHint'
+import { ProjectMenu, type Menu } from './ProjectMenu'
+import { ProjectRow } from './ProjectRow'
+import { useProjectTree, type Row } from './useProjectTree'
+import { useProjectWidth } from './useProjectWidth'
 import './projectFiles.css'
 
 export type Project = {
@@ -16,42 +17,32 @@ export type Project = {
   open: (id: string, path: string) => Promise<boolean>
 }
 
-type Listing = { entries: Entry[]; truncated: boolean }
-type Props = { project: Project; visible: boolean; focusEditor: () => void; disabled: boolean }
+type Props = {
+  project: Project; path: string; original: string; dirty: boolean
+  focusEditor: () => void; disabled: boolean
+}
 
-export function ProjectFiles({ project, visible: shown, focusEditor, disabled }: Props) {
-  const { id, name, current, open } = project
-  const home = current.split('/').slice(0, -1).join('/')
-  const [path, setPath] = useState(home)
-  const [revision, setRevision] = useState(0)
-  const [listing, setListing] = useState<Listing>()
-  const [error, setError] = useState('')
-  const [query, setQuery] = useState('')
+export function ProjectFiles({ project, path, original, dirty, focusEditor, disabled }: Props) {
+  const { current, toggle } = project
+  const [filter, setFilter] = useState<string>()
   const [opening, setOpening] = useState(false)
-  const restore = useRef<HTMLButtonElement | null>(null)
-  const refresh = useRef<HTMLButtonElement>(null)
-  const input = useRef<HTMLInputElement>(null)
+  const [message, setMessage] = useState('')
+  const [marker, setMarker] = useState('')
+  const [menu, setMenu] = useState<Menu>()
+  const close = useCallback(() => setMenu(undefined), [])
+  const tree = useProjectTree(project, path.slice(0, -current.length), filter ?? '')
+  const { rows, memory, indexed, loading } = tree
+  const { width, handle, overlay } = useProjectWidth()
   const list = useRef<HTMLUListElement>(null)
+  const restore = useRef<HTMLButtonElement | null>(null)
+  const locate = useRef<string | null>(null)
+  const restored = useRef(false)
   const { events, hint } = useFileHint()
-  const parent = path.split('/').slice(0, -1).join('/')
-  const visible = listing?.entries.filter(entry => entry.name.toLowerCase().includes(query.toLowerCase())) ?? []
+  const buttons = () => Array.from(list.current?.querySelectorAll('button') ?? [])
 
-  useEffect(() => {
-    let active = true
-    invoke<Listing>('list_workspace', { id, relativePath: path }).then(
-      result => { if (active) setListing(result) },
-      reason => {
-        if (!active) return
-        if (input.current?.matches(':focus')) refresh.current?.focus()
-        setError(String(reason))
-      },
-    )
-    return () => { active = false }
-  }, [id, path, revision])
-
-  useEffect(() => {
-    list.current?.querySelector('[aria-current=page]')?.scrollIntoView({ block: 'nearest' })
-  }, [listing])
+  useLayoutEffect(() => {
+    if (overlay) list.current?.focus()
+  }, [overlay])
 
   useLayoutEffect(() => {
     if (opening || !restore.current) return
@@ -60,88 +51,154 @@ export function ProjectFiles({ project, visible: shown, focusEditor, disabled }:
   }, [opening])
 
   useLayoutEffect(() => {
-    if (revision) input.current?.focus()
-  }, [revision])
+    if (indexed) restored.current = false
+    if (!list.current || loading) return
+    if (locate.current !== null) {
+      const target = buttons().find(button => button.dataset.path === locate.current)
+      if (target) target.focus()
+      else setMessage('File outside this listing. Try Quick Open.')
+      locate.current = null
+    } else if (!indexed && !restored.current) {
+      list.current.scrollTop = memory.scroll
+      if (memory.current !== current) list.current.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' })
+    }
+    restored.current = !indexed
+  }, [rows, indexed, loading, memory, current])
 
-  function browse(next: string) {
-    setListing(undefined)
-    setQuery('')
-    setError('')
-    setPath(next)
-    setRevision(value => value + 1)
+  useEffect(() => {
+    if (!overlay || opening) return
+    function outside(event: PointerEvent) {
+      if (event.target instanceof Element && !event.target.closest('#project-files,[aria-controls=project-files],dialog')) toggle()
+    }
+    document.addEventListener('pointerdown', outside)
+    return () => document.removeEventListener('pointerdown', outside)
+  }, [overlay, opening, toggle])
+
+  useEffect(() => {
+    setMarker('')
+    setMessage('')
+  }, [original])
+
+  function hide() {
+    toggle()
+    focusEditor()
   }
-
-  async function activate(entry: Entry, button: HTMLButtonElement) {
-    if (entry.directory) return browse(entry.relativePath)
-    if (entry.relativePath === current) return focusEditor()
+  function reveal(target: string) {
+    setFilter(undefined)
+    setMessage('')
+    locate.current = target
+    tree.reveal(target)
+  }
+  function refresh() {
+    setMarker('')
+    setMessage('')
+    list.current?.focus()
+    tree.refresh()
+  }
+  async function compare() {
+    setMarker('')
+    try {
+      const snapshot = await invoke<{ text: string | null }>('compare_active_git', { expectedPath: path })
+      const status = snapshot.text === null ? '?' : snapshot.text !== original ? 'M' : ''
+      setMarker(status)
+      setMessage(status ? '' : 'Saved file matches HEAD')
+    } catch (reason) {
+      setMessage(String(reason))
+    }
+  }
+  async function activate(row: Row, button: HTMLButtonElement) {
+    if (row.directory) return tree.toggle(row.relativePath)
+    if (row.relativePath === current) return overlay ? hide() : focusEditor()
     if (disabled || opening) return
     restore.current = button
     setOpening(true)
-    setError('')
+    setMessage('')
     try {
-      await open(id, entry.relativePath)
+      if (await project.open(project.id, row.relativePath) && overlay) toggle()
     } catch (reason) {
-      setError(String(reason))
+      setMessage(String(reason))
     } finally {
       setOpening(false)
     }
   }
+  function context(row: Row, anchor: HTMLButtonElement, x?: number, y?: number) {
+    const items: Menu['items'] = [[row.directory ? row.expanded ? 'Collapse' : 'Expand' : 'Open', () => activate(row, anchor)]]
+    if (indexed) items.push(['Reveal in project', () => reveal(row.relativePath)])
+    if (row.relativePath === current) items.push(['Check saved file against HEAD', compare])
+    if (row.relativePath) items.push(['Copy relative path', async () => {
+      try { await navigator.clipboard.writeText(row.relativePath) }
+      catch { setMessage('Could not copy path') }
+    }])
+    setMenu({ anchor, items, x, y })
+  }
 
   function move(event: KeyboardEvent<HTMLElement>) {
-    if (event.nativeEvent.isComposing || event.ctrlKey || event.metaKey || event.shiftKey) return
-    if (event.altKey && (event.key !== 'ArrowUp' || !path)) return
-    const rows = Array.from(list.current?.querySelectorAll('button') ?? [])
-    const index = rows.indexOf(event.target as HTMLButtonElement)
-    if (event.altKey) browse(parent)
-    else if (event.key === 'Escape') {
-      if (query) { setQuery(''); input.current?.focus() }
+    if (event.nativeEvent.isComposing || event.ctrlKey || event.metaKey || event.defaultPrevented) return
+    const targets = buttons()
+    const i = targets.indexOf(event.target as HTMLButtonElement)
+    const row = rows[i]
+    const input = event.target instanceof HTMLInputElement
+    const parent = () => targets[rows.findIndex(r => r.relativePath === row.relativePath.split('/').slice(0, -1).join('/'))]?.focus()
+    if (event.key === 'Escape') {
+      if (filter !== undefined) {
+        setFilter(undefined)
+        list.current?.focus({ preventScroll: true })
+      } else if (overlay) hide()
       else focusEditor()
-    } else if (event.key === 'ArrowDown') rows[Math.min(index + 1, rows.length - 1)]?.focus()
-    else if (event.key === 'ArrowUp') (rows[index - 1] ?? input.current)?.focus()
-    else if (event.key === 'Enter' && event.target === input.current) rows[0]?.click()
-    else if (index < 0) return
-    else if (event.key === 'Home') rows[0]?.focus()
-    else if (event.key === 'End') rows.at(-1)?.focus()
-    else if ((event.key === 'ArrowLeft' || event.key === 'Backspace') && path) browse(parent)
-    else if (event.key === 'ArrowRight' && visible[index]?.directory) rows[index].click()
-    else return
+    } else if (event.altKey && event.key === 'ArrowUp' && row && !indexed) {
+      parent()
+    } else if (event.altKey) return
+    else if (!input && event.key.length === 1 && event.key !== ' ') {
+      setFilter(event.key)
+      list.current?.parentElement?.querySelector('input')?.focus()
+    } else if (event.key === 'ArrowDown') targets[Math.min(i + 1, targets.length - 1)]?.focus()
+    else if (event.key === 'ArrowUp') targets[Math.max(i - 1, 0)]?.focus()
+    else if (input && event.key === 'Enter') targets[0]?.click()
+    else if (input) return
+    else if (event.key === 'Home') targets[0]?.focus()
+    else if (event.key === 'End') targets.at(-1)?.focus()
+    else if (!row) return
+    else if (event.key === 'ArrowLeft' || event.key === 'Backspace') {
+      if (row.expanded) targets[i].click()
+      else if (row.level > 1) parent()
+    } else if (event.key === 'ArrowRight' && row.directory) {
+      if (!row.expanded) targets[i].click()
+      else if (rows[i + 1]?.level > row.level) targets[i + 1].focus()
+    } else return
     event.preventDefault()
     event.stopPropagation()
   }
 
-  return <nav id="project-files" hidden={!shown} aria-label="Project files" onKeyDown={move} inert={opening}>
+  return <nav id="project-files" style={{ width }} aria-label="Project files" onKeyDown={move} inert={opening}>
     <header>
-      {path ? <>
-        <button className="action" aria-label="Parent folder" title={'Parent folder · ' + optionModifier + '↑'} aria-keyshortcuts="Alt+ArrowUp" onClick={() => browse(parent)}><BrowserIcon icon="back" /></button>
-        <button className="action project-root" title={'Return to ' + name} onClick={() => browse('')}>
-          <bdi>{path.split('/').at(-1)}</bdi>
-        </button>
-      </> : <h2 className="project-root">Project</h2>}
-      <button ref={refresh} className="action" aria-label="Refresh files" title="Refresh files" onClick={() => browse(path)}><BrowserIcon icon="refresh" /></button>
+      <button aria-haspopup="menu" onClick={event => setMenu({ anchor: event.currentTarget, items: [
+        ['Project', () => tree.setFlat(false), !tree.flat], ['Files', () => tree.setFlat(true), tree.flat],
+      ] })}>{tree.flat ? 'Files' : 'Project'}<ChevronDown /></button>
+      <button title="Locate current file" onClick={() => reveal(current)}><Crosshair /></button>
+      <button title="Collapse all" disabled={indexed} onClick={tree.collapse}><ChevronsDownUp /></button>
+      <button title="Project options" aria-haspopup="menu" onClick={event => setMenu({ anchor: event.currentTarget, items: [
+        ['Filter files', () => setFilter('')], ['Refresh files', refresh],
+        ['Sort descending', () => tree.setDescending(!tree.descending), tree.descending],
+        ['Folders first', () => tree.setFoldersFirst(!tree.foldersFirst), tree.foldersFirst],
+        ['Check saved file against HEAD', compare],
+      ] })}><EllipsisVertical /></button>
+      <button title="Hide project" onClick={hide}><Minus /></button>
     </header>
-    {(listing || !error) && <label><BrowserIcon icon="search" /><input ref={input} type="search" placeholder={listing?.truncated ? 'Filter listed files' : 'Filter files'} aria-label="Filter project folder"
-      autoComplete="off" spellCheck={false} value={query} onChange={event => setQuery(event.target.value)} /></label>}
-    {error && <p role="alert">{error}</p>}
-    {!listing && !error && <p role="status">Loading files…</p>}
-    {listing?.truncated && !!visible.length && <p>Partial listing</p>}
-    {listing && !visible.length && <p role="status">
-      {listing.truncated ? <>No matches in this listing. Try Quick Open ({modifier}P).</> :
-        query ? 'No matching files' : 'Empty folder'}
-    </p>}
+    {filter !== undefined && <label><Search /><input autoFocus type="search" placeholder="Filter files" aria-label="Filter files"
+      autoComplete="off" spellCheck={false} value={filter} onChange={event => setFilter(event.target.value)} /></label>}
+    {tree.error && <p role="alert">{tree.error} <button onClick={refresh}>Refresh files</button></p>}
+    {message && <p role="status" onClick={() => setMessage('')}>{message}</p>}
+    {tree.truncated && <p>Partial listing · Try Quick Open</p>}
+    {loading && <p role="status">Loading files…</p>}
+    {!loading && !tree.error && !rows.length && <p role="status">{tree.truncated ? 'No matches in this listing' : 'No matching files'}</p>}
+    {!indexed && !loading && !tree.error && !tree.truncated && rows.length === 1 && rows[0].expanded && <p role="status">Empty folder</p>}
     {hint}
-    <ul ref={list} onBlur={events.onBlur} onClickCapture={events.onClickCapture}
-      onFocus={event => {
-        const row = event.target
-        if (!row.matches('button:focus-visible')) return
-        const label = row.querySelector('bdi span') ?? row.querySelector('bdi')
-        if (label && label.scrollWidth > label.clientWidth) events.onFocus(event)
-      }}>{visible.map(entry => <li key={entry.relativePath}>
-      <button className="action" aria-label={entry.name} data-hint={entry.name} aria-current={entry.relativePath === current ? 'page' : undefined}
-        disabled={disabled && !entry.directory} title={entry.relativePath} onClick={event => activate(entry, event.currentTarget)}>
-        {entry.directory ? <BrowserIcon icon="folder" /> : <EntryIcon name={entry.name} />}
-        <EntryName name={entry.name} />
-        {entry.directory && <BrowserIcon icon="next" />}
-      </button>
-    </li>)}</ul>
+    <ul ref={list} role="tree" aria-label="Project" tabIndex={0} {...events}
+      onScroll={event => { if (!indexed && restored.current) memory.scroll = event.currentTarget.scrollTop }}>
+      {rows.map(row => <ProjectRow key={row.relativePath} row={row} current={row.relativePath === current}
+        indexed={indexed} dirty={dirty} marker={marker} activate={activate} context={context} />)}
+    </ul>
+    {menu && <ProjectMenu menu={menu} close={close} />}
+    {handle}
   </nav>
 }

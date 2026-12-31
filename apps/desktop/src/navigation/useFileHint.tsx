@@ -57,8 +57,9 @@ export function useFileHint() {
         const bounds = list.getBoundingClientRect()
         const center = rect.top + rect.height / 2
         node.hidden = center < bounds.top || center > bounds.bottom
-        node.style.left = bounds.right + 6 + 'px'
-        node.style.top = Math.max(6, Math.min(center - node.offsetHeight / 2, innerHeight - node.offsetHeight - 6)) + 'px'
+        node.style.left = Math.max(4, Math.min(bounds.right + 6, innerWidth - node.offsetWidth - 6)) + 'px'
+        if (bounds.right + node.offsetWidth + 6 > innerWidth) node.style.top = (rect.bottom + node.offsetHeight + 6 < innerHeight ? rect.bottom + 3 : rect.top - node.offsetHeight - 3) + 'px'
+        else node.style.top = Math.max(6, Math.min(center - node.offsetHeight / 2, innerHeight - node.offsetHeight - 6)) + 'px'
         return
       }
       const bar = button.closest('.document-bar')
@@ -78,9 +79,9 @@ export function useFileHint() {
       dismissed.current = button.matches(':hover') ? button : null
       clear()
     }
-    const delayed = rail && !button.matches(':focus-visible')
+    const delayed = list || (rail && !button.matches(':focus-visible'))
     node.style.visibility = delayed ? 'hidden' : ''
-    const timer = delayed ? window.setTimeout(() => { node.style.visibility = '' }, 400) : undefined
+    const timer = delayed ? window.setTimeout(() => { node.style.visibility = '' }, list ? 500 : 400) : undefined
     place()
     document.addEventListener('keydown', dismiss, true)
     list?.addEventListener('scroll', place)
@@ -100,6 +101,10 @@ export function useFileHint() {
   function show(event: FocusEvent | PointerEvent) {
     if ('pointerType' in event && event.pointerType === 'touch') return
     const target = event.target instanceof Element && event.target.closest<HTMLButtonElement>('button[data-hint], button:has(> kbd)')
+    if (target && target.closest('#project-files ul')) {
+      const label = target.querySelector('bdi span') ?? target.querySelector('bdi')
+      if (!label || label.scrollWidth <= label.clientWidth) return clear()
+    }
     if ('pointerType' in event && target === dismissed.current) return
     dismissed.current = null
     if (!('pointerType' in event) && target) {
