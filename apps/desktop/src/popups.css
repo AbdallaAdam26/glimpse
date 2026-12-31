@@ -1,0 +1,51 @@
+.shell dialog[open]:not(#appearance) {
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background-color: var(--floating);
+  box-shadow: var(--shadow-dialog);
+}
+.shell dialog[open] :is(h1, h2, h3) { letter-spacing: -.01em }
+.shell dialog[open] :is(button, select, input, textarea):focus-visible {
+  outline-width: 1px;
+  outline-offset: 1px;
+}
+.shell dialog[open] .picker-search input:focus-visible { outline: none }
+.shell dialog[open] .action {
+  border-radius: 6px;
+  font-size: 12px;
+}
+.shell dialog[open] .choices .action {
+  padding: 5px 12px;
+  font-weight: 500;
+}
+.shell dialog[open] .choices .action:last-child:not(.danger) {
+  color: var(--bg);
+  background: var(--accent);
+}
+.shell dialog[open] .choices .action:last-child:enabled:not(.danger):hover {
+  background: color-mix(in srgb, var(--accent) 86%, var(--bg));
+}
+.shell :is(.file-hint, .call-purpose, .filepath .path-detail, .filebar:has(.file-more) .file-extra:not([hidden]), #project-files [role=menu], .glimpse-editor .cm-tooltip) {
+  background-color: var(--floating);
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--hairline), var(--shadow-popover);
+}
+.shell :is(.file-hint, .call-purpose) {
+  border-radius: 6px;
+  font-size: 11.5px;
+  line-height: 17px;
+  padding: 4px 8px;
+}
+.shell .file-hint kbd { background: none; box-shadow: none; color: var(--dim); padding: 0 1px }
+.shell #project-files [role=menu] { padding: 5px }
+.shell #project-files [role=menu] button {
+  height: 26px;
+  font-size: 12px;
+  border-radius: 5px;
+  gap: 16px;
+}
+.shell #project-files [role=menu] button:focus-visible { background: var(--active); outline: none }
+@media (forced-colors: active) {
+  .shell dialog[open] .picker-search input:focus-visible,
+  .shell #project-files [role=menu] button:focus-visible { outline: 2px solid Highlight }
+}

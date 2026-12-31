@@ -2,11 +2,11 @@ import { codeKeys, styleParents, validStyles, type StyleSettings } from './token
 
 const midnight = {
   bg: '#111316', panel: '#181b1f', ink: '#d9dce2', dim: '#a3acb7', line: '#292e35',
-  accent: '#9cc5fe', selection: '#304663',
+  accent: '#e3e3e3', selection: '#454545',
   keyword: '#c5a5eb', function: '#9cc5fe', variable: '#d9dce2', property: '#d9dce2',
   type: '#87cbcc', string: '#e8bb8c', number: '#e3a9a2', comment: '#a3acb7',
   operator: '#d9dce2', constant: '#e3a9a2',
-  diagramBg: '#101010', nodeBg: '#3f1919', nodeLabel: '#ffa0a0', connector: '#8a8a8a', activePath: '#99bcfa',
+  diagramBg: '#101010', nodeBg: '#3f1919', nodeLabel: '#ffa0a0', connector: '#8a8a8a', activePath: '#dedede',
 }
 
 const inherited = {
@@ -23,11 +23,11 @@ const bases: Record<Theme, typeof midnight> = {
   dark: midnight,
   light: {
     bg: '#fcfcfd', panel: '#f3f4f6', ink: '#23262e', dim: '#5b6270', line: '#dce0e6',
-    accent: '#2459a4', selection: '#ccdefa',
+    accent: '#383838', selection: '#dadada',
     keyword: '#723c99', function: '#2459a4', variable: '#262c37', property: '#454f6c',
     type: '#365c80', string: '#914814', number: '#a03749', comment: '#606979',
     operator: '#434958', constant: '#913655',
-    diagramBg: '#f6f7f9', nodeBg: '#f6e4e4', nodeLabel: '#832f3e', connector: '#747d8b', activePath: '#235ba7',
+    diagramBg: '#f6f7f9', nodeBg: '#f6e4e4', nodeLabel: '#832f3e', connector: '#747d8b', activePath: '#383838',
   },
 }
 

@@ -25,10 +25,10 @@
   color: inherit;
   cursor: pointer;
 }
-.glimpse-replacements button:last-of-type { border-color: var(--accent, #9cc5fe); }
-.glimpse-replacements button:hover { background: var(--selection, #304663); }
+.glimpse-replacements button:last-of-type { border-color: var(--accent, #e3e3e3); }
+.glimpse-replacements button:hover { background: var(--selection, #454545); }
 .glimpse-replacements button:active { background: var(--press, #394858); }
-.glimpse-replacements :focus-visible { outline: 2px solid var(--accent, #9cc5fe); outline-offset: 1px; }
+.glimpse-replacements :focus-visible { outline: 2px solid var(--accent, #e3e3e3); outline-offset: 1px; }
 .glimpse-replacements ol {
   margin: 5px 0 0;
   padding: 0;
@@ -42,7 +42,7 @@
   padding: 3px 0;
   border-top: 1px solid var(--line, #292e35);
 }
-.glimpse-replacements b { color: var(--accent, #9cc5fe); font-weight: 500; }
+.glimpse-replacements b { color: var(--accent, #e3e3e3); font-weight: 500; }
 .glimpse-replacements :is(span, em, small) { color: var(--dim, #a3acb7); font-size: inherit; margin-right: 6px; }
 .glimpse-replacements code {
   font: 12px/1.5 var(--glimpse-code-font, ui-monospace, Menlo, monospace);

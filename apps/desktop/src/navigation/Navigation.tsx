@@ -1,3 +1,4 @@
+import { Bookmark, FileSearch, History, Braces } from 'lucide-react'
 import { SidebarRail, type RailTools } from './SidebarRail'
 import type { FileSteps } from './useFileHistory'
 import type { PinCommand } from '../pins/useWorkspacePins'
@@ -73,12 +74,12 @@ export function Navigation(props: Props) {
   return <>
     {props.rail && props.workspace && <SidebarRail {...props.rail} workspace={props.workspace} disabled={disabled}
       search={search} related={relatedTo && location ? related : undefined} more={() => setMode('tools')} />}
-    {mode === 'tools' && props.workspace && <Picker title="More tools" placeholder="Filter tools" close={close} closeOnSelect
+    {mode === 'tools' && props.workspace && <Picker title="More tools" compact placeholder="Filter tools" close={close} closeOnSelect
       choices={[
-        { title: 'Quick Open', shortcut: modifier + 'P', run: quick },
-        { title: 'Find Workspace Symbols', shortcut: modifier + 'T', run: workspaceSymbols },
-        { title: 'Go to Bookmark', run: props.workspace.bookmarks },
-        ...(history ? [{ title: 'Workspace file history', run: fileHistory }] : []),
+        { icon: <FileSearch aria-hidden />, title: 'Quick Open', shortcut: modifier + 'P', run: quick },
+        { icon: <Braces aria-hidden />, title: 'Find Workspace Symbols', shortcut: modifier + 'T', run: workspaceSymbols },
+        { icon: <Bookmark aria-hidden />, title: 'Go to Bookmark', run: props.workspace.bookmarks },
+        ...(history ? [{ icon: <History aria-hidden />, title: 'Workspace file history', run: fileHistory }] : []),
       ]} />}
     <button ref={commandsButton} type="button" className="command-entry" aria-label="Commands" aria-haspopup="dialog"
       onMouseDown={event => { if (inReference()) event.preventDefault() }}

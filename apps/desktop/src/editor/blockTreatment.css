@@ -1,6 +1,6 @@
 .glimpse-buffer .cm-line:is(.glimpse-minimal, .glimpse-bordered, .glimpse-guides) {
   --block-edge: color-mix(in srgb, var(--line, #292e35) 76%, var(--dim, #a3acb7));
-  --block-cue: color-mix(in srgb, var(--accent, #9cc5fe) 56%, transparent);
+  --block-cue: color-mix(in srgb, var(--accent, #e3e3e3) 56%, transparent);
   position: relative;
 }
 .glimpse-buffer .glimpse-minimal {

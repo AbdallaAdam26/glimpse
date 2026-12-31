@@ -1,6 +1,7 @@
 import { shortcutSearch } from './shortcutSearch'
 
 export type Choice = {
+  icon?: import('react').ReactNode
   id?: string
   location?: string
   point?: number

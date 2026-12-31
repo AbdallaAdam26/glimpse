@@ -14,36 +14,34 @@
 .command-entry:disabled { cursor: default; opacity: .48 }
 .command-entry:hover:enabled { color: var(--ink); background: var(--hover) }
 .command-entry:focus-visible, .picker button:focus-visible { outline: 2px solid var(--accent) }
+
 .shell dialog.picker {
-  margin: min(12dvh, 108px) auto auto;
+  margin: min(14dvh, 116px) auto auto;
   padding: 0;
-  width: 580px;
-  background: var(--panel);
-  -webkit-backdrop-filter: var(--chrome-blur);
-  backdrop-filter: var(--chrome-blur);
-  border-color: var(--hairline);
-  border-radius: var(--radius-lg);
+  width: 494px;
   max-width: calc(100vw - 26px);
   max-height: 78dvh;
-  box-shadow: var(--shadow-dialog);
-  font-size: 14px;
+  font-size: 13px;
+  line-height: 18px;
 }
-.shell dialog.picker::backdrop { background: #080a102e }
+.shell dialog.picker::backdrop { background: #0002 }
 .picker[open] { display: flex; flex-direction: column }
-.picker-heading, .picker-footer, .picker li { display: flex; align-items: center; gap: 10px }
-.picker-heading { padding: 10px 14px 0; justify-content: space-between }
-.shell .picker h2 { margin: 0; font-size: 12px; font-weight: 600; color: var(--dim) }
+.picker-heading, .picker-footer, .picker li { display: flex; align-items: center; gap: 9px }
+.picker-heading { padding: 8px 9px 0 15px; justify-content: space-between }
+.shell .picker h2 { margin: 0; font-size: 12px; font-weight: 550; color: var(--ink) }
 .picker button, .picker kbd, .command-entry kbd {
   font-family: inherit;
-  font-size: 12px;
-  padding: 1px 5px;
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-sm);
-  background: var(--glass);
+  font-size: 11.5px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
   color: var(--dim);
   white-space: nowrap;
 }
-.picker button { cursor: pointer; min-height: 26px; padding-inline: 8px }
+.picker button { cursor: pointer; min-height: 24px; padding-inline: 8px }
+.picker-heading button { display: grid; place-items: center; width: 24px; padding: 0 }
+.picker-heading svg { width: 14px; height: 14px }
 .picker button:hover:enabled { color: var(--ink); background: var(--hover) }
 .picker button:disabled, .picker li[aria-disabled=true] { cursor: default; opacity: .6 }
 .picker-search {
@@ -51,18 +49,14 @@
   align-items: center;
   gap: 9px;
   flex: none;
-  margin: 8px 12px;
-  padding: 7px 10px;
-  border-radius: var(--radius-md);
-  background: var(--bg);
+  margin: 0 0 6px;
+  padding: 8px 15px 11px;
   color: var(--dim);
-  box-shadow: inset 0 0 0 1px var(--hairline);
+  border-bottom: 1px solid var(--hairline);
 }
-.picker-search:hover { background: color-mix(in srgb, var(--bg) 95%, var(--ink)) }
-.picker-search:focus-within {
-  color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 3px var(--active);
-}
+.picker-search svg { width: 16px; height: 16px; flex: none }
+.picker-search:hover { background: color-mix(in srgb, var(--ink) 3%, transparent) }
+.picker-search:focus-within { color: var(--ink); border-color: color-mix(in srgb, var(--ink) 24%, transparent) }
 .picker-search input {
   flex: 1;
   min-width: 0;
@@ -72,7 +66,7 @@
   background: transparent;
   color: var(--ink);
   caret-color: var(--accent);
-  font: 15px/1.6 system-ui, sans-serif;
+  font: 14px/22px -apple-system, system-ui, sans-serif;
 }
 .picker-search input::placeholder { color: var(--dim) }
 .picker ul {
@@ -90,14 +84,14 @@
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
-.picker li svg { flex: none; width: 16px; height: 16px; color: var(--dim) }
+.picker li svg { flex: none; width: 15px; height: 15px; color: var(--dim) }
 .picker li[aria-label] > bdi { font-weight: 500 }
 .picker li[aria-selected=true] svg { color: var(--accent) }
 .picker li:not([aria-disabled=true]):hover { background: var(--hover) }
 .picker li[aria-selected=true] {
   background: var(--active);
   color: var(--ink);
-  box-shadow: inset 2px 0 var(--accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 5%, transparent);
 }
 @media (forced-colors: active) {
   .picker-search input:focus-visible, .picker li[aria-selected=true] {
@@ -120,11 +114,11 @@
 }
 .picker [data-reveal-detail] li { padding-block: 4px }
 .picker [data-reveal-detail] li:not(:hover, [aria-selected=true]) small { clip-path: inset(50%) }
-.picker li[aria-selected=true] :is(small, kbd) { color: inherit }
-.picker kbd { margin-left: auto; line-height: 16px }
+.picker li[aria-selected=true] small { color: var(--dim) }
+.picker kbd { margin-left: auto; line-height: 16px; padding: 0; font-variant-numeric: tabular-nums }
 .picker p { margin: 5px 16px; font-size: 13px; color: var(--warning); overflow-wrap: anywhere }
 .picker #picker-hint { color: var(--dim); font-size: 12px }
-.picker-footer { padding: 8px 14px; border-top: 1px solid var(--hairline); margin-top: 6px; font-size: 12px; color: var(--dim); flex-wrap: wrap }
+.picker-footer { padding: 7px 15px 9px; margin-top: 2px; font-size: 11px; color: var(--dim); flex-wrap: wrap }
 .picker-footer span:first-child { margin-right: auto }
 @media (max-width: 560px) {
   .shell dialog.picker { margin-top: 6dvh; max-height: 86dvh }
@@ -177,3 +171,4 @@
 }
 .picker .source-point bdi::after { content: ''; display: inline-block }
 .picker p[role="alert"]:last-of-type:has(+ ul:empty:last-child) { margin-bottom: 14px }
+.picker ul:last-child:not(:empty) { margin-bottom: 6px }

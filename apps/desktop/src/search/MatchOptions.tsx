@@ -36,7 +36,7 @@ export function MatchOptions({ kind, changeKind, options, toggle, path, editPath
         onChange={() => toggle('wholeWord')} />Whole word</label>}
     <div className="search-path">
       <label htmlFor="path-filter">Path contains</label>
-      <input id="path-filter" value={path} readOnly={disabled} placeholder="src/ or .rs" autoComplete="off"
+      <input id="path-filter" value={path} readOnly={disabled} title="Paths are case-sensitive" placeholder="src/ or .rs" autoComplete="off"
         spellCheck={false} autoCapitalize="none" aria-invalid={invalid}
         aria-describedby={invalid ? 'path-hint search-error' : 'path-hint'}
         onChange={event => editPath(event.target.value)}
@@ -47,7 +47,7 @@ export function MatchOptions({ kind, changeKind, options, toggle, path, editPath
             rejectPath(problem)
           }
         }} />
-      <span id="path-hint">Case-sensitive</span>
+      <span id="path-hint" hidden>Paths are case-sensitive</span>
     </div>
   </div>
 }

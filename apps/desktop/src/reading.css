@@ -31,7 +31,7 @@
   box-shadow: var(--shadow-dialog);
   font-size: 13px;
 }
-#reading::backdrop, #profiles::backdrop { background: #07091052 }
+
 #reading[open] {
   display: grid;
   grid-template-columns: 182px minmax(0, 1fr);
@@ -156,7 +156,7 @@
   --ink: light-dark(#23262e, #d9dce2);
   --dim: light-dark(#5b6270, #a3acb7);
   --line: light-dark(#dce0e6, #292e35);
-  --accent: light-dark(#2459a4, #9cc5fe);
+  --accent: light-dark(#383838, #e3e3e3);
   --panel: light-dark(#f3f4f6, #181b1f);
   background: var(--panel);
   color: var(--ink);

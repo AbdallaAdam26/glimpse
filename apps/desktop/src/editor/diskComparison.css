@@ -29,16 +29,16 @@
   background: var(--panel, #181b1f);
   border-color: var(--line, #292e35);
 }
-.disk-diff .cm-editor .cm-content ::selection { background: var(--selection, #304663) }
+.disk-diff .cm-editor .cm-content ::selection { background: var(--selection, #454545) }
 .disk-diff .cm-editor .cm-collapsedLines {
-  color: var(--accent, #9cc5fe);
+  color: var(--accent, #e3e3e3);
   background: var(--panel, #181b1f);
   font-size: .9em;
 }
 .disk-diff .cm-editor .cm-collapsedLines:hover { background: var(--hover, #262b31) }
 .disk-diff .cm-editor .cm-collapsedLines:active { background: var(--press, #303641) }
 .disk-diff .cm-editor:focus-within, .disk-diff .cm-collapsedLines:focus-visible {
-  outline: 2px solid var(--accent, #9cc5fe);
+  outline: 2px solid var(--accent, #e3e3e3);
   outline-offset: -2px;
 }
 .disk-diff .cm-editor .cm-deletedChunk { padding: 0; background: transparent }
@@ -83,7 +83,7 @@
   background: var(--bg, #111316);
   border: 1px solid var(--line, #292e35);
   border-radius: 5px;
-  color: var(--accent, #9cc5fe);
+  color: var(--accent, #e3e3e3);
   font: 16px/1 system-ui;
   width: 30px;
   height: 28px;
@@ -92,6 +92,6 @@
 .disk-navigation button[aria-disabled=true] { color: var(--dim, #a3acb7); opacity: .55; cursor: default }
 .disk-navigation button[aria-disabled=false]:hover { border-color: currentColor }
 .disk-navigation button[aria-disabled=false]:active { background: var(--press, #303641) }
-.disk-navigation button:focus-visible { outline: 2px solid var(--accent, #9cc5fe); outline-offset: 1px; opacity: 1 }
+.disk-navigation button:focus-visible { outline: 2px solid var(--accent, #e3e3e3); outline-offset: 1px; opacity: 1 }
 .disk-diff .cm-deletedChunk:has(+ .cm-change-target),
-.disk-diff .cm-change-target.cm-changedLine { box-shadow: inset 3px 0 var(--accent, #9cc5fe) }
+.disk-diff .cm-change-target.cm-changedLine { box-shadow: inset 3px 0 var(--accent, #e3e3e3) }

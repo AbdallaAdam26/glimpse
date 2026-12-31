@@ -28,6 +28,7 @@ import './macWindow.css'
 import './welcome.css'
 import './frame.css'
 import './folders/folders.css'
+import './popups.css'
 
 const Sample = lazy(() => import('./Sample'))
 const Workspace = lazy(() => import('./Workspace'))

@@ -30,7 +30,7 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.relation-edges .chosen { stroke: var(--active-path, #99bcfa); stroke-width: 1.6 }
+.relation-edges .chosen { stroke: var(--active-path, #dedede); stroke-width: 1.6 }
 .relation-node {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -50,14 +50,14 @@
 }
 .relation-node small { color: var(--node-label, #ffa0a0); font-family: system-ui, sans-serif; font-weight: 500; text-transform: capitalize }
 .relation-graph > .relation-item > .relation-node { width: fit-content; max-width: 100%; min-width: min(118px, 100%) }
-.relation-node:enabled:hover, .relation-node[aria-expanded=true] { border-color: var(--active-path, #99bcfa) }
+.relation-node:enabled:hover, .relation-node[aria-expanded=true] { border-color: var(--active-path, #dedede) }
 .relation-node[aria-expanded=true] { box-shadow: inset 0 0 0 1px var(--active-path) }
-.relation-node:focus-visible, #context .block-diagram .action:focus-visible { outline: 2px solid var(--active-path, #99bcfa); outline-offset: 2px }
+.relation-node:focus-visible, #context .block-diagram .action:focus-visible { outline: 2px solid var(--active-path, #dedede); outline-offset: 2px }
 .relation-details { margin: 6px 0 4px; padding-left: 6px }
 .relation-graph > .relation-item .relation-details { margin-left: 32px }
 #context .relation-details code { display: block; padding: 3px 6px; color: var(--ink, #d9dce2); overflow-wrap: anywhere }
 .relation-actions { display: flex; flex-wrap: wrap; gap: 2px }
-#context .relation-actions .action { color: var(--active-path, #99bcfa); font-size: 12px; padding: 5px 6px }
+#context .relation-actions .action { color: var(--active-path, #dedede); font-size: 12px; padding: 5px 6px }
 @container (min-width: 440px) {
   .relation-graph { grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); gap: 56px }
   .relation-branches { padding: 0 }

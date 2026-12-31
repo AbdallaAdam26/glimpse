@@ -1,5 +1,5 @@
 :is(.glimpse-editor, .glimpse-reference) ::selection {
-  background: var(--selection, #304663);
+  background: var(--selection, #454545);
   color: var(--ink, #d9dce2);
 }
 .glimpse-buffer .cm-editor {
@@ -8,7 +8,7 @@
   background: var(--bg, #111316);
 }
 .glimpse-buffer .cm-editor.cm-focused {
-  outline: 2px solid var(--accent, #9cc5fe);
+  outline: 2px solid var(--accent, #e3e3e3);
   outline-offset: -2px;
 }
 @media (forced-colors: none) and (prefers-contrast: no-preference) {
@@ -20,7 +20,7 @@
     inset-inline-start: 0;
     inline-size: min(3rem, 100%);
     block-size: 2px;
-    background: var(--accent, #9cc5fe);
+    background: var(--accent, #e3e3e3);
     pointer-events: none;
   }
   .source-split:not(:has([data-reference])) .glimpse-editor .cm-editor.cm-focused:has(.cm-lineNumbers .cm-activeLineGutter)::after {
@@ -68,7 +68,7 @@
 .cm-foldGutter span[data-folded]::before { transform: translateX(-1px) rotate(-45deg); }
 .glimpse-buffer .cm-editor .cm-foldGutter span[data-folded] {
   background: var(--active, transparent);
-  color: var(--accent, #9cc5fe);
+  color: var(--accent, #e3e3e3);
   font-weight: 600;
 }
 .glimpse-buffer .cm-editor .cm-foldGutter span:hover {
@@ -80,15 +80,15 @@
 }
 .glimpse-buffer .cm-editor .cm-activeLineGutter { color: var(--ink, #d9dce2); }
 .glimpse-buffer .cm-editor.cm-focused .cm-lineNumbers .cm-activeLineGutter {
-  box-shadow: inset 2px 0 var(--accent, #9cc5fe);
+  box-shadow: inset 2px 0 var(--accent, #e3e3e3);
   font-weight: 600;
 }
 .glimpse-buffer .cm-editor :is(.cm-activeLine, .cm-activeLineGutter) {
   background: color-mix(in srgb, var(--ink, #d9dce2) 5%, transparent);
 }
 .glimpse-buffer .cm-editor .cm-evidenceLine {
-  background-image: linear-gradient(to right, var(--accent, #9cc5fe) 2px,
-    color-mix(in srgb, var(--accent, #9cc5fe) 12%, transparent) 2px);
+  background-image: linear-gradient(to right, var(--accent, #e3e3e3) 2px,
+    color-mix(in srgb, var(--accent, #e3e3e3) 12%, transparent) 2px);
 }
 @media (forced-colors: active) {
   .glimpse-buffer .cm-editor .cm-evidenceLine {
@@ -98,24 +98,24 @@
 }
 .glimpse-buffer .cm-editor.cm-focused :is(.cm-matchingBracket, .cm-nonmatchingBracket) {
   color: var(--ink, #d9dce2);
-  background: var(--selection, #304663);
-  text-decoration: underline var(--accent, #9cc5fe);
+  background: var(--selection, #454545);
+  text-decoration: underline var(--accent, #e3e3e3);
 }
 .glimpse-buffer .cm-editor.cm-focused .cm-nonmatchingBracket { text-decoration-style: wavy; }
 .glimpse-buffer .cm-editor .cm-panels {
   background: var(--panel, #181b1f);
   color: var(--ink, #d9dce2);
   border-color: var(--hairline, var(--line, #292e35));
-  accent-color: var(--accent, #9cc5fe);
+  accent-color: var(--accent, #e3e3e3);
 }
 .glimpse-buffer .cm-editor .cm-searchMatch {
   border-radius: 2px;
-  background: var(--selection, #304663);
+  background: var(--selection, #454545);
   color: var(--ink, #d9dce2);
-  box-shadow: inset 0 -1px var(--accent, #9cc5fe);
+  box-shadow: inset 0 -1px var(--accent, #e3e3e3);
 }
 .glimpse-buffer .cm-editor .cm-searchMatch-selected {
-  outline: 2px solid var(--accent, #9cc5fe);
+  outline: 2px solid var(--accent, #e3e3e3);
   outline-offset: -1px;
 }
 .glimpse-buffer .cm-textfield::placeholder { color: var(--dim, #a3acb7); opacity: 1; }
@@ -124,7 +124,7 @@
   .glimpse-buffer .cm-content { caret-animation: manual; }
 }
 .glimpse-buffer .glimpse-current-number {
-  color: var(--accent, #9cc5fe);
+  color: var(--accent, #e3e3e3);
   font-weight: 600;
 }
 .glimpse-buffer .cm-editor .cm-highlightSpace {
@@ -135,8 +135,8 @@
   box-shadow: inset -1px 0 var(--dim, #a3acb7);
 }
 .glimpse-buffer .cm-editor .cm-trailingSpace {
-  background: color-mix(in srgb, var(--accent, #9cc5fe) 24%, transparent);
-  box-shadow: inset 0 -1px var(--accent, #9cc5fe);
+  background: color-mix(in srgb, var(--accent, #e3e3e3) 24%, transparent);
+  box-shadow: inset 0 -1px var(--accent, #e3e3e3);
 }
 .glimpse-buffer .cm-editor .cm-cursor { border-left-color: var(--ink, #d9dce2); }
 .glimpse-buffer [data-cursor-style="wide"] .cm-cursor {
@@ -162,7 +162,7 @@
 }
 .glimpse-buffer .cm-editor .cm-scroller .cm-selectionLayer .cm-selectionBackground,
 .glimpse-buffer .cm-editor.cm-focused .cm-scroller .cm-selectionLayer .cm-selectionBackground {
-  background: var(--selection, #304663);
+  background: var(--selection, #454545);
   border-radius: 2px;
 }
 
@@ -171,8 +171,8 @@
   .glimpse-buffer .cm-line.glimpse-dim-medium:not(:has(button)) { opacity: .82; }
 }
 .glimpse-editor .glimpse-reference-highlight {
-  background: color-mix(in srgb, var(--accent, #9cc5fe) 15%, transparent);
-  box-shadow: inset 0 -1px color-mix(in srgb, var(--accent, #9cc5fe) 55%, transparent);
+  background: color-mix(in srgb, var(--accent, #e3e3e3) 15%, transparent);
+  box-shadow: inset 0 -1px color-mix(in srgb, var(--accent, #e3e3e3) 55%, transparent);
   border-radius: 2px;
 }
 @media (forced-colors: active) {
@@ -191,7 +191,7 @@
   box-shadow: var(--shadow-popover, 0 4px 16px #0003);
   background: var(--glass-raised, var(--panel, #181b1f));
   backdrop-filter: var(--chrome-blur, none);
-  color: var(--accent, #9cc5fe);
+  color: var(--accent, #e3e3e3);
   font: 600 12px/1.4 system-ui;
   padding: 7px 10px;
   gap: 5px;
@@ -252,8 +252,8 @@
   background: var(--hover, #262b31);
 }
 .glimpse-editor .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] {
-  background: var(--selection, #304663);
+  background: var(--selection, #454545);
   color: var(--ink, #d9dce2);
-  outline: 1px solid var(--accent, #9cc5fe);
+  outline: 1px solid var(--accent, #e3e3e3);
   outline-offset: -1px;
 }

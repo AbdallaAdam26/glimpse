@@ -8,6 +8,7 @@ type Props = {
   placeholder: string
   hint?: string
   filter?: ReactNode
+  compact?: boolean
   stacked?: boolean
   revealDetail?: boolean
   renderFolder?: (folder: string, path: string) => ReactNode
@@ -24,7 +25,7 @@ type Props = {
   close: () => void
 }
 
-export function Picker({ title, placeholder, hint, filter, stacked, revealDetail, renderFolder, onNavigate, choices, rank = ranked, empty, busy, closeOnSelect, locked, error, recovery, truncated, close }: Props) {
+export function Picker({ title, placeholder, hint, filter, compact, stacked, revealDetail, renderFolder, onNavigate, choices, rank = ranked, empty, busy, closeOnSelect, locked, error, recovery, truncated, close }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLUListElement>(null)
@@ -98,7 +99,7 @@ export function Picker({ title, placeholder, hint, filter, stacked, revealDetail
     onCancel={event => { event.preventDefault(); dismiss() }}>
     <div className="picker-heading">
       <h2 id="picker-title">{title}</h2>
-      <button type="button" disabled={locked} onClick={dismiss} aria-label="Close picker">Esc</button>
+      <button type="button" disabled={locked} onClick={dismiss} aria-label="Close picker" title="Close (Esc)"><FileIcon name="close" /></button>
     </div>
     {!recovery && <div className="picker-search">
       <FileIcon name="search" />
@@ -133,6 +134,7 @@ export function Picker({ title, placeholder, hint, filter, stacked, revealDetail
             setIndex(i)
             choose(choice)
           }}>
+          {choice.icon}
           {choice.path && <DocumentIcon name={choice.title} />}
           {choice.point === undefined ? <bdi>{choice.title}</bdi> :
             <bdi className="source-point" dir="ltr" title={choice.title}>
@@ -146,7 +148,7 @@ export function Picker({ title, placeholder, hint, filter, stacked, revealDetail
           {choice.shortcut && <kbd>{choice.shortcut}</kbd>}
         </li>)}
     </ul>
-    {(busy || selected || !error) && <div className="picker-footer">
+    {(busy || (selected ? !compact : !error)) && <div className="picker-footer">
       <span role="status">{busy || (selected ? results.length + (results.length === 1 ? ' result' : ' results')
         : query ? 'No matches' : empty ?? 'No files found')}</span>
       {selected && !locked && <><span>↑ ↓ Navigate</span><span>Enter Select</span></>}

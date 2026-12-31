@@ -95,7 +95,7 @@ export function FindInFiles({ symbols, location, navigate, openMatch, close }: P
     onCancel={event => { event.preventDefault(); if (!locked) close() }}>
     <div className="picker-heading">
       <h2 id="search-title">{symbols ? 'Find Workspace Symbols' : 'Find in Files'}</h2>
-      <button disabled={locked} onClick={close} aria-label="Close search">Esc</button>
+      <button disabled={locked} onClick={close} aria-label="Close search" title="Close (Esc)"><FileIcon name="close" /></button>
     </div>
     {location && <>
       <div id="search-scope">
@@ -124,9 +124,9 @@ export function FindInFiles({ symbols, location, navigate, openMatch, close }: P
     {error && <p id="search-error" role="alert">{error}</p>}
     <SearchResults symbols={symbols} ignoreCase={options.ignoreCase} wholeWord={options.wholeWord} results={results}
       query={query} index={index} choose={choose} />
-    <div className="picker-footer">
+    {(status || count > 0) && <div className="picker-footer">
       <span role="status">{status}</span>
       {count > 0 ? <span>↑ ↓ Navigate · Enter Open</span> : <span>{symbols ? 'Up to 100 declarations' : 'First match per line'}</span>}
-    </div>
+    </div>}
   </dialog>
 }

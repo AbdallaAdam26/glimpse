@@ -12,8 +12,9 @@
   --sheen: inset 0 1px 0 color-mix(in srgb, white 6%, transparent);
   --toolbar: color-mix(in srgb, var(--panel) 76%, transparent);
   --press: color-mix(in srgb, var(--ink) 16%, var(--panel));
-  --shadow-popover: var(--sheen), 0 2px 4px #0001, 0 12px 32px #0003;
-  --shadow-dialog: var(--sheen), 0 4px 12px #0002, 0 24px 72px #0004;
+  --floating: color-mix(in srgb, var(--panel) 96%, var(--ink));
+  --shadow-popover: 0 2px 5px #0002, 0 9px 26px #0004;
+  --shadow-dialog: 0 2px 6px #0002, 0 16px 48px #0005;
   --warning: #efc096;
   --danger: #ffa99f;
   --edge: color-mix(in srgb, var(--dim) 25%, var(--panel));
@@ -23,13 +24,14 @@
   --ink: #d9dce2;
   --dim: #a3acb7;
   --line: #292e35;
-  --accent: #9cc5fe;
+  --accent: #e3e3e3;
   background: transparent;
   color: var(--ink);
   font: 14px/1.5 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 }
 
 :root[data-theme=light] {
+  --floating: var(--panel);
   --warning: #84450f;
   --danger: #a42d39;
   --shadow-popover: inset 0 1px 0 #fffb, 0 2px 5px #121c300a, 0 10px 28px #121c3014;
@@ -105,7 +107,7 @@ body { margin: 0; background: var(--bg) }
   padding: 22px;
   max-width: min(380px, 75vw);
 }
-.shell dialog::backdrop { background: #080a114d }
+.shell dialog::backdrop { background: #0003 }
 .shell dialog h2 { font-size: 16px; margin: 0 0 22px; overflow-wrap: anywhere }
 .choices { justify-content: flex-end }
 .danger { color: var(--danger) }
