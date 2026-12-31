@@ -2,6 +2,12 @@
 
 A single-file editor built with Tauri 2, React, TypeScript and CodeMirror 6.
 
+## Explain
+
+Press F8 with the cursor in a function. Choose **Reading → Explain style** to change how Glimpse leads the explanation. Editorial pairs a written guide with source links and an expiry timeline where applicable. Visual leads with decisions and outcomes. Interactive lets you explore supported numeric comparisons and session expiry checks without executing project code. Other functions get a written explanation.
+
+Use the **Connections** and **Source evidence** icons in the panel header in any style. Escape returns to the explanation.
+
 ## Run
 
 Use Node 24.24.0 (see `.nvmrc`), npm 11.21.3, Rust and the [Tauri 2 platform prerequisites](https://v2.tauri.app/start/prerequisites/). The native commands require the Core project in `apps/desktop/src-tauri`. From the repository root, run

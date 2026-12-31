@@ -1,0 +1,44 @@
+#context .explain-example {
+  --good: color-mix(in srgb, #74aa80 85%, var(--ink));
+  --bad: color-mix(in srgb, #ce8c76 85%, var(--ink));
+  margin: 18px 0; font: 400 13px/1.5 system-ui; color: var(--ink);
+}
+#context .explain-example b { font-weight: 580; font-size: 14px }
+#context .example-checks b { display: block; margin-bottom: 8px }
+#context .example-checks button { width: 100%; display: flex; align-items: center; gap: 11px; min-height: 32px; font: inherit }
+#context .explain-example small { color: var(--dim); font-weight: 400 }
+#context .example-checks small { margin-left: auto; white-space: nowrap }
+.example-indicator {
+  flex: none; width: 16px; height: 16px; position: relative;
+  border-radius: 50%; display: grid; place-items: center;
+  background: var(--hairline); color: #131716;
+}
+.example-indicator[data-pass=true], .example-card button[aria-checked=true] { background: var(--good) }
+.example-indicator[data-pass=false] { background: var(--bad) }
+.example-checks button:not(:last-child) .example-indicator::after {
+  content: ''; position: absolute; top: 19px; height: 10px; border-left: 1px solid var(--dim);
+}
+#context .example-card {
+  margin-top: 17px; padding: 12px 16px 15px; border-radius: 14px;
+  background: linear-gradient(145deg,color-mix(in srgb,var(--ink) 5%,transparent),transparent 85%),var(--glass);
+  box-shadow: inset 0 1px color-mix(in srgb,var(--ink) 10%,transparent), inset 0 0 0 1px var(--hairline);
+}
+.example-card > div { display: flex; align-items: center; justify-content: space-between }
+.example-card .example-option { padding-block: 13px; border-bottom: 1px solid var(--hairline) }
+.example-option button { border: none; padding: 3px; background: var(--dim); border-radius: 12px; width: 34px; cursor: pointer }
+.example-option button::after { content: ''; display: block; background: white; width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 1px 2px #0003 }
+.example-option button[aria-checked=true]::after { margin-left: auto }
+#context .example-values { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin: 15px 0 7px; font-size: 12px; color: var(--dim) }
+#context .example-values strong { display: block; font: 450 23px/1.6 var(--glimpse-code-font,monospace); color: var(--ink) }
+.example-range { position: relative; min-height: 24px; --low: var(--good); --high: var(--bad) }
+.example-range[data-reverse=true] { --low: var(--bad); --high: var(--good) }
+.example-range::before {
+  content: ''; position: absolute; height: 5px; width: 100%; border-radius: 5px;
+  background: linear-gradient(90deg,var(--low) 50%,var(--high) 50%);
+}
+.example-range::after { content: ''; position: absolute; left: 50%; border-left: 2px solid var(--ink); height: 15px; pointer-events: none }
+.example-range:has(:disabled) { opacity: .35 }
+#context .example-range input { appearance: none; background: transparent; margin: 0; border: none; padding: 0; width: 100%; height: 22px; position: relative; z-index: 1; cursor: pointer }
+.example-range input::-webkit-slider-thumb { appearance: none; width: 15px; height: 15px; border-radius: 50%; background: var(--ink); box-shadow: 0 1px 4px #0005 }
+#context .example-card :focus-visible { outline: 1px solid var(--ink); outline-offset: 2px }
+#context .example-card [role=status] { justify-content: start; gap: 9px; margin-top: 15px }

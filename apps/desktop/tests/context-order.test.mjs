@@ -47,9 +47,10 @@ for (const [width, height] of [[1280, 860], [320, 540]]) {
     await visibleFocus(button('Preview context'))
     const row = button('return false, line 5')
     assert.ok(await row.isHidden())
-    await panel.getByRole('button', { name: /^Show source evidence/ }).press('Enter')
+    await panel.getByRole('button', { name: 'Source evidence', exact: true }).press('Enter')
     await row.waitFor()
     assert.equal(await row.locator('code').textContent(), 'false')
+    await key('Escape')
     await key('Escape')
     await panel.waitFor({ state: 'hidden' })
     assert.ok(await focused(editor))
@@ -58,7 +59,7 @@ for (const [width, height] of [[1280, 860], [320, 540]]) {
   })
 }
 
-test('a long edited workspace block puts walkthrough before documentation, changes, callers, imports and evidence', async t => {
+test('a long edited block opens with its documentation, before walkthrough, changes and evidence', async t => {
   const { page, editor, quick, key, errors, status } = await setup(t)
   const source = [
     "import { send } from './out'",
@@ -77,9 +78,15 @@ test('a long edited workspace block puts walkthrough before documentation, chang
   await status('Unsaved')
   await key('F8')
   const panel = page.locator('#context')
+  await panel.getByRole('button', { name: 'Connections', exact: true }).click()
   await panel.getByRole('button', { name: 'Peek send' }).waitFor()
-  const order = ['.declaration', '.block-explanation', '.block-walkthrough', '.documentation',
-    '.block-changes', '.callers', '.import-peek', 'ol[aria-label="Source evidence"]']
+  await panel.locator('.callers').waitFor()
+  await panel.getByRole('button', { name: 'Source evidence', exact: true }).click()
+  await panel.locator('ol.source-facts').waitFor()
+  await key('Escape')
+  await panel.locator('.inspector-fallback').filter({ hasText: 'Report the current result.' }).waitFor()
+  const order = ['.declaration', '.inspector-fallback', '.block-walkthrough',
+    '.block-changes']
   assert.deepEqual(await panel.locator(order.join(',')).evaluateAll((nodes, order) =>
     nodes.map(node => order.find(selector => node.matches(selector))), order), order)
   await panel.getByRole('button', { name: 'Since last save' }).press('Enter')

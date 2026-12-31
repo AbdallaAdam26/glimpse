@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import type { BlockContext } from '../../editor/blockContext'
 import { sliceSource } from '../../editor/sourceRanges'
 import { BlockDiagram } from '../../editor/diagram/BlockDiagram'
@@ -16,6 +16,7 @@ import { BranchFlow } from './BranchFlow'
 import './flow.css'
 
 type Props = {
+  customView?: { name: string; content: ReactNode }
   resume?: Position
   evidence?: Pick<EvidenceHandlers, 'flow' | 'relationships' | 'callPath' | 'callers'>
   workspace?: WorkspaceFile
@@ -43,13 +44,15 @@ function conditionLabels(block: BlockContext, guards: NonNullable<BlockContext['
   })
 }
 
-export function ContextDiagram({ resume, path, text, views, workspace, evidence, ...props }: Props) {
-  const { branches, choices, initial } = views
+export function ContextDiagram({ customView, resume, path, text, views, workspace, evidence, ...props }: Props) {
+  const { branches, initial } = views
+  const choices = customView ? [...views.choices, customView.name] : views.choices
   const [selected, show] = useState<{ block: BlockContext; view: string } | undefined>(() =>
     resume && choices.includes(resume.view) ? { block: props.block, view: resume.view } : undefined)
   const view = selected?.block === props.block ? selected.view : initial
 
   function content() {
+    if (customView && view === customView.name) return customView.content
     if (view === 'Callers') return <CallerMap {...props} resume={resume?.view === 'Callers' ? resume : undefined}
       onEvidenceLine={evidence?.callers} incoming={views.incoming} />
     if (view === 'Dependencies' && workspace) return <Dependencies workspace={workspace} path={path}

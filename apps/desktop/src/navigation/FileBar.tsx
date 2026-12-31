@@ -68,7 +68,7 @@ export function FileBar({ trail, jump, panel, panelKey, busy, noteStatus, projec
           onClick={() => toggle('notes')}><FileIcon name="notes" /></button>}
       </>}
       {actions(workspace, !distractionFree && workspace.canInspect && <button className="action" aria-controls="context" aria-expanded={panel === 'context'}
-          aria-keyshortcuts="F8" data-hint="Context · F8" onClick={() => toggle('context')}>Context</button>, rail)}
+          aria-keyshortcuts="F8" data-hint="Explain · F8" onClick={() => toggle('context')}>Explain</button>, rail)}
       {distractionFree && <button className="action exit-reading" aria-label="Exit distraction-free mode"
         title="Exit distraction-free mode" onMouseDown={event => event.preventDefault()}
         onClick={workspace.toggleDistractionFree}>Exit</button>}

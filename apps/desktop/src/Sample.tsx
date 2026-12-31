@@ -111,7 +111,7 @@ function SampleReader({ reader, close, reset, confirmDiscard, setSampleDirty }: 
             navigation.actions.editor('source')
           }}><FileIcon name="edit" />Edit copy</button>}
         <button className="action" aria-controls="context" aria-expanded={!!panel} aria-keyshortcuts="F8"
-          onClick={toggle}>Context <kbd>F8</kbd></button>
+          onClick={toggle}>Explain <kbd>F8</kbd></button>
         <button className="action" aria-label="Close sample" title="Close sample" onClick={() => leave('close')}><FileIcon name="close" /><span>Close sample</span></button>
       </header>
       <main className="workspace">

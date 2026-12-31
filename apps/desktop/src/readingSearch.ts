@@ -20,6 +20,7 @@ const terms = {
   'Block summaries': 'summary function descriptions',
   'Summary placement': 'block inline above declaration bottom line position entire file',
   'Trade-off hints': 'tradeoff tradeoffs trade-offs concern indicator triangle summary evidence f8',
+  'Explain style': 'editorial visual interactive examples diagrams walkthrough prose explanation f8',
   'Context side': 'panel sidebar position left right f8 diagram layout',
   'Evidence rows': 'context f8 source list visible count density compact on demand collapsed',
   'Explanation size': 'context f8 prose insights summary font text scale pixels px peek flow',

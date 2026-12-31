@@ -1,0 +1,74 @@
+#context .visual-flow {
+  --line: color-mix(in srgb, var(--ink) 57%, transparent);
+  --edge: color-mix(in srgb, var(--ink) 15%, transparent);
+  margin: 15px 5px;
+  container: diagram / inline-size;
+}
+#context .visual-map {
+  position: relative;
+  padding: 36px 16px 22px;
+  border-radius: 13px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--ink) 11%, transparent) .65px, transparent .9px) center/14px 14px,
+    color-mix(in srgb, var(--panel) 75%, var(--bg));
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+#context .visual-expand { position: absolute; top: 5px; right: 5px; padding: 6px; color: var(--dim) }
+#context .visual-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) 40px minmax(0, 1fr);
+  align-items: stretch;
+}
+#context [data-shared=true] .visual-row { grid-template-columns: minmax(0, 1.6fr) 10cqi minmax(0, 1fr) }
+#context .visual-node {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  background: linear-gradient(var(--glass), transparent), color-mix(in srgb, var(--ink) 7%, var(--panel));
+  color: var(--ink); cursor: pointer;
+  font: inherit; font-weight: 500; text-align: center; line-height: 1.4;
+  min-width: 0; min-height: 44px; border-radius: 10px; border: none; padding: 9px;
+  box-shadow: inset 0 0 0 1px var(--edge), inset 0 1px var(--edge), 0 2px 5px #0001;
+}
+#context .visual-node bdi { min-width: 0; overflow-wrap: anywhere }
+#context .visual-node svg { width: 17px; height: 17px; flex: none }
+#context .visual-node[data-node=result] { border-radius: 17px; font-size: 12px }
+#context .visual-node:is([data-node=negative], [data-node=positive]) {
+  background: color-mix(in srgb, var(--tone) 18%, var(--panel));
+  border-radius: 24px; min-height: 36px; justify-self: center; padding: 6px 14px; gap: 5px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 48%, transparent);
+}
+#context .visual-node[data-node=negative] { grid-column: 3; --tone: #c3846b }
+#context .visual-node[data-node=positive] { --tone: #85a985 }
+#context .visual-node:hover, #context .visual-node[aria-current=true] { outline: 1px solid var(--line); outline-offset: -1px }
+#context .visual-node:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px }
+#context .visual-link { height: 37px }
+#context .visual-row span {
+  position: relative; font-size: 11px; line-height: 1;
+  color: var(--ink); display: flex; align-items: center; justify-content: center;
+}
+#context .visual-down { padding-left: 39px }
+#context .visual-down::before, #context .visual-rail::before, #context .visual-turn[data-join=true]::after {
+  content: ''; position: absolute; inset: 0 auto 0 50%; border-left: 1px solid var(--line);
+}
+#context .visual-rail { grid-column: 3 }
+#context .visual-down::after, #context .visual-rail[data-end=true]::after, #context .visual-across::after {
+  content: ''; position: absolute; width: 7px; height: 7px;
+  border: solid var(--line); border-width: 0 1px 1px 0;
+  left: calc(50% - 3.5px); bottom: 3px; transform: rotate(45deg);
+}
+#context .visual-turn, #context .visual-across { padding-bottom: 20px }
+#context .visual-across::before, #context .visual-turn::before {
+  content: ''; position: absolute; inset: 50% 0 0; border-top: 1px solid var(--line);
+}
+#context .visual-across::after { transform: rotate(-45deg); left: auto; right: 3px; top: calc(50% - 3.5px) }
+#context .visual-turn { grid-column: 2/4; margin-right: calc(50% - 5cqi - 1px) }
+#context .visual-turn::before { border-right: 1px solid var(--line); border-top-right-radius: 12px }
+#context .visual-turn[data-join=true]::after { left: auto; right: 0 }
+#context .visual-caption { margin-top: 12px }
+#context .visual-caption .action { width: 100%; display: flex; justify-content: space-between; gap: 8px; font-size: 13px }
+#context .visual-caption small { color: var(--dim); flex: none }
+#context .visual-caption p { margin: 3px 6px; line-height: 1.5 }
+@container diagram (max-width: 306px) {
+  #context .visual-map { padding-inline: 10px }
+  #context .visual-node { font-size: 12px; gap: 4px; padding: 6px }
+  #context .visual-node:is([data-node=negative], [data-node=positive]) { padding-inline: 7px }
+  #context .visual-row { grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr) }
+}

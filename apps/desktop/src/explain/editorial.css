@@ -1,0 +1,76 @@
+#context .editorial {
+  font-size: var(--glimpse-explanation-size, 13px);
+  line-height: 1.55;
+  color: var(--ink);
+  margin: 18px 0 20px;
+}
+#context .editorial[data-compact] { margin-block: 6px 10px }
+#context .editorial h3 {
+  font-size: 1.48em;
+  font-weight: 600;
+  letter-spacing: -.024em;
+  text-wrap: balance;
+  line-height: 1.22;
+  margin: 0 0 9px;
+}
+#context .editorial p, #context .editorial-detail {
+  margin: 0;
+  color: color-mix(in srgb, var(--ink) 78%, var(--dim));
+  text-wrap: pretty;
+}
+#context .editorial h4 { margin: 21px 0 8px; font-size: 1.09em; font-weight: 580 }
+#context .editorial-steps { margin: 0 -6px; padding: 0; list-style: none }
+#context .editorial-steps li { margin: 0; position: relative }
+#context .editorial-steps button {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 1.55em minmax(0,1fr) auto;
+  align-items: baseline;
+  gap: 3px 10px;
+  padding: 9px 6px;
+  font: inherit;
+  border-radius: 7px;
+}
+#context .editorial-index, #context .editorial-steps small {
+  color: var(--dim);
+  font-size: .87em;
+  font-variant-numeric: tabular-nums;
+}
+#context .editorial-steps strong { font-weight: 550; color: var(--ink); text-wrap: pretty }
+#context .editorial-detail { grid-column: 2/-1; font-size: .97em }
+#context .editorial-steps[data-branches] li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset: 2.35em auto -.35em calc(6px + .55em);
+  width: 1px;
+  background: color-mix(in srgb, var(--dim) 34%, transparent);
+  pointer-events: none;
+}
+#context .expiry-example {
+  margin: 11px 10px 22px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-size: .92em;
+}
+#context .expiry-example div {
+  --valid: color-mix(in srgb, #85a58c 80%, var(--ink));
+  --expired: color-mix(in srgb, #b67d6b 80%, var(--ink));
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  color: var(--dim);
+  padding-top: 10px;
+  margin-top: 16px;
+  background: linear-gradient(to right, var(--valid) 50%, var(--expired) 50%) top / 100% 2px no-repeat;
+}
+#context .expiry-example div::before, #context .expiry-example div::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: -12px;
+  width: 1px;
+  height: 13px;
+  background: var(--dim);
+}
+#context .expiry-example div::after { width: 8px; height: 8px; top: -3px; background: var(--expired); border-radius: 50% }

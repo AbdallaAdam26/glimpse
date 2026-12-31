@@ -1,3 +1,4 @@
+import { Glyph } from '../ui/Glyph'
 import { useId, useState } from 'react'
 import type { BlockContext } from '../editor/blockContext'
 import { declarationSignature } from './declarationSignature'
@@ -17,6 +18,7 @@ export function Declaration({ path, block, show }: Props) {
       <h3 aria-label={name + ' · ' + range}>
         <button className="action declaration" onClick={() => show(block)}
           aria-label={'Show ' + name + ' at line ' + line} aria-description={kind + ' · ' + range}>
+          <Glyph name={kind === 'function' ? 'function' : 'type'} size={17} />
           <code dir="auto">{name}</code><span>{range}</span>
         </button>
       </h3>
@@ -33,9 +35,7 @@ export function Declaration({ path, block, show }: Props) {
             setExpanded(undefined)
           }
         }}>
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <Glyph name="down" size={14} />
       </button>}
     </div>
     <div id={id} hidden={!open} className="declaration-signature">

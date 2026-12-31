@@ -7,6 +7,7 @@ import { defaults } from '../readerSettings'
 import { useReaderPreferences } from '../useReaderSettings'
 
 type Props = {
+  all?: boolean
   onEvidenceLine: ReportLine
   block: BlockContext
   language: 'Python' | 'Rust' | 'JavaScript or TypeScript'
@@ -36,7 +37,7 @@ function evidencePair(facts: BlockContext['facts'], index: number) {
       first.label.startsWith('return ' + second.label + '(') && first.label.endsWith(')')) return 'return'
 }
 
-export function SourceEvidence({ block, language, jump, follow, onEvidenceLine }: Props) {
+export function SourceEvidence({ all, block, language, jump, follow, onEvidenceLine }: Props) {
   const { evidenceRows } = useReaderPreferences().settings
   const id = useId()
   const [expanded, setExpanded] = useState(false)
@@ -47,7 +48,7 @@ export function SourceEvidence({ block, language, jump, follow, onEvidenceLine }
   const preview = evidenceRows === defaults.evidenceRows && summary && !block.partial && !block.rangesPartial
     ? initial.filter(item => item.kind !== 'return' && item.kind !== 'guard')
     : initial
-  const visible = expanded ? facts : preview
+  const visible = all || expanded ? facts : preview
   const condensed = preview.length < initial.length
   const firstHidden = condensed ? initial.findIndex(item => !preview.includes(item)) : evidenceRows
   const button = useEvidenceButtons(onEvidenceLine, visible.length)
@@ -64,6 +65,7 @@ export function SourceEvidence({ block, language, jump, follow, onEvidenceLine }
     ? (expanded ? 'Hide' : 'Show') + ' source evidence (' + facts.length + ')'
     : expanded ? 'Show fewer' : 'Show ' + remaining + ' more'
   return <>
+    {!!visible.length && <h4 className="source-heading">Line by line</h4>}
     <ol className="source-facts" hidden={!visible.length} id={id} aria-label="Source evidence">
       {visible.map(({ kind, label, line, targetLine, targetOffset }, index) => {
         const prefix = python && kind === 'throw' ? 'raise' : kind
@@ -89,7 +91,7 @@ export function SourceEvidence({ block, language, jump, follow, onEvidenceLine }
         </li>
       })}
     </ol>
-    {remaining > 0 && <button className="action context-disclosure" aria-controls={id} aria-expanded={expanded}
+    {!all && remaining > 0 && <button className="action context-disclosure" aria-controls={id} aria-expanded={expanded}
       onClick={event => {
         if (expanded) event.currentTarget.focus()
         setExpanded(!expanded)

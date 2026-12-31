@@ -6,7 +6,7 @@ const sections = [
   ['Typography', 'reading'],
   ['Editor display', 'M3 3h14v11H3zM7 17h6m-3-3v3M7 3v11'],
   ['Summaries', 'M3 4h14M3 8h9M3 12h14M3 16h6'],
-  ['Context', 'M3 3h14v14H3zM11 3v14m3-10h.3M14 10h.3'],
+  ['Explain', 'M3 3h14v14H3zM11 3v14m3-10h.3M14 10h.3'],
   ['Privacy', 'lock'],
   ['Code & editing', 'code'],
   ['Shortcuts', 'M6 6v8a2 2 0 1 1-2-2h12a2 2 0 1 1-2 2V6a2 2 0 1 1 2 2H4a2 2 0 1 1 2-2Z'],

@@ -149,7 +149,7 @@ export function commands(actions: Commands) {
         undefined, 'whole function method folded source')
       if (workspace.canSelectBlockMatches) add('Select matches in current block', 'Editor', () => editor('selectBlockMatches'),
         undefined, 'all occurrences literal selection function method')
-      add('Toggle block context', 'Panels', () => toggle('context'), 'F8', 'evidence imports')
+      add('Explain', 'Panels', () => toggle('context'), 'F8', 'toggle block context evidence imports')
       add(workspace.fileSummaries ? 'Hide file summaries' : 'Show file summaries', 'Reading',
         workspace.toggleFileSummaries, undefined, 'session functions methods')
       add('Browse block summaries', 'Editor', workspace.browseBlocks, readingKey('browseBlocks'), 'search functions methods digest')

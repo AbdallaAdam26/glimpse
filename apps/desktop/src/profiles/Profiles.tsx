@@ -1,6 +1,6 @@
 import { keySummary } from '../readingKeyLabels'
 import { useLayoutEffect, useRef, useState, type Ref } from 'react'
-import { blockTreatments, contextSides, cursorLabel, evidenceLabel, summaryPlacements, widthLabel } from '../readerSettings'
+import { blockTreatments, contextSides, cursorLabel, evidenceLabel, explainStyles, summaryPlacements, widthLabel } from '../readerSettings'
 import { tabSummary } from '../tabWidths'
 import { ConfirmHistory } from '../history/ConfirmHistory'
 import type { useReaderSettings } from '../useReaderSettings'
@@ -105,6 +105,7 @@ export function Profiles({ settings, save, status, close, backButton }: Props) {
               <span>Summary placement · {summaryPlacements[selected.settings.summaryPlacement]} {!selected.settings.blockSummaries && ' (summaries off)'}</span>
               <span>Trade-off hints · {selected.settings.tradeoffHints ? 'On' : 'Off'}</span>
               <span>Evidence rows · {evidenceLabel(selected.settings.evidenceRows)}</span>
+              <span>Explain style · {explainStyles[selected.settings.explainStyle]}</span>
               <span>Context side · {contextSides[selected.settings.contextSide]}</span>
               <span>Explanation size · {selected.settings.explanationSize} px</span>
               <span>Peek insights · {selected.settings.peekInsights ? 'On' : 'Off'}</span>

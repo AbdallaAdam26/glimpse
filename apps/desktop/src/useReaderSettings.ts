@@ -63,5 +63,5 @@ export const ReaderPreferences = createContext<(ReturnType<typeof useReaderSetti
 export function useReaderPreferences() {
   const reader = useContext(ReaderPreferences)
   if (!reader) throw new Error('Reader preferences unavailable')
-  return reader
+  return { ...reader, explainStyle: reader.settings.explainStyle }
 }

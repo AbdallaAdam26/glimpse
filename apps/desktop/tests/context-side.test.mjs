@@ -16,7 +16,7 @@ test('Context opens on the saved side and profiles preserve only an explicit lef
   const panel = page.getByRole('complementary', { name: 'Context' })
   const startX = (await page.locator('.workspace').boundingBox()).x
   const evidence = panel.getByRole('list', { name: 'Source evidence' })
-  await panel.getByRole('button', { name: 'Show source evidence (1)' }).press('Enter')
+  await panel.getByRole('button', { name: 'Source evidence' }).press('Enter')
   await evidence.getByRole('button', { name: 'return 42, line 1' }).waitFor()
   assert.equal((await panel.boundingBox()).x, startX)
   await click('Reading')

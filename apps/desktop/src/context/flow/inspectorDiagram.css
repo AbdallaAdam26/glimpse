@@ -1,0 +1,88 @@
+#context .inspect-diagram {
+  container: explain / inline-size;
+  --wire: color-mix(in srgb, var(--ink) 32%, transparent);
+  --rim: color-mix(in srgb, var(--ink) 9%, transparent);
+  --wash: color-mix(in srgb, var(--ink) 4%, transparent);
+  --quiet: color-mix(in srgb, var(--ink) 55%, var(--dim));
+  margin: 16px 4px;
+  font-size: 12px;
+}
+#context .inspect-diagram small { font: 400 11px/1.35 system-ui; color: var(--dim) }
+#context .inspect-modes { display: flex; align-items: center; gap: 3px; margin-bottom: 9px }
+#context .inspect-modes button {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500;
+  color: var(--dim); border-radius: 7px; padding: 6px 9px;
+}
+#context .inspect-modes button[aria-pressed=true] {
+  color: var(--ink); background: linear-gradient(var(--rim),var(--wash)),var(--glass);
+  box-shadow: inset 0 1px var(--rim), 0 1px 3px #0001;
+}
+#context .inspect-modes button[aria-label=Diagram] { margin-left: auto; padding: 6px }
+#context .inspect-canvas {
+  border-radius: 12px; padding: 12px 9px;
+  background: linear-gradient(145deg,var(--wash),transparent 80%),var(--glass);
+  box-shadow: inset 0 1px var(--rim),inset 0 0 0 1px var(--wash),0 4px 12px #00000008;
+}
+#context .inspect-canvas > small { display: block; margin: 2px 9px 8px }
+#context .inspect-canvas > p { margin: 8px; color: var(--dim); line-height: 1.5 }
+#context .inspect-node { min-width: 0; display: flex; position: relative; border-radius: 7px }
+#context .inspect-node button {
+  display: flex; align-items: center; min-width: 0; flex: 1; gap: 10px;
+  padding: 7px 8px; min-height: 34px; border-radius: inherit; cursor: pointer;
+  background: transparent; color: var(--ink); border: 0; text-align: start;
+  font: 400 12px/1.5 var(--glimpse-code-font, ui-monospace, Menlo, monospace);
+}
+#context .inspect-node svg { flex: none; color: var(--quiet) }
+#context .inspect-node[data-kind=decision] svg { fill: var(--rim); color: var(--ink) }
+#context .inspect-node[data-kind=exit] button { color: var(--quiet) }
+#context .inspect-node[data-kind=origin] button, #context .inspect-end button { font-weight: 550 }
+#context .inspect-node bdi { min-width: 0; overflow-wrap: anywhere }
+#context .inspect-node small { white-space: nowrap; margin-left: auto; font-variant-numeric: tabular-nums }
+#context .inspect-node button.inspect-follow { flex: none; padding: 6px }
+#context .inspect-node[data-active] { background: var(--rim) }
+#context .inspect-node button:hover { background: var(--hover) }
+#context .inspect-node button:active { background: var(--press) }
+#context .inspect-node button:focus-visible { outline: 1px solid var(--ink); outline-offset: -1px }
+
+/* Every connection meets the centre of the leading glyph, including wrapped lines. */
+#context :is(.inspect-fork,.inspect-binding,.inspect-steps,.inspect-links) { position: relative }
+#context .inspect-fork > .inspect-node, #context .inspect-binding > .inspect-node { margin-bottom: 0 }
+#context .inspect-fork { display: grid; grid-template-columns: 31px minmax(0,1fr) }
+#context .inspect-fork > .inspect-node { grid-column: 1/-1 }
+#context .inspect-route { grid-column: 2; display: flex; align-items: center; gap: 3px; position: relative }
+#context .inspect-route .inspect-node { flex: 1 }
+#context .inspect-route::before, #context .inspect-links > div + div .inspect-node::before {
+  content: ''; position: absolute; width: 12px; height: 50%; left: -16px; top: 0;
+  border: solid var(--wire); border-width: 0 0 1px 1px; border-bottom-left-radius: 9px;
+}
+#context .inspect-route::after, #context .inspect-fork > .inspect-node::after,
+#context .inspect-binding .inspect-node::after, #context .inspect-steps .inspect-node:not(:last-child)::after,
+#context .inspect-links > .inspect-node:has(+ div)::after {
+  content: ''; position: absolute; left: 15px; top: calc(50% + 10px);
+  bottom: -7px; border-left: 1px solid var(--wire); pointer-events: none;
+}
+#context .inspect-route::after { left: -16px; top: 0; bottom: 0 }
+#context .inspect-continue { text-align: center; padding: 2px 0; grid-column: 1 }
+#context .inspect-fork + * > .inspect-node:first-child::before,
+#context .inspect-steps .inspect-node + .inspect-node::before {
+  content: ''; position: absolute; left: 15px; top: 0; height: calc(50% - 10px); border-left: 1px solid var(--wire);
+}
+#context .inspect-links > div + div { margin-left: 15px; padding-left: 16px }
+#context .inspect-links > div + div .inspect-node:not(:last-child)::after {
+  content: ''; position: absolute; left: -16px; top: 0; bottom: 0; border-left: 1px solid var(--wire);
+}
+#context .inspect-links + .inspect-links { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--rim) }
+#context .inspect-canvas[data-mode=Calls] .inspect-links > .inspect-node { background: var(--rim); margin-block: 5px }
+@container explain (max-width: 302px) {
+  #context .inspect-modes button { padding-inline: 7px; gap: 4px }
+  #context .inspect-canvas { padding-inline: 4px }
+  #context .inspect-node button { gap: 6px }
+}
+@container explain (max-width: 248px) {
+  #context .inspect-modes button[aria-pressed] svg { display: none }
+}
+@media (forced-colors: active) {
+  #context .inspect-node[data-active], #context .inspect-modes button[aria-pressed=true] { outline: 2px solid Highlight }
+}
+#context .explain-expanded { flex: 1; width: min(100%, 780px); align-self: center; box-sizing: border-box }
+#context .explain-expanded h3 { margin: 4px; font: 550 14px/1.5 var(--glimpse-code-font, monospace) }

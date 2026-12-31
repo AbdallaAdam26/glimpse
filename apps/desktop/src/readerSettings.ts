@@ -13,6 +13,7 @@ export const blockTreatments = {
   guides: 'Indent guides',
 }
 
+export const explainStyles = { editorial: 'Editorial', visual: 'Visual', interactive: 'Interactive' }
 export const contextSides = { right: 'Right', left: 'Left' }
 export const summaryPlacements = { bottom: 'Bottom line', inline: 'Inline', file: 'Entire file' }
 export const cursorStyles = { wide: 'Wide', underline: 'Underline' }
@@ -34,6 +35,7 @@ export type Settings = Typography & {
   display: ReaderDisplay
   blockTreatment: keyof typeof blockTreatments
   blockSummaries: boolean
+  explainStyle: keyof typeof explainStyles
   contextSide: keyof typeof contextSides
   summaryPlacement: keyof typeof summaryPlacements
   tradeoffHints: boolean
@@ -55,6 +57,7 @@ export const defaults: Settings = {
   ...standardType,
   blockTreatment: 'minimal',
   blockSummaries: true,
+  explainStyle: 'editorial',
   contextSide: 'right',
   summaryPlacement: 'bottom',
   tradeoffHints: true,
@@ -109,6 +112,8 @@ export function readSettings(value: unknown): Settings | undefined {
   if (!validTreatment(blockTreatment)) return
   const blockSummaries = 'blockSummaries' in value ? value.blockSummaries : defaults.blockSummaries
   if (typeof blockSummaries !== 'boolean') return
+  const explainStyle = 'explainStyle' in value ? value.explainStyle : defaults.explainStyle
+  if (explainStyle !== 'editorial' && explainStyle !== 'visual' && explainStyle !== 'interactive') return
   if ('contextSide' in value && value.contextSide !== 'left') return
   const contextSide = 'contextSide' in value ? 'left' : defaults.contextSide
   let summaryPlacement = defaults.summaryPlacement
@@ -135,7 +140,7 @@ export function readSettings(value: unknown): Settings | undefined {
   if (!validDisplay(display)) return
   return {
     readingKeys, defaultLevel, previewLines, evidenceRows, explanationSize, fontSize, ...typography, display,
-    blockTreatment, blockSummaries, contextSide, summaryPlacement, tradeoffHints, peekInsights,
+    blockTreatment, blockSummaries, explainStyle, contextSide, summaryPlacement, tradeoffHints, peekInsights,
     symbolBreadcrumbs, smartPairs, localCompletions, focusDimming, contextLimitKiB,
   }
 }
@@ -143,7 +148,7 @@ export function readSettings(value: unknown): Settings | undefined {
 export function storedSettings(settings: Settings) {
   const {
     readingKeys, defaultLevel, previewLines, evidenceRows, explanationSize, fontSize, display,
-    blockTreatment, blockSummaries, contextSide, summaryPlacement, tradeoffHints, peekInsights,
+    blockTreatment, blockSummaries, explainStyle, contextSide, summaryPlacement, tradeoffHints, peekInsights,
     symbolBreadcrumbs, smartPairs, localCompletions, focusDimming, contextLimitKiB,
   } = settings
   const base = {
@@ -157,6 +162,7 @@ export function storedSettings(settings: Settings) {
     ...(contextLimitKiB !== 0 && { contextLimitKiB }),
     ...(blockTreatment !== defaults.blockTreatment && { blockTreatment }),
     ...(!blockSummaries && { blockSummaries }),
+    ...(explainStyle !== defaults.explainStyle && { explainStyle }),
     ...(contextSide === 'left' && { contextSide }),
     ...(summaryPlacement !== defaults.summaryPlacement && { summaryPlacement }),
     ...(!tradeoffHints && { tradeoffHints }),

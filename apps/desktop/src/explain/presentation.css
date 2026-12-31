@@ -1,0 +1,14 @@
+#context header .explain-view[aria-pressed=true] { background: var(--active); color: var(--ink) }
+#context .explain-presentation { padding-inline: 6px; margin: 10px 0 22px; line-height: 1.55; min-width: 0 }
+#context .explain-presentation .inspect-diagram { margin-inline: 0 }
+#context .explain-presentation .example-unavailable { margin: 16px 0; font-size: 12px; color: var(--dim) }
+#context .explain-page h4.explain-page-title { margin: 14px 6px 10px; font-size: 14px; color: var(--ink) }
+#context .explain-page .inspect-modes button { padding-inline: 6px }
+#context .explain-page .source-heading { margin-top: 14px }
+#context .explain-page .block-connections { margin-top: 14px }
+#context .explain-page .source-facts .evidence code { font-size: 12px }
+#context .explain-page .source-facts [data-pair=exit] .evidence { grid-template-columns: auto auto auto; gap: 6px }
+@container context-tools (max-width: 367px) {
+  #context header button.action { padding-inline: 4px; min-width: 24px }
+  #context header:has(.explain-view) .block-steps { display: none }
+}

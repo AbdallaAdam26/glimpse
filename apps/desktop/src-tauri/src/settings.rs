@@ -28,6 +28,7 @@ const INVALID: &str = concat!(
     "readingKeys (seven distinct lowercase ASCII letters or digits), ",
     "boolean smartPairs, localCompletions (true only), integer previewLines (1–5), ",
     "integer evidenceRows (0, 3, 5 or 10), boolean blockSummaries, summaryPlacement (inline or file), contextSide (left), ",
+    "explainStyle (editorial, visual or interactive), ",
     "symbolBreadcrumbs (true only), peekInsights (false only), tradeoffHints (false only), ",
     "blockTreatment (minimal, document, bordered or guides), focusDimming (off, subtle or medium) ",
     "and integer contextLimitKiB (0, 8, 32 or 128)."
@@ -79,6 +80,15 @@ enum SummaryPlacement {
     Bottom,
     Inline,
     File,
+}
+
+#[derive(Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+enum ExplainStyle {
+    #[default]
+    Editorial,
+    Visual,
+    Interactive,
 }
 
 #[derive(Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
@@ -175,6 +185,12 @@ pub struct ReaderSettings {
     context_side: ContextSide,
     #[serde(
         default,
+        deserialize_with = "typography::from_string",
+        skip_serializing_if = "is_default"
+    )]
+    explain_style: ExplainStyle,
+    #[serde(
+        default,
         deserialize_with = "require_literal::<true, _>",
         skip_serializing_if = "is_default"
     )]
@@ -225,6 +241,7 @@ impl Default for ReaderSettings {
             block_summaries: enabled_by_default(),
             summary_placement: SummaryPlacement::default(),
             context_side: ContextSide::default(),
+            explain_style: ExplainStyle::default(),
             symbol_breadcrumbs: false,
             peek_insights: enabled_by_default(),
             tradeoff_hints: enabled_by_default(),

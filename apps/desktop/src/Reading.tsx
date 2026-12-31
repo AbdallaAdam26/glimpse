@@ -8,7 +8,7 @@ import { LevelOptions, WorkspaceLevelControl } from './WorkspaceLevelControl'
 import type { WorkspaceLevel } from './useWorkspaceLevel'
 import { DisplayControls } from './DisplayControls'
 import { TypographyControls } from './TypographyControls'
-import { blockTreatments, contextSides, defaults, evidenceCounts, evidenceLabel, explanationSizes, previewCounts, summaryPlacements, type Settings } from './readerSettings'
+import { blockTreatments, contextSides, defaults, evidenceCounts, evidenceLabel, explainStyles, explanationSizes, previewCounts, summaryPlacements, type Settings } from './readerSettings'
 import type { useReaderSettings } from './useReaderSettings'
 import { Profiles } from './profiles/Profiles'
 import { readingControls, useReadingSearch } from './readingSearch'
@@ -17,6 +17,12 @@ import { SettingsHeading, SettingsIndex } from './SettingsIndex'
 import './reading.css'
 
 const saveError = 'Couldn’t save settings. Changes apply only to this session.'
+
+const styleHints = {
+  editorial: 'Read a step-by-step explanation with diagrams where helpful.',
+  visual: 'Start with a diagram and follow each step back to the code.',
+  interactive: 'Try a simulated example when available. Otherwise, read the explanation.',
+}
 
 type Props = Omit<ReturnType<typeof useReaderSettings>, 'focus'> & {
   inFile: boolean
@@ -165,6 +171,15 @@ export function Reading({ inFile, settings, status, save, fileSummaries, setFile
             onChange={event => save({ ...settings, tradeoffHints: event.target.checked })} />
         </label>}
         {!query && <SettingsHeading index={4} />}
+        {matches('Explain style') && <>
+          <label>Explain style
+            <select value={settings.explainStyle} aria-describedby="explain-style-hint"
+              onChange={event => save({ ...settings, explainStyle: event.target.value as Settings['explainStyle'] })}>
+              {Object.entries(explainStyles).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
+          <p id="explain-style-hint">{styleHints[settings.explainStyle]}</p>
+        </>}
         <div className="reading-pair">
           {matches('Evidence rows') && <label>Evidence rows
             <select value={settings.evidenceRows}
