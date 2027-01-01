@@ -125,6 +125,7 @@ test('Tab uses the indentation a file already has', () => {
 test('Assertions say what has to be true', () => {
   const said = [
     ['assert_eq', 'read(a, 4).unwrap(), "x"', '`read(a, 4)` equals `"x"`'],
+    ['assert_eq', 'read::<u8, Vec<u16>>(), 1 << 2', '`read::<u8, Vec<u16>>()` equals `1 << 2`'],
     ['assert_ne', 'a, b', '`a` is different from `b`'],
     ['assert', 'check("x", 3).is_err()', '`check("x", 3)` fails'],
     ['assert', '!names.is_empty(), "no names"', '`names` isn’t empty'],

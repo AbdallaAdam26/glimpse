@@ -53,9 +53,14 @@ function chain(doc: Text, node: Node): string | undefined {
   return owner && owner + '.' + doc.sliceString(field.from, field.to)
 }
 
+/** Puts code on one line without touching the text inside quotes. */
+function oneLine(source: string) {
+  return source.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])'|\s+/g, part => part.trim() ? part : ' ')
+}
+
 function assertion(doc: Text, macro: Node): { macro: string; source: string } | undefined {
   const found = /^(assert(?:_eq|_ne)?)!\s*[([{]([\s\S]*)[)\]}]$/.exec(doc.sliceString(macro.from, Math.min(macro.to, macro.from + 600)).replace(/;$/, ''))
-  return found ? { macro: found[1], source: found[2].replace(/\s+/g, ' ').replace(/,\s*$/, '').trim() } : undefined
+  return found ? { macro: found[1], source: oneLine(found[2]).replace(/,\s*$/, '').trim() } : undefined
 }
 
 const branching = new Set(['IfExpression', 'MatchExpression', 'ForExpression', 'WhileExpression', 'LoopExpression', 'Block', 'UnsafeBlock'])
@@ -83,7 +88,7 @@ export function rememberRustActions(block: BlockContext, doc: Text, root: Node, 
       const value = node.firstChild
       const last = node.parent?.from === body.from && node.nextSibling?.name === '}' && !node.getChild(';')
       if (last && !branching.has(value.name) && value.name !== 'ReturnExpression' && value.name !== 'MacroInvocation') {
-        const source = doc.sliceString(value.from, Math.min(value.to, value.from + 300)).replace(/\s+/g, ' ')
+        const source = oneLine(doc.sliceString(value.from, Math.min(value.to, value.from + 300)))
         actions.push({ kind: 'result', ...lines(value), source })
         return
       }

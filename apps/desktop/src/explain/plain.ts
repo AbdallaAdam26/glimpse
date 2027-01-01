@@ -7,6 +7,8 @@ export function code(text: string) {
 export function split(text: string, pattern: RegExp) {
   const parts: string[] = []
   let depth = 0
+  // Rust lists types as `read::<u8, u16>()`, where the comma separates nothing else.
+  let types = 0
   let quote = ''
   let start = 0
   for (let index = 0; index < text.length; index++) {
@@ -17,7 +19,9 @@ export function split(text: string, pattern: RegExp) {
     } else if (char === '"' || char === "'" || char === '`') quote = char
     else if ('([{'.includes(char)) depth++
     else if (')]}'.includes(char)) depth--
-    else if (!depth) {
+    else if (char === '<' && (types || text.slice(index - 2, index) === '::')) types++
+    else if (char === '>' && types && text[index - 1] !== '-') types--
+    else if (!depth && !types) {
       pattern.lastIndex = index
       const found = pattern.exec(text)
       if (!found) continue

@@ -147,13 +147,13 @@ export async function rustStepChecks(t, page, { mount }) {
 
   await t.test('A Rust test reads as a sentence with its checks', async () => {
     await mount(lines('#[test]', 'fn a_key_is_never_saved() {', '    let text = saved().unwrap();',
-      '    assert!(!text.contains("key"), "leaked");', '    assert_eq!(', '        load(), 1,', '    );', '}'), 'key.rs')
+      '    assert!(!text.contains("key"), "leaked");', '    assert_eq!(', '        load(), "a  b",', '    );', '}'), 'key.rs')
     await page.evaluate(() => jump({ line: 3 }))
     await page.waitForFunction(() => contexts.at(-1)?.name === 'a_key_is_never_saved')
     const result = await page.evaluate(() => explain('key.rs'))
     assert.equal(result.summary, 'A test: a key is never saved. It makes 2 checks.')
     assert.deepEqual(rows(result).slice(-2), [
-      [4, 'Expects that `text.contains("key")` isn’t true.'], [5, 'Expects that `load()` equals `1`.'],
+      [4, 'Expects that `text.contains("key")` isn’t true.'], [5, 'Expects that `load()` equals `"a  b"`.'],
     ])
   })
 }
