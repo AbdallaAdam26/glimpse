@@ -11,12 +11,14 @@ import { lineEndings, serialize } from '../editor/endings'
 import { supportsContext } from '../editor/languages'
 import type { Found } from '../editor/definition'
 import { outline, type OutlineItem } from '../editor/outline'
+import type { Suggestion } from '../editor/suggestions'
 import { find } from './FindPanel'
 import { evidence, explained, showExplained, showLines, showThings, things, type Lines, type Thing } from './highlight'
 import { goToLine, openGoToLine } from './GoToLine'
 import { indentation } from './indent'
 import { codeLanguage } from './languages'
 import { links, type Hint } from './links'
+import { places, problems, suggestions } from './typing'
 import { appearance } from './theme'
 import './code.css'
 
@@ -50,6 +52,7 @@ type Props = {
   onOutline: (items: OutlineItem[]) => void
   onFollow: (found: Found) => void
   onPeek: (found: Found) => Promise<Hint | null>
+  onNames: (specifier: string) => Promise<Suggestion[]>
   ref: Ref<CodeHandle>
 }
 
@@ -74,12 +77,12 @@ const wrapping = new Compartment()
 const locking = new Compartment()
 const fileLimit = 400_000
 
-export default function CodeView({ path, initialText, kept, wrap, locked, target, onChange, onFocus, onBlock, onOutline, onFollow, onPeek, ref }: Props) {
+export default function CodeView({ path, initialText, kept, wrap, locked, target, onChange, onFocus, onBlock, onOutline, onFollow, onPeek, onNames, ref }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView>(null)
-  const notify = useRef({ onChange, onFocus, onBlock, onOutline, onFollow, onPeek, target })
+  const notify = useRef({ onChange, onFocus, onBlock, onOutline, onFollow, onPeek, onNames, target })
 
-  useLayoutEffect(() => { notify.current = { onChange, onFocus, onBlock, onOutline, onFollow, onPeek, target } })
+  useLayoutEffect(() => { notify.current = { onChange, onFocus, onBlock, onOutline, onFollow, onPeek, onNames, target } })
 
   useLayoutEffect(() => {
     const analyzed = supportsContext(path) && initialText.length <= fileLimit
@@ -105,11 +108,12 @@ export default function CodeView({ path, initialText, kept, wrap, locked, target
     const extensions = [
       lineEndings(initialText), history(), lineNumbers(), foldGutter({ markerDOM: foldMarker }), codeFolding(),
       highlightActiveLine(), highlightActiveLineGutter(), highlightSpecialChars(), indentation(initialText), closeBrackets(),
-      drawSelection(), indentOnInput(), bracketMatching(), highlightSelectionMatches(), find, goToLine,
+      drawSelection(), indentOnInput(), bracketMatching(), highlightSelectionMatches(), places, find, goToLine,
       codeLanguage(path), appearance, evidence, explained, things, wrapping.of(wrap ? EditorView.lineWrapping : []), locking.of([]),
       keymap.of([...closeBracketsKeymap, ...foldKeymap, { key: 'Mod-Alt-g', run: openGoToLine }, ...searchKeymap, ...historyKeymap, ...defaultKeymap, indentWithTab]),
       EditorView.contentAttributes.of({ 'aria-label': path.split(/[\\/]/).pop() ?? path, spellcheck: 'false' }),
       ...supportsContext(path) ? [links(path, found => notify.current.onFollow(found), found => notify.current.onPeek(found))] : [],
+      ...analyzed ? [suggestions(path, specifier => notify.current.onNames(specifier)), problems(path, initialText)] : [],
       EditorView.updateListener.of(update => {
         if (update.docChanged) {
           context.changed()

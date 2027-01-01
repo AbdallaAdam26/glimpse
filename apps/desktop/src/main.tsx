@@ -9,7 +9,7 @@ import type { OutlineItem } from './editor/outline'
 import { useAi } from './explain/ai'
 import type { Link } from './explain/connections'
 import { ExplainPanel } from './explain/ExplainPanel'
-import { describe, locate } from './explain/places'
+import { describe, locate, namesIn } from './explain/places'
 import { clamp, defaults, limits, usePreferences } from './preferences'
 import { Explorer, type Folder } from './shell/Explorer'
 import { Home, type Recent } from './shell/Home'
@@ -91,11 +91,16 @@ function App() {
     await files.open(relativePath, target)
   }
 
+  const here = () => doc && {
+    folder: folder?.id, path: doc.path, text: doc.text, relativePath: doc.relativePath,
+    opened: (relativePath: string) => docs.find(item => item.relativePath === relativePath)?.text,
+  }
+
   /** Goes to where a name in the code comes from, keeping the way back. */
   async function jumpTo(found: Found) {
-    if (!doc) return
-    const place = await locate(found, { folder: folder?.id, path: doc.path, text: doc.text, relativePath: doc.relativePath })
-      .catch(reason => String(reason))
+    const source = here()
+    if (!doc || !source) return
+    const place = await locate(found, source).catch(reason => String(reason))
     if (typeof place === 'string') return files.tell(place)
     const { line, column } = place
     const path = place.relativePath ?? doc.relativePath
@@ -145,8 +150,14 @@ function App() {
 
   const hover = useCallback((lines: Lines | null) => code.current?.show(lines), [])
   const mark = useCallback((things: Thing[]) => code.current?.mark(things), [])
-  const peek = useEffectEvent((found: Found) => doc
-    ? describe(found, { folder: folder?.id, path: doc.path, text: doc.text, relativePath: doc.relativePath }) : Promise.resolve(null))
+  const peek = (found: Found) => {
+    const source = here()
+    return source ? describe(found, source) : Promise.resolve(null)
+  }
+  const names = async (specifier: string) => {
+    const source = here()
+    return source ? namesIn(specifier, source).catch(() => []) : []
+  }
   const jump = useCallback((line: number) => code.current?.reveal(line), [])
   const showExplorer = !!folder && preferences.explorer
   const showPanel = !!doc && preferences.panel
@@ -202,7 +213,7 @@ function App() {
         {doc ? <Suspense fallback={null}>
           <CodeView key={doc.id} ref={code} path={doc.path} initialText={doc.initialText} kept={doc.kept} wrap={preferences.wrap} locked={files.locked} target={doc.target}
             onChange={text => files.change(doc.id, text)} onFocus={setFocus} onBlock={setBlock} onOutline={setOutline}
-            onFollow={found => void jumpTo(found)} onPeek={peek} />
+            onFollow={found => void jumpTo(found)} onPeek={peek} onNames={names} />
         </Suspense>
           : folder ? <div className="empty">
               <p>Pick a file on the left, or press <kbd>{command}P</kbd> to find one.</p>

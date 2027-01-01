@@ -4,8 +4,8 @@ import type { Node } from './enclosing'
 import { isPython, isRust, supportsAnalysis } from './languages'
 import { translatedReader, translatedLanguage, type Translated } from './moreLanguages'
 
-type Tree = ReturnType<typeof syntaxTree>
-type Language = 'js' | 'python' | 'rust' | Translated
+export type Tree = ReturnType<typeof syntaxTree>
+export type Language = 'js' | 'python' | 'rust' | Translated
 type Span = { from: number; to: number }
 
 /** A name in the code, and where to look for what it stands for. */
@@ -40,7 +40,7 @@ const scopes: Record<Language, RegExp> = {
 /** A function's or class's own name counts in the code around it, not inside. */
 const naming = /(?:Declaration|Definition|Item|Decl)$/
 const named = /^(?:VariableName|TypeName|JSXIdentifier|PropertyName|PrivatePropertyName|Identifier|TypeIdentifier|FieldIdentifier|FieldName|Name|DefName|Definition|VariableDefinition|TypeDefinition|BoundIdentifier|ScopeIdentifier)$/
-const classes = /^(?:Class|Struct|Union|Enum|Trait|Interface|Record)(?:Declaration|Definition|Specifier|Expression|Item)$/
+export const classes = /^(?:Class|Struct|Union|Enum|Trait|Interface|Record)(?:Declaration|Definition|Specifier|Expression|Item)$/
 /** Later lines can give the same name to something else. */
 const ordered = new Set<Language>(['rust', 'go', 'c'])
 
@@ -55,7 +55,7 @@ function previous(node: Node | null, name: string) {
   for (let at = node?.prevSibling; at; at = at.prevSibling) if (at.name === name) return at
 }
 
-function climb(node: Node, match: (node: Node) => boolean) {
+export function climb(node: Node, match: (node: Node) => boolean) {
   for (let at = node.parent; at; at = at.parent) if (match(at)) return at
 }
 
@@ -128,7 +128,7 @@ function climbAs(node: Node) {
   return previous(node, 'as') ?? (node.parent?.name === 'Pair' && node.parent.parent?.name === 'ForSpec' ? previous(node.parent, 'as') : undefined)
 }
 
-function container(language: Language, node: Node, text: (node: Node) => string): string | undefined {
+export function container(language: Language, node: Node, text: (node: Node) => string): string | undefined {
   if (language === 'go') {
     const receiver = climb(node, at => at.name === 'MethodDecl')?.getChild('Parameters')
     return receiver ? /(\w+)(?:\[[^\]]*\])?\s*\)$/.exec(text(receiver))?.[1] : undefined
@@ -208,8 +208,7 @@ export function definitions(doc: Text, tree: Tree, language: Language): Map<stri
   return index
 }
 
-function pick(list: Definition[], node: Node, language: Language) {
-  const pos = node.from
+export function pick(list: Definition[], pos: number, node: Node, language: Language) {
   const near = list.filter(({ scope, since }) => scope.from <= pos && pos <= scope.to && since <= pos &&
     // Names in a Python class are not visible inside its methods.
     !(scope.name === 'ClassDefinition' && climb(node, at => at.name === 'FunctionDefinition' && at.from > scope.from)))
@@ -265,11 +264,11 @@ export function definitionAt(doc: Text, tree: Tree, pos: number, path: string): 
       const object = text(first)
       if (language === 'js') {
         if (object === 'this') return mine()
-        const source = first.name === 'VariableName' ? pick(index.get(object) ?? [], node, language)?.source : undefined
+        const source = first.name === 'VariableName' ? pick(index.get(object) ?? [], node.from, node, language)?.source : undefined
         return source?.kind === 'import' && source.imported === null ? { ...span, name, ...source, imported: name } : null
       }
       if (object === (language === 'php' ? '$this' : 'self') || language === 'python' && object === 'cls') return mine()
-      const module = language === 'python' ? pick(index.get(object) ?? [], node, language)?.source : undefined
+      const module = language === 'python' ? pick(index.get(object) ?? [], node.from, node, language)?.source : undefined
       return module?.kind === 'elsewhere' && module.original === '' ? elsewhere(undefined, module.within) : null
     }
     case 'FieldExpression': return first.from === node.from ? pickBare() : /^(?:self|this)$/.test(text(first)) ? mine() : null
@@ -279,7 +278,7 @@ export function definitionAt(doc: Text, tree: Tree, pos: number, path: string): 
       const object = text(first)
       const receiver = climb(node, at => at.name === 'MethodDecl')?.getChild('Parameters')
       if (receiver && new RegExp('^\\(\\s*' + object.replace(/\W/g, '') + '\\b').test(text(receiver))) return mine()
-      if (first.name !== 'VariableName' || pick((index.get(object) ?? []).filter(item => item.scope.name !== 'SourceFile'), node, language)) return null
+      if (first.name !== 'VariableName' || pick((index.get(object) ?? []).filter(item => item.scope.name !== 'SourceFile'), node.from, node, language)) return null
       const imported = new RegExp('(?:\\b' + object.replace(/\W/g, '') + '\\s+"([^"\\n]+)"|"((?:[^"\\n]*/)?' + object.replace(/\W/g, '') + ')")')
         .exec(doc.sliceString(0, Math.min(doc.length, 20_000)))
       const folder = (imported?.[1] ?? imported?.[2])?.split('/').at(-1)
@@ -287,7 +286,7 @@ export function definitionAt(doc: Text, tree: Tree, pos: number, path: string): 
     }
     case 'MethodName': {
       const object = parent.prevSibling?.name === '.' ? parent.prevSibling.prevSibling : parent.prevSibling
-      if (!object) return here(pick(list, node, language)) ?? mine()
+      if (!object) return here(pick(list, node.from, node, language)) ?? mine()
       return object.name === 'this' ? mine() : /^[A-Z]\w*$/.test(text(object)) ? ofType(text(object)) : null
     }
     case 'ScopedIdentifier':
@@ -307,7 +306,7 @@ export function definitionAt(doc: Text, tree: Tree, pos: number, path: string): 
 
   function pickBare(): Found | null {
     const visible = list.filter(item => !item.member || language === 'java' || language === 'c')
-    const found = pick(visible, node, language)
+    const found = pick(visible, node.from, node, language)
     if (found) return here(found)
     if (language === 'js' || language === 'python') return null
     const called = /^(?:CallExpression|CallExpr)$/.test(parent!.name) && parent!.firstChild?.from === node.from
