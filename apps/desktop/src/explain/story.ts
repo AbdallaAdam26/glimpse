@@ -18,7 +18,7 @@ export const isPerson = (name: string) => people.test(spoken(name).split(' ').at
 export function thingFor({ loop, rows }: Tracks): Thing {
   const name = spoken(loop?.item ?? '').split(' ').at(-1)!
   const does = rows[0].does
-  if (/`[\w$.]*(?:mail|sms|notif|message|remind)[\w$.]*`/i.test(does) || /^(?:e?mail|message|notification|invite|reminder)$/.test(name)) return 'mail'
+  if (/`[\w$.>-]*(?:mail|sms|notif|message|remind)[\w$.>-]*`/i.test(does) || /^(?:e?mail|message|notification|invite|reminder)$/.test(name)) return 'mail'
   if (people.test(name)) return 'person'
   if (/^(?:file|path|doc|document|page|note|post|article|line|row|entry|source|module)$/.test(name)) return 'page'
   if (/^(?:order|product|item|package|parcel|asset|bundle)$/.test(name) && loop?.named) return 'box'
@@ -39,7 +39,7 @@ const done: Array<[RegExp, string]> = [[/^(?:send|notify|post|publish|emit)/, 'S
 export function status({ ends, halts, does }: Row) {
   if (ends === 'failed') return 'Failed'
   if (ends === 'left') return halts ? 'Ends the loop' : 'Skipped'
-  const calls = [...does.matchAll(/runs `(?:[\w$]+\.)*([\w$]+)`/g)].map(match => match[1])
+  const calls = [...does.matchAll(/runs `(?:[\w$]+(?:\.|->|::))*([\w$]+)`/g)].map(match => match[1])
   for (const call of calls) for (const [pattern, word] of done) if (pattern.test(call)) return word
   return /adds to `/.test(does) ? 'Added' : 'Done'
 }
@@ -64,7 +64,7 @@ export function lead(picture: Picture): string {
   }
   const checks = rows.length - 1
   const then = rows.at(-1)!.does
-  const handed = /^answers `([\w$.]+)\(.*`$/.exec(then)
+  const handed = /^answers `((?:[\w$.:]|->)+)\(.*`$/.exec(then)
   if (checks > 1) return 'Makes ' + checks + ' checks in order. The first one that applies decides what happens.'
   return 'Makes one check. If it doesn’t apply, ' + (handed ? code(handed[1]) + ' gives the answer.' : 'it ' + then + '.')
 }

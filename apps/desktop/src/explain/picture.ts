@@ -1,7 +1,9 @@
 import type { BlockContext } from '../editor/blockContext'
-import { enclosing, type Node } from '../editor/enclosing'
+import { enclosing } from '../editor/enclosing'
 import { parseModule } from '../editor/parseModule'
-import { answer, code, condition, split } from './plain'
+import type { Shape as Node } from '../editor/shape'
+import { translationOf } from '../editor/translatedContext'
+import { answer, code, condition, split, type Truth } from './plain'
 
 /**
  * What the panel draws for a block, read from its syntax. Every step has to be understood:
@@ -61,36 +63,41 @@ function expressions(node: Node) {
   return found
 }
 
-const time = /(?:^now$|now\(\)$|time|date|expir|deadline|until|[a-z]At$|_at$)/i
+const time = /(?:^\$?now$|now\(\)$|time|date|expir|deadline|until|[a-z]At$|_at$)/i
 const span = /timeout|elapsed|duration|lifetime|runtime|times$/i
 const lists = /(?:map|cache|store|index|registry|lookup|table|dict|by[A-Z]\w*)$/i
 const finds = /^(?:get|read|find|load|lookup|fetch|peek)(?=[A-Z_]|$)/
-const simplePath = /^[A-Za-z_$][\w$]*(?:\??\.[A-Za-z_$][\w$]*)*$/
+const simplePath = /^[A-Za-z_$][\w$]*(?:(?:\??(?:\.|->)|::)[A-Za-z_$][\w$]*)*$/
+/** A field of something: `session.expiresAt`, or `session->expiresAt` in C and PHP. */
+const memberOf = /^([\w$]+)\??(?:\.|->)([\w$]+)$/
+const mapped = /^(?:Readonly)?(?:Weak)?(?:Map|Record)\b|^map\[|^(?:(?:Concurrent|Linked)?Hash|Concurrent|Sorted|Tree|Enum)Map\b/
 
 function short(text: string, limit = 64) {
-  const flat = text.replace(/\s+/g, ' ').trim()
+  const flat = text.replace(/\/\*[^]*?\*\/|\/\/[^\n"'`]*\n/g, ' ').replace(/\s+/g, ' ').trim()
   return flat.length > limit ? flat.slice(0, limit - 1).trimEnd() + '…' : flat
 }
 
 /** A condition in words, or where to find it when it's too tangled to read in a sentence. */
-function said(test: string, line: number, rust = false) {
+function said(test: string, line: number, rust: Truth = false) {
   const source = test.replace(/\s+/g, ' ').trim()
   const tangled = source.length > 90 || /\/[^/ ]+\/[a-z]*\.(?:test|exec)|[^=!<>]=[^=>]|=>/.test(source)
   const words = tangled ? undefined : condition(source, rust)
   return words ?? (tangled || source.length > 48 ? 'the check on line ' + line + ' passes' : code(source) + ' is true')
 }
 
-function reader(source: string) {
+export function reader(source: string, strict: Truth = false) {
   const text = (node: Node) => source.slice(node.from, node.to)
   const line = (node: Node) => {
     let count = 1
     for (let at = source.indexOf('\n'); at >= 0 && at < node.from; at = source.indexOf('\n', at + 1)) count++
     return count
   }
+  const lastLine = (node: Node) => line({ from: Math.max(node.from, node.to - 1) } as Node)
 
   function result(node: Node | null) {
     if (!node) return 'stops here'
     const value = unwrap(node)!
+    if (value.name === 'NoError') return 'finishes without an error'
     if (/^void\b/.test(text(value))) return 'answers nothing'
     if (/^JSX/.test(value.name)) {
       const tag = /^<([\w.]+)/.exec(text(value))?.[1]
@@ -102,7 +109,7 @@ function reader(source: string) {
   }
 
   function thrown(node: Node | null) {
-    const message = node && /\(\s*(["'`])((?:(?!\1)[^\\\n])+)\1/.exec(text(node))?.[2].replace(/\$\{[^{}]*\}/g, '…')
+    const message = node && /\(\s*(["'`])((?:(?!\1)[^\\\n])+)\1\s*[,)]/.exec(text(node))?.[2].replace(/\$\{[^{}]*\}|%[+#]?[a-z]/g, '…')
     return 'stops with an error' + (message ? ': “' + short(message) + '”' : node ? ': ' + code(short(text(node))) : '')
   }
 
@@ -116,15 +123,26 @@ function reader(source: string) {
     if (node.name === 'BreakStatement') return { kind: 'stop', text: 'ends the loop', line: line(node) }
   }
 
+  /** The name of what a call runs. */
+  function called(value: Node) {
+    const callee = value.firstChild && short(text(value.firstChild), 40)
+    return callee ? simplePath.test(callee) ? callee : /(?:\.|->|::)([\w$]+)$/.exec(text(value.firstChild!))?.[1] : undefined
+  }
+
   /** What a plain statement does, or undefined when it's more than one plain step. */
   function action(node: Node): string | null | undefined {
     if (node.name === 'VariableDeclaration') return null
+    if (node.name === 'TypeAliasDeclaration') return null
+    if (node.name === 'AddStatement') return 'adds to ' + code(text(node.firstChild!))
+    if (node.name === 'DeferStatement' || node.name === 'GoStatement') {
+      const value = node.getChild('CallExpression')
+      const name = value && called(value)
+      return name ? node.name === 'GoStatement' ? 'starts ' + code(name) + ' without waiting' : 'runs ' + code(name) + ' at the very end' : undefined
+    }
     if (node.name !== 'ExpressionStatement') return
     const value = unwrap(expressions(node)[0])
     if (value?.name === 'CallExpression') {
-      const callee = value.firstChild && short(text(value.firstChild), 40)
-      if (!callee) return
-      const method = simplePath.test(callee) ? callee : /\.([\w$]+)$/.exec(text(value.firstChild!))?.[1]
+      const method = called(value)
       return method && 'runs ' + code(method)
     }
     if (value?.name === 'AssignmentExpression' || value?.name === 'PostfixExpression') {
@@ -159,7 +177,7 @@ function reader(source: string) {
   }
 
   function holds(test: Node) {
-    return said(text(test), line(test))
+    return said(text(test), line(test), strict)
   }
 
   /** `const name = value`, one at a time. */
@@ -171,14 +189,14 @@ function reader(source: string) {
     return { name: text(names[0]), value: unwrap(values[0])!, line: line(node) }
   }
 
-  return { text, line, result, exit, action, statements, guard, holds, binding }
+  return { text, line, lastLine, short, called, result, exit, action, statements, guard, holds, binding }
 }
 
-type Reader = ReturnType<typeof reader>
+export type Reader = ReturnType<typeof reader>
 
 /* A lookup, the thing it finds, and a comparison: shown as one connected picture. */
 
-const missing = /^(?:!\s*([\w$.]+)|([\w$.]+)\s*={2,3}\s*(?:undefined|null))$/
+const missing = /^(?:!\s*([\w$.]+(?:->[\w$]+)*)|([\w$.]+(?:->[\w$]+)*)\s*={2,3}\s*(?:undefined|null|nil|NULL|nullptr))$/
 const kindCheck = /^typeof\s+([\w$.]+)\s*!={1,2}\s*["'](\w+)["']$/
 const noField = /^!\s*\(\s*["']([\w$]+)["']\s+in\s+([\w$]+)\s*\)$/
 
@@ -195,6 +213,8 @@ function scene(read: Reader, params: Map<string, string>, body: Node, statements
   let lookup: Scene['lookup']
   const fields: Field[] = []
   const aliases = new Map<string, string>()
+  /** Go's second answer from a lookup, which says whether it found anything. */
+  let located: string | undefined
   const known = new Map<string, string>()
   const runs: string[] = []
   const guards: Array<{ parts: string[]; test: Node; exit: NonNullable<ReturnType<Reader['exit']>>; line: number }> = []
@@ -205,8 +225,12 @@ function scene(read: Reader, params: Map<string, string>, body: Node, statements
       const { name, value } = found
       const source = short(text(value), 120)
       known.set(name, source)
-      const member = /^([\w$]+)\??\.([\w$]+)$/.exec(source)
-      if (!lookup) lookup = looksUp(read, params, name, value, found.line)
+      const member = memberOf.exec(source)
+      if (!lookup) {
+        lookup = looksUp(read, params, name, value, found.line)
+        const worked = lookup && step.getChild('FoundDefinition')
+        if (worked) located = text(worked)
+      }
       else if (member && member[1] === lookup.result) {
         fields.push({ name: member[2], alias: name })
         aliases.set(name, member[2])
@@ -228,7 +252,7 @@ function scene(read: Reader, params: Map<string, string>, body: Node, statements
   const owner = lookup?.result
   const field = (source: string) => {
     if (aliases.has(source)) return aliases.get(source)
-    const member = /^([\w$]+)\??\.([\w$]+)$/.exec(source)
+    const member = memberOf.exec(source)
     return member && member[1] === owner ? member[2] : undefined
   }
   const note = (name: string) => {
@@ -252,6 +276,10 @@ function scene(read: Reader, params: Map<string, string>, body: Node, statements
   const cases: Case[] = []
   for (const { parts, test, exit, line: where } of guards) {
     const [first] = parts
+    if (located && first === '!' + located && parts.length === 1) {
+      cases.push({ at: 'lookup', label: 'nothing is found', good: '`' + owner + '` was found', text: exit.text, line: where })
+      continue
+    }
     const lost = missing.exec(first)
     const kind = kindCheck.exec(first)
     const absent = noField.exec(first)
@@ -295,8 +323,8 @@ function looksUp(read: Reader, params: Map<string, string>, result: string, valu
   const { text } = read
   const literal = (source: string) => /^(["']).{1,24}\1$/.test(source)
   const usable = (source: string) => simplePath.test(source) && source.length < 32 || literal(source)
-  const isList = (source: string) => /^(?:Readonly)?(?:Weak)?(?:Map|Record)\b/.test(params.get(source) ?? '') ||
-    lists.test(source.split('.').at(-1)!)
+  const isList = (source: string) => mapped.test(params.get(source) ?? '') ||
+    lists.test(source.split(/\.|->/).at(-1)!)
   const found = (list: string, key: string, by?: string) => usable(key) && simplePath.test(list) && list.length < 32
     ? { list, key: literal(key) ? key.slice(1, -1) : key, literal: literal(key), result, by, line } : undefined
   if (value.name === 'MemberExpression' && value.getChild('[')) {
@@ -308,11 +336,14 @@ function looksUp(read: Reader, params: Map<string, string>, result: string, valu
   const args = value.getChild('ArgList')
   const given = args ? expressions(args).map(text) : []
   if (!callee || !simplePath.test(callee)) return
-  const method = /^(.+)\.get$/.exec(callee)
+  const method = /^(.+)(?:\.|->)get$/.exec(callee)
   if (method) return given.length === 1 && isList(method[1]) ? found(method[1], given[0]) : undefined
   // Handing a map and a key to something named like a lookup is a lookup too.
-  if (!finds.test(callee.split('.').at(-1)!) || given.length !== 2) return
-  const list = given.find(item => /^(?:Readonly)?(?:Weak)?Map\b/.test(params.get(item) ?? ''))
+  const named = callee.split(/\.|->|::/).at(-1)!
+  // C names these the other way round, as in `cache_get(cache, key)`.
+  const reversed = /_(?:get|find|lookup)$/.test(named)
+  if (!finds.test(named) && !reversed || given.length !== 2) return
+  const list = given.find(item => mapped.test(params.get(item) ?? '') || reversed && lists.test(item))
   const key = given.find(item => item !== list)
   return list && key ? found(list, key, callee) : undefined
 }
@@ -325,7 +356,7 @@ function comparison(read: Reader, node: Node, known: Map<string, string>): Omit<
   const operator = sign && read.text(sign)
   if (!first || !second || !operator || !/^[<>]=?$/.test(operator)) return
   const [left, right] = [read.text(first), read.text(second)]
-  const side = /^(?:[\w$]+(?:\??\.[\w$]+){0,2}|Date\.now\(\)|performance\.now\(\)|\d[\d_]*(?:\.\d+)?)$/
+  const side = /^(?:[\w$]+(?:\??(?:\.|->)[\w$]+){0,2}|Date\.now\(\)|performance\.now\(\)|\d[\d_]*(?:\.\d+)?)$/
   if (!side.test(left) || !side.test(right) || left === right) return
   const number = (source: string) => /^\d/.test(source) ? Number(source.replaceAll('_', ''))
     : /^\d[\d_]*$/.test(known.get(source) ?? '') ? Number(known.get(source)!.replaceAll('_', '')) : undefined
@@ -341,7 +372,14 @@ function comparison(read: Reader, node: Node, known: Map<string, string>): Omit<
 
 /** The first name a condition is about, such as `user` in `!user.email`. */
 function subjectOf(test: string) {
-  return /^(?:[!(\s]|typeof\s|not\s)*([A-Za-z_$][\w$]*)/.exec(test)?.[1]
+  return /^(?:[!(\s]|typeof\s|not\s|(?:len|count|strlen|isset|empty)\()*([A-Za-z_$][\w$]*)/.exec(test)?.[1]
+}
+
+/** A catch for one kind of error only runs for that kind. */
+function failure(read: Reader, handler: Node) {
+  const kind = handler.getChild('CatchType')
+  const name = kind && short(read.text(kind), 40)
+  return !name || /^(?:\\?Exception|\\?Throwable|std::exception)$/.test(name) ? 'something goes wrong' : 'it fails with ' + code(name)
 }
 
 type Path = { gates: number; rows: Row[]; runs: string[]; at?: number; ended?: { kind: string; text: string; line: number } }
@@ -357,6 +395,8 @@ function walk(read: Reader, statements: Node[], path: Path, loop: boolean): bool
     } else if (node.name === 'TryStatement') {
       const [block] = node.getChildren('Block')
       const handler = node.getChild('CatchClause')
+      // Which catch runs depends on the error, and one line can't show that.
+      if (node.getChildren('CatchClause').length > 1) return false
       const caught = handler?.getChild('Block')
       if (!block || !caught || !handler || node.getChild('FinallyClause')) return false
       const inside = read.statements(caught)
@@ -372,7 +412,7 @@ function walk(read: Reader, statements: Node[], path: Path, loop: boolean): bool
       if (!walk(read, read.statements(block), path, loop)) return false
       // An error raised in here lands in this same catch, rather than leaving.
       if (path.ended?.kind === 'throw' || path.rows.slice(before).some(row => row.ends === 'failed')) return false
-      path.rows.push({ stop: gate, ends: 'failed', line: read.line(handler), when: 'something goes wrong', does: said,
+      path.rows.push({ stop: gate, ends: 'failed', line: read.line(handler), when: failure(read, handler), does: said,
         halts: loop && !!leaves && leaves.kind !== 'next' })
       if (path.ended && index < statements.length - 1) return false
     } else {
@@ -427,9 +467,9 @@ function turns(read: Reader, statements: Node[]): Tracks | undefined {
   const from = short(read.text(list), 40)
 
   let into: string | undefined
-  const added = path.runs.map(run => /^runs `([\w$.]+)\.(?:push|add|append|set)`$/.exec(run)?.[1]).filter(Boolean)
+  const added = path.runs.map(run => /^(?:runs `([\w$.>-]+?)(?:\.|->)(?:push|add|append|set|push_back|emplace_back|put)`|adds to `([\w$.>-]+)`)$/.exec(run)?.slice(1).find(Boolean)).filter(Boolean)
   if (new Set(added).size === 1) into = added[0]
-  const others = joined(path.runs.filter(run => !into || !run.startsWith('runs `' + into + '.')))
+  const others = joined(path.runs.filter(run => !into || !run.startsWith('runs `' + into + '.') && !run.startsWith('runs `' + into + '->') && run !== 'adds to ' + code(into)))
   const done = [...others, ...(into ? ['adds to ' + code(into)] : []), ...(path.ended && !others.length && !into ? [path.ended.text] : [])].join(', then ')
   const through: Row = { stop: path.gates, ends: 'through', does: done || 'carries on to the next one', line: path.at ?? read.line(body) }
   const stops = path.rows.filter(row => !row.halts).sort((a, b) => a.stop - b.stop)
@@ -481,7 +521,7 @@ function things(picture: Scene | Tracks) {
   } else {
     if (picture.loop?.named) add(picture.loop.item)
     add(picture.loop?.into)
-    for (const row of picture.rows) if (row.about !== 'this' && row.about !== 'self') add(row.about)
+    for (const row of picture.rows) if (row.about !== 'this' && row.about !== 'self' && row.about !== '$this') add(row.about)
   }
   return Object.fromEntries(names.slice(0, 5).map((name, index) => [name, index + 1 as Tone]))
 }
@@ -530,6 +570,8 @@ export type Choice = { from: number; to: number; when: string; otherwise?: numbe
 
 /** Every `if` that doesn't simply leave, so a list of steps can say when its steps really run. */
 export function choicesIn(source: string, path: string, block: BlockContext | null): Choice[] {
+  // Translated languages write their conditions into the steps themselves.
+  if (translationOf(block)) return []
   const parsed = block && parseModule(source, path)
   if (!parsed || block.line > parsed.doc.lines) return []
   const found = enclosing(parsed.tree, parsed.doc, parsed.doc.line(block.line).from)
@@ -559,6 +601,15 @@ export function pictureFor(source: string, path: string, block: BlockContext | n
     const tones = things(flow)
     return { ...flow, tones, marks: spelled(source, path, block, tones) }
   }
+  const other = translationOf(block)
+  if (other) {
+    const read = reader(other.source, other.strict)
+    const picture = drawn(read, other.types, other.body, other.body, block)
+    // The body doesn't reach the names in the first line, so they're added here.
+    const first = other.names.filter(name => picture && Object.hasOwn(picture.tones, read.text(name as Node)))
+      .map(({ from, to }): Mark => ({ from, to, tone: picture!.tones[read.text({ from, to } as Node)] }))
+    return picture && { ...picture, marks: [...first, ...picture.marks] }
+  }
   const parsed = parseModule(source, path)
   if (!parsed || block.line > parsed.doc.lines) return fallback()
   const { doc, tree } = parsed
@@ -568,8 +619,11 @@ export function pictureFor(source: string, path: string, block: BlockContext | n
   if (!found) return fallback()
   const { fn, body } = found
   const read = reader(parsed.source)
+  return drawn(read, parameterTypes(fn, read.text), fn, body, block)
+}
+
+function drawn(read: Reader, params: Map<string, string>, fn: Node, body: Node, block: BlockContext): Picture | undefined {
   const statements = body.name === 'Block' ? read.statements(body) : []
-  const params = parameterTypes(fn, read.text)
   const picture = scene(read, params, body, statements) ?? turns(read, statements) ??
     ways(read, statements, block.endLine) ?? known(block, false)
   if (!picture) return
