@@ -18,16 +18,17 @@ const colors = HighlightStyle.define([
 ])
 
 const theme = EditorView.theme({
-  '&': { height: '100%', color: 'var(--ink-code)', backgroundColor: 'transparent', fontSize: 'var(--code-size)' },
+  '&': { height: '100%', color: 'var(--ink-code)', backgroundColor: 'var(--code-back)', fontSize: 'var(--code-size)' },
   '&.cm-focused': { outline: 'none' },
   '.cm-scroller': { fontFamily: 'var(--mono)', lineHeight: '1.65', overscrollBehavior: 'contain' },
   '.cm-content': { padding: '10px 0 40vh', caretColor: 'var(--ink)' },
   '.cm-line': { padding: '0 20px 0 6px' },
   '.cm-cursor': { borderLeftColor: 'var(--ink)', borderLeftWidth: '1.5px' },
-  '.cm-gutters': { backgroundColor: 'transparent', border: 'none', color: 'var(--ink-faint)' },
+  // Solid, so code scrolled sideways passes behind the line numbers.
+  '.cm-gutters': { backgroundColor: 'var(--code-back)', border: 'none', color: 'var(--ink-faint)' },
   '.cm-lineNumbers .cm-gutterElement': { padding: '0 12px 0 18px', minWidth: '46px' },
   '.cm-activeLine': { backgroundColor: 'rgb(255 255 255 / 3.5%)' },
-  '.cm-activeLineGutter': { backgroundColor: 'transparent', color: 'var(--ink-dim)' },
+  '.cm-activeLineGutter': { backgroundColor: 'rgb(255 255 255 / 3.5%)', color: 'var(--ink-dim)' },
   '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground':
     { backgroundColor: 'var(--selection)' },
   '.cm-selectionMatch': { backgroundColor: 'rgb(255 255 255 / 7%)' },

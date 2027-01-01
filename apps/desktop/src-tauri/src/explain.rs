@@ -30,6 +30,8 @@ const NOT_ALLOWED: &str = "Allow AI for this code first.";
 struct Saved {
     service: Service,
     connected: bool,
+    /// The service was connected without a key, so none is looked up later.
+    anonymous: bool,
     /// Hashes of a folder or file together with the service it may be sent to.
     allowed: Vec<String>,
 }
@@ -142,7 +144,12 @@ pub async fn ai_connect(
         let _guard = lock(&ai.saved)?;
         let dir = config_dir(app)?;
         let mut saved = load(&dir)?;
-        key::store(&key)?;
+        saved.anonymous = key.is_empty();
+        if saved.anonymous {
+            key::forget()?;
+        } else {
+            key::store(&key)?;
+        }
         *lock(&ai.key)? = Some(key);
         saved.service = service;
         saved.connected = true;
@@ -200,6 +207,14 @@ pub async fn ai_cancel(app: AppHandle) -> Result<(), String> {
     stop(&app.state::<Ai>())
 }
 
+/// A service connected without a key must keep working after a restart.
+fn saved_key(saved: &Saved) -> Result<Zeroizing<String>, String> {
+    if saved.anonymous {
+        return Ok(Zeroizing::default());
+    }
+    key::read()
+}
+
 /// Confirms that this exact code may be sent, then returns where to send it.
 fn prepare(
     app: &AppHandle,
@@ -235,7 +250,7 @@ fn prepare(
     }
     let mut key = lock(&ai.key)?;
     if key.is_none() {
-        *key = Some(key::read()?);
+        *key = Some(saved_key(&saved)?);
     }
     Ok((saved.service, key.clone().unwrap_or_default()))
 }
@@ -284,9 +299,25 @@ mod tests {
             allowed: vec![grant(&go, "/Users/someone/project")],
             service: go,
             connected: true,
+            anonymous: false,
         };
         let text = serde_json::to_string(&saved).unwrap();
         assert!(!text.contains("someone") && !text.contains("key"));
+    }
+
+    #[test]
+    fn a_service_without_a_key_survives_a_restart() {
+        let dir = tempfile::tempdir().unwrap();
+        let dir = dir.path().canonicalize().unwrap();
+        let before = Saved {
+            connected: true,
+            anonymous: true,
+            ..Saved::default()
+        };
+        storage::save(&dir, FILE, &before).unwrap();
+        let after = load(&dir).unwrap();
+        assert!(after.connected);
+        assert_eq!(saved_key(&after).unwrap().as_str(), "");
     }
 
     #[test]

@@ -61,17 +61,21 @@ export default function CodeView({ path, initialText, wrap, target, onChange, on
     const analyzed = supportsContext(path) && initialText.length <= fileLimit
     const context = contextUpdates(path, block => notify.current.onBlock(block))
     let pending: ReturnType<typeof setTimeout> | undefined
+    // Moving the caret restarts the timer, so an edit stays marked until its outline is published.
+    let outdated = true
 
-    function analyze(state: EditorState, changed: boolean) {
+    function analyze(state: EditorState) {
       clearTimeout(pending)
       pending = setTimeout(() => {
         notify.current.onFocus(readFocus(state))
         if (!analyzed) return
         context.refresh(state)
-        if (!changed) return
+        if (!outdated) return
         const tree = ensureSyntaxTree(state, state.doc.length, 30)
-        if (tree) notify.current.onOutline(outline(state.doc, tree))
-      }, changed ? 160 : 40)
+        if (!tree) return
+        outdated = false
+        notify.current.onOutline(outline(state.doc, tree))
+      }, outdated ? 160 : 40)
     }
 
     const state = EditorState.create({
@@ -85,16 +89,17 @@ export default function CodeView({ path, initialText, wrap, target, onChange, on
         EditorView.updateListener.of(update => {
           if (update.docChanged) {
             context.changed()
+            outdated = true
             notify.current.onChange(serialize(update.state))
           }
-          if (update.docChanged || update.selectionSet) analyze(update.state, update.docChanged)
+          if (update.docChanged || update.selectionSet) analyze(update.state)
         }),
       ],
     })
     const editor = new EditorView({ state, parent: host.current! })
     view.current = editor
     editor.focus()
-    analyze(editor.state, true)
+    analyze(editor.state)
     return () => {
       clearTimeout(pending)
       context.cancel()

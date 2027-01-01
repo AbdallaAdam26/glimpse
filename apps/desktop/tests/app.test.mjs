@@ -200,6 +200,22 @@ test('Glimpse', { concurrency: 4 }, async t => {
     await shown(page.locator('.cm-activeLine', { hasText: 'JSON.parse' }))
   })
 
+  scenario('Line numbers stay readable when long lines scroll sideways', { files: { 'src/long.js': 'const line = "' + 'x'.repeat(600) + '"\n' } }, async (app, page) => {
+    await app.openFolder()
+    await app.openFile('src/long.js')
+    await page.locator('.cm-scroller').evaluate(element => { element.scrollLeft = 400 })
+    const back = await page.locator('.cm-gutters').evaluate(element => getComputedStyle(element).backgroundColor)
+    assert.match(back, /^rgb\(/, 'the line numbers need a solid background')
+  })
+
+  scenario('A file opened from a search result still gets its overview', {}, async (app, page) => {
+    await app.openFolder()
+    await page.keyboard.press('ControlOrMeta+Shift+f')
+    await page.getByRole('combobox').fill('import { readCache }')
+    await page.getByRole('option').first().click()
+    await shown(app.panel.getByText('This file defines', { exact: false }))
+  })
+
   scenario('Side panels hide, resize and stay that way', {}, async (app, page) => {
     await app.openFolder()
     await app.openFile('src/cache.ts')
