@@ -1,4 +1,4 @@
-.code { height: 100%; min-width: 0; overflow: hidden }
+.code { container-type: inline-size; height: 100%; min-width: 0; overflow: hidden }
 
 /* Folding: arrows stay out of the way until the pointer is near them */
 .cm-fold { display: grid; place-items: center; height: 100%; opacity: 0; transition: opacity .12s }
@@ -8,17 +8,36 @@
 .cm-gutters:hover .cm-fold { opacity: 1 }
 .cm-fold:hover::before { border-color: var(--ink) }
 
-/* Find in this file */
-.code .cm-panels { border: 0; background: var(--code-back); color: var(--ink) }
-.find { display: grid; gap: 6px; padding: 6px 6px 6px 8px; border-bottom: 1px solid var(--line); font: 12.5px var(--sans) }
+/* Find and go to line float over a corner, so the code underneath never moves */
+.code .cm-panels { border: 0; background: none; color: var(--ink) }
+.code .cm-panels-top { position: absolute; inset: 8px 16px auto auto; width: min(440px, 100% - 32px); pointer-events: none }
+.find, .goto { border: 1px solid var(--line-strong); border-radius: 10px; background: var(--raised); box-shadow: 0 8px 28px rgb(0 0 0 / 42%); font: 12.5px var(--sans); pointer-events: auto }
+.find { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 6px }
+.goto { display: flex; width: max-content; margin-left: auto; align-items: center; gap: 8px; height: 42px; padding: 0 6px 0 12px; color: var(--ink-dim) }
+.goto .find-field { flex: none; width: 76px }
 .find:focus { outline: none }
 .find-row { display: flex; align-items: center; gap: 2px }
 .find-row.replace { gap: 6px; padding-left: 30px }
-.find-field { flex: 1; min-width: 0; max-width: 380px; display: flex; align-items: center; gap: 2px; height: 28px; padding-right: 3px; border: 1px solid var(--line-strong); border-radius: 7px; background: rgb(255 255 255 / 4%) }
+.find-field { flex: 1; min-width: 0; display: flex; align-items: center; gap: 2px; height: 28px; padding-right: 3px; border: 1px solid var(--line-strong); border-radius: 7px; background: rgb(255 255 255 / 4%) }
 .find-field:focus-within { border-color: var(--focus) }
 .find-field input { flex: 1; min-width: 0; height: 100%; padding: 0 9px; border: 0; outline: none; background: none; font: 12px var(--mono) }
 .find-option { min-width: 24px; height: 20px; padding: 0 4px; border-radius: 4px; color: var(--ink-faint); font: 11px var(--mono) }
 .find-option:hover { background: var(--hover); color: var(--ink) }
 .find-option[aria-pressed=true] { background: var(--pressed); color: var(--ink) }
-.find output { min-width: 76px; padding: 0 8px; color: var(--ink-dim); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums }
-.find .icon-button:last-child { margin-left: auto }
+.find output { min-width: 62px; padding: 0 4px 0 8px; text-align: right; color: var(--ink-dim); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums }
+
+@container (max-width: 400px) {
+  .find-row { flex-wrap: wrap }
+  .find-row .find-field { flex: 1 0 calc(100% - 32px) }
+  .find output { margin-right: auto }
+}
+
+/* Names that lead somewhere, while the command key is down */
+.cm-link { text-decoration: underline; text-underline-offset: 3px; cursor: pointer }
+
+/* What a name is, when the pointer rests on it */
+.code .cm-tooltip { border: 1px solid var(--line-strong); border-radius: 9px; background: var(--raised); box-shadow: 0 8px 28px rgb(0 0 0 / 42%); color: var(--ink) }
+.hint { width: max-content; max-width: min(380px, 80vw); display: grid; gap: 4px; padding: 9px 12px; font: 12.5px/1.5 var(--sans); overflow-wrap: anywhere }
+.hint code { font-size: 11.5px }
+.hint-code { white-space: pre-wrap; color: var(--ink-code) }
+.hint small { color: var(--ink-faint); font-size: 11.5px }

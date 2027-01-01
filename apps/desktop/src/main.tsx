@@ -4,20 +4,23 @@ import { createRoot } from 'react-dom/client'
 import type { CodeHandle, Focus } from './code/CodeView'
 import type { Lines, Thing } from './code/highlight'
 import type { BlockContext } from './editor/blockContext'
+import type { Found } from './editor/definition'
 import type { OutlineItem } from './editor/outline'
 import { useAi } from './explain/ai'
 import type { Link } from './explain/connections'
 import { ExplainPanel } from './explain/ExplainPanel'
+import { describe, locate } from './explain/places'
 import { clamp, defaults, limits, usePreferences } from './preferences'
 import { Explorer, type Folder } from './shell/Explorer'
 import { Home, type Recent } from './shell/Home'
 import { Resizer } from './shell/Resizer'
 import { SearchDialog, type SearchMode } from './shell/SearchDialog'
 import { Settings } from './shell/Settings'
+import { Tabs } from './shell/Tabs'
 import { command, mac, shift, shortcutFor } from './shortcuts'
 import { Button, Dialog, IconButton } from './ui/controls'
-import { FileMark, Icon } from './ui/icons'
-import { useDocument } from './useDocument'
+import { Icon } from './ui/icons'
+import { fileName, useDocument } from './useDocument'
 import './app.css'
 
 const CodeView = lazy(() => import('./code/CodeView'))
@@ -36,7 +39,7 @@ function App() {
   const code = useRef<CodeHandle>(null)
   const explain = useRef(() => {})
   const files = useDocument(folder?.id, () => code.current?.line() ?? 1)
-  const { doc, dirty, busy, notice, asking } = files
+  const { doc, docs, dirty, busy, notice, asking } = files
   const scopeId = doc && !doc.relativePath ? undefined : folder?.id
   const { status, refresh } = useAi(scopeId, doc?.path)
 
@@ -56,7 +59,7 @@ function App() {
       await files.hold(async () => {
         const next = await pick()
         if (!next) return
-        files.close()
+        await files.closeAll()
         setFolder(next)
         update({ explorer: true })
       })
@@ -88,6 +91,18 @@ function App() {
     await files.open(relativePath, target)
   }
 
+  /** Goes to where a name in the code comes from, keeping the way back. */
+  async function jumpTo(found: Found) {
+    if (!doc) return
+    const place = await locate(found, { folder: folder?.id, path: doc.path, text: doc.text, relativePath: doc.relativePath })
+      .catch(reason => String(reason))
+    if (typeof place === 'string') return files.tell(place)
+    const { line, column } = place
+    const path = place.relativePath ?? doc.relativePath
+    if (path) await files.open(path, { line, column })
+    else code.current?.reveal(line, column)
+  }
+
   async function allow(value: boolean) {
     try {
       await invoke('ai_allow', { id: scopeId ?? null, allow: value })
@@ -100,7 +115,8 @@ function App() {
   const keydown = useEffectEvent((event: KeyboardEvent) => {
     if (event.isComposing || event.defaultPrevented) return
     const shortcut = shortcutFor(event)
-    if (!shortcut) return
+    // With no file open, the same keys close the window.
+    if (!shortcut || shortcut === 'close' && !doc) return
     event.preventDefault()
     event.stopPropagation()
     if (event.repeat || document.querySelector('dialog[open]')) return
@@ -109,6 +125,10 @@ function App() {
     else if (shortcut === 'settings') setSettings(true)
     else if (shortcut === 'explorer') update({ explorer: !preferences.explorer })
     else if (shortcut === 'panel') update({ panel: !preferences.panel })
+    else if (shortcut === 'close') void files.close()
+    else if (shortcut === 'next-tab') files.cycle(1)
+    else if (shortcut === 'previous-tab') files.cycle(-1)
+    else if (shortcut === 'line') code.current?.goTo()
     else if (shortcut === 'back') files.back?.()
     else if (shortcut === 'forward') files.forward?.()
     else if (shortcut === 'explain') {
@@ -125,6 +145,8 @@ function App() {
 
   const hover = useCallback((lines: Lines | null) => code.current?.show(lines), [])
   const mark = useCallback((things: Thing[]) => code.current?.mark(things), [])
+  const peek = useEffectEvent((found: Found) => doc
+    ? describe(found, { folder: folder?.id, path: doc.path, text: doc.text, relativePath: doc.relativePath }) : Promise.resolve(null))
   const jump = useCallback((line: number) => code.current?.reveal(line), [])
   const showExplorer = !!folder && preferences.explorer
   const showPanel = !!doc && preferences.panel
@@ -136,8 +158,8 @@ function App() {
     '--explorer': preferences.explorerWidth + 'px',
     '--panel': preferences.panelWidth + 'px',
   } as CSSProperties
-  const fileName = doc?.path.split(/[\\/]/).pop()
-  const scope = scopeId ? folder?.name : fileName
+  const scope = scopeId ? folder?.name : doc ? fileName(doc.path) : undefined
+  const losing = asking?.names.length === 1 ? asking.names[0] : asking?.names.length + ' files'
 
   return <div className="app" data-glass={drag ? '' : undefined} style={style}>
     <header className="topbar" data-tauri-drag-region={drag}>
@@ -166,16 +188,9 @@ function App() {
       </>}
       <div className="center" data-bare={doc || folder ? undefined : ''}>
         {doc && <div className="filebar">
-          <FileMark name={doc.path} />
-          <span className="crumbs" title={doc.path}>
-            {doc.relativePath?.includes('/') && <span>{doc.relativePath.slice(0, doc.relativePath.lastIndexOf('/')).split('/').join(' / ')} / </span>}
-            <strong>{fileName}</strong>
-            {block && <><Icon name="right" size={12} />{block.name}</>}
-          </span>
-          {dirty && <>
-            <span className="unsaved">Unsaved</span>
-            <Button disabled={busy} title={'Save (' + command + 'S)'} onClick={() => void files.save()}>Save</Button>
-          </>}
+          <Tabs docs={docs} active={doc.id} onSelect={id => void files.select(id)} onClose={id => void files.close(id)} />
+          {dirty && <Button disabled={busy} title={'Save (' + command + 'S)'} onClick={() => void files.save()}>Save</Button>}
+          <button type="button" className="line-button" title="Go to line (⌃G)" onClick={() => code.current?.goTo()}>Line {focus.line}</button>
           <IconButton icon="search" label="Find in this file" shortcut={command + 'F'} onClick={() => code.current?.find()} />
         </div>}
         {notice && <div className="notice" role={notice.failed ? 'alert' : 'status'}>
@@ -185,8 +200,9 @@ function App() {
           <IconButton icon="close" label="Dismiss" onClick={files.dismiss} />
         </div>}
         {doc ? <Suspense fallback={null}>
-          <CodeView key={doc.id} ref={code} path={doc.path} initialText={doc.initialText} wrap={preferences.wrap} locked={files.locked} target={doc.target}
-            onChange={text => files.change(doc.id, text)} onFocus={setFocus} onBlock={setBlock} onOutline={setOutline} />
+          <CodeView key={doc.id} ref={code} path={doc.path} initialText={doc.initialText} kept={doc.kept} wrap={preferences.wrap} locked={files.locked} target={doc.target}
+            onChange={text => files.change(doc.id, text)} onFocus={setFocus} onBlock={setBlock} onOutline={setOutline}
+            onFollow={found => void jumpTo(found)} onPeek={peek} />
         </Suspense>
           : folder ? <div className="empty">
               <p>Pick a file on the left, or press <kbd>{command}P</kbd> to find one.</p>
@@ -207,11 +223,12 @@ function App() {
       onOpen={(path, target) => void files.open(path, target)} />}
     {settings && <Settings preferences={preferences} update={update} status={status} onStatus={refresh} scope={scope}
       onAllow={value => void allow(value)} onClose={() => setSettings(false)} />}
-    {asking && <Dialog label="Unsaved changes" className="confirm" onClose={() => asking.answer(false)}>
-      <h2>Discard your changes to {fileName}?</h2>
+    {asking && <Dialog label="Unsaved changes" className="confirm" onClose={() => asking.answer('keep')}>
+      <h2>Discard your changes to {losing}?</h2>
       <p>You haven’t saved them, and this can’t be undone.</p>
-      <div><Button autoFocus onClick={() => asking.answer(false)}>Keep editing</Button>
-        <Button primary onClick={() => asking.answer(true)}>{asking.action}</Button></div>
+      <div><Button autoFocus onClick={() => asking.answer('keep')}>Keep editing</Button>
+        <Button primary={!asking.save} onClick={() => asking.answer('discard')}>{asking.action}</Button>
+        {asking.save && <Button primary onClick={() => asking.answer('save')}>Save and close</Button>}</div>
     </Dialog>}
   </div>
 }

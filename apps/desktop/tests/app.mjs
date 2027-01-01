@@ -54,7 +54,7 @@ export async function serveApp(t) {
           const row = page.locator('[data-path="' + parts.slice(0, depth).join('/') + '"]')
           if (depth === parts.length || await row.getAttribute('aria-expanded') === 'false') await row.click()
         }
-        await page.locator('.crumbs strong', { hasText: parts.at(-1) }).waitFor()
+        await page.locator('.tab[aria-selected=true]', { hasText: parts.at(-1) }).waitFor()
         await page.locator('.cm-content').waitFor()
       },
       /** Puts the caret on a line, or highlights from one line through another. */
@@ -75,7 +75,7 @@ function desktop({ files, ai, recents }) {
   const base = '/work/atlas-api/'
   const disk = new Map(Object.entries(files))
   const state = window.desktop = {
-    calls: [], disk, diskState: 'unchanged', fail: {}, wait: {}, reply: null,
+    calls: [], open: new Set(), disk, diskState: 'unchanged', fail: {}, wait: {}, reply: null,
     ai: { provider: 'go', name: 'OpenCode Go', model: 'qwen3.8-flash', baseUrl: '', connected: false, allowed: false, ...ai },
   }
   let active
@@ -108,7 +108,11 @@ function desktop({ files, ai, recents }) {
       return { matches, truncated: false, skipped: 0 }
     },
     open_file: () => (active = { path: '/work/notes.py', text: 'def greet(name):\n    return "Hi " + name\n' }),
-    open_workspace_file: ({ relativePath }) => (active = { path: base + relativePath, text: disk.get(relativePath) }),
+    open_workspace_file({ relativePath }) {
+      active = { path: base + relativePath, text: disk.get(relativePath) }
+      state.open.add(active.path)
+      return active
+    },
     peek_workspace_file: ({ relativePath }) => ({ relativePath, text: disk.get(relativePath) }),
     resolve_workspace_imports: ({ fromPath, specifiers }) => specifiers.map(specifier => {
       const folder = relative(fromPath).split('/').slice(0, -1).join('/')
@@ -117,9 +121,12 @@ function desktop({ files, ai, recents }) {
     }),
     verify_workspace_import: () => true,
     save_file({ path, original, text }) {
+      if (active.path !== path) throw 'Open this file first.'
       if (disk.get(relative(path)) !== original) throw 'The file changed on disk.'
       disk.set(relative(path), text)
     },
+    switch_file({ path }) { if (!state.open.has(path)) throw 'Open this file first.'; active = { path } },
+    close_file({ path }) { if (path) state.open.delete(path); else state.open.clear() },
     save_copy: () => true,
     check_active_disk: () => state.diskState,
     read_active_disk: ({ path }) => disk.get(relative(path)),
