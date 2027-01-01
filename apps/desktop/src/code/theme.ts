@@ -1,0 +1,40 @@
+import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
+import { EditorView } from '@codemirror/view'
+import { tags as t } from '@lezer/highlight'
+
+const colors = HighlightStyle.define([
+  { tag: [t.keyword, t.modifier, t.operatorKeyword], color: 'var(--code-keyword)' },
+  { tag: [t.function(t.variableName), t.function(t.propertyName)], color: 'var(--code-function)' },
+  { tag: [t.typeName, t.className, t.tagName, t.namespace], color: 'var(--code-type)' },
+  { tag: [t.string, t.regexp, t.escape, t.attributeValue, t.special(t.string)], color: 'var(--code-string)' },
+  { tag: [t.number, t.bool, t.null, t.atom], color: 'var(--code-number)' },
+  { tag: [t.propertyName, t.attributeName], color: 'var(--code-property)' },
+  { tag: [t.comment, t.meta], color: 'var(--code-comment)', fontStyle: 'italic' },
+  { tag: [t.punctuation, t.operator, t.bracket], color: 'var(--code-punctuation)' },
+  { tag: t.heading, color: 'var(--ink)', fontWeight: '600' },
+  { tag: t.emphasis, fontStyle: 'italic' },
+  { tag: t.strong, fontWeight: '600' },
+  { tag: [t.link, t.url], color: 'var(--ink)' },
+])
+
+const theme = EditorView.theme({
+  '&': { height: '100%', color: 'var(--ink-code)', backgroundColor: 'transparent', fontSize: 'var(--code-size)' },
+  '&.cm-focused': { outline: 'none' },
+  '.cm-scroller': { fontFamily: 'var(--mono)', lineHeight: '1.65', overscrollBehavior: 'contain' },
+  '.cm-content': { padding: '10px 0 40vh', caretColor: 'var(--ink)' },
+  '.cm-line': { padding: '0 20px 0 6px' },
+  '.cm-cursor': { borderLeftColor: 'var(--ink)', borderLeftWidth: '1.5px' },
+  '.cm-gutters': { backgroundColor: 'transparent', border: 'none', color: 'var(--ink-faint)' },
+  '.cm-lineNumbers .cm-gutterElement': { padding: '0 12px 0 18px', minWidth: '46px' },
+  '.cm-activeLine': { backgroundColor: 'rgb(255 255 255 / 3.5%)' },
+  '.cm-activeLineGutter': { backgroundColor: 'transparent', color: 'var(--ink-dim)' },
+  '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground':
+    { backgroundColor: 'var(--selection)' },
+  '.cm-selectionMatch': { backgroundColor: 'rgb(255 255 255 / 7%)' },
+  '&.cm-focused .cm-matchingBracket': { backgroundColor: 'rgb(255 255 255 / 12%)', color: 'inherit' },
+  '.cm-searchMatch': { backgroundColor: 'rgb(229 192 123 / 24%)', borderRadius: '2px' },
+  '.cm-searchMatch-selected': { backgroundColor: 'rgb(229 192 123 / 46%)' },
+  '.cm-evidence': { backgroundColor: 'var(--lit)', boxShadow: 'inset 2px 0 var(--focus)' },
+}, { dark: true })
+
+export const appearance = [theme, syntaxHighlighting(colors)]

@@ -1,14 +1,12 @@
 # Glimpse
 
-Explore a codebase at different levels of detail, from a one-sentence description of a function to the exact lines behind it.
+Open some code, highlight a part, and see what it does in plain words beside a map of how it works.
 
-**Preview** · [Desktop](apps/desktop/README.md) · [Terminal](apps/terminal/README.md) · [Feature tracker](FEATURES.md) · [Third-party credits](THIRD_PARTY.md)
+**Preview** · [Desktop](apps/desktop/README.md) · [Terminal](apps/terminal/README.md) · [Decisions](DECISIONS.md) · [Third-party credits](THIRD_PARTY.md)
 
-![Glimpse showing the bundled TypeScript session example, per-function summaries and the two branches of requireAuth](docs/desktop-preview.png)
+![Glimpse with a folder on the left, a TypeScript file in the middle and a step-by-step explanation on the right](docs/desktop-preview.png)
 
-## Try the desktop reader
-
-Glimpse runs local syntax analysis for JavaScript, TypeScript, Python and Rust. The desktop preview uses Tauri 2 and Rust with React and CodeMirror 6. The screenshot shows the desktop interface running in Chromium with the [bundled sample](tests/fixtures/reader/session.ts). The desktop app also supports reviewed OpenCode Go requests and local Git comparisons.
+## Try the desktop app
 
 With Node 24.24.0, npm 11.21.3, Rust 1.96.0 and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) installed, run these commands from the repository root.
 
@@ -18,27 +16,21 @@ npm ci
 npm run tauri:dev
 ```
 
-Choose **Explore sample**. You can follow the full example without opening a personal project or connecting an account.
+Choose **Open a folder** and pick `apps/desktop/tests/fixtures/atlas-api`, a tiny sample project.
 
-To move between files, choose **Open folder**, then open a file. In a wide window, press **⌘B** on macOS or **Ctrl+B** elsewhere to show Project files. Filter the current folder, use the arrow keys to move between entries and press Enter to open a file. Escape clears a filter or returns focus to the editor.
+1. Open `src/session.ts` and click inside `validateSession`. The panel shows what uses it, each check in order, the answer, and what it relies on.
+2. Switch to **In-depth** to add the exact line of code to every step. Point at a step to light up its line.
+3. Choose `middleware.ts` under **Used by** to go there. **Back** returns to where you were.
 
-1. **Trace a request.** Press **F8**, choose **Previous block** to reach `requireAuth`, then **Diagram → Flow**. A missing cookie leads to `false`. Otherwise the function calls `validateSession`.
-2. **Follow a dependency.** Switch to **Call path** and hover over `readCache` or focus it with the keyboard. Press **Enter** to inspect its source, then **Back** to return.
-3. **Change the expiry rule.** Choose **Edit copy**. In `validateSession`, change `expiry > now` to `expiry >= now`. In Context, switch to **Evidence** if needed and open **Changes from original**. A session expiring exactly now passes the new comparison. **Reset** discards the temporary copy after confirmation.
-
-For your own code, open a file or folder and press **F8** inside a function. Use the search icon in Context to find a block by name or behavior. **Strengths** and **Trade-offs** link observations to source lines when the parser recognizes a supported pattern. See the [desktop guide](apps/desktop/README.md) for editing, local history and settings.
-
-### Personalize the reader
-
-Open **Reading** to search settings or jump to a section. Choose **Appearance** to preview a palette before applying it. On smaller screens use the palette menu. **Connections** manages OpenCode Go independently of the selected file.
-
-### Compare a file with Git
-
-Open **History → Git → Compare with HEAD** in a standard local checkout. The comparison includes unsaved editor changes. It leaves your index and working tree untouched.
+You can also edit, undo, find and save. Glimpse tells you when a file changes on disk and never drops unsaved edits without asking.
 
 ### How explanations work
 
-The summaries, diagrams and line links in the sample run locally. For a saved workspace block, choose **F8 → Review AI access → OpenCode Go → Connect or review**. [Use the signed-in OpenCode CLI or a session-only Console key](docs/PROVIDERS.md#connect-opencode-go). OpenCode may charge beyond your allowance when **Use balance** is enabled. To use a separate AI tool, open a supported file from a workspace and choose **F8 → Review AI access → Review source**. When available, **Preview AI prompt** shows exactly what you can copy. Copying puts code on your system clipboard. You decide whether to share it. See [manual handoff and privacy](docs/PROVIDERS.md#manual-handoff) for response validation and provider limits.
+For JavaScript, TypeScript, Python and Rust, Glimpse reads the code on your computer and builds the map without an account or a connection.
+
+For fuller explanations, or other languages, connect an AI service in **Settings**. Use OpenCode Go or any service that supports the OpenAI chat format, including a model on your own computer. Your provider may charge for requests.
+
+Nothing is sent until you allow the open folder or file. Glimpse then sends the code you ask about, its file name, and the names and lines it connects to. It refuses files with names that suggest secrets and code that looks like it contains a password or key. That check catches common patterns, not every secret. On macOS the API key is kept in your Keychain. Elsewhere it lasts until you close the app.
 
 ## Read a file or folder in the terminal
 
@@ -79,7 +71,7 @@ The editor study uses the same document for reading and editing. Selecting acros
 - [Decisions and alternatives](DECISIONS.md) — what is settled, what is proposed and what would change the recommendation
 - [Architecture](docs/ARCHITECTURE.md) — proposed repository layout and boundaries
 - [Product specification](docs/PRODUCT.md) — reading, editing, agents, Git and personalization
-- [Feature tracker](FEATURES.md) — prototype evidence and remaining work
+- [Feature tracker](FEATURES.md) — terminal status and the history of the earlier desktop app
 - [Roadmap](docs/ROADMAP.md) — how each increment will be checked
 
 ## Feedback

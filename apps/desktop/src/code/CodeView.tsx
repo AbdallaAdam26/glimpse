@@ -1,0 +1,140 @@
+import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
+import { bracketMatching, ensureSyntaxTree, indentOnInput } from '@codemirror/language'
+import { highlightSelectionMatches, openSearchPanel, search, searchKeymap } from '@codemirror/search'
+import { Compartment, EditorSelection, EditorState } from '@codemirror/state'
+import { drawSelection, EditorView, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view'
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, type Ref } from 'react'
+import type { BlockContext } from '../editor/blockContext'
+import { contextUpdates } from '../editor/contextUpdates'
+import { lineEndings, serialize } from '../editor/endings'
+import { supportsContext } from '../editor/languages'
+import { outline, type OutlineItem } from '../editor/outline'
+import { evidence, showLines, type Lines } from './highlight'
+import { codeLanguage } from './languages'
+import { appearance } from './theme'
+import './code.css'
+
+/** What the reader is pointing at: the caret line, or the lines they highlighted. */
+export type Focus = { line: number; selection?: { from: number; to: number; text: string } }
+
+export type CodeHandle = {
+  reveal: (line: number, column?: number) => void
+  show: (lines: Lines | null) => void
+  find: () => void
+  focus: () => void
+  line: () => number
+}
+
+type Props = {
+  path: string
+  initialText: string
+  wrap: boolean
+  target?: { line: number; column?: number }
+  onChange: (text: string) => void
+  onFocus: (focus: Focus) => void
+  onBlock: (block: BlockContext | null) => void
+  onOutline: (items: OutlineItem[]) => void
+  ref: Ref<CodeHandle>
+}
+
+function readFocus(state: EditorState): Focus {
+  const { main } = state.selection
+  const line = state.doc.lineAt(main.head).number
+  if (main.empty || !state.sliceDoc(main.from, main.to).trim()) return { line }
+  const last = state.doc.lineAt(main.to)
+  // A selection that ends at the start of a line does not include that line.
+  const to = main.to === last.from && main.to > main.from ? last.number - 1 : last.number
+  return { line, selection: { from: state.doc.lineAt(main.from).number, to, text: state.sliceDoc(main.from, main.to) } }
+}
+
+const wrapping = new Compartment()
+const fileLimit = 400_000
+
+export default function CodeView({ path, initialText, wrap, target, onChange, onFocus, onBlock, onOutline, ref }: Props) {
+  const host = useRef<HTMLDivElement>(null)
+  const view = useRef<EditorView>(null)
+  const notify = useRef({ onChange, onFocus, onBlock, onOutline })
+
+  useLayoutEffect(() => { notify.current = { onChange, onFocus, onBlock, onOutline } })
+
+  useLayoutEffect(() => {
+    const analyzed = supportsContext(path) && initialText.length <= fileLimit
+    const context = contextUpdates(path, block => notify.current.onBlock(block))
+    let pending: ReturnType<typeof setTimeout> | undefined
+
+    function analyze(state: EditorState, changed: boolean) {
+      clearTimeout(pending)
+      pending = setTimeout(() => {
+        notify.current.onFocus(readFocus(state))
+        if (!analyzed) return
+        context.refresh(state)
+        if (!changed) return
+        const tree = ensureSyntaxTree(state, state.doc.length, 30)
+        if (tree) notify.current.onOutline(outline(state.doc, tree))
+      }, changed ? 160 : 40)
+    }
+
+    const state = EditorState.create({
+      doc: initialText,
+      extensions: [
+        lineEndings(initialText), history(), lineNumbers(), highlightActiveLine(), highlightActiveLineGutter(),
+        drawSelection(), indentOnInput(), bracketMatching(), highlightSelectionMatches(), search({ top: true }),
+        codeLanguage(path), appearance, evidence, wrapping.of(wrap ? EditorView.lineWrapping : []),
+        keymap.of([...searchKeymap, ...historyKeymap, ...defaultKeymap, indentWithTab]),
+        EditorView.contentAttributes.of({ 'aria-label': path.split(/[\\/]/).pop() ?? path, spellcheck: 'false' }),
+        EditorView.updateListener.of(update => {
+          if (update.docChanged) {
+            context.changed()
+            notify.current.onChange(serialize(update.state))
+          }
+          if (update.docChanged || update.selectionSet) analyze(update.state, update.docChanged)
+        }),
+      ],
+    })
+    const editor = new EditorView({ state, parent: host.current! })
+    view.current = editor
+    editor.focus()
+    analyze(editor.state, true)
+    return () => {
+      clearTimeout(pending)
+      context.cancel()
+      editor.destroy()
+      view.current = null
+    }
+    // The editor is keyed by document, so path and initialText never change while mounted.
+  }, [])
+
+  useEffect(() => {
+    view.current?.dispatch({ effects: wrapping.reconfigure(wrap ? EditorView.lineWrapping : []) })
+  }, [wrap])
+
+  const handle: CodeHandle = {
+    reveal(number, column = 1) {
+      const editor = view.current
+      if (!editor) return
+      const line = editor.state.doc.line(Math.min(editor.state.doc.lines, Math.max(1, number)))
+      const at = Math.min(line.to, line.from + Math.max(0, column - 1))
+      editor.dispatch({
+        selection: EditorSelection.cursor(at),
+        effects: [EditorView.scrollIntoView(at, { y: 'center' }), showLines.of(null)],
+      })
+      editor.focus()
+    },
+    show(lines) {
+      view.current?.dispatch({ effects: showLines.of(lines) })
+    },
+    find() { if (view.current) openSearchPanel(view.current) },
+    focus() { view.current?.focus() },
+    line() {
+      const state = view.current?.state
+      return state ? state.doc.lineAt(state.selection.main.head).number : 1
+    },
+  }
+  useImperativeHandle(ref, () => handle, [])
+
+  useEffect(() => {
+    if (target) handle.reveal(target.line, target.column)
+  }, [target])
+
+  return <div className="code" ref={host} />
+}

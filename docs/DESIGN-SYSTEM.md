@@ -1,5 +1,7 @@
 # Glimpse design system
 
+> **Earlier design.** This describes plans or features from before the [simpler desktop app](../apps/desktop/README.md). It is kept for reference.
+
 **Start at the source.** A reader should be able to name the file, locate the current block and return from an explanation without hunting for their place. Give the strongest contrast to the code and the next consequential action. Use [Silver Folio in Relief](BRAND.md) on launch and identity surfaces. Leave its bevels and shading out of working controls.
 
 [Reading and interaction](DESIGN.md), [personalization](CUSTOMIZATION.md), [approved diagrams](INTELLIGENCE.md#interactive-diagrams--approved-response-design) and [decisions](../DECISIONS.md) govern this guide. The file status and recovery treatments below are implemented. Use the other rules as targets for cross-feature review. Preserve existing themes, overrides, shortcuts and user choices.

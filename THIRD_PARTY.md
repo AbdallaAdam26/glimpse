@@ -8,7 +8,7 @@ The [offline editor](prototypes/editor/editor.js) uses [CodeMirror 6](https://co
 
 ## Desktop sidebar
 
-The sidebar uses [Lucide React 1.97.0](https://www.npmjs.com/package/lucide-react/v/1.97.0) for its tool icons. The [Lucide and Feather license notices](apps/desktop/public/lucide-LICENSE.txt) ship with the desktop assets.
+The sidebar uses [Lucide React 1.97.0](https://www.npmjs.com/package/lucide-react/v/1.97.0) for its icons. The [Lucide and Feather license notices](apps/desktop/public/lucide-LICENSE.txt) ship with the desktop assets.
 
 ## Design references
 
@@ -26,31 +26,15 @@ The [desktop editor](apps/desktop/src/editor/) builds on the Glimpse editor stud
 
 [Tauri](https://github.com/tauri-apps/tauri) hosts the app. [rfd](https://github.com/PolyMeilex/rfd) provides the native picker and [Serde](https://serde.rs/) serializes documents. [same-file](https://github.com/BurntSushi/same-file) checks file identity, [tempfile](https://github.com/Stebalien/tempfile) stages writes and [libc](https://github.com/rust-lang/libc) exposes Unix open flags. See the [Rust manifest](apps/desktop/src-tauri/Cargo.toml) and [lockfile](apps/desktop/src-tauri/Cargo.lock).
 
-The desktop outline uses the existing CodeMirror JavaScript syntax tree. The [editor checks](apps/desktop/src/editor/Editor.test.mjs) now bundle their fixtures with a direct [esbuild](https://github.com/evanw/esbuild) development dependency. Session history uses the Rust standard library.
-
-[serde_json](https://github.com/serde-rs/json) encodes and validates the two local reader preferences. Reading levels reuse the CodeMirror and Lezer syntax trees and folding APIs listed above.
+[reqwest](https://github.com/seanmonstar/reqwest) sends AI requests and [security-framework](https://github.com/kornelski/rust-security-framework) stores the key in the macOS Keychain. [sha2](https://crates.io/crates/sha2) and [hex](https://crates.io/crates/hex) identify permissions and recent folders. [esbuild](https://github.com/evanw/esbuild) bundles the analysis tests.
 
 The [block context extractor](apps/desktop/src/editor/blockContext.ts) reads the installed CodeMirror and Lezer syntax trees. It uses local source evidence and does not depend on an external analysis service.
 
 Workspace navigation uses [regex](https://github.com/rust-lang/regex) for local ignore patterns, [rustix](https://github.com/bytecodealliance/rustix) for Unix directory operations and [winapi-util](https://github.com/BurntSushi/winapi-util) for Windows link counts. The picker, file identity checks and tests reuse rfd, same-file and tempfile. See the [workspace implementation notes](apps/desktop/src-tauri/README.md#scope-and-filtering).
 
-The [folder browser](apps/desktop/src/folders/FolderBrowser.tsx) uses the Tauri commands above and React. The workspace picker and concurrent directory reads use Rust standard library synchronization.
-
-The [relationship diagram](apps/desktop/src/editor/diagram/BlockDiagram.tsx) adapts the original [Glimpse diagram study](prototypes/diagrams/index.html) to React and local syntax facts. No external rendering service or diagram dependency is used.
-
 [Local behavior and trade-off descriptions](apps/desktop/src/editor/insights.ts) and [caller lookup](apps/desktop/src/editor/callers.ts) use the existing CodeMirror and Lezer parse tree. The rules and descriptions are original to Glimpse.
 
-[Import previews](apps/desktop/src/context/peek.ts) reuse the CodeMirror JavaScript and TypeScript parsers and the [native workspace implementation](apps/desktop/src-tauri/src/workspace/imports.rs). Glimpse performs a bounded search for direct exports without loading or running the target module.
-
-Midnight and Porcelain are original [Glimpse palettes](apps/desktop/src/appearance/palette.ts). Syntax styling uses Lezer highlight tags and CodeMirror. Appearance storage uses the existing Serde, serde_json and tempfile dependencies.
-
-The [notes store](apps/desktop/src-tauri/src/notes/store.rs) uses [RustCrypto sha2 0.11.3](https://crates.io/crates/sha2/0.11.3) and [hex 0.4.3](https://crates.io/crates/hex/0.4.3) for path identifiers and revisions. Both are available under MIT or Apache-2.0. These identifiers do not encrypt note text. The editor uses the existing CodeMirror and Lezer parsers to anchor notes to symbols.
-
-The [command palette](apps/desktop/src/navigation/Navigation.tsx) and [file ranking](apps/desktop/src/navigation/rank.ts) are original Glimpse code. Keyboard actions reuse CodeMirror commands and the on-demand filename scan uses the existing native workspace filters and filesystem dependencies.
-
-The [context preview](apps/desktop/src/context/preview/manifest.ts) uses the existing CodeMirror and Lezer source ranges, browser TextEncoder and Clipboard APIs. No external service or new dependency is involved.
-
-[Markdown notes export](apps/desktop/src-tauri/src/notes/export.rs) uses rfd for destination selection, same-file for document identity and tempfile for writes that refuse to replace existing files. The Markdown formatter is original Glimpse code.
+The [explanation map](apps/desktop/src/explain/CodeMap.tsx) and [file ranking](apps/desktop/src/shell/rank.ts) are original Glimpse code.
 
 ## Terminal reader
 

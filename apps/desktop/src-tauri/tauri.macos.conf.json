@@ -4,12 +4,15 @@
       {
         "label": "main",
         "title": "Glimpse",
-        "width": 1100,
-        "height": 760,
+        "width": 1280,
+        "height": 820,
+        "minWidth": 820,
+        "minHeight": 520,
+        "theme": "Dark",
         "dragDropEnabled": false,
         "transparent": true,
         "titleBarStyle": "Overlay",
-        "trafficLightPosition": { "x": 9, "y": 18 },
+        "trafficLightPosition": { "x": 13, "y": 24 },
         "hiddenTitle": true,
         "windowEffects": {
           "effects": ["sidebar"],

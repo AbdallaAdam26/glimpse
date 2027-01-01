@@ -23,30 +23,6 @@ fn checked_parent(destination: &Path) -> io::Result<&Path> {
     Ok(parent)
 }
 
-pub(crate) fn empty(destination: &Path) -> io::Result<(String, File)> {
-    let parent = checked_parent(destination)?;
-    let name = destination
-        .file_name()
-        .ok_or_else(|| Error::other(DESTINATION))?;
-    if parent.join(name).as_os_str() != destination.as_os_str() {
-        return Err(Error::other(DESTINATION));
-    }
-    let physical = parent.canonicalize()?;
-    let path = physical
-        .join(name)
-        .into_os_string()
-        .into_string()
-        .map_err(|_| Error::other("Path is not UTF-8."))?;
-    let file = publish(Path::new(&path), "", || {
-        check_directory(parent).map_err(|_| Error::other(DESTINATION))?;
-        if parent.canonicalize()? != physical {
-            return Err(Error::other(DESTINATION));
-        }
-        Ok(())
-    })?;
-    Ok((path, file))
-}
-
 pub(crate) fn write(
     destination: &Path,
     text: &str,
@@ -77,7 +53,7 @@ mod tests {
     use std::fs;
 
     #[test]
-    fn late_collision_during_empty_file_publication_keeps_the_winner() {
+    fn a_file_that_appears_while_saving_a_copy_is_never_replaced() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("new.py");
         let result = publish(&path, "", || fs::write(&path, "winner"));

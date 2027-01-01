@@ -1,4 +1,3 @@
-pub(crate) mod caller;
 pub(crate) mod reload;
 pub(crate) mod status;
 
@@ -9,7 +8,7 @@ use same_file::Handle;
 use std::{
     io::{self, Error},
     path::{Path, PathBuf},
-    sync::Mutex,
+    sync::{Mutex, MutexGuard},
 };
 use tauri::{AppHandle, Manager};
 
@@ -21,6 +20,12 @@ fn grant(session: &Session, path: &str) -> io::Result<u64> {
         .active_identity(path)
         .map_err(|_| Error::other(STALE))?;
     Ok(session.generation)
+}
+
+fn claim(session: &Mutex<Session>) -> io::Result<MutexGuard<'_, Session>> {
+    session
+        .try_lock()
+        .map_err(|_| Error::other("File operation in progress."))
 }
 
 fn missing() -> Error {
@@ -107,12 +112,12 @@ fn copy(
     text: &str,
     choose: impl FnOnce() -> Option<PathBuf>,
 ) -> io::Result<bool> {
-    let generation = grant(&*Session::writable_session(session)?, path)?;
+    let generation = grant(&*claim(session)?, path)?;
     check_text(text, SOURCE_LIMIT)?;
     let Some(destination) = choose() else {
         return Ok(false);
     };
-    let session = Session::writable_session(session)?;
+    let session = claim(session)?;
     if grant(&session, path)? != generation {
         return Err(Error::other(STALE));
     }

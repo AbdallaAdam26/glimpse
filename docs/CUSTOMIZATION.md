@@ -1,5 +1,7 @@
 # Personalization and access
 
+> **Earlier design.** This describes plans or features from before the [simpler desktop app](../apps/desktop/README.md). It is kept for reference.
+
 [Specification](PRODUCT.md) · Start with a polished default. Make every advanced preference searchable. A user can open Appearance, change a color against real code, undo it and close settings without reading a manual.
 
 ## Settings model

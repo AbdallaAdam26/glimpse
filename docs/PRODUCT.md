@@ -1,5 +1,7 @@
 # Glimpse · Product specification
 
+> **Earlier design.** This describes plans or features from before the [simpler desktop app](../apps/desktop/README.md). It is kept for reference.
+
 **Discovery baseline · Interviews 01–10**
 Free, open-source desktop and terminal development environment. The [feature tracker](../FEATURES.md) records implementation separately. [Prototype 01](../index.html) is a historical sample with simulated analysis. Its visible chrome and eye logo are retired directions.
 

@@ -1,5 +1,7 @@
 # Review AI access
 
+> **Earlier design.** This describes plans or features from before the [simpler desktop app](../apps/desktop/README.md). It is kept for reference.
+
 **The initial review is local.** Open **Review AI access** for a supported block in a workspace file to see its line range, UTF-8 size with LF line endings and the direct subscription options in this build. Opening the review grants no permissions, connects no accounts and sends no source to a provider.
 
 - **ChatGPT · Disabled** — No direct ChatGPT connection is available.

@@ -1,5 +1,7 @@
 # Desktop design review
 
+> **Earlier design.** This describes plans or features from before the [simpler desktop app](../apps/desktop/README.md). It is kept for reference.
+
 Review the combined build against [the design system](DESIGN-SYSTEM.md). Keep items open until a reviewer has used the flow. Record the build, viewport, theme, interaction and remaining issues. Use synthetic files for evidence.
 
 ## What a reader should experience

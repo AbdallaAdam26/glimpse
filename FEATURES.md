@@ -1,5 +1,7 @@
 # Glimpse feature tracker
 
+> **Desktop entries are historical.** They describe the app before it was simplified. See the [desktop guide](apps/desktop/README.md) for what it does now. Their links point to code that is now only in Git, up to commit `99c157d`. Terminal entries are current.
+
 Glimpse is a free, open-source development environment for reading, writing and supervising changes to code. The desktop app and terminal viewer share a code-first design. External services may charge for their own usage.
 
 [Product specification](docs/PRODUCT.md) · [Identity exploration](brand/index.html)

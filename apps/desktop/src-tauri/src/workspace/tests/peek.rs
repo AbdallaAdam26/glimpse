@@ -3,7 +3,7 @@ mod revalidation;
 use super::*;
 
 #[test]
-fn peek_returns_exact_text_without_granting_access_or_changing_history() {
+fn peek_returns_exact_text_without_granting_access() {
     let (_temp, root, workspace, id) = fixture();
     let active = root.join("active.ts");
     let target = root.join("lib/helper.ts");
@@ -15,7 +15,6 @@ fn peek_returns_exact_text_without_granting_access_or_changing_history() {
     workspace.open(&id, "active.ts", &mut session).unwrap();
     let path = active.to_str().unwrap();
     session.save(path, "before", "saved".into()).unwrap();
-    let history = session.list_history(path).unwrap();
     let peek = workspace.peek(&id, "lib/helper.ts").unwrap();
     assert_eq!(
         serde_json::to_value(peek).unwrap(),
@@ -23,13 +22,7 @@ fn peek_returns_exact_text_without_granting_access_or_changing_history() {
     );
     let other = target.to_str().unwrap();
     assert!(session.save(other, text, "edit".into()).is_err());
-    assert!(session.list_history(other).is_err());
     assert_eq!(fs::read_to_string(target).unwrap(), text);
-    assert_eq!(session.list_history(path).unwrap().len(), 1);
-    assert_eq!(
-        session.read_history(path, &history[0].id).unwrap(),
-        "before"
-    );
     session.save(path, "saved", "next".into()).unwrap();
     assert_eq!(fs::read_to_string(active).unwrap(), "next");
 }
