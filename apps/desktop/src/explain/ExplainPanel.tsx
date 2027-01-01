@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { Fragment, useEffect, useMemo, useRef } from 'react'
 import type { Focus } from '../code/CodeView'
 import type { Lines } from '../code/highlight'
 import type { BlockContext } from '../editor/blockContext'
@@ -75,7 +75,7 @@ export function ExplainPanel(props: Props) {
     </header>
     <div className="explain-scroll" ref={scroller}>
       <div className="explain-title">
-        <h2>{subject.title}</h2>
+        <h2>{subject.title.split(/(?<=_)/).map((part, index) => <Fragment key={index}>{index > 0 && <wbr />}{part}</Fragment>)}</h2>
         <p>{subject.kind === 'lines' && subject.block ? 'in ' + subject.block.name
           : subject.kind === 'lines' ? 'Selection' : rangeText(subject)}</p>
       </div>
@@ -85,7 +85,7 @@ export function ExplainPanel(props: Props) {
         {ai?.fits && <p className="fits"><Prose text={ai.fits} /></p>}
         {!ai && !local.summary && !local.steps.length && result.state !== 'loading' &&
           <p className="quiet">{ready ? 'Glimpse can’t read this language on its own yet. Ask AI to explain it.'
-            : 'Glimpse reads JavaScript, TypeScript, Python and Rust on its own. Turn on AI to explain this file.'}</p>}
+            : 'Glimpse reads JavaScript, TypeScript, Python and Rust on its own. Other files need AI.'}</p>}
       </div>
 
       {result.state === 'loading' && <p className="working" role="status">
@@ -115,7 +115,8 @@ export function ExplainPanel(props: Props) {
       {connections?.partial && <p className="quiet">Some files couldn’t be checked, so more code may use this.</p>}
 
       {status && !status.connected && <div className="ask">
-            <p>Want more than the steps? Connect an AI model to explain why the code is written this way, in any language.</p>
+            <p>{local.steps.length ? 'Want more than the steps? Connect an AI model to explain why the code is written this way.'
+              : 'Connect an AI model to have this explained in plain words.'}</p>
             <Button icon="explain" onClick={onConnect}>Connect AI</Button>
           </div>}
 

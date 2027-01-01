@@ -132,4 +132,28 @@ export async function rustStepChecks(t, page, { mount }) {
       [6, 'Runs `wait`.'],
     ])
   })
+
+  await t.test('Rust steps name method calls, what they set, and the result', async () => {
+    const result = await read(lines('pub fn save(path: &Path, text: &str) -> Result<(), Error> {',
+      '    let temp = NamedTempFile::new_in(path.parent().unwrap())?;', '    temp', '        .write_all(text.as_bytes())?;',
+      '    // old.persist(path)', '    Ok(())', '}'), 'save.rs')
+    assert.equal(result.summary, '`save` takes `path` and `text` and relies on `NamedTempFile::new_in` and `temp.write_all`.')
+    assert.deepEqual(rows(result), [
+      [2, 'Sets `temp` from `NamedTempFile::new_in`. Stops early if this fails.'],
+      [3, 'Runs `temp.write_all`. Stops early if this fails.'],
+      [6, 'Finishes successfully.'],
+    ])
+  })
+
+  await t.test('A Rust test reads as a sentence with its checks', async () => {
+    await mount(lines('#[test]', 'fn a_key_is_never_saved() {', '    let text = saved().unwrap();',
+      '    assert!(!text.contains("key"), "leaked");', '    assert_eq!(', '        load(), "a  b",', '    );', '}'), 'key.rs')
+    await page.evaluate(() => jump({ line: 3 }))
+    await page.waitForFunction(() => contexts.at(-1)?.name === 'a_key_is_never_saved')
+    const result = await page.evaluate(() => explain('key.rs'))
+    assert.equal(result.summary, 'A test: a key is never saved. It makes 2 checks.')
+    assert.deepEqual(rows(result).slice(-2), [
+      [4, 'Expects that `text.contains("key")` isn’t true.'], [5, 'Expects that `load()` equals `"a  b"`.'],
+    ])
+  })
 }

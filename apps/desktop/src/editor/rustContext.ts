@@ -10,6 +10,7 @@ import { rustFlow } from './rustFlow'
 import { rustInsights } from './rustInsights'
 import { nestedRustScope, rustFacts } from './rustFacts'
 import { rememberRustSteps } from './rustWalkthrough'
+import { rememberRustActions } from './rustActions'
 import { rustRanges } from './rustRanges'
 
 export function rustAt(tree: Tree, doc: Text, head: number) {
@@ -79,6 +80,7 @@ export function rustContext(doc: Text, fn: Node, revision: number, tree?: Tree):
     const summary = matchSummary(doc, body, flow)
     if (summary) result.summary = summary
   }
+  rememberRustActions(result, doc, root, body)
   if (!partial && !rangesPartial && evidence.walkthrough.length) rememberRustSteps(result, doc, evidence.walkthrough)
   return result
 }

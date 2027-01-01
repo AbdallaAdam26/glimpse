@@ -125,6 +125,9 @@ function App() {
   const jump = useCallback((line: number) => code.current?.reveal(line), [])
   const showExplorer = !!folder && preferences.explorer
   const showPanel = !!doc && preferences.panel
+  const from = showPanel ? block?.line : undefined
+  const to = block?.endLine
+  useEffect(() => code.current?.explain(from && to ? { from, to } : null), [from, to, doc?.id])
   const style = {
     '--code-size': preferences.fontSize + 'px',
     '--explorer': preferences.explorerWidth + 'px',
@@ -158,12 +161,13 @@ function App() {
         <Resizer label="Explorer width" side="left" value={preferences.explorerWidth} range={limits.explorerWidth}
           onChange={value => update({ explorerWidth: clamp('explorerWidth', value) })} />
       </>}
-      <div className="center">
+      <div className="center" data-bare={doc || folder ? undefined : ''}>
         {doc && <div className="filebar">
           <FileMark name={doc.path} />
           <span className="crumbs" title={doc.path}>
             {doc.relativePath?.includes('/') && <span>{doc.relativePath.slice(0, doc.relativePath.lastIndexOf('/')).split('/').join(' / ')} / </span>}
             <strong>{fileName}</strong>
+            {block && <><Icon name="right" size={12} />{block.name}</>}
           </span>
           {dirty && <>
             <span className="unsaved">Unsaved</span>

@@ -9,8 +9,8 @@ const shown = 5
 
 function Stop({ kind, label, children }: { kind: IconName; label: string; children: ReactNode }) {
   return <li className="stop" data-kind={kind}>
-    <div className="node" title={label}><Icon name={kind} size={14} /><span>{label}</span></div>
-    <div className="said">{children}</div>
+    <span className="node"><Icon name={kind} size={14} /></span>
+    <div className="said"><h3>{label}</h3>{children}</div>
   </li>
 }
 
@@ -44,13 +44,20 @@ export function CodeMap({ steps, text, deep, watch, connections, jump, hover, fo
   return <ol className="map" aria-label="How it works">
     {usedBy.length > 0 && <Stop kind="used" label="Used by"><Links links={usedBy} follow={follow} /></Stop>}
     {steps.map((step, index) => {
-      const row = step.kind !== 'part' && rows[step.from - 1]?.trim()
+      if (step.kind === 'part') return <li key={index} className="part">
+        <button type="button" title={'Go to line ' + step.from} onClick={() => jump(step.from)} onPointerEnter={() => hover(step)}
+          onPointerLeave={() => hover(null)} onFocus={() => hover(step)} onBlur={() => hover(null)}>
+          <span className="node"><Icon name="part" size={14} /></span>
+          <span className="link-name">{step.text}</span><span className="link-detail">{step.label}</span>
+        </button>
+      </li>
+      const row = rows[step.from - 1]?.trim()
       return <Stop key={index} kind={step.kind} label={step.label}>
         <button type="button" className="stop-button" title={'Go to line ' + step.from} onClick={() => jump(step.from)}
           onPointerEnter={() => hover(step)} onPointerLeave={() => hover(null)} onFocus={() => hover(step)} onBlur={() => hover(null)}>
           <Prose text={step.text} />
         </button>
-        {step.exit && <p className="branch"><Prose text={step.exit} /></p>}
+        {step.exit && <p className="branch"><Icon name="into" size={13} /><span><Prose text={step.exit} /></span></p>}
         {deep && step.detail && <p className="detail"><Prose text={step.detail} /></p>}
         {row && <p className="source-row"><span>{step.from}</span><code>{row.length > 160 ? row.slice(0, 159) + '…' : row}</code></p>}
       </Stop>

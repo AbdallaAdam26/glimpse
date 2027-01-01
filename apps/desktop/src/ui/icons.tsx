@@ -1,10 +1,10 @@
 import {
-  ArrowLeft, ArrowRight, ChevronDown, ChevronRight, CornerDownRight, File, FileCode, FolderOpen, LoaderCircle,
+  ArrowLeft, ArrowRight, ChevronDown, ChevronRight, ChevronUp, CornerDownRight, File, FileCode, FolderOpen, LoaderCircle,
   PanelLeft, PanelRight, Blocks, Braces, Clock, CornerDownLeft, LifeBuoy, LogIn, Play, RefreshCw, Repeat, Save, Search, Settings2, Sparkles, Split, TextSearch, TriangleAlert, X, type LucideIcon,
 } from 'lucide-react'
 
 const icons = {
-  back: ArrowLeft, forward: ArrowRight, down: ChevronDown, right: ChevronRight, into: CornerDownRight,
+  back: ArrowLeft, forward: ArrowRight, down: ChevronDown, up: ChevronUp, right: ChevronRight, into: CornerDownRight,
   file: File, code: FileCode, folder: FolderOpen, loading: LoaderCircle, explorer: PanelLeft, panel: PanelRight,
   refresh: RefreshCw, save: Save, search: Search, settings: Settings2, explain: Sparkles, text: TextSearch, close: X,
   do: Play, wait: Clock, check: Split, repeat: Repeat, handle: LifeBuoy, end: CornerDownLeft, part: Braces,
@@ -24,6 +24,7 @@ const marks: Array<[RegExp, string]> = [
   [/\.pyi?$/i, 'PY'],
   [/\.rs$/i, 'RS'],
   [/\.(?:jsonc?|ya?ml|toml|lock)$/i, '{}'],
+  [/\.(?:sh|bash|zsh)$/i, '$'],
   [/\.(?:css|scss|less)$/i, '#'],
   [/\.html?$/i, '<>'],
   [/\.(?:mdx?|txt)$/i, 'M'],

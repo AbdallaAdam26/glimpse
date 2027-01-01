@@ -3,10 +3,11 @@ import type { BranchFlow } from '../editor/branchFlow'
 import type { OutlineItem } from '../editor/outline'
 import { jsExceptionSteps } from '../editor/jsExceptionSteps'
 import { pythonExceptionSteps } from '../editor/pythonExceptionSteps'
+import { rustActions } from '../editor/rustActions'
 import { rustWalkthrough } from '../editor/rustWalkthrough'
 import { walkthroughDefaults } from '../editor/walkthroughDefaults'
 import { walkthroughLoops } from '../editor/walkthroughLoops'
-import { answer, code, condition } from './plain'
+import { answer, assertion, code, condition } from './plain'
 import type { Subject } from './subject'
 
 export type StepKind = 'do' | 'wait' | 'check' | 'repeat' | 'handle' | 'end' | 'part'
@@ -86,7 +87,8 @@ function calls(facts: Fact[]) {
 
 function shape(block: BlockContext) {
   const names = parameters(block.signature)
-  const used = calls(block.facts).slice(0, 3)
+  const used = unique([...calls(block.facts).filter(name => !wraps.test(name)),
+    ...rustActions(block).actions.flatMap(action => action.kind === 'call' ? action.callee : [])]).slice(0, 3)
   const takes = names.length ? 'takes ' + list(names.slice(0, 4).map(code)) : 'takes no input'
   const sentences = [code(block.name) + ' ' + takes + (used.length ? ' and relies on ' + list(used.map(code)) : '') + '.']
   const waits = block.facts.filter(fact => fact.kind === 'await').length
@@ -94,6 +96,34 @@ function shape(block: BlockContext) {
   if (waits) sentences.push('It waits for ' + count(waits, 'asynchronous step') + '.')
   if (throws) sentences.push('It can stop with an error.')
   return sentences.join(' ')
+}
+
+// Rust wraps plain results in these, which says nothing about what the code does.
+const wraps = /^(?:Ok|Err|Some|None)$/
+
+/** Test names are usually sentences already. */
+function testSummary(block: BlockContext, path: string) {
+  const { test, actions } = rustActions(block)
+  if (!test && !(/\.pyi?$/i.test(path) && /^test_\w/.test(block.name))) return
+  const name = block.name.replace(/^test_/, '').replaceAll('_', ' ').trim()
+  const checks = actions.filter(action => action.kind === 'assert').length
+  return 'A test: ' + name + '.' + (checks ? ' It makes ' + count(checks, 'check') + '.' : '')
+}
+
+/** Rust statements that single facts leave out: method calls, assertions and the final value. */
+function rustSteps(block: BlockContext) {
+  return rustActions(block).actions.map((action): Found => {
+    const from = action.line
+    if (action.kind === 'assert') return { from, kind: 'check', label: 'Expect', text: 'Expects that ' + assertion(action.macro, action.source) + '.' }
+    if (action.kind === 'call') {
+      return action.into ? { from, kind: 'do', label: 'Set', text: 'Sets ' + code(action.into) + ' from ' + code(action.callee) + '.' }
+        : { from, kind: 'do', label: 'Run', text: 'Runs ' + code(action.callee) + '.' }
+    }
+    const wrapped = /^(Ok|Some|Err)\((.*)\)$/.exec(action.source)
+    if (wrapped?.[1] === 'Err') return { from, kind: 'end', label: 'Error', text: 'Stops with an error: ' + code(wrapped[2]) + '.' }
+    if (wrapped?.[2] === '()') return { from, kind: 'end', label: 'Done', text: 'Finishes successfully.' }
+    return { from, kind: 'end', label: 'Answer', text: 'Answers ' + answer(wrapped?.[2] ?? action.source) + '.' }
+  })
 }
 
 const words = new Set('await else elif false for from instanceof not none null return self string number object this throw true typeof undefined'.split(' '))
@@ -198,7 +228,7 @@ function factSteps(facts: Fact[], strict: boolean) {
     else if (kind === 'return') steps.push({ from: line, kind: 'end', label: 'Answer', text: 'Answers ' + answer(bare(label)) + '.' })
     else if (kind === 'throw') {
       steps.push({ from: line, kind: 'end', label: 'Error', text: 'Stops with an error' + (bare(label) ? ': ' + code(bare(label)) : '') + '.' })
-    } else if (kind === 'call' && !on('await', 'return', 'throw')) {
+    } else if (kind === 'call' && !(strict && wraps.test(label)) && !on('await', 'return', 'throw')) {
       steps.push({ from: line, kind: 'do', label: 'Run', text: 'Runs ' + code(label) + '.' })
     }
   }
@@ -228,9 +258,12 @@ function blockSteps(subject: Subject, block: BlockContext, strict: boolean): Ste
     ? [...block.branchFlow.guards.flatMap(guard => [guard.line, guard.exit.line]), block.branchFlow.fallback.line] : [])
   const { before, after } = turns(subject, block)
   const steps: Step[] = []
-  for (const { at, ...found } of [...before, ...factSteps(block.facts, strict), ...after]) {
+  const spans = rustActions(block).actions.filter(action => action.kind === 'call')
+  for (const { at, ...found } of [...before, ...rustSteps(block), ...factSteps(block.facts, strict), ...after]) {
     if (!inside(found) || taken.has(found.from)) continue
-    const same = steps.find(step => step.from === found.from)
+    // A call written over several lines is still one step.
+    const start = found.text.startsWith('Stops early') ? spans.find(({ line, endLine }) => line <= found.from && found.from <= endLine)?.line : undefined
+    const same = steps.find(step => step.from === (start ?? found.from))
     if (!same) steps.push({ ...found, to: found.from })
     else if (!same.text.includes(found.text) && !(found.label === 'Run' && same.text.includes(found.text.slice(6, -2) + '('))) {
       same.text += ' ' + found.text
@@ -255,7 +288,8 @@ export function explainLocally(subject: Subject, items: OutlineItem[], path = ''
   const { block, kind, from, to } = subject
   if (kind === 'block' && block) {
     const note = block.documentation && firstSentence(block.documentation)
-    const summary = note ? note : block.summary ? marked(block.summary.text, block) : shape(block)
+    const plain = !/^(?:Calls |Uses \? )/.test(block.summary?.text ?? '') || !strict
+    const summary = note || testSummary(block, path) || (block.summary && plain ? marked(block.summary.text, block) : shape(block))
     return { summary, steps: blockSteps(subject, block, strict).slice(0, limit) }
   }
   if (kind === 'lines') {
@@ -277,6 +311,6 @@ function tally(items: OutlineItem[]) {
 
 function parts(items: OutlineItem[]): Step[] {
   return items.slice(0, 60).map(({ name, kind, line, endLine }) => ({
-    kind: 'part', label: kind[0].toUpperCase() + kind.slice(1), text: code(name), from: line, to: endLine,
+    kind: 'part', label: kind, text: name, from: line, to: endLine,
   }))
 }

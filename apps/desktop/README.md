@@ -22,7 +22,8 @@ Use Ctrl in place of ⌘ on Windows and Linux.
 | Open a folder | ⌘O |
 | Find a file | ⌘P |
 | Find text in all files | ⌘⇧F |
-| Find in this file | ⌘F |
+| Find and replace in this file | ⌘F |
+| Fold, unfold | ⌥⌘[, ⌥⌘] (Ctrl+Shift+[, ] elsewhere) |
 | Explain with AI | ⌘E |
 | Save | ⌘S |
 | Explorer, explanation | ⌘B, ⌥⌘B |
@@ -40,7 +41,7 @@ Use Ctrl in place of ⌘ on Windows and Linux.
 | `src/editor`, `src/context` | Local analysis of JavaScript, TypeScript, Python and Rust |
 | `src-tauri` | [Files, folders, search and AI requests](src-tauri/README.md) |
 
-The interface is dark only and uses no accent color. The code keeps its syntax colors.
+The interface is dark only and uses no accent color. The code is the one solid pane, and the explorer and explanation sit directly on the glass. The code keeps its syntax colors.
 
 ## Limits
 
