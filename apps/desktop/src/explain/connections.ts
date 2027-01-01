@@ -1,3 +1,5 @@
+import { enclosing } from '../editor/enclosing'
+import { parseModule } from '../editor/parseModule'
 import { invoke } from '@tauri-apps/api/core'
 import { useEffect, useState } from 'react'
 import type { BlockContext } from '../editor/blockContext'
@@ -13,11 +15,37 @@ export type Link = {
   relativePath?: string
   imported?: string
   excerpt?: string
+  /** The function around a call, when it can be read. */
+  inside?: string
 }
 export type Connections = { usedBy: Link[]; uses: Link[]; searching: boolean; partial: boolean }
 
 const fileName = (path: string) => path.split('/').pop() ?? path
 const importLimit = 16
+
+/** Names the function around each call, so a caller reads as more than a file and a line. */
+async function nameCallers(id: string, links: Link[], signal: AbortSignal) {
+  const files = new Map<string, ReturnType<typeof parseModule>>()
+  const named: Link[] = []
+  for (const link of links.slice(0, 5)) {
+    const path = link.relativePath!
+    if (!files.has(path)) {
+      const { text } = await invoke<{ text: string }>('peek_workspace_file', { id, relativePath: path })
+      signal.throwIfAborted()
+      files.set(path, parseModule(text, path))
+    }
+    const file = files.get(path)
+    if (!file || link.line! > file.doc.lines) {
+      named.push(link)
+      continue
+    }
+    const at = Math.min(file.doc.line(link.line!).to, file.doc.line(link.line!).from + link.column! - 1)
+    const owner = enclosing(file.tree, file.doc, at)
+    const inside = owner?.name ? file.doc.sliceString(owner.name.from, owner.nameEnd ?? owner.name.to) : undefined
+    if (!inside || !named.some(other => other.inside === inside && other.relativePath === path)) named.push({ ...link, inside })
+  }
+  return [...named, ...links.slice(5)]
+}
 
 function localConnections(block: BlockContext): Connections {
   const usedBy = (block.callers ?? []).map(({ name, line, excerpt }) => ({ name, line, excerpt, detail: 'line ' + line }))
@@ -66,7 +94,8 @@ export function useConnections(doc: OpenDoc, folder: string | undefined, block: 
         name: fileName(group.relativePath), detail: 'line ' + site.line, line: site.line, column: site.column,
         relativePath: group.relativePath, excerpt: site.preview.trim(),
       })))
-      return { links, partial: omissions.length > 0 }
+      const named = await nameCallers(id, links, abort.signal).catch(() => links)
+      return { links: named, partial: omissions.length > 0 }
     }
 
     const timer = setTimeout(async () => {

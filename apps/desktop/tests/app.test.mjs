@@ -46,22 +46,30 @@ test('Glimpse', { concurrency: 4 }, async t => {
     assert.equal(await page.locator('[aria-current]').getAttribute('data-path'), 'src/cache.ts')
   })
 
-  scenario('Resting in a function explains it, draws its choices and shows where it fits', {}, async (app, page) => {
+  scenario('Resting in a function draws what happens and shows where it fits', {}, async (app, page) => {
     await app.openFolder()
     await app.openFile('src/session.ts')
     await shown(app.panel.getByText('This file defines 1 function.'))
     await app.select(5)
     await shown(app.panel.getByRole('heading', { name: 'validateSession' }))
-    const map = app.panel.getByRole('list', { name: 'How it works' })
-    await shown(map.locator('[data-kind=used]'))
-    assert.deepEqual(await map.locator('.said h3').allInnerTexts(), ['Used by', 'Run', 'Check', 'Check', 'Check', 'Answer', 'Uses'])
-    // Each explanation sits level with its picture.
-    for (const row of await map.locator('.stop').all()) {
-      const [node, said] = [await row.locator('.node').boundingBox(), await row.locator('.said').boundingBox()]
-      assert.ok(Math.abs(node.y - said.y) < 2 && said.x > node.x + node.width)
-    }
-    await shown(app.panel.getByRole('button', { name: /middleware\.ts/ }))
-    await app.panel.locator('[data-kind=uses]').getByRole('button', { name: /readCache/ }).click()
+    const answer = app.panel.getByRole('status')
+    await shown(answer.getByText('Yes', { exact: true }))
+    // The value drops onto the line exactly where the line says it is.
+    const [drop, still] = [await app.panel.locator('.drop').boundingBox(), await app.panel.locator('.bands i').nth(1).boundingBox()]
+    assert.ok(Math.abs(drop.x + drop.width / 2 - still.x) < 1.5)
+    const now = app.panel.getByRole('slider', { name: 'now' })
+    await now.press('End')
+    await shown(answer.getByText('No', { exact: true }))
+    await app.panel.getByRole('button', { name: 'expiresAt is missing' }).click()
+    await shown(answer.getByText('because expiresAt is missing'))
+    assert.equal(await now.count(), 0)
+    // The same thing has the same color in the code and in the panel.
+    const color = (locator, property) => locator.first().evaluate((node, property) => getComputedStyle(node)[property], property)
+    assert.equal(await color(page.locator('.cm-thing', { hasText: 'session' }), 'borderBottomColor'),
+      await color(app.panel.locator('.lead code', { hasText: 'session' }), 'color'))
+
+    await shown(app.panel.getByRole('button', { name: /requireAuth.*middleware\.ts/ }))
+    await app.panel.locator('.fit').getByRole('button', { name: /readCache/ }).click()
     await shown(app.panel.getByRole('heading', { name: 'readCache' }))
     await page.getByRole('button', { name: 'Back' }).click()
     await shown(app.panel.getByRole('heading', { name: 'validateSession' }))
@@ -70,17 +78,38 @@ test('Glimpse', { concurrency: 4 }, async t => {
 
   scenario('In-depth adds the exact code, and steps light up and jump to their lines', {}, async (app, page) => {
     await app.openFolder()
-    await app.openFile('src/cache.ts')
-    await app.select(1)
-    await shown(app.panel.getByText('If so, stops and answers nothing.'))
+    await app.openFile('src/middleware.ts')
+    await app.select(3)
+    const step = app.panel.getByRole('button', { name: /If cookie is empty or false, answers no/ })
+    await shown(step)
     assert.equal(await app.panel.locator('.source-row').count(), 0)
     await app.panel.getByRole('button', { name: 'In-depth' }).click()
-    const step = app.panel.getByRole('button', { name: /Checks whether entry is missing/ })
-    await shown(app.panel.locator('.source-row', { hasText: 'if (entry === undefined) return null' }))
+    await shown(app.panel.locator('.source-row', { hasText: 'if (!cookie) return false' }))
     await step.hover()
-    await shown(page.locator('.cm-evidence', { hasText: 'undefined' }))
+    await shown(page.locator('.cm-evidence', { hasText: '!cookie' }))
     await step.click()
-    await shown(page.locator('.cm-activeLine', { hasText: 'undefined' }))
+    await shown(page.locator('.cm-activeLine', { hasText: '!cookie' }))
+  })
+
+  scenario('A loop can be followed one turn at a time', { files: { 'src/send.js': 'function send(users) {\n  for (const user of users) {\n    if (!user.email) continue\n    mail(user)\n  }\n}\n' } }, async (app) => {
+    await app.openFolder()
+    await app.openFile('src/send.js')
+    await app.select(3)
+    const turns = app.panel.getByRole('list', { name: 'Turns of the loop' }).getByRole('listitem')
+    await shown(turns.nth(2))
+    await app.panel.getByRole('button', { name: 'Go through it one at a time' }).click()
+    assert.equal(await turns.count(), 1)
+    await app.panel.getByRole('button', { name: 'Next user' }).click()
+    await shown(app.panel.getByText('skips to the next one', { exact: false }))
+    assert.equal(await turns.count(), 2)
+  })
+
+  scenario('Code without a picture still gets its steps', { files: { 'src/pick.js': 'function pick(a) {\n  let b = 0\n  if (a) b = go()\n  return b\n}\n' } }, async (app, page) => {
+    await app.openFolder()
+    await app.openFile('src/pick.js')
+    await app.select(3)
+    await shown(app.panel.getByRole('list', { name: 'How it works' }))
+    assert.equal(await app.panel.locator('.picture').count() + await page.locator('.cm-thing').count(), 0)
   })
 
   scenario('Nothing is sent until an AI is connected and the folder is allowed', {}, async (app, page) => {
@@ -309,7 +338,7 @@ test('Glimpse', { concurrency: 4 }, async t => {
     await app.openFile('src/session.ts')
     await app.select(5)
     await shown(app.panel.getByRole('heading', { name: 'validateSession' }))
-    await shown(app.panel.locator('[data-kind=uses]'))
+    await shown(app.panel.locator('.fit'))
     assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.explain-scroll, .topbar, .frame, .filebar')]
       .filter(element => element.scrollWidth > element.clientWidth + 1).map(element => element.className)), [])
     assert.ok((await app.code.boundingBox()).width > 180)

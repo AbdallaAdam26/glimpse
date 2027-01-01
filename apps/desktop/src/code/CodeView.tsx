@@ -11,7 +11,7 @@ import { lineEndings, serialize } from '../editor/endings'
 import { supportsContext } from '../editor/languages'
 import { outline, type OutlineItem } from '../editor/outline'
 import { find } from './FindPanel'
-import { evidence, explained, showExplained, showLines, type Lines } from './highlight'
+import { evidence, explained, showExplained, showLines, showThings, things, type Lines, type Thing } from './highlight'
 import { indentation } from './indent'
 import { codeLanguage } from './languages'
 import { appearance } from './theme'
@@ -24,6 +24,7 @@ export type CodeHandle = {
   reveal: (line: number, column?: number) => void
   show: (lines: Lines | null) => void
   explain: (lines: Lines | null) => void
+  mark: (things: Thing[]) => void
   find: () => void
   focus: () => void
   line: () => number
@@ -97,7 +98,7 @@ export default function CodeView({ path, initialText, wrap, locked, target, onCh
         lineEndings(initialText), history(), lineNumbers(), foldGutter({ markerDOM: foldMarker }), codeFolding(),
         highlightActiveLine(), highlightActiveLineGutter(), highlightSpecialChars(), indentation(initialText), closeBrackets(),
         drawSelection(), indentOnInput(), bracketMatching(), highlightSelectionMatches(), find,
-        codeLanguage(path), appearance, evidence, explained, wrapping.of(wrap ? EditorView.lineWrapping : []), locking.of([]),
+        codeLanguage(path), appearance, evidence, explained, things, wrapping.of(wrap ? EditorView.lineWrapping : []), locking.of([]),
         keymap.of([...closeBracketsKeymap, ...foldKeymap, ...searchKeymap, ...historyKeymap, ...defaultKeymap, indentWithTab]),
         EditorView.contentAttributes.of({ 'aria-label': path.split(/[\\/]/).pop() ?? path, spellcheck: 'false' }),
         EditorView.updateListener.of(update => {
@@ -148,6 +149,9 @@ export default function CodeView({ path, initialText, wrap, locked, target, onCh
     },
     explain(lines) {
       view.current?.dispatch({ effects: showExplained.of(lines) })
+    },
+    mark(value) {
+      view.current?.dispatch({ effects: showThings.of(value) })
     },
     find() { if (view.current) openSearchPanel(view.current) },
     focus() { view.current?.focus() },

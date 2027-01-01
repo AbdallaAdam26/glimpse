@@ -11,7 +11,10 @@ import type { OpenDoc } from '../useDocument'
 import { useAiExplanation, type AiStatus } from './ai'
 import { useConnections, type Link } from './connections'
 import { CodeMap } from './CodeMap'
-import { explainLocally, shorten } from './local'
+import { explainLocally, parameters, shorten } from './local'
+import { FitMap } from './FitMap'
+import { pictureFor, type Mark } from './picture'
+import { PictureView } from './PictureView'
 import { Prose } from './Prose'
 import { subjectFor, type Subject } from './subject'
 import './explain.css'
@@ -29,6 +32,8 @@ type Props = {
   onJump: (line: number) => void
   onHover: (lines: Lines | null) => void
   onFollow: (link: Link) => void
+  /** Colors the things in the picture where they appear in the code. */
+  onMarks: (marks: Mark[]) => void
   onConnect: () => void
   onAllow: () => void
   /** Filled in so the keyboard shortcut can ask for an explanation. */
@@ -43,18 +48,22 @@ function rangeText({ kind, from, to }: Subject) {
 }
 
 export function ExplainPanel(props: Props) {
-  const { doc, folder, focus, block, outline, depth, auto, status, onDepth, onJump, onHover, onFollow, onConnect, onAllow, explain } = props
+  const { doc, folder, focus, block, outline, depth, auto, status, onDepth, onJump, onHover, onFollow, onMarks, onConnect, onAllow, explain } = props
   const subject = useMemo(() => subjectFor(doc.path, doc.text, focus, block, outline), [doc.path, doc.text, focus, block, outline])
   const connections = useConnections(doc, folder, subject.block)
   const local = useMemo(() => explainLocally(subject, outline, doc.path), [subject, outline, doc.path])
   const { result, run, cancel, tooLong } = useAiExplanation({
     doc, folder, subject, connections, depth, status, auto,
   })
+  // The block is published once typing pauses, together with the text it was read from.
+  const picture = useMemo(() => pictureFor(doc.text, doc.path, block), [block])
+  const drawn = subject.kind === 'block' ? picture : undefined
   const scroller = useRef<HTMLDivElement>(null)
   const ai = result.state === 'done' ? result.value : undefined
   const deep = depth === 'deep'
   const all = ai?.steps.length ? ai.steps : local.steps
   const steps = deep || ai?.steps.length || subject.kind === 'file' ? all : shorten(all)
+  const tones = drawn?.tones
   const ready = status?.connected && status.allowed
 
   useEffect(() => {
@@ -64,6 +73,11 @@ export function ExplainPanel(props: Props) {
       else scroller.current?.querySelector<HTMLElement>('.ask .button')?.focus()
     }
   })
+
+  useEffect(() => {
+    onMarks(drawn?.marks ?? [])
+    return () => onMarks([])
+  }, [drawn, onMarks])
 
   useEffect(() => { scroller.current?.scrollTo({ top: 0 }) }, [doc.path, subject.kind, subject.title])
   // A hovered row can disappear under the pointer, which would leave its lines lit.
@@ -81,8 +95,8 @@ export function ExplainPanel(props: Props) {
       </div>
 
       <div className="explain-text" aria-live="polite" aria-busy={result.state === 'loading'}>
-        {(ai?.summary || local.summary) && <p className="lead"><Prose text={ai?.summary ?? local.summary} /></p>}
-        {ai?.fits && <p className="fits"><Prose text={ai.fits} /></p>}
+        {(ai?.summary || local.summary) && <p className="lead"><Prose text={ai?.summary ?? local.summary} tones={tones} /></p>}
+        {ai?.fits && <p className="fits"><Prose text={ai.fits} tones={tones} /></p>}
         {!ai && !local.summary && !local.steps.length && result.state !== 'loading' &&
           <p className="quiet">{ready ? 'Glimpse can’t read this language on its own yet. Ask AI to explain it.'
             : 'Glimpse reads JavaScript, TypeScript, Python and Rust on its own. Other files need AI.'}</p>}
@@ -107,15 +121,18 @@ export function ExplainPanel(props: Props) {
                 Explain {subject.kind === 'file' ? 'this file' : subject.kind === 'block' ? subject.title.length < 24 ? subject.title : 'this' : 'these lines'}
               </Button>)}
 
-      <CodeMap steps={steps} text={doc.text} deep={deep} watch={deep ? ai?.watch : undefined} connections={connections}
-        jump={onJump} hover={onHover} follow={onFollow} />
-      {steps.length < all.length && <button type="button" className="text-button more" onClick={() => onDepth('deep')}>
+      {drawn && <PictureView key={doc.id + subject.title} picture={drawn} text={doc.text} deep={deep} jump={onJump} hover={onHover} />}
+      {(!drawn || ai?.steps.length || ai?.watch.length) &&
+        <CodeMap steps={steps} text={doc.text} deep={deep} watch={deep ? ai?.watch : undefined} jump={onJump} hover={onHover} />}
+      {!drawn && steps.length < all.length && <button type="button" className="text-button more" onClick={() => onDepth('deep')}>
         Show all {all.length} steps</button>}
+      {subject.kind !== 'file' && subject.block && <FitMap name={subject.block.name} takes={parameters(subject.block.signature)} connections={connections}
+        picture={drawn} follow={onFollow} />}
       {connections?.searching && <p className="quiet">Looking through the folder for what uses this…</p>}
       {connections?.partial && <p className="quiet">Some files couldn’t be checked, so more code may use this.</p>}
 
       {status && !status.connected && <div className="ask">
-            <p>{local.steps.length ? 'Want more than the steps? Connect an AI model to explain why the code is written this way.'
+            <p>{local.steps.length ? 'Want to know why it’s written this way? Connect an AI model.'
               : 'Connect an AI model to have this explained in plain words.'}</p>
             <Button icon="explain" onClick={onConnect}>Connect AI</Button>
           </div>}

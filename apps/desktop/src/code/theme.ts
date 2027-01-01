@@ -43,6 +43,7 @@ const theme = EditorView.theme({
   '&.cm-focused .cm-matchingBracket': { backgroundColor: 'rgb(255 255 255 / 12%)', color: 'inherit' },
   '.cm-searchMatch': { backgroundColor: 'rgb(229 192 123 / 24%)', borderRadius: '2px' },
   '.cm-searchMatch-selected': { backgroundColor: 'rgb(229 192 123 / 46%)' },
+  '.cm-thing': { borderBottom: '1.5px solid var(--tone)', paddingBottom: '1px' },
   '.cm-evidence': { backgroundColor: 'var(--lit)', boxShadow: 'inset 2px 0 var(--focus)' },
 }, { dark: true })
 

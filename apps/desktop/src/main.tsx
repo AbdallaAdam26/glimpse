@@ -2,7 +2,7 @@ import { invoke, isTauri } from '@tauri-apps/api/core'
 import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useRef, useState, type CSSProperties } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { CodeHandle, Focus } from './code/CodeView'
-import type { Lines } from './code/highlight'
+import type { Lines, Thing } from './code/highlight'
 import type { BlockContext } from './editor/blockContext'
 import type { OutlineItem } from './editor/outline'
 import { useAi } from './explain/ai'
@@ -124,6 +124,7 @@ function App() {
   }, [])
 
   const hover = useCallback((lines: Lines | null) => code.current?.show(lines), [])
+  const mark = useCallback((things: Thing[]) => code.current?.mark(things), [])
   const jump = useCallback((line: number) => code.current?.reveal(line), [])
   const showExplorer = !!folder && preferences.explorer
   const showPanel = !!doc && preferences.panel
@@ -197,7 +198,7 @@ function App() {
           onChange={value => update({ panelWidth: clamp('panelWidth', value) })} />
         <ExplainPanel doc={doc} folder={scopeId} focus={focus} block={block} outline={outline} depth={preferences.depth}
           auto={preferences.autoExplain} status={status} explain={explain} onDepth={depth => update({ depth })}
-          onJump={jump} onHover={hover} onFollow={link => void follow(link)} onConnect={() => setSettings(true)}
+          onJump={jump} onHover={hover} onMarks={mark} onFollow={link => void follow(link)} onConnect={() => setSettings(true)}
           onAllow={() => void allow(true)} />
       </>}
     </main>

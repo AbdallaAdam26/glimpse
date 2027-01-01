@@ -13,6 +13,8 @@ const { outputFiles } = await build({
     export { parameters, shorten } from './explain/local'
     export { answer, assertion, condition } from './explain/plain'
     export { subjectFor } from './explain/subject'
+    export { pictureFor } from './explain/picture'
+    export { exampleKeys, gap, holds, scaleFor } from './explain/example'
     export { detectIndent } from './code/indent'
     export { languageName } from './code/languageName'
   ` },
@@ -21,7 +23,7 @@ const { outputFiles } = await build({
     build.onLoad({ filter: /./, namespace: 'stub' }, () => ({ contents: 'export const useState = 0, useEffect = 0' }))
   } }],
 })
-const { clamp, readPreferences, shortcutFor, rankFiles, parameters, shorten, answer, assertion, condition, detectIndent, subjectFor, languageName } =
+const { clamp, readPreferences, shortcutFor, rankFiles, parameters, shorten, answer, assertion, condition, detectIndent, subjectFor, languageName, pictureFor, exampleKeys, gap, holds, scaleFor } =
   await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'))
 
 test('Saved preferences survive, and damaged ones fall back to safe values', () => {
@@ -133,4 +135,96 @@ test('Assertions say what has to be true', () => {
     ['assert', 'a.is_ok() && b.is_ok()', '`a.is_ok()` is true, and `b.is_ok()` is true'],
   ]
   for (const [macro, source, expected] of said) assert.equal(assertion(macro, source), expected)
+})
+
+const draw = (text, name = 'f', path = '/a/b.ts', more = {}) => {
+  const line = text.split('\n').findIndex(row => row.includes(name)) + 1
+  return pictureFor(text, path, { name, line, endLine: text.split('\n').length, signature: '', facts: [], ...more })
+}
+
+test('A lookup, the thing it finds and a comparison become one picture', () => {
+  const text = `export function f(key: string, cache: Map<string, string>, now: number) {
+  const session = readCache(cache, key)
+  if (!session || typeof session !== "object") return false
+  if (!("expiresAt" in session)) return false
+  const expiry = session.expiresAt
+  if (typeof expiry !== "number") return false
+  return expiry > now
+}`
+  const picture = draw(text)
+  assert.equal(picture.kind, 'scene')
+  assert.deepEqual([picture.lookup.list, picture.lookup.key, picture.lookup.result, picture.lookup.by], ['cache', 'key', 'session', 'readCache'])
+  assert.deepEqual(picture.object.fields, [{ name: 'expiresAt', alias: 'expiry', compared: true }])
+  assert.deepEqual(picture.cases.map(item => [item.at, item.line, item.text]),
+    [['lookup', 3, 'answers no'], ['object', 4, 'answers no'], ['object', 6, 'answers no']])
+  assert.deepEqual([picture.compare.time, picture.compare.moves], [true, 'right'])
+  assert.deepEqual(picture.tones, { key: 1, session: 2, expiry: 3, now: 4 })
+  for (const { from, to, tone } of picture.marks) assert.equal(picture.tones[text.slice(from, to)], tone)
+  assert.equal(picture.marks.length, 12)
+})
+
+test('Loops show every way one turn can go', () => {
+  const picture = draw(`function f(users) {
+  const sent = []
+  for (const user of users) {
+    if (!user.email) continue
+    try {
+      await mailer.send(user.email)
+      sent.push(user.id)
+    } catch (error) { log.error(error) }
+  }
+  return sent
+}`)
+  assert.deepEqual(picture.loop, { item: 'user', named: true, before: undefined, list: 'users', into: 'sent', line: 3 })
+  assert.deepEqual(picture.rows.map(row => [row.stop, row.ends]), [[2, 'through'], [0, 'left'], [1, 'failed'], [2, 'through']])
+  assert.equal(picture.rows[1].text, 'If `user.email` is empty or false, skips to the next one.')
+  const early = draw('function f(items) {\n  for (const item of items) {\n    if (item.ok) return item\n  }\n}')
+  assert.ok(early.rows.at(-1).halts, 'nothing is drawn after the turn that ends the loop')
+})
+
+test('Checks show where each way out leaves, in every language', () => {
+  const picture = draw("function f(items, coupon) {\n  if (!items.length) return 0\n  if (coupon.old) throw new Error('Too late')\n  return total(items)\n}")
+  assert.deepEqual(picture.rows.map(row => row.text), ['If `items` is empty, answers `0`.',
+    'If `coupon.old` has a value, stops with an error: “Too late”.', 'Otherwise, answers `total(items)`.'])
+  const branchFlow = { guards: [{ condition: 'size < 0', line: 2, exit: { kind: 'throw', label: 'raise ValueError("size")', line: 3 } }],
+    fallback: { kind: 'return', label: 'return size', line: 4 } }
+  const python = 'def f(size):\n    if size < 0:\n        raise ValueError("size")\n    return size\n'
+  const other = draw(python, 'f', '/a/b.py', { endLine: 4, signature: 'def f(size):', branchFlow })
+  assert.equal(other.rows[0].text, 'If `size` is less than `0`, stops with an error: “size”.')
+  assert.deepEqual(other.marks.map(({ from, to }) => python.slice(from, to)), ['size', 'size', 'size'], 'the word inside quotes stays plain')
+})
+
+test('Code that isn’t fully understood gets no picture', () => {
+  for (const body of [
+    'if (a) b = 1\n  return b', 'while (a) go()\n  return a', 'switch (a) { case 1: go() }\n  if (!a) return 1\n  return 2',
+    'try { go() } finally { stop() }\n  if (a) return 1\n  return 2', 'if (a) { if (b) go(); return 1 }\n  return 2', 'return a',
+    'const x = api.get(a)\n  return x', 'a && go()\n  if (!b) return 1\n  return 2',
+    'try { if (!a) throw new Error("no"); go() } catch (error) { return 1 }\n  return 2', 'for (const x of a) { if (x) y = 1 }', 'for (const x of a) { while (x) go() }',
+  ]) assert.equal(draw('function f(a, b) {\n  ' + body + '\n}'), undefined, body)
+  assert.equal(draw('const = function f( {'), undefined)
+  assert.equal(pictureFor('', '/a/b.ts', null), undefined)
+})
+
+test('Dragging a value gives the same answer the code would', () => {
+  for (const [operator, answers] of [['>', [false, false, true]], ['>=', [false, true, true]], ['<', [true, false, false]], ['<=', [true, true, false]]]) {
+    const left = { left: 'size', right: '25', operator, moves: 'left', fixed: 25, time: false }
+    assert.deepEqual([10, 25, 40].map(value => holds(left, value, 25)), answers, operator)
+    assert.deepEqual([40, 25, 10].map(value => holds({ ...left, moves: 'right' }, value, 25)), answers, operator)
+    const scale = scaleFor(left)
+    assert.ok(holds(left, scale.start, scale.still) && scale.start > scale.min && scale.start < scale.max)
+  }
+  const time = { left: 'expiry', right: 'now', operator: '>', moves: 'right', time: true }
+  assert.equal(gap(time, 15, 17.5), '`expiry` is 2 h 30 min after `now`')
+  assert.equal(gap(time, 18, 17.5), '`expiry` is 30 min before `now`')
+  assert.equal(gap(time, 17.5, 17.5), '`expiry` and `now` are the same')
+  assert.deepEqual(exampleKeys({ key: 'theme', literal: true }).found, 'theme')
+})
+
+test('Nothing around a loop or at the end of a check is left out', () => {
+  const loop = draw('function f(items) {\n  reset()\n  for (const [id, item] of items) {\n    save(id, item)\n  }\n  close()\n}')
+  assert.deepEqual([loop.loop.before, loop.loop.named, loop.end.text], ['runs `reset`', false, 'Runs `close`.'])
+  const failing = draw('function f(a) {\n  if (a) return 1\n  throw new Error(`No ${a} here`)\n}')
+  assert.deepEqual([failing.rows[1].ends, failing.rows[1].text], ['failed', 'Otherwise, stops with an error: “No … here”.'])
+  const tangled = draw('function f(a) {\n  if (/^[a-z]+$/.test(a)) return 1\n  return 2\n}')
+  assert.equal(tangled.rows[0].text, 'If the check on line 2 passes, answers `1`.')
 })

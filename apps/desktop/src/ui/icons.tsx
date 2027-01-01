@@ -1,6 +1,6 @@
 import {
   ArrowLeft, ArrowRight, ChevronDown, ChevronRight, ChevronUp, CornerDownRight, File, FileCode, FolderOpen, LoaderCircle,
-  PanelLeft, PanelRight, Blocks, Braces, Clock, CornerDownLeft, LifeBuoy, LogIn, Play, RefreshCw, Repeat, Save, Search, Settings2, Sparkles, Split, TextSearch, TriangleAlert, X, type LucideIcon,
+  PanelLeft, PanelRight, Braces, Clock, CornerDownLeft, LifeBuoy, Play, RefreshCw, Repeat, Save, Search, Settings2, Sparkles, Split, TextSearch, TriangleAlert, X, type LucideIcon,
 } from 'lucide-react'
 
 const icons = {
@@ -8,7 +8,7 @@ const icons = {
   file: File, code: FileCode, folder: FolderOpen, loading: LoaderCircle, explorer: PanelLeft, panel: PanelRight,
   refresh: RefreshCw, save: Save, search: Search, settings: Settings2, explain: Sparkles, text: TextSearch, close: X,
   do: Play, wait: Clock, check: Split, repeat: Repeat, handle: LifeBuoy, end: CornerDownLeft, part: Braces,
-  used: LogIn, uses: Blocks, watch: TriangleAlert,
+  watch: TriangleAlert,
 } satisfies Record<string, LucideIcon>
 
 export type IconName = keyof typeof icons
