@@ -3,6 +3,7 @@ import { Fragment, useCallback, useEffect, useEffectEvent, useMemo, useRef, useS
 import { command } from '../shortcuts'
 import { Button, Dialog, IconButton } from '../ui/controls'
 import { FileMark, Icon } from '../ui/icons'
+import type { ChangeKind } from '../tools/useGit'
 import { Menu, type MenuItem } from './Menu'
 import { NameField } from './NameField'
 
@@ -30,8 +31,13 @@ function parents(path: string) {
   return parts.slice(0, -1).map((_, index) => parts.slice(0, index + 1).join('/'))
 }
 
-export function Explorer({ folder, current, actions, onOpen }: {
+export function Explorer({ folder, current, actions, changed, turn, onOpen, onBeside }: {
   folder: Folder; current?: string; actions: FileActions; onOpen: (path: string) => void
+  onBeside: (path: string) => void
+  /** What Git says about each file. */
+  changed: ReadonlyMap<string, ChangeKind>
+  /** Goes up when something else may have added or removed files. */
+  turn: number
 }) {
   const [listings, setListings] = useState(new Map<string, Listing | string>())
   const [open, setOpen] = useState(new Set(['']))
@@ -68,6 +74,18 @@ export function Explorer({ folder, current, actions, onOpen }: {
     }
   })
   useEffect(() => load(), [open, listings])
+
+  // The old list stays until the new one is here, so nothing jumps.
+  const reload = useEffectEvent(() => {
+    const batch = requested.current = new Set(open)
+    for (const relativePath of open) {
+      invoke<Listing>('list_workspace', { id, relativePath }).then(listing => {
+        if (batch === requested.current) setListings(previous => new Map(previous).set(relativePath, listing))
+      }, () => {})
+    }
+  })
+  const first = useRef(turn)
+  useEffect(() => { if (turn !== first.current) reload() }, [turn])
 
   useEffect(() => {
     if (!current) return
@@ -163,7 +181,8 @@ export function Explorer({ folder, current, actions, onOpen }: {
     const add: MenuItem[] = [
       { label: 'New file', run: () => startNew(false, row ?? null) }, { label: 'New folder', run: () => startNew(true, row ?? null) },
     ]
-    return !row ? add : [...add, 'line',
+    const open: MenuItem[] = row && !row.directory ? [{ label: 'Open to the side', run: () => onBeside(row.relativePath) }, 'line'] : []
+    return !row ? add : [...open, ...add, 'line',
       { label: 'Rename', hint: 'F2', run: () => setNaming({ path: row.relativePath }) },
       { label: 'Move to Trash', hint: command + '⌫', run: () => setRemoving(row) }]
   }
@@ -233,7 +252,7 @@ export function Explorer({ folder, current, actions, onOpen }: {
       {rows.map((row, index) => <Fragment key={row.relativePath}>
         <li role="treeitem" aria-level={row.depth + 1}
           aria-expanded={row.directory ? row.open : undefined} aria-current={row.relativePath === current || undefined}
-          data-path={row.relativePath} data-menu={menu?.row?.relativePath === row.relativePath || undefined}
+          data-path={row.relativePath} data-change={changed.get(row.relativePath)} data-menu={menu?.row?.relativePath === row.relativePath || undefined}
           tabIndex={row.relativePath === focusable ? 0 : -1}
           style={{ paddingLeft: 10 + row.depth * 14 }} title={row.relativePath}
           onClick={() => choose(row)} onKeyDown={event => keydown(event, row, index)}

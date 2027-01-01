@@ -1,6 +1,7 @@
 import {
   ArrowLeft, ArrowRight, ChevronDown, ChevronRight, ChevronUp, Ellipsis, File, FileCode, FilePlus, FolderOpen, FolderPlus, LoaderCircle,
   PanelLeft, PanelRight, Braces, RefreshCw, Save, Search, Settings2, Sparkles, TextSearch, X, type LucideIcon,
+  CircleAlert, Columns2, GitBranch, Play, Plus, SquareTerminal, Undo2, ArrowDown, ArrowUp, Files, Command, Replace,
 } from 'lucide-react'
 
 const icons = {
@@ -8,6 +9,8 @@ const icons = {
   file: File, code: FileCode, folder: FolderOpen, loading: LoaderCircle, explorer: PanelLeft, panel: PanelRight,
   refresh: RefreshCw, save: Save, search: Search, settings: Settings2, explain: Sparkles, text: TextSearch, close: X,
   part: Braces, more: Ellipsis, 'new-file': FilePlus, 'new-folder': FolderPlus,
+  problem: CircleAlert, split: Columns2, branch: GitBranch, run: Play, add: Plus, terminal: SquareTerminal, undo: Undo2, pull: ArrowDown, push: ArrowUp,
+  files: Files, commands: Command, replace: Replace,
 } satisfies Record<string, LucideIcon>
 
 export type IconName = keyof typeof icons

@@ -1,4 +1,47 @@
 .code { container-type: inline-size; height: 100%; min-width: 0; overflow: hidden }
+.code-host { height: 100% }
+
+/* A picture of the whole file, in the room left of the scroll bar */
+.code[data-map] .cm-content { padding-right: 64px }
+.cm-overview { position: absolute; z-index: 3; top: 0; bottom: 0; right: 10px; width: 64px; overflow: hidden; opacity: .72; transition: opacity .15s }
+.cm-overview:hover { opacity: 1 }
+.cm-overview canvas { display: block; width: 64px }
+.cm-overview-box { position: absolute; inset: 0 0 auto; border-radius: 3px; background: rgb(255 255 255 / 7%) }
+.cm-overview:hover .cm-overview-box { background: rgb(255 255 255 / 12%) }
+
+@container (max-width: 420px) {
+  .cm-overview { display: none }
+  .code[data-map] .cm-content { padding-right: 0 }
+}
+
+/* Headings of what is being read, once they have scrolled away */
+.cm-sticky { position: absolute; z-index: 2; inset: 0 0 auto; overflow: hidden; background: var(--code-back); box-shadow: 0 1px var(--line), 0 8px 14px -8px rgb(0 0 0 / 60%); font: var(--code-size)/1.65 var(--mono); white-space: pre }
+.cm-sticky:empty { display: none }
+.cm-sticky > div:hover { background: #1e1e21 }
+.cm-sticky i { display: inline-block; padding-right: 23px; color: var(--ink-faint); font-style: normal; text-align: right }
+.cm-sticky > div > span { padding-left: 6px }
+
+/* Lines that changed since the last commit */
+/* They lie in the margin, so they take no room from the code. */
+.cm-changes { width: 0 }
+.cm-changes .cm-gutterElement { width: 9px; margin-left: -6px }
+.cm-changes .cm-gutterElement { cursor: default }
+.cm-change { width: 2.5px; height: 100%; margin-left: 3px; border-radius: 1px; background: var(--thing-2); opacity: .8 }
+.cm-change[data-kind=added] { background: var(--thing-4) }
+.cm-change[data-kind=removed] { width: 0; height: 0; margin: -4px 0 0 3px; border: 4px solid transparent; border-left-color: var(--broken); background: none }
+.cm-changes:hover .cm-change { opacity: 1 }
+.code .cm-changedLine { background: color-mix(in srgb, var(--thing-4) 9%, transparent) }
+.code .cm-changedText { background-image: none; background-color: color-mix(in srgb, var(--thing-4) 24%, transparent); border-radius: 2px }
+.code .cm-deletedChunk { position: relative; padding: 0 20px 0 6px; background: color-mix(in srgb, var(--broken) 9%, transparent) }
+.code .cm-deletedChunk .cm-deletedText, .code .cm-deletedLine del { background-image: none; background-color: color-mix(in srgb, var(--broken) 24%, transparent); border-radius: 2px; text-decoration: none }
+.code .cm-deletedLine, .code .cm-deletedLine del { text-decoration: none }
+.code .cm-deletedChunk .cm-chunkButtons { inset-inline-end: 84px; top: 2px }
+.put-back { padding: 2px 9px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--raised); color: var(--ink); font: 11.5px var(--sans) }
+.put-back:hover { background: #313136 }
+.goto.compared { margin: 0; gap: 4px; padding-right: 8px }
+.compared .find-option { min-width: 24px; height: 24px; color: var(--ink-dim); font: 12px var(--sans) }
+.compared .find-option:nth-of-type(1) { margin-left: 6px }
+.cm-author { margin-left: 28px; color: var(--ink-faint); font: 12px var(--sans); opacity: .8; pointer-events: none }
 
 /* Folding: arrows stay out of the way until the pointer is near them */
 .cm-fold { display: grid; place-items: center; height: 100%; opacity: 0; transition: opacity .12s }
@@ -11,6 +54,7 @@
 /* Find and go to line float over a corner, so the code underneath never moves */
 .code .cm-panels { border: 0; background: none; color: var(--ink) }
 .code .cm-panels-top { position: absolute; inset: 8px 16px auto auto; width: min(440px, 100% - 32px); pointer-events: none }
+.code .cm-panels-bottom { position: absolute; inset: auto 0 14px; display: grid; justify-items: center; pointer-events: none }
 .find, .goto { border: 1px solid var(--line-strong); border-radius: 10px; background: var(--raised); box-shadow: 0 8px 28px rgb(0 0 0 / 42%); font: 12.5px var(--sans); pointer-events: auto }
 .find { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 6px }
 .goto { display: flex; width: max-content; margin-left: auto; align-items: center; gap: 8px; height: 42px; padding: 0 6px 0 12px; color: var(--ink-dim) }
@@ -40,6 +84,9 @@
 .hint { width: max-content; max-width: min(380px, 80vw); display: grid; gap: 4px; padding: 9px 12px; font: 12.5px/1.5 var(--sans); overflow-wrap: anywhere }
 .hint code { font-size: 11.5px }
 .hint-code { white-space: pre-wrap; color: var(--ink-code) }
+.hint p + p, .hint p + code, .hint code + p { margin-top: 3px }
+.hint { max-height: 300px; overflow: auto }
+.hint strong { color: var(--ink); text-decoration: underline; text-underline-offset: 3px }
 .hint small { color: var(--ink-faint); font-size: 11.5px }
 
 /* Suggestions: the name, and what it is */
@@ -51,7 +98,21 @@
 .code .cm-completionDetail { margin: 0; color: var(--ink-faint); font: 11.5px var(--sans) }
 .code .cm-completionMatchedText { text-decoration: none; font-weight: 600; color: var(--ink) }
 
+/* More about the chosen suggestion, next to the list */
+.code .cm-tooltip.cm-completionInfo { padding: 0 }
+.code .cm-completionInfo.cm-completionInfo-right { margin-left: 5px }
+.code .cm-completionInfo.cm-completionInfo-left { margin-right: 5px }
+.code .cm-snippetField { border-radius: 2px; background: rgb(255 255 255 / 11%) }
+
+/* A new name, typed where the old one is */
+.rename { display: flex; align-items: center; gap: 7px; padding: 4px 9px 4px 4px }
+.rename input { field-sizing: content; min-width: 130px; max-width: 380px; height: 26px; padding: 0 8px; border: 1px solid var(--focus); border-radius: 6px; outline: none; background: rgb(0 0 0 / 24%); color: var(--ink); font: 12.5px var(--mono) }
+
 /* Code that breaks off */
 .code .cm-lintRange-error { padding: 0; border-radius: 2px; background: color-mix(in srgb, var(--broken) 24%, transparent); text-decoration: underline wavy var(--broken) 1px; text-underline-offset: 4px }
 .code .cm-diagnostic { margin: 0; padding: 9px 12px; border: 0; font: 12.5px/1.5 var(--sans) }
 .code .cm-tooltip-section:not(:first-child) { border-top: 1px solid var(--line) }
+
+.code .cm-lintRange-warning { background: none; text-decoration: underline wavy var(--thing-1) 1px; text-underline-offset: 4px }
+.code .cm-lintRange-info, .code .cm-lintRange-hint { background: none; text-decoration: underline dotted var(--ink-faint) 1px; text-underline-offset: 4px }
+.code .cm-diagnosticSource { color: var(--ink-faint); font-size: 11.5px; opacity: 1 }

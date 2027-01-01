@@ -27,6 +27,7 @@ pub struct Draft {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Waiting {
+    path: String,
     relative_path: String,
     original: String,
     text: String,
@@ -118,6 +119,7 @@ pub async fn waiting_drafts(app: AppHandle, id: String) -> Result<Vec<Waiting>, 
             .filter_map(|draft| {
                 let relative = draft.path.strip_prefix(&root).ok()?.to_str()?;
                 Some(Waiting {
+                    path: draft.path.to_str()?.to_owned(),
                     relative_path: relative.replace(std::path::MAIN_SEPARATOR, "/"),
                     original: draft.original,
                     text: draft.text,

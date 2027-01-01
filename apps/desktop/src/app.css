@@ -75,13 +75,27 @@ kbd { color: var(--ink-faint); font: 11px var(--sans) }
   overflow: hidden; background: var(--code-back);
 }
 .center[data-bare] { border-color: transparent; background: none }
-.center > .code, .center > .home, .center > .empty { flex: 1; min-height: 0 }
+.center { position: relative }
+.center > .panes, .center > .home, .center > .empty { flex: 1; min-height: 0 }
+[hidden] { display: none !important }
+
+/* One or two files. With two, a thin line and the names tell them apart. */
+.panes { display: flex }
+.pane { flex: 1; min-width: 0; display: flex; flex-direction: column }
+.pane + .pane { border-left: 1px solid var(--line) }
+.pane > .code { flex: 1; min-height: 0 }
+.pane-name { flex: none; padding: 5px 14px 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-faint); font-size: 11.5px }
+.pane[data-active] .pane-name { color: var(--ink) }
 /* A short grip shows it can be dragged. The area that can be grabbed is wider than it looks. */
 .resizer { position: relative; z-index: 1; flex: none; width: 8px; display: grid; place-content: center; cursor: col-resize; touch-action: none }
 .resizer::before { content: ''; position: absolute; inset: 0 -3px }
 .resizer::after { content: ''; width: 3px; height: 32px; border-radius: 2px; background: rgb(255 255 255 / 17%); transition: height .12s, background .12s }
 .resizer:hover::after, .resizer:active::after, .resizer:focus-visible::after { height: 56px; background: var(--focus) }
 .resizer:focus-visible { outline: none }
+.resizer.flat { position: absolute; inset: -4px 0 auto; width: auto; height: 8px; cursor: row-resize }
+.resizer.flat::before { inset: -2px 0 }
+.resizer.flat::after { width: 0; height: 3px; opacity: 0 }
+.resizer.flat:hover::after, .resizer.flat:active::after, .resizer.flat:focus-visible::after { width: 56px; height: 3px; opacity: 1 }
 
 /* Controls */
 .icon-button { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; color: var(--ink-dim) }
@@ -115,7 +129,10 @@ kbd { color: var(--ink-faint); font: 11px var(--sans) }
 .mark .icon { margin: 1px auto 0 }
 
 /* Explorer */
-.explorer { flex: none; width: var(--explorer); max-width: 30vw; display: flex; flex-direction: column; min-height: 0; user-select: none; -webkit-user-select: none }
+.side { flex: none; display: flex; min-height: 0 }
+.explorer, .side-panel { flex: none; width: var(--explorer); max-width: 30vw }
+.side-panel { min-width: 210px }
+.explorer { display: flex; flex-direction: column; min-height: 0; user-select: none; -webkit-user-select: none }
 .explorer-head { flex: none; display: flex; align-items: center; height: 36px; padding: 0 0 0 8px }
 .explorer-head h2 { flex: 1; font-weight: 600; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 /* Buttons that wait for the pointer take no room from the name until then. */
@@ -137,6 +154,7 @@ kbd { color: var(--ink-faint); font: 11px var(--sans) }
 
 /* Menus */
 .menu { position: fixed; z-index: 20; min-width: 190px; padding: 4px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--raised); box-shadow: 0 10px 34px rgb(0 0 0 / 46%) }
+.menu { max-height: calc(100vh - 12px); max-width: min(460px, 100vw - 12px); overflow: auto }
 .menu button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 27px; padding: 0 9px; border-radius: 6px; color: var(--ink); font-size: 12.5px; text-align: left }
 .menu button:focus { outline: none; background: var(--pressed) }
 .menu kbd { color: var(--ink-faint); font: 11.5px var(--sans) }
@@ -146,6 +164,11 @@ kbd { color: var(--ink-faint); font: 11px var(--sans) }
 .twist { flex: none; width: 18px; display: grid; place-items: center; color: var(--ink-faint) }
 .twist .icon { transition: transform .1s }
 .twist[data-open] .icon { transform: rotate(90deg) }
+.explorer [data-change] .entry { color: var(--ink) }
+.explorer [data-change]:not(:hover, [data-menu])::after { content: 'M'; margin-left: auto; color: var(--ink-faint); font: 600 10px var(--mono) }
+.explorer [data-change=added]:not(:hover, [data-menu])::after { content: 'A' }
+.explorer [data-change=conflict]:not(:hover, [data-menu])::after { content: '!'; color: var(--broken) }
+.explorer [data-change]:not(:hover, :focus-visible, [data-menu]) .more { display: none }
 .explorer-note { padding: 8px 14px 14px; color: var(--ink-dim); font-size: 12px }
 
 /* Code column: one row holds the open files and what can be done with them */
@@ -170,6 +193,84 @@ kbd { color: var(--ink-faint); font: 11px var(--sans) }
 .filebar .button { min-height: 24px; padding: 0 9px; font-size: 12px }
 .notice { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 7px 6px 7px 16px; border-bottom: 1px solid var(--line); background: rgb(255 255 255 / 6%) }
 .notice span { flex: 1 1 200px; overflow-wrap: anywhere }
+.line-button.problems { display: flex; align-items: center; gap: 5px }
+
+/* Search and changes, in the same place as the files */
+.side-panel { display: flex; flex-direction: column; min-height: 0; padding-top: 6px }
+.side-fields { flex: none; display: grid; gap: 6px; padding: 0 4px 6px 6px; color: var(--ink-dim); font-size: 12.5px }
+.side-fields .find-field { height: 28px }
+.side-fields .find-field input { font: 12.5px var(--sans) }
+.side-fields .text-button { justify-self: start; padding: 0 2px; font-size: 12px }
+.side-fields .icon-button { width: 22px; height: 22px }
+.side-fields textarea { width: 100%; resize: none; field-sizing: content; max-height: 30vh; padding: 6px 9px; border: 1px solid var(--line-strong); border-radius: 7px; outline: none; background: rgb(255 255 255 / 4%); color: var(--ink); font: 12.5px/1.45 var(--sans) }
+.side-fields textarea:focus { border-color: var(--focus) }
+.side-note { flex: none; padding: 2px 8px 8px; color: var(--ink-dim); font-size: 12px; overflow-wrap: anywhere }
+.side-note:empty { display: none }
+.side-list { flex: 1; min-height: 0; overflow: auto; padding-bottom: 12px }
+.side-row { display: flex; align-items: center; gap: 4px; min-height: 26px; padding: 0 8px 0 2px; border-radius: 5px; color: var(--ink-dim); font-size: 12.5px }
+.side-row:hover, .side-list li:hover > .match { background: var(--hover); color: var(--ink) }
+.side-row > button:not(.more) { flex: 1; min-width: 0; display: flex; align-items: center; gap: 5px; height: 26px; text-align: left }
+.side-row > button span:not(.mark) { flex: none; max-width: 75%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.side-row small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-faint); font-size: 11.5px }
+.side-row input { flex: none; width: 13px; height: 13px; margin: 0 2px 0 6px; accent-color: #d6d6da }
+.side-row b { flex: none; width: 12px; text-align: center; color: var(--ink-faint); font: 600 10.5px var(--mono) }
+.side-row b[data-kind=conflict] { color: var(--broken) }
+.side-list .more { margin: 0 }
+.side-list li:not(:hover) > .more:not(:focus-visible) { opacity: 0 }
+.side-list ul li { display: flex; align-items: center; padding-right: 8px }
+.match { flex: 1; min-width: 0; height: 23px; padding: 0 4px 0 25px; border-radius: 5px; color: var(--ink-dim); text-align: left }
+.match code { display: block; overflow: hidden; text-overflow: ellipsis; white-space: pre; font-size: 11.5px }
+.match mark { border-radius: 2px; background: rgb(255 255 255 / 20%); color: var(--ink) }
+.match mark[data-old] { background: color-mix(in srgb, var(--broken) 22%, transparent); text-decoration: line-through; text-decoration-color: var(--ink-dim) }
+.match ins { margin-left: 2px; border-radius: 2px; background: color-mix(in srgb, var(--thing-4) 24%, transparent); color: var(--ink); text-decoration: none }
+.branch { flex: none; display: flex; align-items: center; gap: 2px; min-height: 30px; padding: 0 2px 6px 4px }
+.branch-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 6px; border-radius: 6px; font-weight: 550; font-size: 12.5px }
+.branch-name:hover { background: var(--hover) }
+.branch-name span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.icon-button[data-count] { display: flex; align-items: center; justify-content: center; gap: 3px; width: auto; padding: 0 6px }
+.icon-button[data-count]::after { content: attr(data-count); font-size: 11.5px; font-variant-numeric: tabular-nums }
+
+/* Under the code */
+.below-box { position: relative; flex: none; min-height: 110px; max-height: 70%; display: flex; flex-direction: column; border-top: 1px solid var(--line-strong) }
+.below { flex: 1; min-height: 0; display: flex; flex-direction: column }
+.below header { flex: none; display: flex; align-items: center; height: 34px; padding: 0 5px }
+.below [role=tablist] { flex: 1; min-width: 0; display: flex; gap: 2px }
+.below [role=tab] { height: 25px; padding: 0 9px; border-radius: 6px; color: var(--ink-dim); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.below [role=tab]:hover { color: var(--ink); background: var(--hover) }
+.below [role=tab][aria-selected=true] { background: var(--pressed); color: var(--ink) }
+.below [role=tab] small { margin-left: 6px; color: var(--ink-faint); font-size: 11.5px }
+.below-note { padding: 8px 15px; color: var(--ink-dim); font-size: 12.5px }
+.terminal { flex: 1; min-height: 0; display: flex; position: relative }
+.terminal-box { flex: 1; min-width: 0; margin: 2px 4px 8px 14px; overflow: hidden }
+.terminal-host { height: 100% }
+.terminal .below-note { position: absolute; inset: 0 }
+.terminal .xterm-viewport { background: none !important }
+.terminal-list { flex: none; width: 150px; overflow: auto; padding: 0 5px; border-left: 1px solid var(--line) }
+.terminal-list li { display: flex; align-items: center; gap: 2px }
+.terminal-list li > button:first-child { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; height: 26px; padding: 0 8px; border-radius: 6px; color: var(--ink-dim); font-size: 12px }
+.terminal-list li > button:first-child span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.terminal-list li > button:first-child:hover { background: var(--hover) }
+.terminal-list li > button[aria-pressed=true] { background: var(--pressed); color: var(--ink) }
+.terminal-list .more { margin: 0 }
+.terminal-list li:not(:hover) .more:not(:focus-visible) { opacity: 0 }
+.places { flex: 1; min-height: 0; overflow: auto; padding: 0 6px 10px }
+.places h3 { display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px; color: var(--ink-soft); font-size: 12.5px }
+.places small { color: var(--ink-faint); font-size: 11.5px }
+.places section > button { width: 100%; display: flex; align-items: center; gap: 9px; min-height: 25px; padding: 2px 10px 2px 33px; border-radius: 6px; color: var(--ink-dim); font-size: 12.5px; text-align: left }
+.places section > button:hover:not(:disabled), .places section > button:focus-visible { background: var(--hover); color: var(--ink); outline: none }
+.places section > button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.places section > button small:last-child { margin-left: auto; font-variant-numeric: tabular-nums }
+.places [aria-label^='Uses of'] span, .places[aria-label^='Uses of'] section > button span { font: 12px var(--mono) }
+.places i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--ink-faint) }
+.places i[data-level=error] { background: var(--broken) }
+.places i[data-level=warning] { background: var(--thing-1) }
+
+/* A question in the corner */
+.card { position: absolute; z-index: 5; right: 16px; bottom: 16px; width: min(340px, 100% - 32px); padding: 14px 15px 13px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--raised); box-shadow: 0 10px 34px rgb(0 0 0 / 46%) }
+.card h2 { font-weight: 600 }
+.card p { margin: 4px 0 13px; color: var(--ink-dim); font-size: 12.5px }
+.card code { color: var(--ink-soft); font-size: 11.5px; overflow-wrap: anywhere }
+.card > div { display: flex; justify-content: flex-end; gap: 8px }
 .empty { display: grid; place-items: center; color: var(--ink-dim); padding: 24px; text-align: center }
 .empty kbd, .home kbd { font-size: 12px }
 
@@ -204,6 +305,7 @@ input::placeholder { color: var(--ink-faint); opacity: 1 }
 .search-list li[aria-selected=true] { background: var(--pressed) }
 .result-name { flex: none; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .result-name small { color: var(--ink-faint) }
+.result-name.wide { flex: 1; max-width: none }
 .result-folder, .result-line { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-faint); font-size: 12px }
 .result-line { white-space: pre; color: var(--ink-dim) }
 .result-line mark { background: rgb(255 255 255 / 20%); color: var(--ink); border-radius: 2px }

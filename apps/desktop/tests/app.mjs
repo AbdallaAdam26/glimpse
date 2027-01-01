@@ -37,7 +37,7 @@ export async function serveApp(t) {
     const errors = []
     page.on('pageerror', error => errors.push(String(error)))
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()) })
-    await page.addInitScript(desktop, { files: { ...files, ...options.files }, ai: options.ai, recents: options.recents ?? [] })
+    await page.addInitScript(desktop, { files: { ...files, ...options.files }, ai: options.ai, trust: options.trust ?? true, git: options.git ?? null, server: options.server ?? null, drafts: options.drafts ?? [], recents: options.recents ?? [] })
     await page.goto(url)
     return {
       page, errors, close: () => context.close(),
@@ -71,11 +71,11 @@ export async function serveApp(t) {
   }
 }
 
-function desktop({ files, ai, recents }) {
+function desktop({ files, ai, trust, git, server, drafts, recents }) {
   const base = '/work/atlas-api/'
   const disk = new Map(Object.entries(files))
   const state = window.desktop = {
-    calls: [], open: new Set(), disk, diskState: 'unchanged', fail: {}, wait: {}, reply: null,
+    calls: [], trust, git, server, open: new Set(), disk, diskState: 'unchanged', fail: {}, wait: {}, reply: null,
     ai: { provider: 'go', name: 'OpenCode Go', model: 'qwen3.8-flash', baseUrl: '', connected: false, allowed: false, ...ai },
   }
   let active
@@ -163,6 +163,51 @@ function desktop({ files, ai, recents }) {
     switch_file({ path }) { if (!state.open.has(path)) throw 'Open this file first.'; active = { path } },
     close_file({ path }) { if (path) state.open.delete(path); else state.open.clear() },
     save_copy: () => true,
+    tools_allowed: () => state.trust,
+    allow_tools({ allow }) { state.trust = allow },
+    language_tools: ({ relativePath }) => state.server && relativePath.endsWith('.ts')
+      ? { name: 'TypeScript', key: 'ts', root: '/work/atlas-api', folder: '/work/atlas-api', identifier: 'typescript', program: 'tsc', install: 'npm install --global typescript', ...state.server.tools } : null,
+    start_language({ events }) { state.events = events.id; state.sent = 0; return 1 },
+    send_language({ message }) {
+      const { id, method, params } = JSON.parse(message)
+      ;(state.heard ??= []).push([method, params])
+      if (id === undefined || !method) return
+      const answers = { initialize: { capabilities: state.server.capabilities }, ...state.server.answers }
+      state.say({ id, result: answers[method] ?? null })
+    },
+    stop_language() {},
+    format_text: ({ text }) => state.formatted ? state.formatted(text) : null,
+    git_status: () => state.git && { branch: 'main', upstream: true, ahead: 0, behind: 0, hidden: 0, truncated: false, ...state.git.status },
+    git_original: ({ relativePath }) => state.git?.originals?.[relativePath] ?? null,
+    git_commit() { state.git.status.changes = [] },
+    git_restore({ relativePath }) { disk.set(relativePath, state.git.originals[relativePath]); state.git.status.changes = [] },
+    git_branches: () => [{ name: 'main', current: true }, { name: 'quick-fix', current: false }],
+    git_switch({ name }) { state.git.status.branch = name },
+    git_authors: () => state.git.authors ?? [],
+    git_sync() {},
+    git_start() { state.git = { status: { upstream: false, changes: [] } } },
+    open_terminal({ output, done }) { state.terminal = { output: output.id, done: done.id, typed: '', index: 0 }; return 1 },
+    write_terminal({ text }) { state.terminal.typed += text },
+    drawn_terminal() {}, resize_terminal() {}, close_terminal() {},
+    keep_draft() {}, drop_drafts() {}, waiting_drafts: () => drafts,
+    find_everywhere({ query: { text, replacement, matchCase } }) {
+      const fold = text => matchCase ? text : text.toLowerCase()
+      const found = []
+      for (const [relativePath, whole] of disk) {
+        const matches = []
+        whole.split('\n').forEach((row, index) => {
+          for (let at = fold(row).indexOf(fold(text)); at >= 0; at = fold(row).indexOf(fold(text), at + text.length)) {
+            matches.push({ line: index + 1, from: at, to: at + text.length, text: row, replacement })
+          }
+        })
+        if (matches.length) found.push({ relativePath, matches })
+      }
+      return { files: found, truncated: false, skipped: 0 }
+    },
+    rewrite_files({ changes }) {
+      if (changes.some(({ relativePath, original }) => disk.get(relativePath) !== original)) throw 'A file changed meanwhile.'
+      for (const { relativePath, text } of changes) disk.set(relativePath, text)
+    },
     check_active_disk: () => state.diskState,
     read_active_disk: ({ path }) => disk.get(relative(path)),
     reload_active_file({ path, reviewed }) { state.diskState = 'unchanged'; return { path, text: reviewed } },
@@ -188,7 +233,7 @@ function desktop({ files, ai, recents }) {
     async invoke(command, args) {
       if (command === 'plugin:event|listen') { (state.listeners ??= {})[args.event] = args.handler; return args.handler }
       if (command.startsWith('plugin:')) { state.calls.push([command, args]); return null }
-      state.calls.push([command, structuredClone(args)])
+      state.calls.push([command, JSON.parse(JSON.stringify(args ?? null))])
       // A test can hold a command open by giving it a promise.
       await state.wait[command]
       if (state.fail[command]) throw state.fail[command]
@@ -196,5 +241,7 @@ function desktop({ files, ai, recents }) {
       return structuredClone(await commands[command](args))
     },
   }
+  state.say = message => callbacks.get(state.events)({ index: state.sent++, message: { kind: 'message', text: JSON.stringify({ jsonrpc: '2.0', ...message }) } })
+  state.print = text => callbacks.get(state.terminal.output)({ index: state.terminal.index++, message: new TextEncoder().encode(text).buffer })
   state.emit = (event, payload) => callbacks.get(state.listeners[event])?.({ event, id: 1, payload })
 }
