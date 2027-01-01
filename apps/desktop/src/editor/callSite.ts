@@ -9,10 +9,6 @@ export function locatedFact(fact: Fact, from: number, to: number, targetOffset =
   return fact
 }
 
-export function factOffset(fact: Fact) {
-  return sites.get(fact)?.from
-}
-
 export function callSite(fact: Fact) {
   if (fact.kind === 'call' && fact.targetLine !== undefined) return sites.get(fact)
 }

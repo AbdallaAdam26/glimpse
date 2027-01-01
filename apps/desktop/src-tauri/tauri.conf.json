@@ -8,7 +8,7 @@
   },
   "app": {
     "windows": [
-      { "label": "main", "title": "Glimpse", "width": 1100, "height": 760, "dragDropEnabled": false }
+      { "label": "main", "title": "Glimpse", "width": 1280, "height": 820, "minWidth": 820, "minHeight": 520, "theme": "Dark", "dragDropEnabled": false }
     ],
     "security": {
       "capabilities": [{

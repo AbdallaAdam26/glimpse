@@ -40,7 +40,6 @@ fn reload_requires_the_exact_opening_scope_even_after_a_save_or_reload() {
     session
         .reload(&workspace, path, "base", "new", scope, relative)
         .unwrap();
-    assert_eq!(session.list_history(path).unwrap().len(), 1);
     let next = workspace.select(Some(root.clone())).unwrap().unwrap();
     for grant in [scope, Some(next.id.as_str()), None] {
         assert!(
@@ -70,7 +69,6 @@ fn workspace_replacement_accepts_only_eligible_reviewed_text_under_the_original_
     fs::write(&file, "base").unwrap();
     let mut session = Session::default();
     workspace.open(&id, "demo.rs", &mut session).unwrap();
-    session.set_source_read_only(true);
     let reload = |session: &mut Session, baseline| {
         session.reload(
             &workspace,
@@ -92,11 +90,8 @@ fn workspace_replacement_accepts_only_eligible_reviewed_text_under_the_original_
     fs::write(&file, "reviewed").unwrap();
     let doc = reload(&mut session, "base").unwrap();
     assert_eq!(json!(doc), json!({"path":path,"text":"reviewed"}));
-    session.verify_active(path).unwrap();
-    assert!(session.source_read_only());
     fs::rename(&root, temp.path().join("moved")).unwrap();
     fs::create_dir(&root).unwrap();
     fs::write(&file, "reviewed").unwrap();
     assert!(reload(&mut session, "reviewed").is_err());
-    assert!(session.verify_active(path).is_err());
 }

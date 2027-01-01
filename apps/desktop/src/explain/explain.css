@@ -1,0 +1,48 @@
+.explain { flex: none; width: var(--panel); min-height: 0; display: flex; flex-direction: column }
+.explain-head { flex: none; display: flex; align-items: center; height: 36px; padding: 0 10px; border-bottom: 1px solid var(--line) }
+.explain-scroll { flex: 1; min-height: 0; overflow: auto; padding: 18px 18px 32px; display: flex; flex-direction: column; align-items: stretch; gap: 14px }
+.explain-scroll > .button { align-self: flex-start }
+.explain-title h2 { font-size: 16px; font-weight: 600; line-height: 1.35; letter-spacing: -.1px; overflow-wrap: anywhere }
+.explain-title p { color: var(--ink-faint); font-size: 12px }
+.lead { font-size: 14px; line-height: 1.6; overflow-wrap: break-word }
+.explain code { padding: 1px 4px; border-radius: 4px; background: rgb(255 255 255 / 8%); font-size: .88em; overflow-wrap: anywhere }
+.ask { display: grid; justify-items: start; gap: 10px; padding: 12px 13px 13px; border: 1px solid var(--line-strong); border-radius: 9px; color: var(--ink-dim); font-size: 12.5px }
+.ask .button { color: var(--ink) }
+.ask .button.primary { color: #18181b }
+.working { display: flex; align-items: center; gap: 8px; color: var(--ink-dim) }
+.working .text-button { margin-left: auto }
+.icon-loading { animation: turn .9s linear infinite }
+@keyframes turn { to { transform: rotate(1turn) } }
+.source { color: var(--ink-faint); font-size: 11.5px }
+.source:empty { display: none }
+
+.fits { margin-top: 8px; color: var(--ink-dim); line-height: 1.6 }
+
+/* The map: a picture on the left, its explanation beside it, one line through both */
+.map { --node: 84px; --node-height: 28px }
+.stop { position: relative; display: grid; grid-template-columns: var(--node) minmax(0, 1fr); gap: 14px; padding-bottom: 14px }
+.stop:not(:last-child)::before { content: ''; position: absolute; left: 14px; top: var(--node-height); bottom: 0; width: 1px; background: rgb(255 255 255 / 20%) }
+.node { display: flex; align-items: center; gap: 7px; height: var(--node-height); padding: 0 7px; border: 1px solid var(--line-strong); border-radius: 7px; background: rgb(255 255 255 / 5%); color: var(--ink-dim); font-size: 11.5px; white-space: nowrap }
+.node .icon { color: var(--ink) }
+.node span { overflow: hidden; text-overflow: ellipsis }
+.stop[data-kind=end] .node, .stop[data-kind=check] .node { border-color: rgb(255 255 255 / 30%); color: var(--ink) }
+.stop[data-kind=used] .node, .stop[data-kind=uses] .node, .stop[data-kind=watch] .node { border-style: dashed; background: none }
+.said { min-width: 0; padding-top: 3px; line-height: 1.6; overflow-wrap: anywhere }
+.stop-button { display: block; width: calc(100% + 16px); margin: -3px -8px; padding: 3px 8px; border-radius: 6px; text-align: left; line-height: 1.6 }
+.stop-button:hover { background: var(--hover) }
+.branch { position: relative; margin-top: 8px; padding: 5px 10px; border: 1px solid var(--line-strong); border-radius: 7px; color: var(--ink-dim) }
+.branch::before { content: ''; position: absolute; right: 100%; top: 14px; width: calc(var(--node) + 14px - 14px); height: 1px; background: rgb(255 255 255 / 20%) }
+.detail { margin-top: 7px; color: var(--ink-dim); font-size: 12.5px }
+.source-row { display: flex; gap: 10px; margin-top: 7px; color: var(--ink-dim); font: 11.5px/1.6 var(--mono) }
+.source-row span { flex: none; color: var(--ink-faint) }
+.source-row code { min-width: 0; padding: 0; background: none; font-size: inherit }
+.links button, .outside { display: flex; align-items: baseline; gap: 10px; width: calc(100% + 16px); margin: 0 -8px; padding: 2px 8px; border-radius: 6px; text-align: left }
+.links button:hover { background: var(--hover) }
+.link-name { min-width: 0; font: 12px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.link-detail { flex: 1; min-width: 0; color: var(--ink-faint); font-size: 11.5px; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.more { color: var(--ink-faint); font-size: 12px }
+.explain { container-type: inline-size; max-width: 45vw }
+@container (max-width: 350px) {
+  .map { --node: 28px }
+  .node { padding: 0 6px } .node span { display: none }
+}

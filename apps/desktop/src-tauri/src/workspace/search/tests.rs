@@ -103,7 +103,7 @@ fn hit_and_byte_caps_distinguish_complete_from_partial_results() {
         search(
             &root,
             &Matcher::Literal("x"),
-            scan::candidates(&root, || Ok(())).unwrap(),
+            scan::filtered_candidates(&root, || Ok(()), |_| true).unwrap(),
             || Ok(()),
             deadline,
             bytes,
@@ -134,7 +134,7 @@ fn verifies_candidates_again_after_enumeration_and_rejects_replaced_root() {
     fs::write(path.join("unsafe/a"), "needle").unwrap();
     symlink(&outside, path.join("link")).unwrap();
     fs::hard_link(&outside, path.join("hard")).unwrap();
-    let candidates = scan::candidates(&root, || Ok(())).unwrap();
+    let candidates = scan::filtered_candidates(&root, || Ok(()), |_| true).unwrap();
     assert_eq!(candidates.files, ["ignore", "swap"]);
     fs::rename(path.join("swap"), path.join("moved")).unwrap();
     symlink(&outside, path.join("swap")).unwrap();
@@ -150,7 +150,7 @@ fn verifies_candidates_again_after_enumeration_and_rejects_replaced_root() {
     .unwrap();
     assert!(result.matches.is_empty());
     assert_eq!(result.skipped, 3);
-    let candidates = scan::candidates(&root, || Ok(())).unwrap();
+    let candidates = scan::filtered_candidates(&root, || Ok(()), |_| true).unwrap();
     fs::rename(&path, temp.path().join("old")).unwrap();
     fs::create_dir(&path).unwrap();
     assert!(
@@ -172,7 +172,7 @@ fn search_file_cap_marks_partial_and_preserves_found_matches() {
     for index in 0..1025 {
         fs::write(path.join(format!("{index:04}.ts")), "text").unwrap();
     }
-    let candidates = scan::candidates(&root, || Ok(())).unwrap();
+    let candidates = scan::filtered_candidates(&root, || Ok(()), |_| true).unwrap();
     assert_eq!(candidates.files.len(), 1024);
     assert!(candidates.truncated);
     let result = search(
@@ -192,7 +192,7 @@ fn search_file_cap_marks_partial_and_preserves_found_matches() {
 fn grant_revoked_before_return_discards_collected_hits() {
     let (_temp, path, root) = fixture();
     fs::write(path.join("a.ts"), "found").unwrap();
-    let candidates = scan::candidates(&root, || Ok(())).unwrap();
+    let candidates = scan::filtered_candidates(&root, || Ok(()), |_| true).unwrap();
     let started = std::cell::Cell::new(false);
     let result = search(
         &root,

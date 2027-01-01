@@ -44,10 +44,6 @@ pub(super) fn collect(root: &Root, current: impl Fn() -> io::Result<()>) -> io::
     walk(root, current, Budget::default())
 }
 
-pub(super) fn candidates(root: &Root, current: impl Fn() -> io::Result<()>) -> io::Result<Files> {
-    filtered_candidates(root, current, |_| true)
-}
-
 pub(super) fn filtered_candidates(
     root: &Root,
     current: impl Fn() -> io::Result<()>,

@@ -12,7 +12,7 @@ pub(super) fn project(source: &str) -> Project {
 }
 
 #[test]
-fn sibling_peek_preserves_source_grant_history_and_reference_access() {
+fn sibling_peek_preserves_source_grant() {
     let mut p = project("src/main.py");
     let text = "def foo():\r\n    return '例'\r\n";
     let target = p.root.join("src/helpers.py");
@@ -21,28 +21,15 @@ fn sibling_peek_preserves_source_grant_history_and_reference_access() {
     fs::write(p.root.join("src/helpers.ts"), "wrong language").unwrap();
     let edited = format!("{SOURCE}\n");
     p.session.save(&p.source, SOURCE, edited.clone()).unwrap();
-    let history = p.session.list_history(&p.source).unwrap();
-    p.session.set_source_read_only(true);
     let peek = p.peek(".helpers").unwrap();
     assert_eq!(
         json!(peek),
         json!({"relativePath":"src/helpers.py","text":text})
     );
-    let reference = p
-        .workspace
-        .reference(&p.id, &p.source, &peek.relative_path, &p.session)
-        .unwrap();
-    assert_eq!(json!(reference), json!(peek));
-    assert!(p.session.source_read_only());
-    p.session.set_source_read_only(false);
     assert!(
         p.session
             .save(target.to_str().unwrap(), text, "bad".into())
             .is_err()
-    );
-    assert_eq!(
-        json!(p.session.list_history(&p.source).unwrap()),
-        json!(history)
     );
     p.session.save(&p.source, &edited, SOURCE.into()).unwrap();
     assert_eq!(fs::read_to_string(target).unwrap(), text);

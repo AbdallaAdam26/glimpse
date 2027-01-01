@@ -1,20 +1,14 @@
 pub mod commands;
 mod ignore;
 mod imports;
-mod level;
-mod overview;
-mod pins;
 #[cfg_attr(unix, path = "workspace/unix.rs")]
 #[cfg_attr(windows, path = "workspace/windows.rs")]
 mod platform;
 mod policy;
-mod preflight;
+mod recent;
 mod scan;
 mod scope;
 mod search;
-mod sibling;
-mod store;
-mod symbols;
 
 use crate::files::{Document, Session};
 use glimpse_core::read_text;
@@ -28,10 +22,14 @@ use std::{
     sync::Arc,
 };
 
-const ATTACHMENT_LIMIT: u64 = 128 * 1024;
 pub(crate) const PEEK_LIMIT: u64 = 512 * 1024;
 const MAX_ENTRIES: usize = 200;
 const MAX_EXAMINED: usize = 4096;
+
+/// Files whose names suggest keys or passwords stay out of the explorer and out of AI requests.
+pub(crate) fn sendable(name: &str) -> bool {
+    policy::allowed(name)
+}
 
 #[derive(Serialize)]
 pub struct Selection {
@@ -71,8 +69,8 @@ fn denied() -> Error {
 }
 
 impl Workspace {
-    pub(crate) fn root_path(&self) -> Option<&std::path::Path> {
-        self.root.as_ref().map(|root| root.path.as_path())
+    pub(crate) fn granted_path(&self, id: &str) -> io::Result<&std::path::Path> {
+        self.current(id).map(|root| root.path.as_path())
     }
 
     fn select(&mut self, selection: Option<PathBuf>) -> io::Result<Option<Selection>> {

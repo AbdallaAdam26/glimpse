@@ -1,5 +1,7 @@
 # Agents and review
 
+> **Earlier design.** This describes plans or features from before the [simpler desktop app](../apps/desktop/README.md). It is kept for reference.
+
 [Specification](PRODUCT.md) · One agent is the default. Users can define independent workers or coordinated teams without a fixed product cap.
 
 ## Conversation and execution

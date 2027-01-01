@@ -34,7 +34,7 @@ impl Project {
 }
 
 #[test]
-fn resolves_relative_paths_and_preserves_the_source_grant_and_history() {
+fn resolves_relative_paths_and_preserves_the_source_grant() {
     let mut p = Project::new();
     let target = p.root.join("src/helper.ts");
     let text = "export const value = '🦀'\r\n";
@@ -48,7 +48,6 @@ fn resolves_relative_paths_and_preserves_the_source_grant_and_history() {
             "import './helper'".into(),
         )
         .unwrap();
-    let history = p.session.list_history(&p.source).unwrap();
     for specifier in [
         "./helper",
         "./helper.ts",
@@ -69,11 +68,6 @@ fn resolves_relative_paths_and_preserves_the_source_grant_and_history() {
             .is_err()
     );
     assert_eq!(fs::read_to_string(target).unwrap(), text);
-    assert_eq!(p.session.list_history(&p.source).unwrap().len(), 1);
-    assert_eq!(
-        p.session.read_history(&p.source, &history[0].id).unwrap(),
-        "import { value } from './helper'"
-    );
     p.session
         .save(&p.source, "import './helper'", "still active".into())
         .unwrap();
@@ -250,10 +244,8 @@ fn absent_ignored_directory_does_not_mask_a_permitted_sibling_file() {
     assert_eq!(p.peek("./helper").unwrap().text, "value");
 }
 
-mod attachment;
 mod batch;
 mod python;
-mod reexport;
 mod rust;
 mod stems;
 mod verify;

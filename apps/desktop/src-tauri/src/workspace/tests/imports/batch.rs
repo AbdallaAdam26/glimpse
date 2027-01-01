@@ -21,8 +21,6 @@ fn ordered_paths_only_with_independent_misses_and_no_session_changes() {
             "updated".into(),
         )
         .unwrap();
-    p.session.set_source_read_only(true);
-    let history = p.session.list_history(&p.source).unwrap();
     let paths = batch(
         &p,
         &[
@@ -52,12 +50,6 @@ fn ordered_paths_only_with_independent_misses_and_no_session_changes() {
             "src/ui/index.tsx"
         ])
     );
-    assert!(p.session.source_read_only());
-    assert_eq!(
-        json!(p.session.list_history(&p.source).unwrap()),
-        json!(history)
-    );
-    p.session.set_source_read_only(false);
     p.session
         .save(&p.source, "updated", "still active".into())
         .unwrap();

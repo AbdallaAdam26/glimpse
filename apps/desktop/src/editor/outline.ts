@@ -55,38 +55,9 @@ function binding(name: Node) {
   }
 }
 
-const positions = new WeakMap<OutlineItem, { column: number, offset: number }>()
-
-export function outlineColumn(item: OutlineItem) {
-  return positions.get(item)?.column ?? 1
-}
-
-export function outlineTarget(items: OutlineItem[], index: number) {
-  const item = items[index]
-  const shared = items[index - 1]?.line === item.line || items[index + 1]?.line === item.line
-  const position = shared ? positions.get(item) : undefined
-  const start = position ? item.line + ':' + position.column : String(item.line)
-  const range = item.endLine > item.line ? start + '–' + item.endLine : start
-  return { start, range, offset: position?.offset }
-}
-
-export function currentSymbol(items: OutlineItem[], line: number, head: number) {
-  let current: OutlineItem | undefined
-  for (const item of items) {
-    if (item.line > line) break
-    if (item.endLine < line) continue
-    if (current?.line === line && (positions.get(item)?.offset ?? 0) > head) break
-    current = item
-  }
-  return current
-}
-
 export function outline(doc: Text, tree: Tree): OutlineItem[] {
   const items: OutlineItem[] = []
-  visitSymbols(doc, tree, (item, from) => {
-    positions.set(item, { column: from - doc.line(item.line).from + 1, offset: from })
-    items.push(item)
-  })
+  visitSymbols(doc, tree, item => items.push(item))
   return items
 }
 

@@ -1,5 +1,7 @@
 # Codex as a ChatGPT connection
 
+> **Earlier design.** This describes plans or features from before the [simpler desktop app](../apps/desktop/README.md). It is kept for reference.
+
 **Decision · 2026-12-29. Keep dispatch disabled.** Codex can own sign-in and report limits. The reviewed interfaces cannot guarantee both included-only billing and tool-free processing of just the reviewed selection. Keep the [existing eligibility checks](PROVIDERS.md) for every route.
 
 ## What the client can verify

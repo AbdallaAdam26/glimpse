@@ -1,5 +1,7 @@
 # Editing and workspace
 
+> **Earlier design.** This describes plans or features from before the [simpler desktop app](../apps/desktop/README.md). It is kept for reference.
+
 [Specification](PRODUCT.md) · Conventional typing is the default. Offer read-only exploration and optional modal controls per workspace. Trial common Vim motions and text objects before selecting an emulation strategy.
 
 ## Desktop decision

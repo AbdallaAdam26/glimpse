@@ -1,14 +1,12 @@
-pub(crate) mod create;
 pub(crate) mod disk;
 
-use crate::history::{History, Version};
 use glimpse_core::{SOURCE_LIMIT, check_text, read_text};
 use same_file::Handle;
 use std::{
     fs::{self, OpenOptions},
     io::{self, Error, Read, Write},
     path::{Path, PathBuf},
-    sync::{Arc, Mutex, MutexGuard},
+    sync::Arc,
 };
 use tempfile::NamedTempFile;
 
@@ -29,9 +27,7 @@ struct Active {
 #[derive(Default)]
 pub struct Session {
     active: Option<Active>,
-    history: History,
     generation: u64,
-    source_read_only: bool,
 }
 
 fn regular_file(path: &Path, writable: bool) -> io::Result<Handle> {
@@ -53,48 +49,15 @@ fn regular_file(path: &Path, writable: bool) -> io::Result<Handle> {
 }
 
 impl Session {
-    pub(crate) fn opened_text(&self) -> Option<&str> {
+    pub(crate) fn active_path(&self) -> Option<&str> {
         self.active
             .as_ref()
-            .map(|active| active.document.text.as_str())
-    }
-
-    pub(crate) fn generation(&self) -> u64 {
-        self.generation
+            .map(|active| active.document.path.as_str())
     }
 
     pub(crate) fn active_workspace(&self) -> Option<(&str, &str)> {
         let (id, relative) = self.active.as_ref()?.workspace.as_ref()?;
         Some((id, relative))
-    }
-
-    pub fn source_read_only(&self) -> bool {
-        self.source_read_only
-    }
-
-    pub fn set_source_read_only(&mut self, read_only: bool) -> bool {
-        if self.source_read_only != read_only {
-            self.source_read_only = read_only;
-            self.generation += 1;
-        }
-        self.source_read_only
-    }
-
-    fn writable_session(state: &Mutex<Self>) -> io::Result<MutexGuard<'_, Self>> {
-        let session = state
-            .try_lock()
-            .map_err(|_| Error::other("File operation in progress."))?;
-        session.require_source_writable()?;
-        Ok(session)
-    }
-
-    fn require_source_writable(&self) -> io::Result<()> {
-        if self.source_read_only {
-            return Err(Error::other(
-                "Source is read-only. Disable read-only mode to save.",
-            ));
-        }
-        Ok(())
     }
 
     pub fn open(&mut self, selection: Option<PathBuf>) -> io::Result<Option<Document>> {
@@ -139,11 +102,6 @@ impl Session {
         identity: Handle,
         workspace: Option<(&str, &str)>,
     ) -> Document {
-        if !self.active.as_ref().is_some_and(|active| {
-            active.document.path == document.path && active.identity == identity
-        }) {
-            self.history.clear();
-        }
         self.active = Some(Active {
             document: Arc::new(document.clone()),
             identity,
@@ -161,16 +119,6 @@ impl Session {
             .ok_or_else(|| Error::other("The requested path is not the active document."))
     }
 
-    pub(crate) fn verify_active(&self, path: &str) -> io::Result<()> {
-        let active = self
-            .active_identity(path)
-            .map_err(|_| Error::other("Open this file first."))?;
-        if &regular_file(Path::new(path), false).map_err(|_| Error::other(CONFLICT))? != active {
-            return Err(Error::other(CONFLICT));
-        }
-        Ok(())
-    }
-
     fn require_active(&mut self, path: &str) -> io::Result<&mut Active> {
         self.active
             .as_mut()
@@ -178,24 +126,7 @@ impl Session {
             .ok_or_else(|| Error::other("Open this file first."))
     }
 
-    pub fn list_history(&mut self, path: &str) -> io::Result<Vec<Version>> {
-        self.require_active(path)?;
-        Ok(self.history.list())
-    }
-
-    pub fn read_history(&mut self, path: &str, id: &str) -> io::Result<String> {
-        self.require_active(path)?;
-        self.history.read(id)
-    }
-
-    pub fn clear_history(&mut self, path: &str) -> io::Result<()> {
-        self.require_active(path)?;
-        self.history.clear();
-        Ok(())
-    }
-
     pub fn save(&mut self, path: &str, original: &str, text: String) -> io::Result<()> {
-        self.require_source_writable()?;
         let active = self.require_active(path)?;
         if active.document.text != original {
             return Err(Error::other(CONFLICT));
@@ -238,8 +169,7 @@ impl Session {
         staged.persist(path).map_err(|err| err.error)?;
         active.identity = next;
         if active.document.text != text {
-            let previous = std::mem::replace(&mut Arc::make_mut(&mut active.document).text, text);
-            self.history.record(previous);
+            Arc::make_mut(&mut active.document).text = text;
         }
         self.generation += 1;
         Ok(())
