@@ -8,7 +8,7 @@ import type { OutlineItem } from './editor/outline'
 import { useAi } from './explain/ai'
 import type { Link } from './explain/connections'
 import { ExplainPanel } from './explain/ExplainPanel'
-import { clamp, limits, usePreferences } from './preferences'
+import { clamp, defaults, limits, usePreferences } from './preferences'
 import { Explorer, type Folder } from './shell/Explorer'
 import { Home, type Recent } from './shell/Home'
 import { Resizer } from './shell/Resizer'
@@ -32,7 +32,7 @@ function App() {
   const [settings, setSettings] = useState(false)
   const [focus, setFocus] = useState<Focus>({ line: 1 })
   const [block, setBlock] = useState<BlockContext | null>(null)
-  const [outline, setOutline] = useState<OutlineItem[]>([])
+  const [outline, setOutline] = useState<OutlineItem[] | null>(null)
   const code = useRef<CodeHandle>(null)
   const explain = useRef(() => {})
   const files = useDocument(folder?.id, () => code.current?.line() ?? 1)
@@ -46,7 +46,7 @@ function App() {
     setSeen(doc?.id)
     setFocus({ line: 1 })
     setBlock(null)
-    setOutline([])
+    setOutline(null)
   }
 
   async function enterFolder(pick: () => Promise<Folder | null>) {
@@ -161,8 +161,8 @@ function App() {
     <main className="frame">
       {showExplorer && <>
         <Explorer key={folder.id} folder={folder} current={doc?.relativePath} onOpen={path => void files.open(path)} />
-        <Resizer label="Explorer width" side="left" value={preferences.explorerWidth} range={limits.explorerWidth}
-          onChange={value => update({ explorerWidth: clamp('explorerWidth', value) })} />
+        <Resizer label="Explorer width" side="left" value={preferences.explorerWidth} initial={defaults.explorerWidth} range={limits.explorerWidth}
+          onChange={value => update({ explorerWidth: clamp('explorerWidth', Math.min(value, innerWidth * .3)) })} />
       </>}
       <div className="center" data-bare={doc || folder ? undefined : ''}>
         {doc && <div className="filebar">
@@ -194,8 +194,8 @@ function App() {
           : <Home busy={busy} onFolder={openFolder} onFile={() => void openFile()} onRecent={openRecent} />}
       </div>
       {showPanel && <>
-        <Resizer label="Explanation width" side="right" value={preferences.panelWidth} range={limits.panelWidth}
-          onChange={value => update({ panelWidth: clamp('panelWidth', value) })} />
+        <Resizer label="Explanation width" side="right" value={preferences.panelWidth} initial={defaults.panelWidth} range={limits.panelWidth}
+          onChange={value => update({ panelWidth: clamp('panelWidth', Math.min(value, innerWidth * .45)) })} />
         <ExplainPanel doc={doc} folder={scopeId} focus={focus} block={block} outline={outline} depth={preferences.depth}
           auto={preferences.autoExplain} status={status} explain={explain} onDepth={depth => update({ depth })}
           onJump={jump} onHover={hover} onMarks={mark} onFollow={link => void follow(link)} onConnect={() => setSettings(true)}

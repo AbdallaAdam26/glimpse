@@ -1,8 +1,8 @@
 import { useRef, type KeyboardEvent, type PointerEvent } from 'react'
 
-/** A divider that can be dragged, or moved with the arrow keys. */
-export function Resizer({ label, value, range, side, onChange }: {
-  label: string; value: number; range: readonly [number, number]; side: 'left' | 'right'; onChange: (value: number) => void
+/** A divider that can be dragged, moved with the arrow keys, or double-clicked to go back to its first place. */
+export function Resizer({ label, value, initial, range, side, onChange }: {
+  label: string; value: number; initial: number; range: readonly [number, number]; side: 'left' | 'right'; onChange: (value: number) => void
 }) {
   const start = useRef<{ x: number; value: number } | null>(null)
   const sign = side === 'left' ? 1 : -1
@@ -23,7 +23,8 @@ export function Resizer({ label, value, range, side, onChange }: {
     onChange(value + by * sign)
   }
   const stop = () => { start.current = null }
-  return <div className="resizer" role="separator" aria-orientation="vertical" aria-label={label} tabIndex={0}
+  return <div className="resizer" role="separator" aria-orientation="vertical" aria-label={label} title="Drag to resize" tabIndex={0}
     aria-valuenow={value} aria-valuemin={range[0]} aria-valuemax={range[1]}
-    onPointerDown={down} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop} onKeyDown={key} />
+    onPointerDown={down} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop} onKeyDown={key}
+    onDoubleClick={() => onChange(initial)} />
 }

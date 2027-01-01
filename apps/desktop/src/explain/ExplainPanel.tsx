@@ -1,7 +1,8 @@
-import { Fragment, useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import type { Focus } from '../code/CodeView'
 import type { Lines } from '../code/highlight'
 import type { BlockContext } from '../editor/blockContext'
+import { supportsContext } from '../editor/languages'
 import type { OutlineItem } from '../editor/outline'
 import type { Depth } from '../preferences'
 import { command } from '../shortcuts'
@@ -25,7 +26,8 @@ type Props = {
   folder: string | undefined
   focus: Focus
   block: BlockContext | null
-  outline: OutlineItem[]
+  /** Nothing until the file has been read. */
+  outline: OutlineItem[] | null
   depth: Depth
   auto: boolean
   status: AiStatus | undefined
@@ -41,6 +43,7 @@ type Props = {
   explain: { current: () => void }
 }
 
+const none: OutlineItem[] = []
 const depths = [{ value: 'simple', label: 'Simple' }, { value: 'deep', label: 'In-depth' }] as const
 
 function rangeText({ kind, from, to }: Subject) {
@@ -49,7 +52,8 @@ function rangeText({ kind, from, to }: Subject) {
 }
 
 export function ExplainPanel(props: Props) {
-  const { doc, folder, focus, block, outline, depth, auto, status, onDepth, onJump, onHover, onFollow, onMarks, onConnect, onAllow, explain } = props
+  const { doc, folder, focus, block, depth, auto, status, onDepth, onJump, onHover, onFollow, onMarks, onConnect, onAllow, explain } = props
+  const outline = props.outline ?? none
   const subject = useMemo(() => subjectFor(doc.path, doc.text, focus, block, outline), [doc.path, doc.text, focus, block, outline])
   const connections = useConnections(doc, folder, subject.block)
   const local = useMemo(() => explainLocally(subject, outline, doc.path), [subject, outline, doc.path])
@@ -89,21 +93,21 @@ export function ExplainPanel(props: Props) {
 
   return <section className="explain" aria-label="Explanation">
     <header className="explain-head">
-      <Segmented label="Level of detail" value={depth} options={depths} onChange={onDepth} />
-    </header>
-    <div className="explain-scroll" ref={scroller}>
       <div className="explain-title">
-        <h2>{subject.title.split(/(?<=_)/).map((part, index) => <Fragment key={index}>{index > 0 && <wbr />}{part}</Fragment>)}</h2>
+        <h2 title={subject.title}>{subject.title}</h2>
         <p>{subject.kind === 'lines' && subject.block ? 'in ' + subject.block.name
           : subject.kind === 'lines' ? 'Selection' : rangeText(subject)}</p>
       </div>
-
+      <Segmented label="Level of detail" value={depth} options={depths} onChange={onDepth} />
+    </header>
+    <div className="explain-scroll" ref={scroller}>
       <div className="explain-text" aria-live="polite" aria-busy={result.state === 'loading'}>
         {opening && <p className="lead"><Prose text={opening} tones={tones} /></p>}
         {ai?.fits && <p className="fits"><Prose text={ai.fits} tones={tones} /></p>}
         {!ai && !local.summary && !local.steps.length && result.state !== 'loading' &&
-          <p className="quiet">{ready ? 'Glimpse can’t read this language on its own yet. Ask AI to explain it.'
-            : 'Glimpse reads JavaScript, TypeScript, Python and Rust on its own. Other files need AI.'}</p>}
+          (!supportsContext(doc.path) ? <p className="quiet">{ready ? 'Glimpse can’t read this language on its own yet. Ask AI to explain it.'
+            : 'Glimpse reads JavaScript, TypeScript, Python and Rust on its own. For other files, connect an AI model in Settings.'}</p>
+            : props.outline && <p className="quiet">There are no functions or types in this file to explain.</p>)}
       </div>
 
       {result.state === 'loading' && <p className="working" role="status">
@@ -135,15 +139,7 @@ export function ExplainPanel(props: Props) {
       {connections?.searching && <p className="quiet">Looking through the folder for what uses this…</p>}
       {connections?.partial && <p className="quiet">Some files couldn’t be checked, so more code may use this.</p>}
 
-      {status && !status.connected && <div className="ask">
-            <p>{local.steps.length ? 'Want to know why it’s written this way? Connect an AI model.'
-              : 'Connect an AI model to have this explained in plain words.'}</p>
-            <Button icon="explain" onClick={onConnect}>Connect AI</Button>
-          </div>}
-
-      <p className="source">{ai
-        ? <>Written by {status?.name ?? 'AI'}. Check it against the code. <button type="button" className="text-button" onClick={() => void run(true)}>Explain again</button></>
-        : local.summary || local.steps.length ? 'Read straight from your code, on this computer.' : ''}</p>
+      {ai && <p className="source">Written by {status?.name ?? 'AI'}. Check it against the code. <button type="button" className="text-button" onClick={() => void run(true)}>Explain again</button></p>}
     </div>
   </section>
 }

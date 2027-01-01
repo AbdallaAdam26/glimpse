@@ -121,7 +121,7 @@ test('Glimpse', { concurrency: 4 }, async t => {
     await app.openFolder()
     await app.openFile('src/cache.ts')
     await app.select(2, 4)
-    await app.panel.getByRole('button', { name: 'Connect AI' }).click()
+    await page.getByRole('button', { name: 'Settings' }).click()
     await page.getByLabel('API key').fill('test-key')
     await page.getByRole('button', { name: 'Connect', exact: true }).click()
     await shown(page.getByRole('button', { name: 'Disconnect' }))
@@ -330,6 +330,39 @@ test('Glimpse', { concurrency: 4 }, async t => {
     await page.getByRole('combobox').fill('import { readCache }')
     await page.getByRole('option').first().click()
     await shown(app.panel.getByText('This file defines', { exact: false }))
+  })
+
+  scenario('Both sides can be dragged, and a double-click puts them back', {}, async (app, page) => {
+    await app.openFolder()
+    await app.openFile('src/session.ts')
+    for (const [name, selector, sign] of [['Explorer width', '.explorer', 1], ['Explanation width', '.explain', -1]]) {
+      const divider = page.getByRole('separator', { name })
+      const width = async () => Math.round((await page.locator(selector).boundingBox()).width)
+      const before = await width()
+      const { x, y, height } = await divider.boundingBox()
+      await page.mouse.move(x + 4, y + height / 2)
+      await page.mouse.down()
+      await page.mouse.move(x + 4 + 60 * sign, y + 40, { steps: 5 })
+      await page.mouse.up()
+      assert.equal(await width(), before + 60)
+      await divider.dblclick()
+      assert.equal(await width(), before)
+    }
+  })
+
+  scenario('A file never claims to need AI while it is being read', { files: { 'notes.txt': 'hello\n', 'set.ts': 'x = 1\n' } }, async (app, page) => {
+    await app.openFolder()
+    await page.evaluate(() => {
+      window.said = []
+      new MutationObserver(() => said.push(document.querySelector('.explain')?.innerText ?? '')).observe(document.body, { subtree: true, childList: true, characterData: true })
+    })
+    await app.openFile('src/session.ts')
+    await shown(app.panel.getByText('This file defines 1 function.'))
+    assert.deepEqual(await page.evaluate(() => said.filter(text => /\bAI\b/.test(text))), [])
+    await app.openFile('set.ts')
+    await shown(app.panel.getByText('There are no functions or types in this file to explain.'))
+    await app.openFile('notes.txt')
+    await shown(app.panel.getByText('connect an AI model in Settings', { exact: false }))
   })
 
   scenario('Side panels hide, resize and stay that way', {}, async (app, page) => {

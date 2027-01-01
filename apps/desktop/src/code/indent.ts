@@ -58,9 +58,15 @@ function guides(view: EditorView) {
   for (const { from, to } of view.visibleRanges) {
     for (let at = from; at <= to;) {
       const line = state.doc.lineAt(at)
-      const levels = Math.min(20, Math.ceil(depthAt(state, line.number) / size))
-      if (levels > 0) {
-        ranges.push(Decoration.line({ class: 'cm-guides', attributes: { style: `--guides: ${levels * size}ch; --guide: ${size}ch` } }).range(line.from))
+      const depth = depthAt(state, line.number)
+      const levels = Math.min(20, Math.ceil(depth / size))
+      // Tabs measure from the start of the row, so moving the row would change their width.
+      const hang = view.lineWrapping && !line.text.startsWith('\t')
+      if (levels > 0 || hang) {
+        ranges.push(Decoration.line({
+          class: (levels > 0 ? 'cm-guides' : '') + (hang ? ' cm-hang' : ''),
+          attributes: { style: `--guides: ${levels * size}ch; --guide: ${size}ch; --hang: ${Math.min(40, depth) + 4}ch` },
+        }).range(line.from))
       }
       at = line.to + 1
     }
@@ -70,9 +76,15 @@ function guides(view: EditorView) {
 
 const guideLines = ViewPlugin.fromClass(class {
   decorations: DecorationSet
-  constructor(view: EditorView) { this.decorations = guides(view) }
+  wrapped: boolean
+  constructor(view: EditorView) {
+    this.wrapped = view.lineWrapping
+    this.decorations = guides(view)
+  }
   update(update: ViewUpdate) {
-    if (update.docChanged || update.viewportChanged) this.decorations = guides(update.view)
+    const wrapped = update.view.lineWrapping
+    if (update.docChanged || update.viewportChanged || wrapped !== this.wrapped) this.decorations = guides(update.view)
+    this.wrapped = wrapped
   }
 }, { decorations: plugin => plugin.decorations })
 

@@ -36,6 +36,10 @@ test('Saved preferences survive, and damaged ones fall back to safe values', () 
   assert.deepEqual(readPreferences('{"fontSize":"big","wrap":1,"depth":"x","extra":true}'), defaults)
   const saved = readPreferences('{"fontSize":900,"panelWidth":1,"depth":"deep","wrap":true}')
   assert.deepEqual([saved.fontSize, saved.panelWidth, saved.depth, saved.wrap], [22, 280, 'deep', true])
+  // Sizes saved before the starting layout changed move along, unless the reader had picked them.
+  const old = readPreferences('{"explorerWidth":232,"panelWidth":500,"wrap":false}')
+  assert.deepEqual([old.explorerWidth, old.panelWidth, old.wrap], [defaults.explorerWidth, 500, true])
+  assert.equal(readPreferences('{"wrap":false,"layout":2}').wrap, false)
   assert.equal(clamp('fontSize', 12.6), 13)
 })
 
