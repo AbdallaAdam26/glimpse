@@ -7,7 +7,7 @@ import { contextUpdates } from '../editor/contextUpdates'
 import { definitions, languageOf, type Definition, type Found } from '../editor/definition'
 import { findExportTarget } from '../editor/exports'
 import { readingLanguage, supportsContext } from '../editor/languages'
-import type { Suggestion } from '../editor/suggestions'
+import { exportedNames, type Suggestion } from '../editor/suggestions'
 import type { Results } from '../search/search'
 import { explainLocally } from './local'
 import { pictureFor } from './picture'
@@ -56,12 +56,7 @@ export async function namesIn(specifier: string, source: Source): Promise<Sugges
   if (!target) return []
   const other = await reader(id, source)(target)
   const { state, tree } = read(target, other)
-  const language = tree && languageOf(target, tree)
-  if (!language) return []
-  const top = (item: Definition) => !item.member && !item.source && item.scope.name === 'Script'
-  return [...definitions(state.doc, tree, language)].filter(([name, list]) => list.some(top) &&
-    (language === 'python' ? !name.startsWith('_') : findExportTarget(other, target, name)))
-    .map(([label]) => ({ label, about: 'from ' + specifier, boost: 2 }))
+  return tree ? exportedNames(state.doc, tree, target).map(label => ({ label, about: 'from ' + specifier, boost: 2 })) : []
 }
 
 /** Finds the place a name leads to, or says in words why there isn't one. */

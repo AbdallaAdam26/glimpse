@@ -108,3 +108,32 @@ export function suggestionsAt(doc: Text, tree: Tree, pos: number, path: string, 
   for (const name of reserved.split(' ')) if (name.startsWith(word)) add(name, '', -1)
   return result()
 }
+
+/** Every name other files can import from this one. */
+export function exportedNames(doc: Text, tree: Tree, path: string): string[] {
+  const language = languageOf(path, tree)
+  if (language !== 'js' && language !== 'python') return []
+  const own = [...definitions(doc, tree, language).values()].flat()
+    .filter(item => !item.member && !item.source && item.scope.name === 'Script')
+  if (language === 'python') return [...new Set(own.map(({ name }) => name))].filter(name => !name.startsWith('_'))
+
+  const names = new Set<string>()
+  for (const statement of tree.topNode.getChildren('ExportDeclaration')) {
+    if (statement.getChild('default')) continue
+    const group = statement.getChild('ExportGroup')
+    if (group) {
+      const list = doc.sliceString(group.from + 1, group.to).replace(/\/\*[^]*?\*\/|\/\/.*|\}$/g, '')
+      for (const item of list.split(',')) {
+        const [, name, renamed] = /^\s*(?:type\s+(?!as\b))?([\w$]+)(?:\s+as\s+([\w$]+))?\s*$/.exec(item) ?? []
+        if (name) names.add(renamed ?? name)
+      }
+    } else if (statement.getChild('Star')) {
+      const name = statement.getChild('VariableName')
+      if (name) names.add(doc.sliceString(name.from, name.to))
+    } else {
+      for (const item of own) if (item.from >= statement.from && item.to <= statement.to) names.add(item.name)
+    }
+  }
+  names.delete('default')
+  return [...names]
+}

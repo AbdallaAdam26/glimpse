@@ -7,7 +7,7 @@ const { outputFiles } = await build({
   bundle: true, write: false, format: 'esm', platform: 'browser',
   stdin: { resolveDir: join(import.meta.dirname, '../src'), loader: 'ts', contents: `
     export { Text } from '@codemirror/state'
-    export { suggestionsAt } from './editor/suggestions'
+    export { exportedNames, suggestionsAt } from './editor/suggestions'
     export { problemsIn, unreadable } from './editor/problems'
     export { readingLanguage } from './editor/languages'` },
 })
@@ -57,6 +57,25 @@ test('Suggestions stay away while writing text, numbers, new names and finished 
   assert.deepEqual(offered('a.ts', 'import { re▸ } from "./cache"').file, { specifier: './cache' })
   assert.deepEqual(offered('a.ts', 'import * as cache from "./cache"\ncache.▸').file, { specifier: './cache' })
   assert.deepEqual(offered('a.py', 'from .cache import re▸').file, { specifier: '.cache' })
+})
+
+test('An import offers every name the other file exports', () => {
+  const names = (path, source) => app.exportedNames(...read(path, source), path)
+  assert.deepEqual(names('a.ts', `
+export interface User { id: string }
+export type Id = string
+export enum Kind { A }
+export abstract class Store { save() {} }
+export const a = 1, { b, c: d, ...rest } = x, f = (g) => { const h = 1 }
+export async function go(p) {}
+const hidden = 1, late = 2
+export { hidden as shown, type Id as Key, late, x as default /* , no */ }
+export type { T } from './t'
+export * as all from './m'
+export * from './n'
+export default function main() {}
+`).sort(), ['Id', 'Key', 'Kind', 'Store', 'T', 'User', 'a', 'all', 'b', 'd', 'f', 'go', 'late', 'rest', 'shown'])
+  assert.deepEqual(names('a.py', 'from .b import c\nlimit = 1\n_own = 2\ndef go(a): pass\nclass A:\n    def save(self): pass\n'), ['limit', 'go', 'A'])
 })
 
 /** What is marked, as the marked code followed by the message. */
