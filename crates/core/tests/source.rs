@@ -40,3 +40,22 @@ fn empty_file_is_valid() {
     let file = tempfile::tempfile().unwrap();
     assert_eq!(read_text(&file, 0).unwrap(), "");
 }
+
+#[test]
+fn size_errors_use_exact_units() {
+    let file = tempfile::tempfile().unwrap();
+    file.set_len(SOURCE_LIMIT + 1).unwrap();
+    for (limit, label) in [
+        (SOURCE_LIMIT, "16 MiB"),
+        (512 * 1024, "512 KiB"),
+        (1025, "1025 bytes"),
+        (1, "1 byte"),
+        (0, "0 bytes"),
+    ] {
+        let error = read_text(&file, limit).unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            format!("File exceeds the {label} limit.")
+        );
+    }
+}

@@ -1,5 +1,7 @@
 # Delivery plan and acceptance
 
+> **Earlier design.** This describes plans or features from before the [simpler desktop app](../apps/desktop/README.md). It is kept for reference.
+
 [Specification](PRODUCT.md) · Proposed order. The [tracker](../FEATURES.md) owns delivery status. Each increment requires a focused test, one failure case, an actual workflow demonstration and an updated tracker before it closes.
 
 | Step | Deliverable | Evidence needed to proceed |

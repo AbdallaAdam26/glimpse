@@ -106,11 +106,15 @@ impl Root {
     }
 
     pub fn verified_root(&self) -> io::Result<File> {
-        let file = platform::root(&self.path)?;
+        let unavailable =
+            |_| io::Error::other("The workspace folder is unavailable. Choose the folder again.");
+        let file = platform::root(&self.path).map_err(unavailable)?;
         if Handle::from_file(file.try_clone()?)? != self.identity
-            || self.path.canonicalize()? != self.path
+            || self.path.canonicalize().map_err(unavailable)? != self.path
         {
-            return Err(denied());
+            return Err(io::Error::other(
+                "The workspace folder changed. Choose the folder again.",
+            ));
         }
         Ok(file)
     }

@@ -1,12 +1,14 @@
-pub(crate) mod records;
-
+use serde::{Serialize, de::DeserializeOwned};
 use std::{
     fs::{self, File, OpenOptions},
-    io::ErrorKind,
+    io::{ErrorKind, Read, Write},
     path::{Component, Path},
 };
+use tempfile::NamedTempFile;
 
 pub(crate) const UNAVAILABLE: &str = "Local storage unavailable.";
+const WRITE_ERROR: &str = "Could not save settings.";
+const MAX_BYTES: u64 = 64 * 1024;
 
 fn redirected(meta: &fs::Metadata) -> bool {
     #[cfg(windows)]
@@ -71,4 +73,34 @@ pub(crate) fn existing(dir: &Path, name: &str) -> Result<Option<File>, &'static 
         return Err(UNAVAILABLE);
     }
     Ok(Some(file))
+}
+
+/// Reads a small settings file. A missing or damaged one counts as empty, so it can't block the app.
+pub(crate) fn load<T: DeserializeOwned + Default>(
+    dir: &Path,
+    name: &str,
+) -> Result<T, &'static str> {
+    let Some(file) = existing(dir, name)? else {
+        return Ok(T::default());
+    };
+    let mut bytes = Vec::new();
+    file.take(MAX_BYTES)
+        .read_to_end(&mut bytes)
+        .map_err(|_| UNAVAILABLE)?;
+    Ok(serde_json::from_slice(&bytes).unwrap_or_default())
+}
+
+pub(crate) fn save(dir: &Path, name: &str, value: &impl Serialize) -> Result<(), &'static str> {
+    let bytes = serde_json::to_vec(value).map_err(|_| WRITE_ERROR)?;
+    if bytes.len() as u64 > MAX_BYTES {
+        return Err(WRITE_ERROR);
+    }
+    check_directory(dir)?;
+    fs::create_dir_all(dir).map_err(|_| WRITE_ERROR)?;
+    existing(dir, name)?;
+    let mut staged = NamedTempFile::new_in(dir).map_err(|_| WRITE_ERROR)?;
+    staged.write_all(&bytes).map_err(|_| WRITE_ERROR)?;
+    staged.as_file().sync_all().map_err(|_| WRITE_ERROR)?;
+    staged.persist(dir.join(name)).map_err(|_| WRITE_ERROR)?;
+    Ok(())
 }

@@ -1,5 +1,3 @@
-mod preflight;
-
 use super::*;
 use serde_json::json;
 use std::fs;
@@ -30,25 +28,6 @@ fn names(workspace: &Workspace, id: &str, path: &str) -> Vec<String> {
 }
 
 #[test]
-fn workspace_open_preserves_source_read_only_and_unlock_keeps_conflict_checks() {
-    let (_temp, root, workspace, id) = fixture();
-    let file = root.join("demo.ts");
-    fs::write(&file, "original").unwrap();
-    let path = file.to_str().unwrap();
-    let mut session = Session::default();
-    assert!(session.set_source_read_only(true));
-    workspace.open(&id, "demo.ts", &mut session).unwrap();
-    assert!(session.source_read_only());
-    assert!(session.save(path, "original", "draft".into()).is_err());
-    assert_eq!(fs::read_to_string(&file).unwrap(), "original");
-    fs::write(&file, "external").unwrap();
-    assert!(!session.set_source_read_only(false));
-    assert!(session.save(path, "original", "draft".into()).is_err());
-    assert_eq!(fs::read_to_string(&file).unwrap(), "external");
-    assert!(session.list_history(path).unwrap().is_empty());
-}
-
-#[test]
 fn lists_one_directory_and_opens_into_the_existing_session() {
     let (_temp, root, workspace, id) = fixture();
     fs::create_dir(root.join("src")).unwrap();
@@ -70,8 +49,6 @@ fn lists_one_directory_and_opens_into_the_existing_session() {
     let path = path.to_str().unwrap();
     session.save(path, "α\r\n", "β".into()).unwrap();
     assert_eq!(fs::read(&file).unwrap(), "β".as_bytes());
-    let revision = session.list_history(path).unwrap().remove(0);
-    assert_eq!(session.read_history(path, &revision.id).unwrap(), "α\r\n");
 }
 
 #[test]
@@ -92,7 +69,7 @@ fn cancellation_and_failed_selection_preserve_scope_and_reselection_revokes_it()
 }
 
 #[test]
-fn rejected_requests_do_not_disturb_the_previous_document_or_history() {
+fn rejected_requests_do_not_disturb_the_previous_document() {
     let (temp, root, workspace, id) = fixture();
     let previous = temp.path().join("previous");
     fs::write(&previous, "first").unwrap();
@@ -127,10 +104,11 @@ fn rejected_requests_do_not_disturb_the_previous_document_or_history() {
             "{relative}"
         );
     }
+    let missing = workspace.open(&id, "missing", &mut session).err().unwrap();
+    assert!(missing.to_string().contains("moved or was deleted"));
     for relative in ["..", "./dir", "dir/", "dir/..", "dir//dir", "/dir", "valid"] {
         assert!(workspace.list(&id, relative).is_err(), "{relative}");
     }
-    assert_eq!(session.list_history(path).unwrap().len(), 1);
     session.save(path, "active", "still active".into()).unwrap();
 }
 
@@ -181,9 +159,12 @@ fn links_are_neither_listed_nor_opened_and_linked_ignore_rules_fail_closed() {
 fn replacing_the_granted_directory_does_not_transfer_access() {
     let (temp, root, workspace, id) = fixture();
     fs::rename(&root, temp.path().join("moved")).unwrap();
+    let missing = workspace.list(&id, "").err().unwrap();
+    assert!(missing.to_string().contains("Choose the folder again"));
     fs::create_dir(&root).unwrap();
     fs::write(root.join("example"), "new").unwrap();
-    assert!(workspace.list(&id, "").is_err());
+    let replaced = workspace.list(&id, "").err().unwrap();
+    assert!(replaced.to_string().contains("Choose the folder again"));
     assert!(
         workspace
             .open(&id, "example", &mut Session::default())
@@ -237,10 +218,7 @@ fn macos_temporary_aliases_preserve_scope_and_reject_additional_links() {
     }
 }
 
-mod atlas_api;
-mod attachment;
 mod glimpseignore;
 mod imports;
-mod overview;
 mod peek;
 mod reload;

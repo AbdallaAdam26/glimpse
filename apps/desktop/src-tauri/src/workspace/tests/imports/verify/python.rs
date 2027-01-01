@@ -18,7 +18,6 @@ fn verifies_python_siblings_without_moving_the_active_grant() {
     p.session
         .save(&p.source, FUNCTION, updated.clone())
         .unwrap();
-    let history = p.session.list_history(&p.source).unwrap();
     assert!(p.verifies(IMPORTER, ".helpers"));
     fs::write(
         p.root.join("src/plain.py"),
@@ -33,10 +32,6 @@ fn verifies_python_siblings_without_moving_the_active_grant() {
             .is_err()
     );
     assert_eq!(fs::read_to_string(caller).unwrap(), CALL);
-    assert_eq!(
-        json!(p.session.list_history(&p.source).unwrap()),
-        json!(history)
-    );
     p.session
         .save(&p.source, &updated, FUNCTION.into())
         .unwrap();

@@ -1,5 +1,4 @@
 import { invoke } from '@tauri-apps/api/core'
-import { workspaceScan } from '../../folders/workspaceScan'
 import { callerCandidate } from './callerPaths'
 import { importedCalls } from '../../editor/workspaceCallers'
 import type { Match, Results } from '../../search/search'
@@ -58,7 +57,7 @@ async function verify(target: Target, relativePath: string, text: string, export
 export async function scan(target: Target, exported: string, signal: AbortSignal): Promise<Report> {
   const { id } = target
   const args = { id, query: exported, callerFor: target.relativePath }
-  const { matches, skipped, truncated } = await workspaceScan<Results>('search_workspace', args, () => !signal.aborted)
+  const { matches, skipped, truncated } = await invoke<Results>('search_workspace', args)
   signal.throwIfAborted()
   const omissions = new Set<string>()
   if (truncated) omissions.add('Search limit reached')

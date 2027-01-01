@@ -1,5 +1,7 @@
 # Glimpse feature tracker
 
+> **Desktop entries are historical.** They describe the app before it was simplified. See the [desktop guide](apps/desktop/README.md) for what it does now. Their links point to code that is now only in Git, up to commit `99c157d`. Terminal entries are current.
+
 Glimpse is a free, open-source development environment for reading, writing and supervising changes to code. The desktop app and terminal viewer share a code-first design. External services may charge for their own usage.
 
 [Product specification](docs/PRODUCT.md) · [Identity exploration](brand/index.html)
@@ -10,9 +12,12 @@ Update this tracker with each implementation. Split partially delivered rows. Ma
 
 ## Desktop preview
 
+- [ ] [Whole-window walkthrough](docs/DESIGN-REVIEW.md#whole-window-walkthrough). Half-width Mac chrome, focus, scrolling and compact dialogs have targeted fixes. Native coverage and final visual sign-off remain open.
+
 - [x] [Window composition](docs/DESIGN-SYSTEM.md#window-composition). The Mac frame uses native sidebar material, inset reading panes and a desktop tool rail. Verified live refresh with the selected file retained, the reversible light preview and Outline → Context → Flow. The compact layouts use browser fixtures.
 
-- [x] [Native workspace and project navigation](docs/DESIGN-REVIEW.md#native-workspace-and-project-navigation). The macOS window integrates the file bar and Silver Folio welcome screen. Project files stays available across file changes in wide windows. Compact layouts keep the existing folder picker.
+- [x] [Native workspace and project navigation](docs/DESIGN-REVIEW.md#native-workspace-and-project-navigation). The macOS window integrates the file bar and Silver Folio welcome screen. The resizable Project explorer remembers expanded folders and scroll position during the session. Narrow windows use an overlay or drawer.
+- [x] Project tree and flat file list with keyboard navigation, type-to-filter, file location, sorting, relative path copying and unsaved indicators. The optional HEAD check compares only the current saved file.
 - [x] Keyboard and layout refinements for commands, Find, Context, settings, local history, Git comparison, notes and OpenCode Go review. The new provider states were exercised with synthetic responses.
 
 - [x] OpenCode Go via an existing local CLI sign-in on macOS. The opt-in Rust test `live_cli_double` passed with a synthetic selection and Qwen3.8 Flash. The session requires explicit approval for each send. CLI sessions may be archived. Billing and direct Console inference remain unverified.

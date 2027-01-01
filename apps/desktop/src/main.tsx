@@ -1,162 +1,215 @@
-import { lazy, Suspense, useRef, useState, type CSSProperties } from 'react'
+import { invoke, isTauri } from '@tauri-apps/api/core'
+import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useRef, useState, type CSSProperties } from 'react'
 import { createRoot } from 'react-dom/client'
-import folio from '../../../brand/silver-folio.svg'
-import { FileState } from './navigation/FileStatus'
-import { FileIcon } from './navigation/FileIcon'
-import { Navigation } from './navigation/Navigation'
-import type { WorkspaceActions } from './navigation/commands'
-import type { Location } from './folders/pickFolder'
-import { FolderBrowser } from './folders/FolderBrowser'
-import { Appearance } from './appearance/Appearance'
-import { CompareDialog } from './recovery/CompareDialog'
-import { DiskReview } from './recovery/useDiskStatus'
-import { RecoveryNotice } from './recovery/RecoveryNotice'
-import { Reading } from './Reading'
-import { ReaderPreferences, useReaderSettings } from './useReaderSettings'
-import { useSourceMode } from './useSourceMode'
-import { PinManager } from './pins/PinManager'
-import { PinRow } from './pins/PinRow'
-import { useWorkspacePins } from './pins/useWorkspacePins'
-import { useWorkspaceLevel } from './useWorkspaceLevel'
-import { useFile } from './useFile'
-import { modifier } from './shortcuts'
-import { macWindow } from './macWindow'
-import './shell.css'
-import './macWindow.css'
-import './welcome.css'
-import './frame.css'
-import './folders/folders.css'
+import type { CodeHandle, Focus } from './code/CodeView'
+import type { Lines } from './code/highlight'
+import type { BlockContext } from './editor/blockContext'
+import type { OutlineItem } from './editor/outline'
+import { useAi } from './explain/ai'
+import type { Link } from './explain/connections'
+import { ExplainPanel } from './explain/ExplainPanel'
+import { clamp, limits, usePreferences } from './preferences'
+import { Explorer, type Folder } from './shell/Explorer'
+import { Home, type Recent } from './shell/Home'
+import { Resizer } from './shell/Resizer'
+import { SearchDialog, type SearchMode } from './shell/SearchDialog'
+import { Settings } from './shell/Settings'
+import { command, mac, shift, shortcutFor } from './shortcuts'
+import { Button, Dialog, IconButton } from './ui/controls'
+import { FileMark, Icon } from './ui/icons'
+import { useDocument } from './useDocument'
+import './app.css'
 
-const Sample = lazy(() => import('./Sample'))
-const Workspace = lazy(() => import('./Workspace'))
+const CodeView = lazy(() => import('./code/CodeView'))
+
+const drag = isTauri() && mac ? 'deep' : undefined
+const desktopOnly = 'Opening files needs the desktop app. Start it with npm run tauri:dev.'
 
 function App() {
-  const [start, setStart] = useState<'home' | 'sample' | 'returned'>('home')
-  const source = useSourceMode()
-  const [location, setLocation] = useState<Location>()
-  const workspaceLevel = useWorkspaceLevel(location?.id)
-  const { sampleGuard, file, visit, steps, recovery, reload, reloadBlocked, disk, busy, dirty, pendingNotes, setNoteStatus, open, create, openWorkspaceFile, openMatch, openCaller, openPeek, save, change, error, dismiss, prompt } = useFile(source.readOnly, workspaceLevel)
-  const workspaceFile = location && file?.workspaceId === location.id && file.relativePath
-    ? { id: location.id, relativePath: file.relativePath, openCaller, openPeek } : undefined
-  const pins = useWorkspacePins(location?.id, visit, openWorkspaceFile, !!busy || pendingNotes)
-  const [sidebar, setSidebar] = useState<string>()
-  const project = workspaceFile && location ? {
-    id: location.id, name: location.trail[0].name, current: workspaceFile.relativePath,
-    visible: sidebar === location.id, toggle: () => setSidebar(id => id === location.id ? undefined : location.id),
-    open: openWorkspaceFile,
-  } : undefined
-  const [browsing, setBrowsing] = useState(false)
-  function browse() {
-    if (!busy && !pendingNotes) setBrowsing(true)
+  const [preferences, update] = usePreferences()
+  const [folder, setFolder] = useState<Folder>()
+  const [search, setSearch] = useState<SearchMode | null>(null)
+  const [settings, setSettings] = useState(false)
+  const [focus, setFocus] = useState<Focus>({ line: 1 })
+  const [block, setBlock] = useState<BlockContext | null>(null)
+  const [outline, setOutline] = useState<OutlineItem[]>([])
+  const code = useRef<CodeHandle>(null)
+  const explain = useRef(() => {})
+  const files = useDocument(folder?.id, () => code.current?.line() ?? 1)
+  const { doc, dirty, busy, notice, asking } = files
+  const scopeId = doc && !doc.relativePath ? undefined : folder?.id
+  const { status, refresh } = useAi(scopeId, doc?.path)
+
+  // Facts about the previous file must never describe the next one.
+  const [seen, setSeen] = useState(doc?.id)
+  if (seen !== doc?.id) {
+    setSeen(doc?.id)
+    setFocus({ line: 1 })
+    setBlock(null)
+    setOutline([])
   }
-  const trigger = useRef<HTMLButtonElement>(null)
-  const [appearance, setAppearance] = useState(false)
-  const reader = useReaderSettings()
-  const style = { '--glimpse-font-size': reader.settings.fontSize + 'px' } as CSSProperties
 
-  const opener = <button className="action open-file" disabled={!!busy || pendingNotes} onClick={open}>
-    {!file && <FileIcon name="file" />}
-    {file ? 'Open…' : busy ? busy + '…' : 'Open file…'} <kbd>{modifier}O</kbd>
-  </button>
-
-  const folderShortcut = modifier === '⌘' ? '⇧⌘O' : 'Ctrl+Shift+O'
-  const folder = <button className={file ? 'action folder-toggle file-tool' : 'action folder-toggle'}
-    data-project={project?.name}
-    aria-label={file ? 'Folder' : undefined} data-hint={file ? 'Folder · ' + folderShortcut : undefined} disabled={!!busy || pendingNotes} onClick={browse}
-    aria-haspopup="dialog" aria-keyshortcuts="Meta+Shift+O Control+Shift+O" title={file ? undefined : `Browse folder (${folderShortcut})`}>
-    <FileIcon name="folder" />
-    {!file && (location ? 'Browse folder' : 'Open folder…')}
-    <kbd>{folderShortcut}</kbd>
-  </button>
-
-  function saveFromButton(button: HTMLButtonElement) {
-    if (document.activeElement === button) {
-      button.addEventListener('blur', event => {
-        if (!button.disabled || event.relatedTarget || document.activeElement !== document.body) return
-        if (!document.hasFocus() || document.querySelector('dialog[open]')) return
-        document.querySelector<HTMLElement>('#primary-source .cm-content')?.focus({ preventScroll: true })
-      }, { once: true })
+  async function enterFolder(pick: () => Promise<Folder | null>) {
+    if (!isTauri()) return files.report(desktopOnly)
+    if (!await files.confirmDiscard('Discard and open')) return
+    try {
+      const next = await pick()
+      if (!next) return
+      files.close()
+      setFolder(next)
+      update({ explorer: true })
+    } catch (reason) {
+      files.report('Couldn’t open that folder. ' + reason)
     }
-    void save()
+  }
+  const openFolder = () => void enterFolder(() => invoke<Folder | null>('open_workspace'))
+  const openRecent = ({ key }: Recent) => void enterFolder(() => invoke<Folder>('open_recent_workspace', { key }))
+
+  async function openFile() {
+    if (!isTauri()) return files.report(desktopOnly)
+    await files.openFile()
   }
 
-  function actions(workspace?: WorkspaceActions) {
-    const appearance = () => setAppearance(true)
-    const navigation = <Navigation steps={steps} pinnedPaths={pins.paths} managePins={pins.manage} pin={pins.command} source={source} workspace={workspace} check={disk.check} compare={recovery.compare} copy={recovery.copy} disabled={!!busy || pendingNotes}
-      location={location} navigate={setLocation} openFile={openWorkspaceFile} openMatch={openMatch}
-      open={open} create={create} save={save} dirty={dirty} browse={browse}
-      focus={reader.focus} reading={() => trigger.current?.click()} appearance={appearance} />
-    const settings = <Reading inFile={!!workspace} {...reader} workspace={workspaceLevel} workspaceName={location?.trail[0].name} trigger={trigger} appearance={appearance} />
-    const pending = source.mode === 'changing' || source.mode === 'checking'
-    const lock = pending ? <button className="action session-lock" disabled>
-      {source.mode === 'changing' ? 'Updating…' : 'Checking…'}
-    </button> : source.readOnly && <button className="action session-lock" disabled={!!busy}
-      title="Enable editing for this session" aria-label="Read-only · Enable editing" onClick={() => source.choose(false)}>
-      {!file && <FileIcon name="lock" />}Read-only
-    </button>
-    if (!workspace) return <>{opener}{folder}{navigation}{settings}{lock}</>
-    return <>
-      {settings}
-      {navigation}
-      {!workspace.distractionFree && opener}
-      {lock || (!workspace.distractionFree &&
-        <button className="action save-file" disabled={!dirty || !!busy}
-          onMouseDown={event => { if (document.activeElement?.matches('#primary-source .cm-content')) event.preventDefault() }}
-          onClick={event => saveFromButton(event.currentTarget)}
-          aria-keyshortcuts="Meta+S Control+S" data-hint={'Save changes · ' + modifier + 'S'}>Save <kbd>{modifier}S</kbd></button>)}
-    </>
-  }
-
-  return <div className="shell" data-mac-window={macWindow || undefined} style={style} inert={busy === 'Creating'}
-    onClickCapture={event => {
-      const reading = trigger.current
-      if (event.detail && event.target instanceof Node && reading?.contains(event.target)) {
-        reading.focus({ preventScroll: true })
+  async function follow({ relativePath, line, column, imported }: Link) {
+    if (!relativePath) return line && code.current?.reveal(line)
+    let target = line ? { line, column } : undefined
+    if (!target && imported && folder) {
+      try {
+        const [{ text }, { findExportTarget }] = await Promise.all([
+          invoke<{ text: string }>('peek_workspace_file', { id: folder.id, relativePath }), import('./editor/exports'),
+        ])
+        target = findExportTarget(text, relativePath, imported) ?? undefined
+      } catch {
+        // The file still opens at the top when the definition can't be located.
       }
-    }}>
-    {macWindow && <div className="title-drag" aria-hidden="true" data-tauri-drag-region="" />}
-    {!file && start !== 'sample' && <PinRow pins={pins} focus={() => trigger.current?.focus()} />}
-    {file ? <Suspense fallback={<span className="reader-loading" role="status">Loading editor…</span>}>
-      <ReaderPreferences value={reader}>
-        <FileState value={{ dirty, busy, readOnly: source.readOnly }}>
-          <DiskReview value={disk.review}>
-            <Workspace readOnly={source.readOnly} key={file.id} path={file.path} initialText={file.initialText} startEditing={file.startEditing}
-              text={file.text} original={file.original} searchHit={file.searchHit} peekPosition={file.peekPosition} onNoteStatus={setNoteStatus}
-              project={project} workspaceFile={workspaceFile} workspaceLevel={workspaceFile ? workspaceLevel?.level : undefined} pins={pins} visit={visit}
-              onChange={change} busy={busy} folder={folder} actions={actions}
-            />
-          </DiskReview>
-        </FileState>
-      </ReaderPreferences>
-    </Suspense> : start === 'sample' ? <Suspense fallback={<span className="reader-loading" role="status">Loading sample…</span>}>
-      <Sample {...sampleGuard} reader={reader} close={() => setStart('returned')} />
-    </Suspense> : <main className="start">
-      <img src={folio} width="84" height="84" alt="" />
-      <h1>Glimpse</h1>
-      {actions()}
-      <button className="action explore-sample" autoFocus={start === 'returned'} disabled={!!busy}
-        onClick={() => setStart('sample')}><FileIcon name="book" />Explore sample</button>
-    </main>}
-    {pins.error && <div className="notice" role="alert">
-      <span>{pins.error}</span>
-      <button className="action" onClick={pins.dismiss}>Dismiss</button>
-    </div>}
-    {source.error && <div className="notice" role="alert">
-      <span>{source.error}</span>
-      <button className="action" onClick={source.dismiss}>Dismiss</button>
-    </div>}
-    {error && <div className="notice" role="alert">
-      <span>{error}</span>
-      <button className="action" onClick={dismiss}>Dismiss</button>
-    </div>}
-    {file && <RecoveryNotice disk={disk} recovery={recovery} busy={!!busy} />}
-    {file && recovery.comparing && <CompareDialog key={'compare-' + file.id} path={file.path} buffer={file.text} recovery={recovery}
-      dirty={dirty} reload={reload} blocked={reloadBlocked} reloading={busy === 'Reloading'} />}
-    {browsing && <FolderBrowser managePins={pins.manage} location={location} navigate={setLocation}
-      openFile={openWorkspaceFile} close={() => setBrowsing(false)} />}
-    {pins.manager && location && <PinManager key={location.id} {...pins.manager} name={location.trail[0].name} />}
-    <Appearance open={appearance} sample={!file} close={() => setAppearance(false)} />
-    {prompt}
+    }
+    await files.open(relativePath, target)
+  }
+
+  async function allow(value: boolean) {
+    try {
+      await invoke('ai_allow', { id: scopeId ?? null, allow: value })
+      await refresh()
+    } catch (reason) {
+      files.report(String(reason))
+    }
+  }
+
+  const keydown = useEffectEvent((event: KeyboardEvent) => {
+    if (event.isComposing || event.defaultPrevented) return
+    const shortcut = shortcutFor(event)
+    if (!shortcut) return
+    event.preventDefault()
+    event.stopPropagation()
+    if (event.repeat || document.querySelector('dialog[open]')) return
+    if (shortcut === 'open-folder') openFolder()
+    else if (shortcut === 'save') void files.save()
+    else if (shortcut === 'settings') setSettings(true)
+    else if (shortcut === 'explorer') update({ explorer: !preferences.explorer })
+    else if (shortcut === 'panel') update({ panel: !preferences.panel })
+    else if (shortcut === 'back') files.back?.()
+    else if (shortcut === 'forward') files.forward?.()
+    else if (shortcut === 'explain') {
+      if (!doc) return
+      if (preferences.panel) explain.current()
+      else update({ panel: true })
+    } else if (folder) setSearch(shortcut)
+  })
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => keydown(event)
+    window.addEventListener('keydown', listen, true)
+    return () => window.removeEventListener('keydown', listen, true)
+  }, [])
+
+  const hover = useCallback((lines: Lines | null) => code.current?.show(lines), [])
+  const jump = useCallback((line: number) => code.current?.reveal(line), [])
+  const showExplorer = !!folder && preferences.explorer
+  const showPanel = !!doc && preferences.panel
+  const from = showPanel ? block?.line : undefined
+  const to = block?.endLine
+  useEffect(() => code.current?.explain(from && to ? { from, to } : null), [from, to, doc?.id])
+  const style = {
+    '--code-size': preferences.fontSize + 'px',
+    '--explorer': preferences.explorerWidth + 'px',
+    '--panel': preferences.panelWidth + 'px',
+  } as CSSProperties
+  const fileName = doc?.path.split(/[\\/]/).pop()
+  const scope = scopeId ? folder?.name : fileName
+
+  return <div className="app" data-glass={drag ? '' : undefined} style={style}>
+    <header className="topbar" data-tauri-drag-region={drag}>
+      <div className="topbar-side">
+        {folder && <IconButton icon="explorer" label={showExplorer ? 'Hide explorer' : 'Show explorer'} shortcut={command + 'B'}
+          aria-pressed={showExplorer} onClick={() => update({ explorer: !preferences.explorer })} />}
+        {folder && <IconButton icon="back" label="Back" shortcut="⌃-" disabled={!files.back} onClick={files.back} />}
+        {folder && <IconButton icon="forward" label="Forward" shortcut={'⌃' + shift + '-'} disabled={!files.forward} onClick={files.forward} />}
+      </div>
+      {folder && <button type="button" className="finder" onClick={() => setSearch('files')}>
+        <Icon name="search" size={14} /><span>Search {folder.name}</span><kbd>{command}P</kbd>
+      </button>}
+      <div className="topbar-side end">
+        {(folder || doc) && <IconButton icon="folder" label="Open another folder" shortcut={command + 'O'} disabled={busy} onClick={openFolder} />}
+        <IconButton icon="settings" label="Settings" shortcut={command + ','} onClick={() => setSettings(true)} />
+        {doc && <IconButton icon="panel" label={showPanel ? 'Hide explanation' : 'Show explanation'} shortcut={mac ? '⌥⌘B' : 'Ctrl+Alt+B'}
+          aria-pressed={showPanel} onClick={() => update({ panel: !preferences.panel })} />}
+      </div>
+    </header>
+
+    <main className="frame">
+      {showExplorer && <>
+        <Explorer key={folder.id} folder={folder} current={doc?.relativePath} onOpen={path => void files.open(path)} />
+        <Resizer label="Explorer width" side="left" value={preferences.explorerWidth} range={limits.explorerWidth}
+          onChange={value => update({ explorerWidth: clamp('explorerWidth', value) })} />
+      </>}
+      <div className="center" data-bare={doc || folder ? undefined : ''}>
+        {doc && <div className="filebar">
+          <FileMark name={doc.path} />
+          <span className="crumbs" title={doc.path}>
+            {doc.relativePath?.includes('/') && <span>{doc.relativePath.slice(0, doc.relativePath.lastIndexOf('/')).split('/').join(' / ')} / </span>}
+            <strong>{fileName}</strong>
+            {block && <><Icon name="right" size={12} />{block.name}</>}
+          </span>
+          {dirty && <>
+            <span className="unsaved">Unsaved</span>
+            <Button disabled={busy} title={'Save (' + command + 'S)'} onClick={() => void files.save()}>Save</Button>
+          </>}
+          <IconButton icon="search" label="Find in this file" shortcut={command + 'F'} onClick={() => code.current?.find()} />
+        </div>}
+        {notice && <div className="notice" role={notice.failed ? 'alert' : 'status'}>
+          <span>{notice.text}{notice.disk && dirty && ' Your edits are still here.'}</span>
+          {(notice.disk === 'modified' || notice.disk === 'replaced') && <Button disabled={busy} onClick={() => void files.reload()}>Reload</Button>}
+          {doc && (notice.disk || notice.failed && dirty) && <Button disabled={busy} onClick={() => void files.saveCopy()}>Save a copy</Button>}
+          <IconButton icon="close" label="Dismiss" onClick={files.dismiss} />
+        </div>}
+        {doc ? <Suspense fallback={null}>
+          <CodeView key={doc.id} ref={code} path={doc.path} initialText={doc.initialText} wrap={preferences.wrap} target={doc.target}
+            onChange={text => files.change(doc.id, text)} onFocus={setFocus} onBlock={setBlock} onOutline={setOutline} />
+        </Suspense>
+          : folder ? <div className="empty">
+              <p>Pick a file on the left, or press <kbd>{command}P</kbd> to find one.</p>
+            </div>
+          : <Home busy={busy} onFolder={openFolder} onFile={() => void openFile()} onRecent={openRecent} />}
+      </div>
+      {showPanel && <>
+        <Resizer label="Explanation width" side="right" value={preferences.panelWidth} range={limits.panelWidth}
+          onChange={value => update({ panelWidth: clamp('panelWidth', value) })} />
+        <ExplainPanel doc={doc} folder={scopeId} focus={focus} block={block} outline={outline} depth={preferences.depth}
+          auto={preferences.autoExplain} status={status} explain={explain} onDepth={depth => update({ depth })}
+          onJump={jump} onHover={hover} onFollow={link => void follow(link)} onConnect={() => setSettings(true)}
+          onAllow={() => void allow(true)} />
+      </>}
+    </main>
+
+    {search && folder && <SearchDialog folder={folder.id} mode={search} onMode={setSearch} onClose={() => setSearch(null)}
+      onOpen={(path, target) => void files.open(path, target)} />}
+    {settings && <Settings preferences={preferences} update={update} status={status} onStatus={refresh} scope={scope}
+      onAllow={value => void allow(value)} onClose={() => setSettings(false)} />}
+    {asking && <Dialog label="Unsaved changes" className="confirm" onClose={() => asking.answer(false)}>
+      <h2>Discard your changes to {fileName}?</h2>
+      <p>You haven’t saved them, and this can’t be undone.</p>
+      <div><Button autoFocus onClick={() => asking.answer(false)}>Keep editing</Button>
+        <Button primary onClick={() => asking.answer(true)}>{asking.action}</Button></div>
+    </Dialog>}
   </div>
 }
 

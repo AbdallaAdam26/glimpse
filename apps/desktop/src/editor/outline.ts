@@ -55,18 +55,9 @@ function binding(name: Node) {
   }
 }
 
-const columns = new WeakMap<OutlineItem, number>()
-
-export function outlineColumn(item: OutlineItem) {
-  return columns.get(item) ?? 1
-}
-
 export function outline(doc: Text, tree: Tree): OutlineItem[] {
   const items: OutlineItem[] = []
-  visitSymbols(doc, tree, (item, from) => {
-    columns.set(item, from - doc.line(item.line).from + 1)
-    items.push(item)
-  })
+  visitSymbols(doc, tree, item => items.push(item))
   return items
 }
 

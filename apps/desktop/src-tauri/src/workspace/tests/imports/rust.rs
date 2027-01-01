@@ -18,7 +18,7 @@ fn unresolved(p: &Project) {
 }
 
 #[test]
-fn sibling_peek_batch_and_reference_share_the_active_grant() {
+fn sibling_peek_and_batch_share_the_active_grant() {
     for path in ["main.rs", "src/lib.rs", "src/mod.rs"] {
         let mut p = project(path);
         let relative = path.replace(path.rsplit('/').next().unwrap(), "helper.rs");
@@ -27,7 +27,6 @@ fn sibling_peek_batch_and_reference_share_the_active_grant() {
         if path.starts_with("src/") {
             fs::write(p.root.join("helper.rs"), "wrong parent").unwrap();
         }
-        p.session.set_source_read_only(true);
         let result = batch(
             &p,
             &[
@@ -42,14 +41,6 @@ fn sibling_peek_batch_and_reference_share_the_active_grant() {
         assert_eq!(json!(result), json!([null, relative, null, null, null]));
         let peek = p.peek(SPEC).unwrap();
         assert_eq!(json!(peek), json!({"relativePath":relative,"text":TARGET}));
-        let reference = p
-            .workspace
-            .reference(&p.id, &p.source, &peek.relative_path, &p.session)
-            .unwrap();
-        assert_eq!(json!(reference), json!(peek));
-        assert!(p.session.source_read_only());
-        assert!(p.session.list_history(&p.source).unwrap().is_empty());
-        p.session.set_source_read_only(false);
         p.session
             .save(&p.source, SOURCE, format!("{SOURCE}\n"))
             .unwrap();
