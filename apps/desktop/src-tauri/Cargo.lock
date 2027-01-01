@@ -1317,6 +1317,7 @@ dependencies = [
  "glimpse-core",
  "hex",
  "libc",
+ "objc2-foundation",
  "regex",
  "reqwest",
  "rfd",

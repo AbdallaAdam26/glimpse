@@ -172,6 +172,7 @@ fn replacing_the_granted_directory_does_not_transfer_access() {
     );
 }
 
+mod change;
 mod filtering;
 
 #[cfg(unix)]

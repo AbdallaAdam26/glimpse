@@ -1,5 +1,11 @@
 use super::denied;
-use rustix::fs::{AtFlags, Dir, FileType, Mode, OFlags, openat, statat};
+use rustix::{
+    fs::{
+        AtFlags, Dir, FileType, Mode, OFlags, RenameFlags, mkdirat, openat, renameat,
+        renameat_with, statat,
+    },
+    io::Errno,
+};
 use std::{fs::File, io, os::unix::fs::MetadataExt, path::Path};
 
 const FLAGS: OFlags = OFlags::RDONLY
@@ -46,4 +52,27 @@ pub fn child(parent: &File, path: &Path, name: &str, dir: bool) -> io::Result<Fi
         return Err(denied());
     }
     Ok(file)
+}
+
+pub fn create(parent: &File, _: &Path, name: &str, dir: bool) -> io::Result<()> {
+    if dir {
+        return Ok(mkdirat(parent, name, Mode::from_raw_mode(0o777))?);
+    }
+    let flags = OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC;
+    openat(parent, name, flags, Mode::from_raw_mode(0o666))?;
+    Ok(())
+}
+
+pub fn rename(parent: &File, _: &Path, from: &str, to: &str) -> io::Result<()> {
+    let result = renameat_with(parent, from, parent, to, RenameFlags::NOREPLACE);
+    if matches!(result, Err(Errno::EXIST)) && from != to && from.to_lowercase() == to.to_lowercase()
+    {
+        // Changing only capital letters: most Mac disks say the new name is taken, by the same file.
+        let [old, new] = [from, to].map(|name| statat(parent, name, AtFlags::SYMLINK_NOFOLLOW));
+        let (old, new) = (old?, new?);
+        if (old.st_dev, old.st_ino) == (new.st_dev, new.st_ino) {
+            return Ok(renameat(parent, from, parent, to)?);
+        }
+    }
+    Ok(result?)
 }

@@ -213,6 +213,73 @@ export function useDocument(folder: string | undefined, currentLine: () => numbe
     setNotice(undefined)
   }
 
+  /** Changes the folder itself, and answers with what went wrong, if anything did. */
+  async function alter(action: () => Promise<void>): Promise<string | undefined> {
+    if (working.current) return 'Glimpse is still working on another file. Try again.'
+    working.current = true
+    setBusy(true)
+    try {
+      await hold(action)
+    } catch (reason) {
+      return String(reason)
+    } finally {
+      working.current = false
+      setBusy(false)
+    }
+  }
+
+  async function create(parent: string, name: string, directory: boolean) {
+    let made = ''
+    const problem = await alter(async () => { made = await invoke<string>('create_entry', { id: folder, parent, name, directory }) })
+    if (!problem && !directory) await open(made)
+    return problem
+  }
+
+  const within = (path: string | undefined, entry: string) => path === entry || !!path?.startsWith(entry + '/')
+
+  function rename(from: string, name: string) {
+    return alter(async () => {
+      const { relativePath, open } = await invoke<{ relativePath: string; open: Array<{ from: string; path: string; relativePath?: string }> }>(
+        'rename_entry', { id: folder, relativePath: from, name })
+      const now = new Map(open.map(item => [item.from, item]))
+      // A new name can mean another language, so the editor starts afresh. What it kept brings back the edits and undo.
+      const renamed = new Map(docs.filter(item => now.has(item.path)).map(item => [item.id, ++ids.current]))
+      setTabs(current => ({
+        active: renamed.get(current.active!) ?? current.active,
+        docs: current.docs.map(item => {
+          const to = now.get(item.path)
+          return to ? { ...item, id: renamed.get(item.id) ?? item.id, path: to.path, relativePath: to.relativePath ?? undefined } : item
+        }),
+      }))
+      setTrail(({ visits, index }) => ({
+        index, visits: visits.map(visit => within(visit.relativePath, from)
+          ? { ...visit, relativePath: relativePath + visit.relativePath.slice(from.length) } : visit),
+      }))
+    })
+  }
+
+  function trash(entry: string) {
+    return alter(async () => {
+      const gone = new Set(await invoke<string[]>('trash_entry', { id: folder, relativePath: entry }))
+      const left = docs.filter(item => !gone.has(item.path))
+      let active = doc?.id
+      if (doc && gone.has(doc.path)) {
+        const at = docs.indexOf(doc)
+        const next = docs.slice(at).find(item => left.includes(item)) ?? left.at(-1)
+        if (next) await invoke('switch_file', { path: next.path })
+        active = next?.id
+      }
+      setTabs(current => ({ active, docs: current.docs.filter(item => !gone.has(item.path)) }))
+      setTrail(({ visits, index }) => ({
+        index: visits.slice(0, index + 1).filter(visit => !within(visit.relativePath, entry)).length - 1,
+        visits: visits.filter(visit => !within(visit.relativePath, entry)),
+      }))
+      setNotice(undefined)
+    })
+  }
+
+  const unsavedIn = (entry: string) => docs.filter(item => within(item.relativePath, entry) && unsaved(item)).length
+
   async function openFile() {
     return hold(async () => {
       const file = await operate('Couldn’t open that file.', () => invoke<DiskFile | null>('open_file'))
@@ -292,7 +359,7 @@ export function useDocument(folder: string | undefined, currentLine: () => numbe
 
   return {
     docs, doc, dirty: !!doc && unsaved(doc), busy, notice, asking, hold, locked: replacing > 0,
-    change, open, openFile, select, cycle, close, closeAll, save, saveCopy, reload, confirmDiscard,
+    change, create, rename, trash, unsavedIn, open, openFile, select, cycle, close, closeAll, save, saveCopy, reload, confirmDiscard,
     report: (text: string) => setNotice({ failed: true, text }),
     tell: (text: string) => setNotice({ text }),
     dismiss: () => setNotice(undefined),

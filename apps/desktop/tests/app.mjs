@@ -79,6 +79,12 @@ function desktop({ files, ai, recents }) {
     ai: { provider: 'go', name: 'OpenCode Go', model: 'qwen3.8-flash', baseUrl: '', connected: false, allowed: false, ...ai },
   }
   let active
+  const within = (path, entry) => path === entry || path.startsWith(entry + '/')
+  const named = (path, name) => [...path.split('/').slice(0, -1), name].join('/')
+  const free = (path, name) => {
+    if (name.includes('/')) throw 'A name can’t contain / \\ or :, or end with a dot or a space.'
+    if ([...disk.keys()].some(other => within(other, path))) throw 'There is already something called “' + name + '” here.'
+  }
   const relative = path => path.startsWith(base) ? path.slice(base.length) : path
   const commands = {
     open_workspace: () => ({ id: 'w1', name: 'atlas-api' }),
@@ -124,6 +130,35 @@ function desktop({ files, ai, recents }) {
       if (active.path !== path) throw 'Open this file first.'
       if (disk.get(relative(path)) !== original) throw 'The file changed on disk.'
       disk.set(relative(path), text)
+    },
+    create_entry({ parent, name, directory }) {
+      const path = (parent && parent + '/') + name
+      free(path, name)
+      // The in-memory folder only knows files, so a new folder gets one.
+      disk.set(directory ? path + '/inside.txt' : path, '')
+      return path
+    },
+    rename_entry({ relativePath, name }) {
+      const to = named(relativePath, name)
+      free(to, name)
+      const open = []
+      for (const [path, text] of [...disk]) {
+        if (!within(path, relativePath)) continue
+        const next = to + path.slice(relativePath.length)
+        disk.delete(path)
+        disk.set(next, text)
+        if (!state.open.delete(base + path)) continue
+        state.open.add(base + next)
+        if (active.path === base + path) active = { path: base + next }
+        open.push({ from: base + path, path: base + next, relativePath: next })
+      }
+      return { relativePath: to, open }
+    },
+    trash_entry({ relativePath }) {
+      const gone = [...state.open].filter(path => within(relative(path), relativePath))
+      for (const path of gone) state.open.delete(path)
+      for (const path of [...disk.keys()]) if (within(path, relativePath)) disk.delete(path)
+      return gone
     },
     switch_file({ path }) { if (!state.open.has(path)) throw 'Open this file first.'; active = { path } },
     close_file({ path }) { if (path) state.open.delete(path); else state.open.clear() },
