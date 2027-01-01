@@ -2,7 +2,7 @@
 .code-host { height: 100% }
 
 /* A picture of the whole file, in the room left of the scroll bar */
-.code[data-map] .cm-content { padding-right: 64px }
+.code[data-map] .cm-line { padding-right: 84px }
 .cm-overview { position: absolute; z-index: 3; top: 0; bottom: 0; right: 10px; width: 64px; overflow: hidden; opacity: .72; transition: opacity .15s }
 .cm-overview:hover { opacity: 1 }
 .cm-overview canvas { display: block; width: 64px }
@@ -11,7 +11,7 @@
 
 @container (max-width: 420px) {
   .cm-overview { display: none }
-  .code[data-map] .cm-content { padding-right: 0 }
+  .code[data-map] .cm-line { padding-right: 20px }
 }
 
 /* Headings of what is being read, once they have scrolled away */
@@ -23,17 +23,16 @@
 
 /* Lines that changed since the last commit */
 /* They lie in the margin, so they take no room from the code. */
-.cm-changes { width: 0 }
-.cm-changes .cm-gutterElement { width: 9px; margin-left: -6px }
-.cm-changes .cm-gutterElement { cursor: default }
-.cm-change { width: 2.5px; height: 100%; margin-left: 3px; border-radius: 1px; background: var(--thing-2); opacity: .8 }
+.cm-gutter.cm-changes { width: 0; overflow: visible !important }
+.cm-changes .cm-gutterElement { width: 9px; margin-left: -6px; cursor: default; pointer-events: none }
+.cm-change { pointer-events: auto; width: 2.5px; height: 100%; margin-left: 3px; border-radius: 1px; background: var(--thing-2); opacity: .8 }
 .cm-change[data-kind=added] { background: var(--thing-4) }
 .cm-change[data-kind=removed] { width: 0; height: 0; margin: -4px 0 0 3px; border: 4px solid transparent; border-left-color: var(--broken); background: none }
 .cm-changes:hover .cm-change { opacity: 1 }
 .code .cm-changedLine { background: color-mix(in srgb, var(--thing-4) 9%, transparent) }
-.code .cm-changedText { background-image: none; background-color: color-mix(in srgb, var(--thing-4) 24%, transparent); border-radius: 2px }
+.code .cm-content .cm-changedText { background: color-mix(in srgb, var(--thing-4) 24%, transparent) !important; border-radius: 2px }
 .code .cm-deletedChunk { position: relative; padding: 0 20px 0 6px; background: color-mix(in srgb, var(--broken) 9%, transparent) }
-.code .cm-deletedChunk .cm-deletedText, .code .cm-deletedLine del { background-image: none; background-color: color-mix(in srgb, var(--broken) 24%, transparent); border-radius: 2px; text-decoration: none }
+.code .cm-deletedChunk .cm-deletedText, .code .cm-deletedLine del { background: color-mix(in srgb, var(--broken) 24%, transparent) !important; border-radius: 2px; text-decoration: none }
 .code .cm-deletedLine, .code .cm-deletedLine del { text-decoration: none }
 .code .cm-deletedChunk .cm-chunkButtons { inset-inline-end: 84px; top: 2px }
 .put-back { padding: 2px 9px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--raised); color: var(--ink); font: 11.5px var(--sans) }

@@ -12,6 +12,20 @@ Opening a folder replaces the previous one, and every request names the folder i
 
 Recent folders are stored in `recent.json` in the app's settings folder. The page opens them by key and never supplies a path.
 
+## Running programs
+
+`tools.rs` starts nothing until the reader has turned on code tools for the open folder. `tools/trust.rs` keeps those folders in `trusted.json`. The page names a language, a Git action or a terminal, never a program, and every request names the folder. Opening another folder or closing the app ends what was started.
+
+`tools/languages.rs` lists the language servers and formatters. `tools/servers.rs` passes their messages along. `tools/git.rs` takes file names relative to the folder and passes them after `--`. `tools/terminal.rs` runs the reader's own shell, so it can do whatever the reader can.
+
+## Changes to several files
+
+`workspace/edit.rs` handles renaming a name and replacing across files. Each file must lie in the open folder and still hold the text the change was made for.
+
+## Unsaved edits
+
+`drafts.rs` keeps unsaved edits in the app's settings folder as readable text until they are saved or thrown away.
+
 ## AI requests
 
 `explain.rs` decides whether a request may be sent. It must be for the open file, in a folder or file the reader allowed for the connected service. `guard.rs` refuses code that looks like it contains a password or key. It matches common patterns and can't catch every secret.

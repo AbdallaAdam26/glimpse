@@ -52,6 +52,12 @@ export function useDocument(folder: string | undefined, currentLine: () => numbe
   const [busy, setBusy] = useState(false)
   const [replacing, setReplacing] = useState(0)
   const [notice, setNotice] = useState<Notice>()
+  useEffect(() => {
+    // Anything that failed, or offers a way back, stays until it is dealt with.
+    if (!notice || notice.failed || notice.disk || notice.undo) return
+    const timer = setTimeout(() => setNotice(undefined), 6000)
+    return () => clearTimeout(timer)
+  }, [notice])
   const [asking, setAsking] = useState<{ action: string; names: string[]; save: boolean; answer: (answer: Answer) => void }>()
   const [trail, setTrail] = useState<{ visits: Visit[]; index: number }>({ visits: [], index: -1 })
   const working = useRef(false)

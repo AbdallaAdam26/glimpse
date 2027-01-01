@@ -110,7 +110,8 @@ export function SearchDialog({ folder, mode, actions, symbols, onMode, onOpen, o
   function choose(row: Row | undefined) {
     if (!row) return
     onClose()
-    if (row.action) row.action.run()
+    // The box gives the keyboard back as it closes, and an action may want it after that.
+    if (row.action) setTimeout(row.action.run)
     else if (row.symbol) onJump(row.symbol.line)
     else onOpen(row.path, row.target)
   }

@@ -752,6 +752,11 @@ test('Glimpse', { concurrency: 4 }, async t => {
     await page.getByRole('button', { name: 'Undo' }).click()
     await page.locator('.cm-line', { hasText: 'total' }).waitFor()
     assert.equal(await page.evaluate(() => desktop.disk.get('src/b.ts')), two['src/b.ts'])
+    // From the command box, the keyboard goes to the name and not back to the code.
+    await page.keyboard.press('ControlOrMeta+Shift+P')
+    await page.getByRole('combobox').fill('rename this')
+    await page.keyboard.press('Enter')
+    await shown(page.locator('.rename input:focus'))
   })
 
   scenario('Every use is listed, and a definition opens its file', { files: two, server: { ...typescript, answers: {
@@ -821,7 +826,8 @@ test('Glimpse', { concurrency: 4 }, async t => {
     const search = page.getByRole('region', { name: 'Search all files' })
     await search.getByRole('textbox', { name: 'Search all files' }).fill('total')
     await search.getByRole('button', { name: 'Replace…' }).click()
-    await search.getByRole('textbox', { name: 'Replace with' }).fill('sum')
+    await shown(search.getByRole('button', { name: 'Remove 3 from 2 files' }))
+    await page.keyboard.type('sum')
     await shown(search.locator('ins', { hasText: 'sum' }).first())
     assert.deepEqual(await app.calls('rewrite_files'), [])
     await page.locator('button:enabled', { hasText: 'Replace 3 in 2 files' }).click()
@@ -840,6 +846,10 @@ test('Glimpse', { concurrency: 4 }, async t => {
     await panel.getByRole('button', { name: /^TS\s*a\.ts|a\.ts src/ }).first().click()
     await shown(page.getByText('Compared with the last commit'))
     await shown(page.locator('.cm-change[data-kind=changed]'))
+    assert.ok(await page.locator('.cm-change[data-kind=changed]').first().evaluate(mark => {
+      const { x, y, width, height } = mark.getBoundingClientRect()
+      return mark.contains(document.elementFromPoint(x + width / 2, y + height / 2))
+    }), 'the mark can be seen and clicked')
     await page.getByRole('button', { name: 'Put back' }).click()
     assert.match(await app.code.innerText(), /total = 0/)
     await page.locator('.cm-change').first().waitFor({ state: 'detached' })

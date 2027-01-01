@@ -87,7 +87,7 @@ function createPanel(view: EditorView): Panel {
   flushSync(render)
   return {
     dom, top: true,
-    mount() { dom.querySelector('input')?.select() },
+    mount() { const input = dom.querySelector('input'); input?.focus(); input?.select() },
     update(update) {
       if (update.docChanged || update.selectionSet || update.transactions.some(tr => tr.effects.some(effect => effect.is(setSearchQuery)))) render()
     },

@@ -28,7 +28,7 @@ export function FindEverywhere({ folder, query, turn, onQuery, onOpen, onReplace
   const field = useRef<HTMLInputElement>(null)
   const key = JSON.stringify({ ...query, replacing })
 
-  useEffect(() => { field.current?.select() }, [])
+  useEffect(() => { field.current?.focus(); field.current?.select() }, [])
   useEffect(() => {
     setError('')
     if (!query.text) return setFound(undefined)
@@ -71,7 +71,7 @@ export function FindEverywhere({ folder, query, turn, onQuery, onOpen, onReplace
           aria-pressed={query[name]} onClick={() => set({ [name]: !query[name] })}>{sign}</button>)}
       </div>
       {replacing ? <div className="find-field">
-        <input aria-label="Replace with" placeholder="Replace with" value={query.replacement} spellCheck={false} autoComplete="off"
+        <input autoFocus aria-label="Replace with" placeholder="Replace with" value={query.replacement} spellCheck={false} autoComplete="off"
           onChange={event => set({ replacement: event.target.value })} />
         <IconButton icon="close" label="Stop replacing" onClick={() => { setReplacing(false); set({ replacement: '' }) }} />
       </div> : <button type="button" className="text-button" onClick={() => setReplacing(true)}>Replace…</button>}
@@ -80,7 +80,7 @@ export function FindEverywhere({ folder, query, turn, onQuery, onOpen, onReplace
           onChange={event => set({ include: event.target.value })} />
       </div>
       {replacing && count > 0 && <Button primary disabled={!fresh || working} onClick={() => void replace(files)}>
-        Replace {count} in {files.length} {files.length === 1 ? 'file' : 'files'}</Button>}
+        {query.replacement ? 'Replace ' + count + ' in' : 'Remove ' + count + ' from'} {files.length} {files.length === 1 ? 'file' : 'files'}</Button>}
     </div>
     <p className="side-note" role="status">
       {error || (!query.text ? '' : !found ? 'Searching…' : !count ? 'Nothing found.'

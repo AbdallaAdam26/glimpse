@@ -54,6 +54,13 @@ const signatures = (assist: () => Assist | undefined) => ViewPlugin.fromClass(cl
   constructor(readonly view: EditorView) {}
   update(update: ViewUpdate) {
     const active = update.state.field(tip)?.kind === 'signature'
+    if (update.focusChanged && !update.view.hasFocus) {
+      clearTimeout(this.timer)
+      this.stop?.abort()
+      // A view can't change again while it is updating.
+      if (active) queueMicrotask(() => { if (this.view.dom.isConnected) close(this.view) })
+      return
+    }
     if (!update.docChanged && !(active && update.selectionSet)) return
     const typed = update.transactions.some(tr => tr.isUserEvent('input.type'))
     const { head } = update.state.selection.main
@@ -111,7 +118,7 @@ export async function startRename(view: EditorView, assist: Assist | undefined) 
         assist!.tell('Couldn’t rename “' + before + '”. ' + (reason as Error).message)
       }
     })
-    return { dom, mount: () => input.select() }
+    return { dom, mount: () => { input.focus(); input.select() } }
   }
   view.dispatch({ effects: setTip.of({ kind: 'rename', tooltip: { pos: word.from, above: false, create } }) })
 }

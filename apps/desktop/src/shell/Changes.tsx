@@ -80,7 +80,7 @@ export function Changes({ folder, status, problem, unsaved, onOpen, onTrash, onD
   }
 
   return <section className="side-panel" aria-label="Changes">
-    <div className="branch">
+    <div className="branch-row">
       {naming ? <NameField label="Name of the new branch" initial="" onCancel={() => setNaming(false)} onName={async name => {
         setNaming(false)
         await change(name, true)

@@ -542,13 +542,6 @@ function App() {
           {docs.length > 1 && <IconButton icon="split" label={other ? 'Show one file' : 'Show two files side by side'} shortcut={command + '\\'} aria-pressed={!!other} onClick={() => void files.beside()} />}
           <IconButton icon="search" label="Find in this file" shortcut={command + 'F'} onClick={() => code.current?.find()} />
         </div>}
-        {notice && <div className="notice" role={notice.failed ? 'alert' : 'status'}>
-          <span>{notice.text}{notice.disk && dirty && ' Your edits are still here.'}</span>
-          {(notice.disk === 'modified' || notice.disk === 'replaced') && <Button disabled={busy} onClick={() => void files.reload()}>Reload</Button>}
-          {doc && (notice.disk || notice.failed && dirty) && <Button disabled={busy} onClick={() => void files.saveCopy()}>Save a copy</Button>}
-          {notice.undo && <Button disabled={busy} onClick={notice.undo}>Undo</Button>}
-          <IconButton icon="close" label="Dismiss" onClick={files.dismiss} />
-        </div>}
         {doc ? <div className="panes" data-split={other ? '' : undefined}>
           {panes.map(item => {
             const active = item === doc
@@ -569,6 +562,37 @@ function App() {
               <p>Pick a file on the left, or press <kbd>{command}P</kbd> to find one.</p>
             </div>
           : <Home busy={busy} onFolder={openFolder} onFile={() => void openFile()} onRecent={openRecent} />}
+        <div className="over">
+          {notice && <div className="notice" role={notice.failed ? 'alert' : 'status'}>
+            <span>{notice.text}{notice.disk && dirty && ' Your edits are still here.'}</span>
+            {(notice.disk === 'modified' || notice.disk === 'replaced') && <Button disabled={busy} onClick={() => void files.reload()}>Reload</Button>}
+            {doc && (notice.disk || notice.failed && dirty) && <Button disabled={busy} onClick={() => void files.saveCopy()}>Save a copy</Button>}
+            {notice.undo && <Button disabled={busy} onClick={notice.undo}>Undo</Button>}
+            <IconButton icon="close" label="Dismiss" onClick={files.dismiss} />
+          </div>}
+          {folder && (drafts.length > 0 ? <Card title={drafts.length === 1 ? 'Bring back unsaved edits?' : 'Bring back unsaved edits in ' + drafts.length + ' files?'} actions={<>
+            <Button onClick={() => { void invoke('drop_drafts', { paths: drafts.map(({ path }) => path) }).catch(ignore); setDrafts([]) }}>Throw away</Button>
+            <Button primary onClick={() => { void files.restore(drafts); setDrafts([]) }}>Bring back</Button></>}>
+            <p>Glimpse closed before you saved {drafts.slice(0, 3).map(({ relativePath }) => fileName(relativePath)).join(', ')}{drafts.length > 3 && ' and more'}.</p>
+          </Card> : moved ? <Card title={'Update what points to ' + moved.name + '?'} actions={<>
+            <Button onClick={() => setMoved(undefined)}>Leave them</Button>
+            <Button primary onClick={() => { void changeAll(moved.edits, 'Updated'); setMoved(undefined) }}>Update</Button></>}>
+            <p>{moved.edits.size === 1 ? 'One file uses' : moved.edits.size + ' files use'} its old name.</p>
+          </Card> : asksTrust ? <Card title={'Turn on code tools for ' + folder.name + '?'} actions={<>
+            <Button onClick={() => setWaived(folder.id)}>Not now</Button>
+            <Button primary onClick={() => void allowTools(true)}>Turn on</Button></>}>
+            <p>They check code as you type and run Git, formatters and a terminal. This runs programs from the folder, so only do it if you trust it.</p>
+          </Card> : missing ? <Card title={installing === missing.name ? 'Installing the ' + missing.name + ' tool' : 'Add the ' + missing.name + ' tool?'} actions={<>
+            <Button onClick={() => {
+              const next = [...skipped, missing.name]
+              setSkipped(next)
+              localStorage.setItem(skippedKey, JSON.stringify(next))
+            }}>Not now</Button>
+            {installing === missing.name ? <Button primary onClick={() => { setInstalling(''); tools.languages?.retry() }}>It’s done</Button>
+              : <Button primary onClick={() => { setInstalling(missing.name); openTerminal('Install', missing.install) }}>Install</Button>}</>}>
+            <p>{installing === missing.name ? 'Press the button once the terminal has finished.' : <>It isn’t on this computer. Installing runs <code>{missing.install}</code> in the terminal.</>}</p>
+          </Card> : null)}
+        </div>
         {folder && (below || order.id > 0) && <div className="below-box" hidden={!below} style={{ height: preferences.belowHeight }}>
           <Resizer label="Height of the panel under the code" side="below" value={preferences.belowHeight} initial={defaults.belowHeight} range={limits.belowHeight}
             onChange={value => update({ belowHeight: clamp('belowHeight', Math.min(value, innerHeight * .7)) })} />
@@ -584,28 +608,6 @@ function App() {
             </Suspense>}
           </Below>
         </div>}
-        {folder && (drafts.length > 0 ? <Card title={drafts.length === 1 ? 'Bring back unsaved edits?' : 'Bring back unsaved edits in ' + drafts.length + ' files?'} actions={<>
-          <Button onClick={() => { void invoke('drop_drafts', { paths: drafts.map(({ path }) => path) }).catch(ignore); setDrafts([]) }}>Throw away</Button>
-          <Button primary onClick={() => { void files.restore(drafts); setDrafts([]) }}>Bring back</Button></>}>
-          <p>Glimpse closed before you saved {drafts.slice(0, 3).map(({ relativePath }) => fileName(relativePath)).join(', ')}{drafts.length > 3 && ' and more'}.</p>
-        </Card> : moved ? <Card title={'Update what points to ' + moved.name + '?'} actions={<>
-          <Button onClick={() => setMoved(undefined)}>Leave them</Button>
-          <Button primary onClick={() => { void changeAll(moved.edits, 'Updated'); setMoved(undefined) }}>Update</Button></>}>
-          <p>{moved.edits.size === 1 ? 'One file uses' : moved.edits.size + ' files use'} its old name.</p>
-        </Card> : asksTrust ? <Card title={'Turn on code tools for ' + folder.name + '?'} actions={<>
-          <Button onClick={() => setWaived(folder.id)}>Not now</Button>
-          <Button primary onClick={() => void allowTools(true)}>Turn on</Button></>}>
-          <p>They check code as you type and run Git, formatters and a terminal. This runs programs from the folder, so only do it if you trust it.</p>
-        </Card> : missing ? <Card title={installing === missing.name ? 'Installing the ' + missing.name + ' tool' : 'Add the ' + missing.name + ' tool?'} actions={<>
-          <Button onClick={() => {
-            const next = [...skipped, missing.name]
-            setSkipped(next)
-            localStorage.setItem(skippedKey, JSON.stringify(next))
-          }}>Not now</Button>
-          {installing === missing.name ? <Button primary onClick={() => { setInstalling(''); tools.languages?.retry() }}>It’s done</Button>
-            : <Button primary onClick={() => { setInstalling(missing.name); openTerminal('Install', missing.install) }}>Install</Button>}</>}>
-          <p>{installing === missing.name ? 'Press the button once the terminal has finished.' : <>It isn’t on this computer. Installing runs <code>{missing.install}</code> in the terminal.</>}</p>
-        </Card> : null)}
       </div>
       {showPanel && <>
         <Resizer label="Explanation width" side="right" value={preferences.panelWidth} initial={defaults.panelWidth} range={limits.panelWidth}
