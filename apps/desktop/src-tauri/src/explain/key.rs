@@ -8,6 +8,8 @@ mod place {
         delete_generic_password, get_generic_password, set_generic_password,
     };
 
+    /// The key is still there after a restart.
+    pub const LASTS: bool = true;
     const SERVICE: &str = "app.glimpse.desktop.explain";
     const ACCOUNT: &str = "api-key";
     const NOT_FOUND: i32 = -25300;
@@ -39,6 +41,8 @@ mod place {
 mod place {
     use super::Zeroizing;
 
+    pub const LASTS: bool = false;
+
     pub fn store(_: &str) -> Result<(), String> {
         Ok(())
     }
@@ -52,4 +56,4 @@ mod place {
     }
 }
 
-pub use place::{forget, read, store};
+pub use place::{LASTS, forget, read, store};

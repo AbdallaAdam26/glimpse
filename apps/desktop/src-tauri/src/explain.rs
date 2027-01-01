@@ -110,6 +110,7 @@ pub async fn ai_status(app: AppHandle, id: Option<String>) -> Result<Status, Str
         let _guard = lock(&ai.saved)?;
         let saved = load(&config_dir(app)?)?;
         let scope = scope(app, id.as_deref())?;
+        let connected = usable(&saved, lock(&ai.key)?.is_some());
         Ok(Status {
             allowed: scope
                 .is_some_and(|scope| saved.allowed.contains(&grant(&saved.service, &scope))),
@@ -117,7 +118,7 @@ pub async fn ai_status(app: AppHandle, id: Option<String>) -> Result<Status, Str
             name: saved.service.name(),
             model: saved.service.model,
             base_url: saved.service.base_url,
-            connected: saved.connected,
+            connected,
         })
     })
     .await
@@ -205,6 +206,11 @@ fn stop(ai: &Ai) -> Result<(), String> {
 #[tauri::command]
 pub async fn ai_cancel(app: AppHandle) -> Result<(), String> {
     stop(&app.state::<Ai>())
+}
+
+/// Where keys last only until the app closes, a restart means connecting again.
+fn usable(saved: &Saved, has_key: bool) -> bool {
+    saved.connected && (saved.anonymous || has_key || key::LASTS)
 }
 
 /// A service connected without a key must keep working after a restart.
@@ -318,6 +324,20 @@ mod tests {
         let after = load(&dir).unwrap();
         assert!(after.connected);
         assert_eq!(saved_key(&after).unwrap().as_str(), "");
+    }
+
+    #[test]
+    fn a_lost_key_shows_as_disconnected() {
+        let mut saved = Saved {
+            connected: true,
+            ..Saved::default()
+        };
+        assert!(usable(&saved, true));
+        assert_eq!(usable(&saved, false), cfg!(target_os = "macos"));
+        saved.anonymous = true;
+        assert!(usable(&saved, false));
+        saved.connected = false;
+        assert!(!usable(&saved, true));
     }
 
     #[test]

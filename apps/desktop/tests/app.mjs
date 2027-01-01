@@ -75,7 +75,7 @@ function desktop({ files, ai, recents }) {
   const base = '/work/atlas-api/'
   const disk = new Map(Object.entries(files))
   const state = window.desktop = {
-    calls: [], disk, diskState: 'unchanged', fail: {}, reply: null,
+    calls: [], disk, diskState: 'unchanged', fail: {}, wait: {}, reply: null,
     ai: { provider: 'go', name: 'OpenCode Go', model: 'qwen3.8-flash', baseUrl: '', connected: false, allowed: false, ...ai },
   }
   let active
@@ -147,6 +147,8 @@ function desktop({ files, ai, recents }) {
       if (command === 'plugin:event|listen') { (state.listeners ??= {})[args.event] = args.handler; return args.handler }
       if (command.startsWith('plugin:')) { state.calls.push([command, args]); return null }
       state.calls.push([command, structuredClone(args)])
+      // A test can hold a command open by giving it a promise.
+      await state.wait[command]
       if (state.fail[command]) throw state.fail[command]
       if (!commands[command]) throw 'Unknown command ' + command
       return structuredClone(await commands[command](args))

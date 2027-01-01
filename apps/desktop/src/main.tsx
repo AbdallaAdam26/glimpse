@@ -53,11 +53,13 @@ function App() {
     if (!isTauri()) return files.report(desktopOnly)
     if (!await files.confirmDiscard('Discard and open')) return
     try {
-      const next = await pick()
-      if (!next) return
-      files.close()
-      setFolder(next)
-      update({ explorer: true })
+      await files.hold(async () => {
+        const next = await pick()
+        if (!next) return
+        files.close()
+        setFolder(next)
+        update({ explorer: true })
+      })
     } catch (reason) {
       files.report('Couldn’t open that folder. ' + reason)
     }
@@ -182,7 +184,7 @@ function App() {
           <IconButton icon="close" label="Dismiss" onClick={files.dismiss} />
         </div>}
         {doc ? <Suspense fallback={null}>
-          <CodeView key={doc.id} ref={code} path={doc.path} initialText={doc.initialText} wrap={preferences.wrap} target={doc.target}
+          <CodeView key={doc.id} ref={code} path={doc.path} initialText={doc.initialText} wrap={preferences.wrap} locked={files.locked} target={doc.target}
             onChange={text => files.change(doc.id, text)} onFocus={setFocus} onBlock={setBlock} onOutline={setOutline} />
         </Suspense>
           : folder ? <div className="empty">

@@ -33,6 +33,7 @@ type Props = {
   path: string
   initialText: string
   wrap: boolean
+  locked: boolean
   target?: { line: number; column?: number }
   onChange: (text: string) => void
   onFocus: (focus: Focus) => void
@@ -59,9 +60,10 @@ function foldMarker(open: boolean) {
 }
 
 const wrapping = new Compartment()
+const locking = new Compartment()
 const fileLimit = 400_000
 
-export default function CodeView({ path, initialText, wrap, target, onChange, onFocus, onBlock, onOutline, ref }: Props) {
+export default function CodeView({ path, initialText, wrap, locked, target, onChange, onFocus, onBlock, onOutline, ref }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView>(null)
   const notify = useRef({ onChange, onFocus, onBlock, onOutline })
@@ -95,7 +97,7 @@ export default function CodeView({ path, initialText, wrap, target, onChange, on
         lineEndings(initialText), history(), lineNumbers(), foldGutter({ markerDOM: foldMarker }), codeFolding(),
         highlightActiveLine(), highlightActiveLineGutter(), highlightSpecialChars(), indentation(initialText), closeBrackets(),
         drawSelection(), indentOnInput(), bracketMatching(), highlightSelectionMatches(), find,
-        codeLanguage(path), appearance, evidence, explained, wrapping.of(wrap ? EditorView.lineWrapping : []),
+        codeLanguage(path), appearance, evidence, explained, wrapping.of(wrap ? EditorView.lineWrapping : []), locking.of([]),
         keymap.of([...closeBracketsKeymap, ...foldKeymap, ...searchKeymap, ...historyKeymap, ...defaultKeymap, indentWithTab]),
         EditorView.contentAttributes.of({ 'aria-label': path.split(/[\\/]/).pop() ?? path, spellcheck: 'false' }),
         EditorView.updateListener.of(update => {
@@ -124,6 +126,10 @@ export default function CodeView({ path, initialText, wrap, target, onChange, on
   useEffect(() => {
     view.current?.dispatch({ effects: wrapping.reconfigure(wrap ? EditorView.lineWrapping : []) })
   }, [wrap])
+
+  useLayoutEffect(() => {
+    view.current?.dispatch({ effects: locking.reconfigure(EditorState.readOnly.of(locked)) })
+  }, [locked])
 
   const handle: CodeHandle = {
     reveal(number, column = 1) {

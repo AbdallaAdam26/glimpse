@@ -1,6 +1,7 @@
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 
 export type Target = { line: number; column?: number }
 export type OpenDoc = {
@@ -26,6 +27,7 @@ const diskText: Record<DiskState, string> = {
 export function useDocument(folder: string | undefined, currentLine: () => number) {
   const [doc, setDoc] = useState<OpenDoc | null>(null)
   const [busy, setBusy] = useState(false)
+  const [replacing, setReplacing] = useState(0)
   const [notice, setNotice] = useState<Notice>()
   const [asking, setAsking] = useState<{ action: string; answer: (discard: boolean) => void }>()
   const [trail, setTrail] = useState<{ visits: Visit[]; index: number }>({ visits: [], index: -1 })
@@ -57,6 +59,16 @@ export function useDocument(folder: string | undefined, currentLine: () => numbe
     }
   }
 
+  /** Stops typing while another document is on its way, so no edit can land in one about to be replaced. */
+  async function hold<T>(action: () => Promise<T>) {
+    flushSync(() => setReplacing(count => count + 1))
+    try {
+      return await action()
+    } finally {
+      setReplacing(count => count - 1)
+    }
+  }
+
   function show(file: DiskFile, relativePath?: string, target?: Target) {
     const { path, text } = file
     setDoc({ id: ++ids.current, path, text, original: text, initialText: text, relativePath, target })
@@ -70,11 +82,12 @@ export function useDocument(folder: string | undefined, currentLine: () => numbe
       return true
     }
     if (!await confirmDiscard('Discard and open')) return false
-    const file = await operate('Couldn’t open ' + relativePath + '.', () =>
-      invoke<DiskFile>('open_workspace_file', { id: folder, relativePath }))
-    if (!file) return false
-    show(file, relativePath, target)
-    return true
+    return hold(async () => {
+      const file = await operate('Couldn’t open ' + relativePath + '.', () =>
+        invoke<DiskFile>('open_workspace_file', { id: folder, relativePath }))
+      if (file) show(file, relativePath, target)
+      return !!file
+    })
   }
 
   async function open(relativePath: string, target?: Target) {
@@ -101,10 +114,11 @@ export function useDocument(folder: string | undefined, currentLine: () => numbe
 
   async function openFile() {
     if (!await confirmDiscard('Discard and open')) return false
-    const file = await operate('Couldn’t open that file.', () => invoke<DiskFile | null>('open_file'))
-    if (!file) return false
-    show(file)
-    return true
+    return hold(async () => {
+      const file = await operate('Couldn’t open that file.', () => invoke<DiskFile | null>('open_file'))
+      if (file) show(file)
+      return !!file
+    })
   }
 
   async function save() {
@@ -129,13 +143,15 @@ export function useDocument(folder: string | undefined, currentLine: () => numbe
     if (!doc || !await confirmDiscard('Discard and reload')) return
     const { path, original, relativePath } = doc
     const line = currentLine()
-    const file = await operate('Couldn’t reload.', async () => {
-      const reviewed = await invoke<string>('read_active_disk', { path })
-      return invoke<DiskFile>('reload_active_file', {
-        path, original, reviewed, workspaceId: relativePath ? folder : null, relativePath: relativePath ?? null,
+    await hold(async () => {
+      const file = await operate('Couldn’t reload.', async () => {
+        const reviewed = await invoke<string>('read_active_disk', { path })
+        return invoke<DiskFile>('reload_active_file', {
+          path, original, reviewed, workspaceId: relativePath ? folder : null, relativePath: relativePath ?? null,
+        })
       })
+      if (file) show(file, relativePath, { line })
     })
-    if (file) show(file, relativePath, { line })
   }
 
   async function checkDisk(path: string) {
@@ -170,7 +186,7 @@ export function useDocument(folder: string | undefined, currentLine: () => numbe
   }, [])
 
   return {
-    doc, dirty, busy, notice, asking, change, open, openFile, save, saveCopy, reload, confirmDiscard,
+    doc, dirty, busy, notice, asking, hold, locked: replacing > 0, change, open, openFile, save, saveCopy, reload, confirmDiscard,
     close: () => { setDoc(null); setNotice(undefined) },
     report: (text: string) => setNotice({ failed: true, text }),
     dismiss: () => setNotice(undefined),

@@ -173,6 +173,24 @@ test('Glimpse', { concurrency: 4 }, async t => {
     await shown(page.locator('.crumbs strong', { hasText: 'index.ts' }))
   })
 
+  scenario('Typing waits while another file is opening, and returns if it fails', {}, async (app, page) => {
+    await app.openFolder()
+    await app.openFile('src/cache.ts')
+    await app.select(1)
+    const before = await app.code.innerText()
+    const hold = () => page.evaluate(() => { desktop.wait.open_workspace_file = new Promise(resolve => { desktop.go = resolve }) })
+    await hold()
+    await page.locator('[data-path="src/index.ts"]').click()
+    await app.code.focus()
+    await page.keyboard.type('lost?')
+    assert.equal(await app.code.innerText(), before)
+    await page.evaluate(() => { desktop.fail.open_workspace_file = 'Gone.'; desktop.go() })
+    await shown(page.getByRole('alert'))
+    await app.select(1)
+    await page.keyboard.type('// kept ')
+    assert.match(await app.code.innerText(), /^\/\/ kept/)
+  })
+
   scenario('A file changed elsewhere is noticed and can be reloaded', {}, async (app, page) => {
     await app.openFolder()
     await app.openFile('src/cache.ts')
