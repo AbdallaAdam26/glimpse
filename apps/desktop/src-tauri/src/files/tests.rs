@@ -124,3 +124,43 @@ fn shared_fixture_opens_verbatim_and_rejects_a_replaced_source() {
     assert!(session.save(&path, original, "replacement".into()).is_err());
     assert_eq!(fs::read_to_string(path).unwrap(), original);
 }
+
+#[test]
+fn tabs_keep_their_baseline_and_only_the_active_one_saves() {
+    let (dir, mut session, first) = fixture();
+    let second = dir.path().join("other");
+    fs::write(&second, "other").unwrap();
+    let second = session.open(Some(second)).unwrap().unwrap().path;
+    assert!(session.save(&first, "base", "x".into()).is_err());
+    session.switch(&first).unwrap();
+    assert!(session.save(&second, "other", "x".into()).is_err());
+    session.save(&first, "base", "first".into()).unwrap();
+    session.switch(&second).unwrap();
+    fs::write(&first, "elsewhere").unwrap();
+    session.switch(&first).unwrap();
+    assert!(session.save(&first, "first", "lost".into()).is_err());
+    assert_eq!(fs::read(&first).unwrap(), b"elsewhere");
+
+    session.close(Some(&first));
+    assert!(session.active_path().is_none());
+    assert!(session.switch(&first).is_err());
+    session.switch(&second).unwrap();
+    session.close(None);
+    assert!(session.switch(&second).is_err());
+}
+
+#[test]
+fn open_files_are_limited_but_known_ones_still_open() {
+    let (dir, mut session, first) = fixture();
+    for number in 1..OPEN_LIMIT {
+        let path = dir.path().join(number.to_string());
+        fs::write(&path, "x").unwrap();
+        session.open(Some(path)).unwrap();
+    }
+    let extra = dir.path().join("extra");
+    fs::write(&extra, "x").unwrap();
+    assert!(session.open(Some(extra.clone())).is_err());
+    session.open(Some(first.clone().into())).unwrap();
+    session.close(Some(&first));
+    session.open(Some(extra)).unwrap();
+}

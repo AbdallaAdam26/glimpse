@@ -2,18 +2,21 @@ import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { bracketMatching, codeFolding, ensureSyntaxTree, foldGutter, foldKeymap, indentOnInput } from '@codemirror/language'
 import { highlightSelectionMatches, openSearchPanel, searchKeymap } from '@codemirror/search'
-import { Compartment, EditorSelection, EditorState } from '@codemirror/state'
+import { Compartment, EditorSelection, EditorState, StateEffect } from '@codemirror/state'
 import { drawSelection, EditorView, highlightActiveLine, highlightActiveLineGutter, highlightSpecialChars, keymap, lineNumbers } from '@codemirror/view'
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, type Ref } from 'react'
 import type { BlockContext } from '../editor/blockContext'
 import { contextUpdates } from '../editor/contextUpdates'
 import { lineEndings, serialize } from '../editor/endings'
 import { supportsContext } from '../editor/languages'
+import type { Found } from '../editor/definition'
 import { outline, type OutlineItem } from '../editor/outline'
 import { find } from './FindPanel'
 import { evidence, explained, showExplained, showLines, showThings, things, type Lines, type Thing } from './highlight'
+import { goToLine, openGoToLine } from './GoToLine'
 import { indentation } from './indent'
 import { codeLanguage } from './languages'
+import { links, type Hint } from './links'
 import { appearance } from './theme'
 import './code.css'
 
@@ -26,13 +29,18 @@ export type CodeHandle = {
   explain: (lines: Lines | null) => void
   mark: (things: Thing[]) => void
   find: () => void
+  goTo: () => void
   focus: () => void
   line: () => number
 }
 
+/** How the editor was left, so a tab comes back exactly as it was. */
+export type Kept = { state: EditorState; scroll: StateEffect<unknown>; target?: { line: number; column?: number } }
+
 type Props = {
   path: string
   initialText: string
+  kept: { current?: Kept }
   wrap: boolean
   locked: boolean
   target?: { line: number; column?: number }
@@ -40,6 +48,8 @@ type Props = {
   onFocus: (focus: Focus) => void
   onBlock: (block: BlockContext | null) => void
   onOutline: (items: OutlineItem[]) => void
+  onFollow: (found: Found) => void
+  onPeek: (found: Found) => Promise<Hint | null>
   ref: Ref<CodeHandle>
 }
 
@@ -64,12 +74,12 @@ const wrapping = new Compartment()
 const locking = new Compartment()
 const fileLimit = 400_000
 
-export default function CodeView({ path, initialText, wrap, locked, target, onChange, onFocus, onBlock, onOutline, ref }: Props) {
+export default function CodeView({ path, initialText, kept, wrap, locked, target, onChange, onFocus, onBlock, onOutline, onFollow, onPeek, ref }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView>(null)
-  const notify = useRef({ onChange, onFocus, onBlock, onOutline })
+  const notify = useRef({ onChange, onFocus, onBlock, onOutline, onFollow, onPeek, target })
 
-  useLayoutEffect(() => { notify.current = { onChange, onFocus, onBlock, onOutline } })
+  useLayoutEffect(() => { notify.current = { onChange, onFocus, onBlock, onOutline, onFollow, onPeek, target } })
 
   useLayoutEffect(() => {
     const analyzed = supportsContext(path) && initialText.length <= fileLimit
@@ -92,32 +102,35 @@ export default function CodeView({ path, initialText, wrap, locked, target, onCh
       }, outdated ? 160 : 40)
     }
 
-    const state = EditorState.create({
-      doc: initialText,
-      extensions: [
-        lineEndings(initialText), history(), lineNumbers(), foldGutter({ markerDOM: foldMarker }), codeFolding(),
-        highlightActiveLine(), highlightActiveLineGutter(), highlightSpecialChars(), indentation(initialText), closeBrackets(),
-        drawSelection(), indentOnInput(), bracketMatching(), highlightSelectionMatches(), find,
-        codeLanguage(path), appearance, evidence, explained, things, wrapping.of(wrap ? EditorView.lineWrapping : []), locking.of([]),
-        keymap.of([...closeBracketsKeymap, ...foldKeymap, ...searchKeymap, ...historyKeymap, ...defaultKeymap, indentWithTab]),
-        EditorView.contentAttributes.of({ 'aria-label': path.split(/[\\/]/).pop() ?? path, spellcheck: 'false' }),
-        EditorView.updateListener.of(update => {
-          if (update.docChanged) {
-            context.changed()
-            outdated = true
-            notify.current.onChange(serialize(update.state))
-          }
-          if (update.docChanged || update.selectionSet) analyze(update.state)
-        }),
-      ],
-    })
-    const editor = new EditorView({ state, parent: host.current! })
+    const extensions = [
+      lineEndings(initialText), history(), lineNumbers(), foldGutter({ markerDOM: foldMarker }), codeFolding(),
+      highlightActiveLine(), highlightActiveLineGutter(), highlightSpecialChars(), indentation(initialText), closeBrackets(),
+      drawSelection(), indentOnInput(), bracketMatching(), highlightSelectionMatches(), find, goToLine,
+      codeLanguage(path), appearance, evidence, explained, things, wrapping.of(wrap ? EditorView.lineWrapping : []), locking.of([]),
+      keymap.of([...closeBracketsKeymap, ...foldKeymap, { key: 'Mod-Alt-g', run: openGoToLine }, ...searchKeymap, ...historyKeymap, ...defaultKeymap, indentWithTab]),
+      EditorView.contentAttributes.of({ 'aria-label': path.split(/[\\/]/).pop() ?? path, spellcheck: 'false' }),
+      ...supportsContext(path) ? [links(path, found => notify.current.onFollow(found), found => notify.current.onPeek(found))] : [],
+      EditorView.updateListener.of(update => {
+        if (update.docChanged) {
+          context.changed()
+          outdated = true
+          notify.current.onChange(serialize(update.state))
+        }
+        if (update.docChanged || update.selectionSet) analyze(update.state)
+      }),
+    ]
+    const before = kept.current
+    // Reconfiguring keeps the history, folds and caret, and points everything else at this editor.
+    const state = before ? before.state.update({ effects: StateEffect.reconfigure.of(extensions) }).state
+      : EditorState.create({ doc: initialText, extensions })
+    const editor = new EditorView({ state, parent: host.current!, scrollTo: before?.scroll as StateEffect<never> | undefined })
     view.current = editor
     editor.focus()
     analyze(editor.state)
     return () => {
       clearTimeout(pending)
       context.cancel()
+      kept.current = { state: editor.state, scroll: editor.scrollSnapshot(), target: notify.current.target }
       editor.destroy()
       view.current = null
     }
@@ -154,6 +167,7 @@ export default function CodeView({ path, initialText, wrap, locked, target, onCh
       view.current?.dispatch({ effects: showThings.of(value) })
     },
     find() { if (view.current) openSearchPanel(view.current) },
+    goTo() { if (view.current) openGoToLine(view.current) },
     focus() { view.current?.focus() },
     line() {
       const state = view.current?.state
@@ -163,7 +177,8 @@ export default function CodeView({ path, initialText, wrap, locked, target, onCh
   useImperativeHandle(ref, () => handle, [])
 
   useEffect(() => {
-    if (target) handle.reveal(target.line, target.column)
+    // A tab coming back stays where it was, unless it was asked to go somewhere new.
+    if (target && target !== kept.current?.target) handle.reveal(target.line, target.column)
   }, [target])
 
   return <div className="code" ref={host} />

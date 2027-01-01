@@ -1,5 +1,6 @@
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { getCurrentWindow } from '@tauri-apps/api/window'
+import type { Kept } from './code/CodeView'
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 
@@ -12,6 +13,9 @@ export type OpenDoc = {
   initialText: string
   relativePath?: string
   target?: Target
+  /** What the editor left behind when another tab came forward: undo history, folds, caret and scroll. */
+  kept: { current?: Kept }
+  used: number
 }
 type DiskFile = { path: string; text: string }
 type Visit = { relativePath: string; line: number }
@@ -24,25 +28,39 @@ const diskText: Record<DiskState, string> = {
   missing: 'This file is no longer on disk.',
 }
 
+const tabLimit = 30
+
+export type Answer = 'keep' | 'discard' | 'save'
+
+export const fileName = (path: string) => path.split(/[\\/]/).pop() ?? path
+export const unsaved = (doc: OpenDoc) => doc.text !== doc.original
+
 export function useDocument(folder: string | undefined, currentLine: () => number) {
-  const [doc, setDoc] = useState<OpenDoc | null>(null)
+  const [tabs, setTabs] = useState<{ docs: OpenDoc[]; active?: number }>({ docs: [] })
   const [busy, setBusy] = useState(false)
   const [replacing, setReplacing] = useState(0)
   const [notice, setNotice] = useState<Notice>()
-  const [asking, setAsking] = useState<{ action: string; answer: (discard: boolean) => void }>()
+  const [asking, setAsking] = useState<{ action: string; names: string[]; save: boolean; answer: (answer: Answer) => void }>()
   const [trail, setTrail] = useState<{ visits: Visit[]; index: number }>({ visits: [], index: -1 })
   const working = useRef(false)
   const ids = useRef(0)
-  const dirty = !!doc && doc.text !== doc.original
+  const uses = useRef(0)
+  const showing = useRef<string>(undefined)
+  const { docs } = tabs
+  const doc = docs.find(item => item.id === tabs.active) ?? null
 
+  useEffect(() => { showing.current = doc?.path }, [doc?.path])
   useEffect(() => setTrail({ visits: [], index: -1 }), [folder])
 
-  function confirmDiscard(action: string) {
-    if (!dirty) return Promise.resolve(true)
-    return new Promise<boolean>(resolve => setAsking({
-      action, answer(discard) { setAsking(undefined); resolve(discard) },
+  function ask(action: string, about: OpenDoc[], save = false) {
+    if (!about.length) return Promise.resolve<Answer>('discard')
+    return new Promise<Answer>(resolve => setAsking({
+      action, save, names: about.map(item => fileName(item.path)),
+      answer(answer) { setAsking(undefined); resolve(answer) },
     }))
   }
+
+  const confirmDiscard = async (action: string) => await ask(action, docs.filter(unsaved)) === 'discard'
 
   /** Runs one file operation at a time and reports what went wrong. */
   async function operate<T>(label: string, action: () => Promise<T>): Promise<T | undefined> {
@@ -69,22 +87,57 @@ export function useDocument(folder: string | undefined, currentLine: () => numbe
     }
   }
 
-  function show(file: DiskFile, relativePath?: string, target?: Target) {
-    const { path, text } = file
-    setDoc({ id: ++ids.current, path, text, original: text, initialText: text, relativePath, target })
+  const edit = (id: number, change: (doc: OpenDoc) => Partial<OpenDoc>) =>
+    setTabs(current => ({ ...current, docs: current.docs.map(item => item.id === id ? { ...item, ...change(item) } : item) }))
+
+  /** Puts a file that was just read beside the current tab, or in place of its older version. */
+  function show({ path, text }: DiskFile, relativePath?: string, target?: Target) {
+    const next: OpenDoc = {
+      id: ++ids.current, path, text, original: text, initialText: text, relativePath, target, kept: {}, used: ++uses.current,
+    }
+    setTabs(({ docs, active }) => {
+      const same = docs.findIndex(item => item.path === path)
+      const at = same < 0 ? docs.findIndex(item => item.id === active) + 1 : same
+      return { active: next.id, docs: [...docs.slice(0, at), next, ...docs.slice(same < 0 ? at : at + 1)] }
+    })
     setNotice(undefined)
+  }
+
+  /** Brings an open tab forward. */
+  async function activate(next: OpenDoc, target?: Target) {
+    if (next.id !== doc?.id) {
+      const switched = await hold(() => operate('Couldn’t switch to ' + fileName(next.path) + '.', async () => {
+        await invoke('switch_file', { path: next.path })
+        setTabs(current => ({ ...current, active: next.id }))
+        setNotice(undefined)
+        return true
+      }))
+      if (!switched) return false
+      showing.current = next.path
+      void checkDisk(next.path)
+    }
+    edit(next.id, () => ({ used: ++uses.current, ...(target && { target: { ...target } }) }))
+    return true
+  }
+
+  /** Makes room by closing the tab that was left alone the longest. Unsaved ones always stay. */
+  async function makeRoom() {
+    if (docs.length < tabLimit) return
+    const [oldest] = docs.filter(item => item.id !== doc?.id && !unsaved(item)).sort((a, b) => a.used - b.used)
+    if (!oldest) return
+    await invoke('close_file', { path: oldest.path })
+    setTabs(current => ({ ...current, docs: current.docs.filter(item => item.id !== oldest.id) }))
   }
 
   async function load(relativePath: string, target?: Target) {
     if (!folder || working.current) return false
-    if (doc?.relativePath === relativePath) {
-      if (target) setDoc(current => current && { ...current, target: { ...target } })
-      return true
-    }
-    if (!await confirmDiscard('Discard and open')) return false
+    const already = docs.find(item => item.relativePath === relativePath)
+    if (already) return activate(already, target)
     return hold(async () => {
-      const file = await operate('Couldn’t open ' + relativePath + '.', () =>
-        invoke<DiskFile>('open_workspace_file', { id: folder, relativePath }))
+      const file = await operate('Couldn’t open ' + relativePath + '.', async () => {
+        await makeRoom()
+        return invoke<DiskFile>('open_workspace_file', { id: folder, relativePath })
+      })
       if (file) show(file, relativePath, target)
       return !!file
     })
@@ -92,9 +145,10 @@ export function useDocument(folder: string | undefined, currentLine: () => numbe
 
   async function open(relativePath: string, target?: Target) {
     const from = doc?.relativePath ? { relativePath: doc.relativePath, line: currentLine() } : undefined
+    if (from?.relativePath === relativePath && !target) return
     if (!await load(relativePath, target)) return
     setTrail(({ visits, index }) => {
-      const kept = visits.slice(0, Math.max(0, index))
+      const kept = visits.slice(0, from ? Math.max(0, index) : index + 1)
       if (from) kept.push(from)
       const next = [...kept, { relativePath, line: target?.line ?? 1 }].slice(-50)
       return { visits: next, index: next.length - 1 }
@@ -103,17 +157,63 @@ export function useDocument(folder: string | undefined, currentLine: () => numbe
 
   async function step(by: -1 | 1) {
     const visit = trail.visits[trail.index + by]
-    if (!visit || !doc) return
-    const line = currentLine()
+    if (!visit) return
+    const line = doc ? currentLine() : undefined
     if (!await load(visit.relativePath, { line: visit.line })) return
     setTrail(({ visits, index }) => ({
       index: index + by,
-      visits: visits.map((item, at) => at === index ? { ...item, line } : item),
+      visits: visits.map((item, at) => at === index && line ? { ...item, line } : item),
     }))
   }
 
+  async function select(id: number) {
+    const next = docs.find(item => item.id === id)
+    if (!next || next.id === doc?.id) return
+    if (next.relativePath) await open(next.relativePath)
+    else await activate(next)
+  }
+
+  /** Steps to the tab on the left or right, going round at the ends. */
+  function cycle(by: -1 | 1) {
+    const at = docs.findIndex(item => item.id === doc?.id)
+    const next = docs.at((at + by) % docs.length)
+    if (next) void select(next.id)
+  }
+
+  async function close(id = doc?.id) {
+    const closing = docs.find(item => item.id === id)
+    if (!closing || working.current) return
+    let front = closing.id === doc?.id
+    if (unsaved(closing)) {
+      // The reader sees what they are about to lose.
+      if (!await activate(closing)) return
+      front = true
+      const answer = await ask('Discard and close', [closing], true)
+      if (answer === 'keep' || answer === 'save' && !await write(closing)) return
+    }
+    const at = docs.indexOf(closing)
+    const next = front ? docs[at + 1] ?? docs[at - 1] : undefined
+    await hold(() => operate('Couldn’t close ' + fileName(closing.path) + '.', async () => {
+      if (next) await invoke('switch_file', { path: next.path })
+      await invoke('close_file', { path: closing.path })
+      setTabs(current => ({
+        active: front ? next?.id : current.active, docs: current.docs.filter(item => item.id !== closing.id),
+      }))
+      if (front) setNotice(undefined)
+    }))
+    if (!next) return
+    showing.current = next.path
+    void checkDisk(next.path)
+  }
+
+  /** Closes every tab, once the reader has agreed to lose what isn't saved. */
+  async function closeAll() {
+    await invoke('close_file', { path: null })
+    setTabs({ docs: [] })
+    setNotice(undefined)
+  }
+
   async function openFile() {
-    if (!await confirmDiscard('Discard and open')) return false
     return hold(async () => {
       const file = await operate('Couldn’t open that file.', () => invoke<DiskFile | null>('open_file'))
       if (file) show(file)
@@ -121,15 +221,19 @@ export function useDocument(folder: string | undefined, currentLine: () => numbe
     })
   }
 
-  async function save() {
-    if (!doc || !dirty) return
-    const { path, original, text } = doc
-    await operate('Couldn’t save.', async () => {
+  async function write({ id, path, original, text }: OpenDoc) {
+    return operate('Couldn’t save.', async () => {
       await invoke('save_file', { path, original, text })
-      setDoc(current => current && { ...current, original: text })
+      edit(id, () => ({ original: text }))
       setNotice(undefined)
+      return true
     })
-    void checkDisk(path)
+  }
+
+  async function save() {
+    if (!doc || !unsaved(doc)) return
+    await write(doc)
+    void checkDisk(doc.path)
   }
 
   async function saveCopy() {
@@ -140,7 +244,7 @@ export function useDocument(folder: string | undefined, currentLine: () => numbe
   }
 
   async function reload() {
-    if (!doc || !await confirmDiscard('Discard and reload')) return
+    if (!doc || await ask('Discard and reload', unsaved(doc) ? [doc] : []) !== 'discard') return
     const { path, original, relativePath } = doc
     const line = currentLine()
     await hold(async () => {
@@ -158,6 +262,7 @@ export function useDocument(folder: string | undefined, currentLine: () => numbe
     if (working.current) return
     try {
       const state = await invoke<string>('check_active_disk', { path })
+      if (showing.current !== path) return
       if (state in diskText) setNotice({ text: diskText[state as DiskState], disk: state as DiskState })
       else if (state === 'unchanged') setNotice(current => current?.disk ? undefined : current)
     } catch {
@@ -182,13 +287,14 @@ export function useDocument(folder: string | undefined, currentLine: () => numbe
   }, [])
 
   const change = useCallback((id: number, text: string) => {
-    setDoc(current => current?.id === id ? { ...current, text } : current)
+    setTabs(current => ({ ...current, docs: current.docs.map(item => item.id === id ? { ...item, text } : item) }))
   }, [])
 
   return {
-    doc, dirty, busy, notice, asking, hold, locked: replacing > 0, change, open, openFile, save, saveCopy, reload, confirmDiscard,
-    close: () => { setDoc(null); setNotice(undefined) },
+    docs, doc, dirty: !!doc && unsaved(doc), busy, notice, asking, hold, locked: replacing > 0,
+    change, open, openFile, select, cycle, close, closeAll, save, saveCopy, reload, confirmDiscard,
     report: (text: string) => setNotice({ failed: true, text }),
+    tell: (text: string) => setNotice({ text }),
     dismiss: () => setNotice(undefined),
     back: trail.index > 0 ? () => void step(-1) : undefined,
     forward: trail.index < trail.visits.length - 1 ? () => void step(1) : undefined,

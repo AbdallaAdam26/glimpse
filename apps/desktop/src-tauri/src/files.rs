@@ -11,6 +11,8 @@ use std::{
 use tempfile::NamedTempFile;
 
 const CONFLICT: &str = "File changed on disk.";
+/// Every open file keeps a handle, and the system allows only so many.
+const OPEN_LIMIT: usize = 40;
 
 #[derive(serde::Serialize, Clone)]
 pub struct Document {
@@ -27,6 +29,8 @@ struct Active {
 #[derive(Default)]
 pub struct Session {
     active: Option<Active>,
+    /// Files in other tabs. Only the active one can be read again or saved.
+    parked: Vec<Active>,
     generation: u64,
 }
 
@@ -92,6 +96,10 @@ impl Session {
             .into_os_string()
             .into_string()
             .map_err(|_| Error::other("Path is not UTF-8."))?;
+        let open = || self.active.iter().chain(&self.parked);
+        if open().count() >= OPEN_LIMIT && !open().any(|file| file.document.path == path) {
+            return Err(Error::other("Too many files are open. Close a tab first."));
+        }
         let text = read_text(identity.as_file(), SOURCE_LIMIT)?;
         Ok(self.activate(Document { path, text }, identity, workspace))
     }
@@ -102,13 +110,42 @@ impl Session {
         identity: Handle,
         workspace: Option<(&str, &str)>,
     ) -> Document {
-        self.active = Some(Active {
+        self.parked
+            .retain(|open| open.document.path != document.path);
+        let replaced = self.active.replace(Active {
             document: Arc::new(document.clone()),
             identity,
             workspace: workspace.map(|(id, relative)| (id.to_owned(), relative.to_owned())),
         });
+        self.parked
+            .extend(replaced.filter(|open| open.document.path != document.path));
         self.generation += 1;
         document
+    }
+
+    /// Makes another open file the active one. It keeps the text it was opened with.
+    pub fn switch(&mut self, path: &str) -> io::Result<()> {
+        if self.active_path() == Some(path) {
+            return Ok(());
+        }
+        let at = self
+            .parked
+            .iter()
+            .position(|open| open.document.path == path)
+            .ok_or_else(|| Error::other("Open this file first."))?;
+        let next = self.parked.remove(at);
+        self.parked.extend(self.active.replace(next));
+        self.generation += 1;
+        Ok(())
+    }
+
+    /// Closes one file, or every file when no path is given.
+    pub fn close(&mut self, path: Option<&str>) {
+        let closing = |open: &Active| path.is_none_or(|path| open.document.path == path);
+        self.parked.retain(|open| !closing(open));
+        if self.active.take_if(|open| closing(open)).is_some() {
+            self.generation += 1;
+        }
     }
 
     pub(crate) fn active_identity(&self, path: &str) -> io::Result<&Handle> {

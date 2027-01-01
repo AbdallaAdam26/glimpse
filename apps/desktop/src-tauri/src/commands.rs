@@ -31,6 +31,34 @@ pub async fn open_file(app: AppHandle) -> Result<Option<Document>, String> {
     .await
 }
 
+/// Waits its turn instead of failing, so a tab never ignores a click.
+async fn with_open_files<T: Send + 'static>(
+    app: AppHandle,
+    action: impl FnOnce(&mut Session) -> std::io::Result<T> + Send + 'static,
+) -> Result<T, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<Mutex<Session>>();
+        let mut session = state.lock().map_err(|_| "File operation unavailable.")?;
+        action(&mut session).map_err(|err| err.to_string())
+    })
+    .await
+    .map_err(|err| err.to_string())?
+}
+
+#[tauri::command]
+pub async fn switch_file(app: AppHandle, path: String) -> Result<(), String> {
+    with_open_files(app, move |session| session.switch(&path)).await
+}
+
+#[tauri::command]
+pub async fn close_file(app: AppHandle, path: Option<String>) -> Result<(), String> {
+    with_open_files(app, move |session| {
+        session.close(path.as_deref());
+        Ok(())
+    })
+    .await
+}
+
 #[tauri::command]
 pub async fn save_file(
     app: AppHandle,

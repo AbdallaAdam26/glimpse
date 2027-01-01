@@ -18,6 +18,8 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             commands::open_file,
             commands::save_file,
+            commands::switch_file,
+            commands::close_file,
             files::disk::status::check_active_disk,
             files::disk::read_active_disk,
             files::disk::reload::reload_active_file,
