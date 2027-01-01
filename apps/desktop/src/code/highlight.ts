@@ -1,5 +1,5 @@
-import { StateEffect, StateField } from '@codemirror/state'
-import { Decoration, EditorView, type DecorationSet } from '@codemirror/view'
+import { RangeSet, StateEffect, StateField } from '@codemirror/state'
+import { Decoration, EditorView, GutterMarker, gutterLineClass, type DecorationSet } from '@codemirror/view'
 
 export type Lines = { from: number; to: number }
 
@@ -24,4 +24,29 @@ export const evidence = StateField.define<DecorationSet>({
     return value
   },
   provide: field => EditorView.decorations.from(field),
+})
+
+export const showExplained = StateEffect.define<Lines | null>()
+
+class Explained extends GutterMarker { elementClass = 'cm-explained' }
+const bar = new Explained()
+
+/** A quiet line beside the code the panel is explaining. */
+export const explained = StateField.define<RangeSet<GutterMarker>>({
+  create: () => RangeSet.empty,
+  update(value, tr) {
+    value = value.map(tr.changes)
+    for (const effect of tr.effects) {
+      if (!effect.is(showExplained)) continue
+      const { doc } = tr.state
+      const markers = []
+      if (effect.value) {
+        const to = Math.min(doc.lines, effect.value.to)
+        for (let line = Math.max(1, effect.value.from); line <= to; line++) markers.push(bar.range(doc.line(line).from))
+      }
+      value = RangeSet.of(markers)
+    }
+    return value
+  },
+  provide: field => gutterLineClass.from(field),
 })

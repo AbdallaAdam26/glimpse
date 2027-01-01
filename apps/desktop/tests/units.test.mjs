@@ -11,8 +11,9 @@ const { outputFiles } = await build({
     export { shortcutFor } from './shortcuts'
     export { rankFiles } from './shell/rank'
     export { parameters, shorten } from './explain/local'
-    export { answer, condition } from './explain/plain'
+    export { answer, assertion, condition } from './explain/plain'
     export { subjectFor } from './explain/subject'
+    export { detectIndent } from './code/indent'
     export { languageName } from './code/languageName'
   ` },
   plugins: [{ name: 'react', setup(build) {
@@ -20,7 +21,7 @@ const { outputFiles } = await build({
     build.onLoad({ filter: /./, namespace: 'stub' }, () => ({ contents: 'export const useState = 0, useEffect = 0' }))
   } }],
 })
-const { clamp, readPreferences, shortcutFor, rankFiles, parameters, shorten, answer, condition, subjectFor, languageName } =
+const { clamp, readPreferences, shortcutFor, rankFiles, parameters, shorten, answer, assertion, condition, detectIndent, subjectFor, languageName } =
   await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'))
 
 test('Saved preferences survive, and damaged ones fall back to safe values', () => {
@@ -112,4 +113,23 @@ test('The short version keeps checks and results before plain calls', () => {
   const steps = ['do', 'do', 'check', 'do', 'repeat', 'do', 'do', 'end'].map((kind, index) => ({ kind, from: index + 1 }))
   assert.deepEqual(shorten(steps).map(step => step.from), [3, 5, 8])
   assert.equal(shorten(steps.slice(0, 6)).length, 6)
+})
+
+test('Tab uses the indentation a file already has', () => {
+  assert.equal(detectIndent('a {\n  b {\n    c\n  }\n}'), '  ')
+  assert.equal(detectIndent('/**\n * Note\n */\nfn a() {\n    b();\n}\nfn c() {\n    d();\n}'), '    ')
+  assert.equal(detectIndent('func a() {\n\tb()\n}'), '\t')
+  assert.equal(detectIndent(''), '  ')
+})
+
+test('Assertions say what has to be true', () => {
+  const said = [
+    ['assert_eq', 'read(a, 4).unwrap(), "x"', '`read(a, 4)` equals `"x"`'],
+    ['assert_ne', 'a, b', '`a` is different from `b`'],
+    ['assert', 'check("x", 3).is_err()', '`check("x", 3)` fails'],
+    ['assert', '!names.is_empty(), "no names"', '`names` isn’t empty'],
+    ['assert', 'saved.connected', '`saved.connected` is true'],
+    ['assert', 'a.is_ok() && b.is_ok()', '`a.is_ok()` is true, and `b.is_ok()` is true'],
+  ]
+  for (const [macro, source, expected] of said) assert.equal(assertion(macro, source), expected)
 })

@@ -26,7 +26,15 @@ const theme = EditorView.theme({
   '.cm-cursor': { borderLeftColor: 'var(--ink)', borderLeftWidth: '1.5px' },
   // Solid, so code scrolled sideways passes behind the line numbers.
   '.cm-gutters': { backgroundColor: 'var(--code-back)', border: 'none', color: 'var(--ink-faint)' },
-  '.cm-lineNumbers .cm-gutterElement': { padding: '0 12px 0 18px', minWidth: '46px' },
+  '.cm-lineNumbers .cm-gutterElement': { padding: '0 4px 0 16px', minWidth: '44px' },
+  '.cm-explained.cm-gutterElement': { boxShadow: 'none' },
+  '.cm-lineNumbers .cm-explained': { background: 'linear-gradient(rgb(255 255 255 / 34%), rgb(255 255 255 / 34%)) 6px 0 / 2px 100% no-repeat' },
+  '.cm-foldGutter .cm-gutterElement': { width: '16px', padding: '0', cursor: 'default' },
+  '.cm-foldPlaceholder': { margin: '0 4px', padding: '0 6px', border: 'none', borderRadius: '4px', backgroundColor: 'rgb(255 255 255 / 11%)', color: 'var(--ink-dim)' },
+  '.cm-guides': {
+    backgroundImage: 'repeating-linear-gradient(to right, rgb(255 255 255 / 9%) 0 1px, transparent 1px var(--guide))',
+    backgroundSize: 'var(--guides) 100%', backgroundRepeat: 'no-repeat', backgroundPosition: '6px 0',
+  },
   '.cm-activeLine': { backgroundColor: 'rgb(255 255 255 / 3.5%)' },
   '.cm-activeLineGutter': { backgroundColor: 'rgb(255 255 255 / 3.5%)', color: 'var(--ink-dim)' },
   '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground':

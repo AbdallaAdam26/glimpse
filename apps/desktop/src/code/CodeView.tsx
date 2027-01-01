@@ -1,15 +1,18 @@
+import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
-import { bracketMatching, ensureSyntaxTree, indentOnInput } from '@codemirror/language'
-import { highlightSelectionMatches, openSearchPanel, search, searchKeymap } from '@codemirror/search'
+import { bracketMatching, codeFolding, ensureSyntaxTree, foldGutter, foldKeymap, indentOnInput } from '@codemirror/language'
+import { highlightSelectionMatches, openSearchPanel, searchKeymap } from '@codemirror/search'
 import { Compartment, EditorSelection, EditorState } from '@codemirror/state'
-import { drawSelection, EditorView, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view'
+import { drawSelection, EditorView, highlightActiveLine, highlightActiveLineGutter, highlightSpecialChars, keymap, lineNumbers } from '@codemirror/view'
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, type Ref } from 'react'
 import type { BlockContext } from '../editor/blockContext'
 import { contextUpdates } from '../editor/contextUpdates'
 import { lineEndings, serialize } from '../editor/endings'
 import { supportsContext } from '../editor/languages'
 import { outline, type OutlineItem } from '../editor/outline'
-import { evidence, showLines, type Lines } from './highlight'
+import { find } from './FindPanel'
+import { evidence, explained, showExplained, showLines, type Lines } from './highlight'
+import { indentation } from './indent'
 import { codeLanguage } from './languages'
 import { appearance } from './theme'
 import './code.css'
@@ -20,6 +23,7 @@ export type Focus = { line: number; selection?: { from: number; to: number; text
 export type CodeHandle = {
   reveal: (line: number, column?: number) => void
   show: (lines: Lines | null) => void
+  explain: (lines: Lines | null) => void
   find: () => void
   focus: () => void
   line: () => number
@@ -45,6 +49,13 @@ function readFocus(state: EditorState): Focus {
   // A selection that ends at the start of a line does not include that line.
   const to = main.to === last.from && main.to > main.from ? last.number - 1 : last.number
   return { line, selection: { from: state.doc.lineAt(main.from).number, to, text: state.sliceDoc(main.from, main.to) } }
+}
+
+function foldMarker(open: boolean) {
+  const marker = document.createElement('span')
+  marker.className = open ? 'cm-fold' : 'cm-fold closed'
+  marker.title = open ? 'Fold' : 'Unfold'
+  return marker
 }
 
 const wrapping = new Compartment()
@@ -81,10 +92,11 @@ export default function CodeView({ path, initialText, wrap, target, onChange, on
     const state = EditorState.create({
       doc: initialText,
       extensions: [
-        lineEndings(initialText), history(), lineNumbers(), highlightActiveLine(), highlightActiveLineGutter(),
-        drawSelection(), indentOnInput(), bracketMatching(), highlightSelectionMatches(), search({ top: true }),
-        codeLanguage(path), appearance, evidence, wrapping.of(wrap ? EditorView.lineWrapping : []),
-        keymap.of([...searchKeymap, ...historyKeymap, ...defaultKeymap, indentWithTab]),
+        lineEndings(initialText), history(), lineNumbers(), foldGutter({ markerDOM: foldMarker }), codeFolding(),
+        highlightActiveLine(), highlightActiveLineGutter(), highlightSpecialChars(), indentation(initialText), closeBrackets(),
+        drawSelection(), indentOnInput(), bracketMatching(), highlightSelectionMatches(), find,
+        codeLanguage(path), appearance, evidence, explained, wrapping.of(wrap ? EditorView.lineWrapping : []),
+        keymap.of([...closeBracketsKeymap, ...foldKeymap, ...searchKeymap, ...historyKeymap, ...defaultKeymap, indentWithTab]),
         EditorView.contentAttributes.of({ 'aria-label': path.split(/[\\/]/).pop() ?? path, spellcheck: 'false' }),
         EditorView.updateListener.of(update => {
           if (update.docChanged) {
@@ -127,6 +139,9 @@ export default function CodeView({ path, initialText, wrap, target, onChange, on
     },
     show(lines) {
       view.current?.dispatch({ effects: showLines.of(lines) })
+    },
+    explain(lines) {
+      view.current?.dispatch({ effects: showExplained.of(lines) })
     },
     find() { if (view.current) openSearchPanel(view.current) },
     focus() { view.current?.focus() },

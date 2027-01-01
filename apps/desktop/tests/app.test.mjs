@@ -54,7 +54,7 @@ test('Glimpse', { concurrency: 4 }, async t => {
     await shown(app.panel.getByRole('heading', { name: 'validateSession' }))
     const map = app.panel.getByRole('list', { name: 'How it works' })
     await shown(map.locator('[data-kind=used]'))
-    assert.deepEqual(await map.locator('.node').allInnerTexts(), ['Used by', 'Run', 'Check', 'Check', 'Check', 'Answer', 'Uses'])
+    assert.deepEqual(await map.locator('.said h3').allInnerTexts(), ['Used by', 'Run', 'Check', 'Check', 'Check', 'Answer', 'Uses'])
     // Each explanation sits level with its picture.
     for (const row of await map.locator('.stop').all()) {
       const [node, said] = [await row.locator('.node').boundingBox(), await row.locator('.said').boundingBox()]
@@ -206,6 +206,59 @@ test('Glimpse', { concurrency: 4 }, async t => {
     await page.locator('.cm-scroller').evaluate(element => { element.scrollLeft = 400 })
     const back = await page.locator('.cm-gutters').evaluate(element => getComputedStyle(element).backgroundColor)
     assert.match(back, /^rgb\(/, 'the line numbers need a solid background')
+  })
+
+  scenario('Find counts, steps through and replaces matches', {}, async (app, page) => {
+    await app.openFolder()
+    await app.openFile('src/session.ts')
+    await page.getByRole('button', { name: 'Find in this file' }).click()
+    const find = page.getByRole('search', { name: 'Find in this file' })
+    const field = find.getByRole('textbox', { name: 'Find' })
+    await page.keyboard.type('SESSION')
+    const all = await find.locator('output').innerText()
+    assert.match(all, /^\d+ results$/)
+    await page.keyboard.press('Enter')
+    await shown(find.getByText(/^1 of \d+$/))
+    await page.keyboard.press('Shift+Enter')
+    await shown(find.getByText(/^(\d+) of \1$/))
+    await find.getByRole('button', { name: 'Match case' }).click()
+    await shown(find.getByText('No results'))
+    await find.getByRole('button', { name: 'Use a pattern (regex)' }).click()
+    await field.fill('(')
+    await shown(find.getByText('Invalid pattern'))
+    await find.getByRole('button', { name: 'Use a pattern (regex)' }).click()
+    await field.fill('"number"')
+    await find.getByRole('button', { name: 'Replace', exact: true }).click()
+    await find.getByRole('textbox', { name: 'Replace with' }).fill('"bigint"')
+    await find.getByRole('button', { name: 'All' }).click()
+    await shown(app.code.getByText('"bigint"'))
+    await page.keyboard.press('Escape')
+    assert.equal(await find.count(), 0)
+  })
+
+  scenario('Code folds, and the explained part is marked beside its lines', {}, async (app, page) => {
+    await app.openFolder()
+    await app.openFile('src/session.ts')
+    await app.select(4)
+    await shown(page.locator('.crumbs', { hasText: 'validateSession' }))
+    assert.equal(await page.locator('.cm-lineNumbers .cm-explained').count(), 8)
+    await page.locator('.cm-gutters').hover()
+    await page.locator('.cm-fold:not(.closed)').first().click()
+    await shown(page.locator('.cm-foldPlaceholder'))
+    assert.equal(await page.getByText('const expiry').count(), 0)
+    await page.locator('.cm-fold.closed:visible').click()
+    await shown(page.getByText('const expiry'))
+    await page.getByRole('button', { name: 'Hide explanation' }).click()
+    await page.locator('.cm-explained').first().waitFor({ state: 'detached' })
+  })
+
+  scenario('Tab and brackets follow the file', { files: { 'four.py': 'def go():\n    run()\n' } }, async (app, page) => {
+    await app.openFolder()
+    await app.openFile('four.py')
+    await app.select(3)
+    await page.keyboard.press('Tab')
+    await page.keyboard.type('print(')
+    assert.equal(await page.locator('.cm-line').nth(2).innerText(), '    print()')
   })
 
   scenario('A file opened from a search result still gets its overview', {}, async (app, page) => {
