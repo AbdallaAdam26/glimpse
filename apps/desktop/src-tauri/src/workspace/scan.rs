@@ -61,6 +61,29 @@ pub(super) fn filtered_candidates(
     )
 }
 
+/// Looks through a whole project, for when the reader asked for every match.
+pub(super) fn many_candidates(
+    root: &Root,
+    current: impl Fn() -> io::Result<()>,
+    include: impl Fn(&str) -> bool,
+    files: usize,
+    time: Duration,
+) -> io::Result<Files> {
+    walk(
+        root,
+        current,
+        Budget {
+            files,
+            directories: 4096,
+            examined: 200_000,
+            bytes: 4 * 1024 * 1024,
+            include: &include,
+            skip_unreadable: true,
+            deadline: Instant::now() + time,
+        },
+    )
+}
+
 fn walk(
     root: &Root,
     current: impl Fn() -> io::Result<()>,

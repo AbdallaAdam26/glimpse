@@ -69,6 +69,13 @@ impl Session {
             .map(|active| active.document.path.as_str())
     }
 
+    pub(crate) fn has(&self, path: &Path) -> bool {
+        self.active
+            .iter()
+            .chain(&self.parked)
+            .any(|open| Path::new(&open.document.path) == path)
+    }
+
     pub(crate) fn active_workspace(&self) -> Option<(&str, &str)> {
         let (id, relative) = self.active.as_ref()?.workspace.as_ref()?;
         Some((id, relative))

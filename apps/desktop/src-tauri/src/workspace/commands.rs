@@ -2,6 +2,7 @@ pub mod active;
 
 use super::{
     Listing, Peek, Root, Selection, Workspace, change as entries,
+    edit::{self, Everything, Query, Rewrite},
     recent::{self, Recent},
     scan::{self, Files},
     search::{self, Results},
@@ -102,6 +103,7 @@ pub async fn open_workspace(app: AppHandle) -> Result<Option<Selection>, String>
     run(app, |state, app| {
         let selection = state.choose(|| rfd::FileDialog::new().pick_folder())?;
         if let Some(selection) = &selection {
+            crate::tools::stop_all(app);
             remember(state, app, selection);
         }
         Ok(selection)
@@ -126,6 +128,7 @@ pub async fn open_recent_workspace(app: AppHandle, key: String) -> Result<Select
         let missing = || io::Error::other("It may have moved. Open it again.");
         let path = recent::find(&dir, &key).ok_or_else(missing)?;
         let selection = state.choose(|| Some(path))?.ok_or_else(missing)?;
+        crate::tools::stop_all(app);
         remember(state, app, &selection);
         Ok(selection)
     })
@@ -170,6 +173,32 @@ pub async fn search_workspace(
     };
     run(app, move |workspace, _| {
         workspace.search(&id, &query, options)
+    })
+    .await
+}
+
+/// Every match in the folder, with what each would become.
+#[tauri::command]
+pub async fn find_everywhere(
+    app: AppHandle,
+    id: String,
+    query: Query,
+) -> Result<Everything, String> {
+    run(app, move |workspace, _| {
+        workspace.enumerate(&id, |root, current| edit::find(root, &query, current))
+    })
+    .await
+}
+
+/// Changes files that aren't open in a tab. Open ones are changed by the page, so they can be undone.
+#[tauri::command]
+pub async fn rewrite_files(
+    app: AppHandle,
+    id: String,
+    changes: Vec<Rewrite>,
+) -> Result<(), String> {
+    change(app, move |workspace, session| {
+        workspace.rewrite(&id, &changes, |path| session.has(path))
     })
     .await
 }

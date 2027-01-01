@@ -80,19 +80,36 @@ pub(crate) fn load<T: DeserializeOwned + Default>(
     dir: &Path,
     name: &str,
 ) -> Result<T, &'static str> {
+    load_up_to(dir, name, MAX_BYTES)
+}
+
+pub(crate) fn load_up_to<T: DeserializeOwned + Default>(
+    dir: &Path,
+    name: &str,
+    limit: u64,
+) -> Result<T, &'static str> {
     let Some(file) = existing(dir, name)? else {
         return Ok(T::default());
     };
     let mut bytes = Vec::new();
-    file.take(MAX_BYTES)
+    file.take(limit)
         .read_to_end(&mut bytes)
         .map_err(|_| UNAVAILABLE)?;
     Ok(serde_json::from_slice(&bytes).unwrap_or_default())
 }
 
 pub(crate) fn save(dir: &Path, name: &str, value: &impl Serialize) -> Result<(), &'static str> {
+    save_up_to(dir, name, value, MAX_BYTES)
+}
+
+pub(crate) fn save_up_to(
+    dir: &Path,
+    name: &str,
+    value: &impl Serialize,
+    limit: u64,
+) -> Result<(), &'static str> {
     let bytes = serde_json::to_vec(value).map_err(|_| WRITE_ERROR)?;
-    if bytes.len() as u64 > MAX_BYTES {
+    if bytes.len() as u64 > limit {
         return Err(WRITE_ERROR);
     }
     check_directory(dir)?;
