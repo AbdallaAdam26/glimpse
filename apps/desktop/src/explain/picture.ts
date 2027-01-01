@@ -10,7 +10,9 @@ import { answer, code, condition, split } from './plain'
 export type Tone = 1 | 2 | 3 | 4 | 5
 /** One place in the code where a colored name appears. */
 export type Mark = { from: number; to: number; tone: Tone }
-export type Case = { at: 'lookup' | 'object' | 'compare'; label: string; text: string; line: number; field?: string; wrong?: string }
+export type Case = { at: 'lookup' | 'object' | 'compare'; label: string;
+  /** What holds when this check passes. */
+  good: string; text: string; line: number; field?: string; wrong?: string }
 export type Comparison = {
   left: string; right: string; operator: string; time: boolean; line: number
   /** The side the reader can move, and the fixed value of the other side when the code has one. */
@@ -27,7 +29,12 @@ export type Scene = {
   cases: Case[]
   end: { text: string; line: number }
 }
-export type Row = { stop: number; about?: string; ends: 'left' | 'failed' | 'through'; text: string; line: number; halts?: boolean }
+export type Row = {
+  stop: number; about?: string; ends: 'left' | 'failed' | 'through'; line: number; halts?: boolean
+  /** What has to hold for this to happen, when it isn't simply what's left over. */
+  when?: string
+  does: string
+}
 export type Tracks = {
   kind: 'tracks'
   gates: number
@@ -175,6 +182,8 @@ const missing = /^(?:!\s*([\w$.]+)|([\w$.]+)\s*={2,3}\s*(?:undefined|null))$/
 const kindCheck = /^typeof\s+([\w$.]+)\s*!={1,2}\s*["'](\w+)["']$/
 const noField = /^!\s*\(\s*["']([\w$]+)["']\s+in\s+([\w$]+)\s*\)$/
 
+export const a = (kind: string) => (/^(?!us[aeiu]|uni)[aeiou]/.test(kind) ? 'an ' : 'a ') + kind
+
 function scene(read: Reader, params: Map<string, string>, body: Node, statements: Node[]): Scene | undefined {
   const { text, line } = read
   const last = statements.at(-1)
@@ -254,16 +263,17 @@ function scene(read: Reader, params: Map<string, string>, body: Node, statements
     })
     const text = exit.text
     if (subject && subject === owner && about(subject)) {
-      cases.push(lost ? { at: 'lookup', label: 'nothing is found', text, line: where }
-        : { at: 'object', label: '`' + subject + '` is the wrong kind', text, line: where, wrong: 'not ' + kind![2] })
+      const also = lost && parts.map(part => kindCheck.exec(part)?.[2]).find(Boolean)
+      cases.push(lost ? { at: 'lookup', label: 'nothing is found', good: '`' + subject + '` was found' + (also ? ' and is ' + a(also) : ''), text, line: where }
+        : { at: 'object', label: '`' + subject + '` is the wrong kind', good: '`' + subject + '` is ' + a(kind![2]), text, line: where, wrong: 'not ' + kind![2] })
     } else if (subject && field(subject) && about(subject)) {
       const name = field(subject)!
       note(name)
-      cases.push(lost ? { at: 'object', label: '`' + name + '` is missing', text, line: where, field: name }
-        : { at: 'object', label: '`' + name + '` isn’t a ' + kind![2], text, line: where, field: name, wrong: 'not a ' + kind![2] })
+      cases.push(lost ? { at: 'object', label: '`' + name + '` is missing', good: '`' + name + '` is there', text, line: where, field: name }
+        : { at: 'object', label: '`' + name + '` isn’t ' + a(kind![2]), good: '`' + name + '` is ' + a(kind![2]), text, line: where, field: name, wrong: 'not ' + a(kind![2]) })
     } else if (absent && parts.length === 1 && absent[2] === owner) {
       note(absent[1])
-      cases.push({ at: 'object', label: '`' + absent[1] + '` is missing', text, line: where, field: absent[1] })
+      cases.push({ at: 'object', label: '`' + absent[1] + '` is missing', good: '`' + absent[1] + '` is there', text, line: where, field: absent[1] })
     } else if (parts.length !== 1 || !compared(test, text, '', where)) return
   }
 
@@ -334,7 +344,7 @@ function subjectOf(test: string) {
   return /^(?:[!(\s]|typeof\s|not\s)*([A-Za-z_$][\w$]*)/.exec(test)?.[1]
 }
 
-type Path = { gates: number; rows: Row[]; runs: string[]; ended?: { kind: string; text: string; line: number } }
+type Path = { gates: number; rows: Row[]; runs: string[]; at?: number; ended?: { kind: string; text: string; line: number } }
 
 function walk(read: Reader, statements: Node[], path: Path, loop: boolean): boolean {
   for (const [index, node] of statements.entries()) {
@@ -343,7 +353,7 @@ function walk(read: Reader, statements: Node[], path: Path, loop: boolean): bool
       if (!loop && (leaving.exit.kind === 'next' || leaving.exit.kind === 'stop')) return false
       const { kind, text } = leaving.exit
       path.rows.push({ stop: path.gates++, ends: kind === 'throw' ? 'failed' : 'left', line: read.line(node), about: subjectOf(read.text(leaving.test)),
-        text: 'If ' + read.holds(leaving.test) + ', ' + text + '.', halts: loop && kind !== 'next' })
+        when: read.holds(leaving.test), does: text, halts: loop && kind !== 'next' })
     } else if (node.name === 'TryStatement') {
       const [block] = node.getChildren('Block')
       const handler = node.getChild('CatchClause')
@@ -354,7 +364,7 @@ function walk(read: Reader, statements: Node[], path: Path, loop: boolean): bool
       const leaves = last && read.exit(last)
       const runs = (leaves ? inside.slice(0, -1) : inside).map(read.action)
       if (runs.includes(undefined) || !loop && (leaves?.kind === 'next' || leaves?.kind === 'stop')) return false
-      const said = [...runs.filter(Boolean), leaves ? leaves.text : 'carries on'].join(', then ')
+      const said = [...runs.filter(Boolean), leaves ? leaves.text : loop ? 'moves on to the next one' : 'carries on'].join(', then ')
       // Carrying on only means "the next one" when nothing else follows in this turn.
       if (!leaves && index < statements.length - 1) return false
       const gate = path.gates++
@@ -362,7 +372,7 @@ function walk(read: Reader, statements: Node[], path: Path, loop: boolean): bool
       if (!walk(read, read.statements(block), path, loop)) return false
       // An error raised in here lands in this same catch, rather than leaving.
       if (path.ended?.kind === 'throw' || path.rows.slice(before).some(row => row.ends === 'failed')) return false
-      path.rows.push({ stop: gate, ends: 'failed', line: read.line(handler), text: 'If something goes wrong, ' + said + '.',
+      path.rows.push({ stop: gate, ends: 'failed', line: read.line(handler), when: 'something goes wrong', does: said,
         halts: loop && !!leaves && leaves.kind !== 'next' })
       if (path.ended && index < statements.length - 1) return false
     } else {
@@ -375,7 +385,7 @@ function walk(read: Reader, statements: Node[], path: Path, loop: boolean): bool
       if (node.name === 'FunctionDeclaration' || node.name === 'TypeAliasDeclaration' || node.name === 'InterfaceDeclaration') continue
       const runs = read.action(node)
       if (runs === undefined) return false
-      if (runs) path.runs.push(runs)
+      if (runs) path.at = path.runs.push(runs) && read.line(node)
     }
     if (path.gates > maxGates) return false
   }
@@ -387,14 +397,14 @@ function joined(runs: string[]) {
   return names.length > 3 ? [...names.slice(0, 2), 'does ' + (names.length - 2) + ' more things'] : names
 }
 
-const sentence = (text: string) => text[0].toUpperCase() + text.slice(1) + '.'
+export const sentence = (text: string) => text[0].toUpperCase() + text.slice(1) + '.'
 
 function ways(read: Reader, statements: Node[], last: number): Tracks | undefined {
   const path: Path = { gates: 0, rows: [], runs: [] }
   if (!walk(read, statements, path, false) || !path.rows.length) return
   path.rows.sort((a, b) => a.stop - b.stop)
-  const text = 'Otherwise, ' + [...joined(path.runs), path.ended?.text ?? 'finishes'].join(', then ') + '.'
-  return { kind: 'tracks', gates: path.gates, rows: [...path.rows, { stop: path.gates, ends: path.ended?.kind === 'throw' ? 'failed' : 'through', text, line: path.ended?.line ?? last }] }
+  const does = [...joined(path.runs), path.ended?.text ?? 'finishes'].join(', then ')
+  return { kind: 'tracks', gates: path.gates, rows: [...path.rows, { stop: path.gates, ends: path.ended?.kind === 'throw' ? 'failed' : 'through', does, line: path.ended?.line ?? last }] }
 }
 
 function turns(read: Reader, statements: Node[]): Tracks | undefined {
@@ -421,17 +431,17 @@ function turns(read: Reader, statements: Node[]): Tracks | undefined {
   if (new Set(added).size === 1) into = added[0]
   const others = joined(path.runs.filter(run => !into || !run.startsWith('runs `' + into + '.')))
   const done = [...others, ...(into ? ['adds to ' + code(into)] : []), ...(path.ended && !others.length && !into ? [path.ended.text] : [])].join(', then ')
-  const through: Row = { stop: path.gates, ends: 'through', text: sentence(done || 'carries on to the next one'), line: read.line(body) }
+  const through: Row = { stop: path.gates, ends: 'through', does: done || 'carries on to the next one', line: path.at ?? read.line(body) }
   const stops = path.rows.filter(row => !row.halts).sort((a, b) => a.stop - b.stop)
   const halts = path.rows.filter(row => row.halts).sort((a, b) => a.stop - b.stop)
-  // A turn that ends the loop is drawn last, because nothing comes after it.
+  // A turn that ends the loop comes last, because nothing comes after it.
   if (halts.length > 1) return
-  const rows = [through, ...stops, ...(halts.length ? halts : [through])]
+  const rows = [through, ...stops, ...halts]
   const last = statements.at(-1)!
   const leaves = index < statements.length - 1 ? read.exit(last) : undefined
   const around = (nodes: Node[]) => joined(nodes.map(node => read.exit(node) ? null : read.action(node)).filter(run => !!run) as string[])
   const after = [...around(statements.slice(index + 1)), ...(leaves ? [leaves.text] : [])].join(', then ')
-  return { kind: 'tracks', gates: path.gates, rows, end: after ? { text: sentence(after), line: leaves?.line ?? read.line(last) } : undefined,
+  return { kind: 'tracks', gates: path.gates, rows, end: after ? { text: after, line: leaves?.line ?? read.line(last) } : undefined,
     loop: { item, named: !!name, before: around(statements.slice(0, index)).join(', then ') || undefined, list: simplePath.test(from) ? from : undefined, into, line: read.line(loop) } }
 }
 
@@ -451,10 +461,10 @@ function known(block: BlockContext, python: boolean): Tracks | undefined {
     const words = form === 'jsonParse' ? code(short(test)) + ' works'
       : cases && subject ? code(subject) + ' matches ' + code(short(test))
         : said(test, line, block.signature.includes('fn ') && !python)
-    return { stop, about: subject && /^[\w$]+$/.test(subject) ? subject : subjectOf(test), ends: exit.kind === 'throw' ? 'failed' : 'left', line, text: 'If ' + words + ', ' + leads(exit) + '.' }
+    return { stop, about: subject && /^[\w$]+$/.test(subject) ? subject : subjectOf(test), ends: exit.kind === 'throw' ? 'failed' : 'left', line, when: words, does: leads(exit) }
   })
   return { kind: 'tracks', gates: guards.length, rows: [...rows, { stop: guards.length, ends: fallback.kind === 'throw' ? 'failed' : 'through',
-    line: fallback.line, text: 'Otherwise, ' + leads(fallback) + '.' }] }
+    line: fallback.line, does: leads(fallback) }] }
 }
 
 /* Each thing in the picture gets one color, and keeps it in the sentence and the code. */
@@ -514,6 +524,31 @@ function parameterTypes(fn: Node, text: (node: Node) => string) {
     else if (node.name === ',') name = ''
   }
   return types
+}
+
+export type Choice = { from: number; to: number; when: string; otherwise?: number }
+
+/** Every `if` that doesn't simply leave, so a list of steps can say when its steps really run. */
+export function choicesIn(source: string, path: string, block: BlockContext | null): Choice[] {
+  const parsed = block && parseModule(source, path)
+  if (!parsed || block.line > parsed.doc.lines) return []
+  const found = enclosing(parsed.tree, parsed.doc, parsed.doc.line(block.line).from)
+  if (!found?.name || parsed.doc.sliceString(found.name.from, found.nameEnd ?? found.name.to) !== block.name) return []
+  const read = reader(parsed.source)
+  const choices: Choice[] = []
+  const line = (at: number) => parsed.doc.lineAt(at).number
+  const visit = (node: Node) => {
+    if (node !== found.fn && /^(?:Function|ArrowFunction|Method|Class)/.test(node.name)) return
+    if (node.name === 'IfStatement' && !read.guard(node)) {
+      const wrapped = node.getChild('ParenthesizedExpression')
+      const test = wrapped && expressions(wrapped)[0]
+      const other = node.getChild('else')
+      if (test) choices.push({ from: line(node.from), to: line(other ? Math.max(other.from - 1, node.from) : node.to), when: read.holds(test), otherwise: other ? line(other.from) : undefined })
+    }
+    for (let child = node.firstChild; child; child = child.nextSibling) visit(child)
+  }
+  visit(found.body)
+  return choices
 }
 
 export function pictureFor(source: string, path: string, block: BlockContext | null): Picture | undefined {

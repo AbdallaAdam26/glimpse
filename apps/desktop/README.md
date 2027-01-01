@@ -37,7 +37,7 @@ Use Ctrl in place of ⌘ on Windows and Linux.
 | `src/main.tsx`, `src/useDocument.ts` | The window, and the open file with its saving and history |
 | `src/shell` | Home, explorer, search and settings |
 | `src/code` | The code view and its colors |
-| `src/explain` | The panel. `local.ts` and `plain.ts` turn parsed facts into sentences, `picture.ts` reads what a block does from its syntax and `PictureView.tsx` draws it, `CodeMap.tsx` lists the steps when there is no picture, `FitMap.tsx` shows what calls a block and what it uses, `ai.ts` asks for more |
+| `src/explain` | The panel. `local.ts` and `plain.ts` turn parsed facts into sentences, `picture.ts` reads what a block does from its syntax, `story.ts` puts it in words, and `PictureView.tsx` with `drawings.tsx` shows it as numbered steps, `CodeMap.tsx` lists the steps when there is no picture, `FitMap.tsx` shows what calls a block and what it uses, `ai.ts` asks for more |
 | `src/editor`, `src/context` | Local analysis of JavaScript, TypeScript, Python and Rust |
 | `src-tauri` | [Files, folders, search and AI requests](src-tauri/README.md) |
 

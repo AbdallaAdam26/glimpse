@@ -1,15 +1,7 @@
-import type { ReactNode } from 'react'
 import type { Lines } from '../code/highlight'
-import { Icon, type IconName } from '../ui/icons'
+import { Icon } from '../ui/icons'
 import type { Step } from './local'
 import { Prose } from './Prose'
-
-function Stop({ kind, label, children }: { kind: IconName; label: string; children: ReactNode }) {
-  return <li className="stop" data-kind={kind}>
-    <span className="node"><Icon name={kind} size={14} /></span>
-    <div className="said"><h3>{label}</h3>{children}</div>
-  </li>
-}
 
 /** What happens, one step at a time and in order. */
 export function CodeMap({ steps, text, deep, watch, jump, hover }: {
@@ -22,26 +14,31 @@ export function CodeMap({ steps, text, deep, watch, jump, hover }: {
 }) {
   const rows = deep ? text.split(/\r\n?|\n/) : []
   if (!steps.length && !watch?.length) return null
-  return <ol className="map" aria-label="How it works">
+  const list = <ol className={steps[0]?.kind === 'part' ? 'parts' : 'trace'} aria-label="How it works">
     {steps.map((step, index) => {
+      const lights = { onPointerEnter: () => hover(step), onPointerLeave: () => hover(null), onFocus: () => hover(step), onBlur: () => hover(null) }
+      const go = { type: 'button' as const, title: 'Go to line ' + step.from, onClick: () => jump(step.from), ...lights }
       if (step.kind === 'part') return <li key={index} className="part">
-        <button type="button" title={'Go to line ' + step.from} onClick={() => jump(step.from)} onPointerEnter={() => hover(step)}
-          onPointerLeave={() => hover(null)} onFocus={() => hover(step)} onBlur={() => hover(null)}>
-          <span className="node"><Icon name="part" size={14} /></span>
+        <button {...go}><Icon name="part" size={14} />
           <span className="link-name">{step.text}</span><span className="link-detail">{step.label}</span>
         </button>
       </li>
       const row = rows[step.from - 1]?.trim()
-      return <Stop key={index} kind={step.kind} label={step.label}>
-        <button type="button" className="stop-button" title={'Go to line ' + step.from} onClick={() => jump(step.from)}
-          onPointerEnter={() => hover(step)} onPointerLeave={() => hover(null)} onFocus={() => hover(step)} onBlur={() => hover(null)}>
-          <Prose text={step.text} />
+      return <li key={index}>
+        <button {...go}>
+          <span className="num">{index + 1}</span>
+          <span className="said"><strong>{step.label}</strong>
+            <span><Prose text={step.text} /></span>
+            {step.exit && <span className="branch"><Prose text={step.exit} /></span>}
+            {deep && step.detail && <span className="detail"><Prose text={step.detail} /></span>}
+          </span>
         </button>
-        {step.exit && <p className="branch"><Icon name="into" size={13} /><span><Prose text={step.exit} /></span></p>}
-        {deep && step.detail && <p className="detail"><Prose text={step.detail} /></p>}
         {row && <p className="source-row"><span>{step.from}</span><code>{row.length > 160 ? row.slice(0, 159) + '…' : row}</code></p>}
-      </Stop>
+      </li>
     })}
-    {!!watch?.length && <Stop kind="watch" label="Watch">{watch.map((item, index) => <p key={index}><Prose text={item} /></p>)}</Stop>}
   </ol>
+  return <div className="steps">
+    {steps.length > 0 && <section className="step">{steps[0].kind !== 'part' && <h3>What happens, step by step</h3>}{list}</section>}
+    {!!watch?.length && <section className="step"><h3>Worth watching</h3>{watch.map((item, index) => <p key={index} className="note"><Prose text={item} /></p>)}</section>}
+  </div>
 }

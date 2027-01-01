@@ -137,7 +137,7 @@ export async function rustStepChecks(t, page, { mount }) {
     const result = await read(lines('pub fn save(path: &Path, text: &str) -> Result<(), Error> {',
       '    let temp = NamedTempFile::new_in(path.parent().unwrap())?;', '    temp', '        .write_all(text.as_bytes())?;',
       '    // old.persist(path)', '    Ok(())', '}'), 'save.rs')
-    assert.equal(result.summary, '`save` takes `path` and `text` and relies on `NamedTempFile::new_in` and `temp.write_all`.')
+    assert.equal(result.summary, 'Takes `path` and `text` and uses `NamedTempFile::new_in` and `temp.write_all`.')
     assert.deepEqual(rows(result), [
       [2, 'Sets `temp` from `NamedTempFile::new_in`. Stops early if this fails.'],
       [3, 'Runs `temp.write_all`. Stops early if this fails.'],

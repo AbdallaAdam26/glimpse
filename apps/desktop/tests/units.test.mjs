@@ -13,8 +13,10 @@ const { outputFiles } = await build({
     export { parameters, shorten } from './explain/local'
     export { answer, assertion, condition } from './explain/plain'
     export { subjectFor } from './explain/subject'
-    export { pictureFor } from './explain/picture'
-    export { exampleKeys, gap, holds, scaleFor } from './explain/example'
+    export { a, choicesIn, pictureFor } from './explain/picture'
+    export { exampleKeys, gap, holds, scaleFor, triesFor } from './explain/example'
+    export { isPerson, lead, spoken, status, thingFor } from './explain/story'
+    export { withChoices } from './explain/local'
     export { detectIndent } from './code/indent'
     export { languageName } from './code/languageName'
   ` },
@@ -23,7 +25,7 @@ const { outputFiles } = await build({
     build.onLoad({ filter: /./, namespace: 'stub' }, () => ({ contents: 'export const useState = 0, useEffect = 0' }))
   } }],
 })
-const { clamp, readPreferences, shortcutFor, rankFiles, parameters, shorten, answer, assertion, condition, detectIndent, subjectFor, languageName, pictureFor, exampleKeys, gap, holds, scaleFor } =
+const { clamp, readPreferences, shortcutFor, rankFiles, parameters, shorten, answer, assertion, condition, detectIndent, subjectFor, languageName, a, pictureFor, choicesIn, withChoices, exampleKeys, gap, holds, scaleFor, triesFor, isPerson, lead, spoken, status, thingFor } =
   await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'))
 
 test('Saved preferences survive, and damaged ones fall back to safe values', () => {
@@ -176,21 +178,22 @@ test('Loops show every way one turn can go', () => {
   return sent
 }`)
   assert.deepEqual(picture.loop, { item: 'user', named: true, before: undefined, list: 'users', into: 'sent', line: 3 })
-  assert.deepEqual(picture.rows.map(row => [row.stop, row.ends]), [[2, 'through'], [0, 'left'], [1, 'failed'], [2, 'through']])
-  assert.equal(picture.rows[1].text, 'If `user.email` is empty or false, skips to the next one.')
+  assert.deepEqual(picture.rows.map(row => [row.stop, row.ends]), [[2, 'through'], [0, 'left'], [1, 'failed']])
+  assert.deepEqual([picture.rows[1].when, picture.rows[1].does, picture.rows[0].line], ['`user.email` is empty or false', 'skips to the next one', 7])
+  assert.deepEqual([thingFor(picture), status(picture.rows[0]), lead(picture)], ['mail', 'Sent', 'Goes through `users`, one `user` at a time. If one fails, the rest still get their turn.'])
   const early = draw('function f(items) {\n  for (const item of items) {\n    if (item.ok) return item\n  }\n}')
   assert.ok(early.rows.at(-1).halts, 'nothing is drawn after the turn that ends the loop')
 })
 
 test('Checks show where each way out leaves, in every language', () => {
   const picture = draw("function f(items, coupon) {\n  if (!items.length) return 0\n  if (coupon.old) throw new Error('Too late')\n  return total(items)\n}")
-  assert.deepEqual(picture.rows.map(row => row.text), ['If `items` is empty, answers `0`.',
-    'If `coupon.old` has a value, stops with an error: “Too late”.', 'Otherwise, answers `total(items)`.'])
+  assert.deepEqual(picture.rows.map(row => [row.when, row.does]), [['`items` is empty', 'answers `0`'],
+    ['`coupon.old` has a value', 'stops with an error: “Too late”'], [undefined, 'answers `total(items)`']])
   const branchFlow = { guards: [{ condition: 'size < 0', line: 2, exit: { kind: 'throw', label: 'raise ValueError("size")', line: 3 } }],
     fallback: { kind: 'return', label: 'return size', line: 4 } }
   const python = 'def f(size):\n    if size < 0:\n        raise ValueError("size")\n    return size\n'
   const other = draw(python, 'f', '/a/b.py', { endLine: 4, signature: 'def f(size):', branchFlow })
-  assert.equal(other.rows[0].text, 'If `size` is less than `0`, stops with an error: “size”.')
+  assert.equal(other.rows[0].when + ', ' + other.rows[0].does, '`size` is less than `0`, stops with an error: “size”')
   assert.deepEqual(other.marks.map(({ from, to }) => python.slice(from, to)), ['size', 'size', 'size'], 'the word inside quotes stays plain')
 })
 
@@ -222,9 +225,29 @@ test('Dragging a value gives the same answer the code would', () => {
 
 test('Nothing around a loop or at the end of a check is left out', () => {
   const loop = draw('function f(items) {\n  reset()\n  for (const [id, item] of items) {\n    save(id, item)\n  }\n  close()\n}')
-  assert.deepEqual([loop.loop.before, loop.loop.named, loop.end.text], ['runs `reset`', false, 'Runs `close`.'])
+  assert.deepEqual([loop.loop.before, loop.loop.named, loop.end.text], ['runs `reset`', false, 'runs `close`'])
   const failing = draw('function f(a) {\n  if (a) return 1\n  throw new Error(`No ${a} here`)\n}')
-  assert.deepEqual([failing.rows[1].ends, failing.rows[1].text], ['failed', 'Otherwise, stops with an error: “No … here”.'])
+  assert.deepEqual([failing.rows[1].ends, failing.rows[1].does], ['failed', 'stops with an error: “No … here”'])
   const tangled = draw('function f(a) {\n  if (/^[a-z]+$/.test(a)) return 1\n  return 2\n}')
-  assert.equal(tangled.rows[0].text, 'If the check on line 2 passes, answers `1`.')
+  assert.equal(tangled.rows[0].when, 'the check on line 2 passes')
+})
+
+test('The words and drawings follow the names in the code', () => {
+  assert.equal(spoken('expiresAt'), 'expires at')
+  assert.deepEqual(['user', 'order', 'file'].map(a), ['a user', 'an order', 'a file'])
+  assert.deepEqual(['user', 'newCustomer', 'userId', 'order'].map(isPerson), [true, true, false, false])
+  const loop = item => thingFor(draw('function f(all) {\n  for (const ' + item + ' of all) {\n    go(' + item + ')\n  }\n}'))
+  assert.deepEqual(['user', 'file', 'order', 'token', 'day', 'x'].map(loop), ['person', 'page', 'box', 'ticket', 'date', 'card'])
+  const compare = { left: 'size', right: '25', operator: '<=', moves: 'left', fixed: 25, time: false }
+  assert.deepEqual(triesFor(compare).map(value => holds(compare, value, 25)), [true, true, false])
+  assert.equal(new Set(triesFor({ ...compare, right: '1', fixed: 1 })).size, 3)
+})
+
+test('Steps that only sometimes run say so', () => {
+  const text = 'function f(a) {\n  if (a.ok) {\n    go()\n    stay()\n  } else {\n    stop()\n  }\n  if (!a) return 1\n  if (a.late) warn()\n}'
+  const choices = choicesIn(text, '/a/b.js', { name: 'f', line: 1, endLine: 10, signature: '', facts: [] })
+  assert.deepEqual(choices.map(({ from, to, otherwise }) => [from, to, otherwise]), [[2, 5, 5], [9, 9, undefined]])
+  const steps = withChoices([{ kind: 'do', label: 'Run', text: 'Runs `warn`.', from: 9, to: 9 }], choices, { from: 1, to: 10 })
+  assert.deepEqual(steps.map(step => step.text), ['Checks whether `a.ok` has a value.', 'Only if `a.late` has a value: runs `warn`.'])
+  assert.equal(steps[0].exit, 'Only then does the code on lines 3–4 run. If not, it goes to line 5.')
 })

@@ -11,10 +11,11 @@ import type { OpenDoc } from '../useDocument'
 import { useAiExplanation, type AiStatus } from './ai'
 import { useConnections, type Link } from './connections'
 import { CodeMap } from './CodeMap'
-import { explainLocally, parameters, shorten } from './local'
+import { explainLocally, parameters, shorten, withChoices } from './local'
 import { FitMap } from './FitMap'
-import { pictureFor, type Mark } from './picture'
+import { choicesIn, pictureFor, type Mark } from './picture'
 import { PictureView } from './PictureView'
+import { lead } from './story'
 import { Prose } from './Prose'
 import { subjectFor, type Subject } from './subject'
 import './explain.css'
@@ -57,13 +58,16 @@ export function ExplainPanel(props: Props) {
   })
   // The block is published once typing pauses, together with the text it was read from.
   const picture = useMemo(() => pictureFor(doc.text, doc.path, block), [block])
+  const choices = useMemo(() => picture ? [] : choicesIn(doc.text, doc.path, block), [picture, block])
   const drawn = subject.kind === 'block' ? picture : undefined
   const scroller = useRef<HTMLDivElement>(null)
   const ai = result.state === 'done' ? result.value : undefined
   const deep = depth === 'deep'
-  const all = ai?.steps.length ? ai.steps : local.steps
+  const all = ai?.steps.length ? ai.steps : subject.block ? withChoices(local.steps, choices, subject) : local.steps
   const steps = deep || ai?.steps.length || subject.kind === 'file' ? all : shorten(all)
   const tones = drawn?.tones
+  // Notes written in the code say it best. Without them, the picture gives the plainest sentence.
+  const opening = ai?.summary ?? (drawn && !subject.block?.documentation ? lead(drawn) : local.summary)
   const ready = status?.connected && status.allowed
 
   useEffect(() => {
@@ -95,7 +99,7 @@ export function ExplainPanel(props: Props) {
       </div>
 
       <div className="explain-text" aria-live="polite" aria-busy={result.state === 'loading'}>
-        {(ai?.summary || local.summary) && <p className="lead"><Prose text={ai?.summary ?? local.summary} tones={tones} /></p>}
+        {opening && <p className="lead"><Prose text={opening} tones={tones} /></p>}
         {ai?.fits && <p className="fits"><Prose text={ai.fits} tones={tones} /></p>}
         {!ai && !local.summary && !local.steps.length && result.state !== 'loading' &&
           <p className="quiet">{ready ? 'Glimpse can’t read this language on its own yet. Ask AI to explain it.'

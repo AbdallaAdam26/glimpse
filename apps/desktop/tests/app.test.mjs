@@ -52,17 +52,22 @@ test('Glimpse', { concurrency: 4 }, async t => {
     await shown(app.panel.getByText('This file defines 1 function.'))
     await app.select(5)
     await shown(app.panel.getByRole('heading', { name: 'validateSession' }))
+    await shown(app.panel.getByText('Uses key to find session, makes sure it’s complete, then checks whether expiry is later than now.'))
     const answer = app.panel.getByRole('status')
-    await shown(answer.getByText('Yes', { exact: true }))
-    // The value drops onto the line exactly where the line says it is.
-    const [drop, still] = [await app.panel.locator('.drop').boundingBox(), await app.panel.locator('.bands i').nth(1).boundingBox()]
-    assert.ok(Math.abs(drop.x + drop.width / 2 - still.x) < 1.5)
+    await shown(answer.getByText('expiry is 20 min after now, so it answers yes.'))
     const now = app.panel.getByRole('slider', { name: 'now' })
     await now.press('End')
-    await shown(answer.getByText('No', { exact: true }))
-    await app.panel.getByRole('button', { name: 'expiresAt is missing' }).click()
-    await shown(answer.getByText('because expiresAt is missing'))
+    await shown(answer.getByText('expiry is 30 min before now, so it answers no.'))
+    // The moment both are the same is a row of its own.
+    await app.panel.getByRole('button', { name: '2:30 PM 2:30 PM No' }).click()
+    await shown(answer.getByText('expiry and now are the same, so it answers no.'))
+    const check = app.panel.locator('.checks').getByRole('button')
+    await check.nth(1).click()
+    await shown(app.panel.getByText('ExpiresAt is missing').or(app.panel.getByText('expiresAt is missing')))
+    await shown(answer.getByText('The answer is no.'))
     assert.equal(await now.count(), 0)
+    await check.nth(1).click()
+    await shown(now)
     // The same thing has the same color in the code and in the panel.
     const color = (locator, property) => locator.first().evaluate((node, property) => getComputedStyle(node)[property], property)
     assert.equal(await color(page.locator('.cm-thing', { hasText: 'session' }), 'borderBottomColor'),
@@ -80,7 +85,7 @@ test('Glimpse', { concurrency: 4 }, async t => {
     await app.openFolder()
     await app.openFile('src/middleware.ts')
     await app.select(3)
-    const step = app.panel.getByRole('button', { name: /If cookie is empty or false, answers no/ })
+    const step = app.panel.getByRole('button', { name: /If cookie is empty or false\s*Answers no/ })
     await shown(step)
     assert.equal(await app.panel.locator('.source-row').count(), 0)
     await app.panel.getByRole('button', { name: 'In-depth' }).click()
@@ -96,12 +101,10 @@ test('Glimpse', { concurrency: 4 }, async t => {
     await app.openFile('src/send.js')
     await app.select(3)
     const turns = app.panel.getByRole('list', { name: 'Turns of the loop' }).getByRole('listitem')
-    await shown(turns.nth(2))
-    await app.panel.getByRole('button', { name: 'Go through it one at a time' }).click()
-    assert.equal(await turns.count(), 1)
-    await app.panel.getByRole('button', { name: 'Next user' }).click()
-    await shown(app.panel.getByText('skips to the next one', { exact: false }))
+    await shown(turns.nth(1))
     assert.equal(await turns.count(), 2)
+    await app.panel.getByRole('button', { name: 'Leo', exact: true }).click()
+    await shown(app.panel.locator('.trace [data-current]').getByText('user.email is empty or false, so it skips to the next one.'))
   })
 
   scenario('Code without a picture still gets its steps', { files: { 'src/pick.js': 'function pick(a) {\n  let b = 0\n  if (a) b = go()\n  return b\n}\n' } }, async (app, page) => {
@@ -109,6 +112,7 @@ test('Glimpse', { concurrency: 4 }, async t => {
     await app.openFile('src/pick.js')
     await app.select(3)
     await shown(app.panel.getByRole('list', { name: 'How it works' }))
+    await shown(app.panel.getByText('Only if a has a value: runs go.'))
     assert.equal(await app.panel.locator('.picture').count() + await page.locator('.cm-thing').count(), 0)
   })
 
@@ -136,11 +140,23 @@ test('Glimpse', { concurrency: 4 }, async t => {
     assert.ok(request.usedBy.some(line => line.startsWith('src/session.ts:4')))
   })
 
+  scenario('Stopping an answer keeps it stopped', { ai: { connected: true, allowed: true } }, async (app, page) => {
+    await app.openFolder()
+    await app.openFile('src/cache.ts')
+    await app.select(2, 4)
+    // Asked for by hand before Glimpse would have asked by itself.
+    await app.panel.getByRole('button', { name: 'Explain these lines' }).click()
+    await app.panel.getByRole('button', { name: 'Stop', exact: true }).click()
+    await page.waitForTimeout(1100)
+    assert.equal((await app.calls('ai_explain')).length, 1)
+    await shown(app.panel.getByRole('button', { name: 'Explain these lines' }))
+  })
+
   scenario('An answer can be stopped, retried and reused', { ai: { connected: true, allowed: true } }, async (app, page) => {
     await app.openFolder()
     await app.openFile('src/cache.ts')
     await app.select(2, 4)
-    await app.panel.getByRole('button', { name: 'Stop' }).click()
+    await app.panel.getByRole('button', { name: 'Stop', exact: true }).click()
     await shown(app.panel.getByRole('button', { name: 'Explain these lines' }))
     await page.evaluate(() => { desktop.fail.ai_explain = 'Couldn’t reach the AI service.' })
     await app.panel.getByRole('button', { name: 'Explain these lines' }).click()
