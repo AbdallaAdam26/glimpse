@@ -1,5 +1,6 @@
 pub(crate) mod disk;
 
+use crate::workspace::Moved;
 use glimpse_core::{SOURCE_LIMIT, check_text, read_text};
 use same_file::Handle;
 use std::{
@@ -18,6 +19,15 @@ const OPEN_LIMIT: usize = 40;
 pub struct Document {
     path: String,
     text: String,
+}
+
+/// An open file whose path changed because something was renamed.
+#[derive(serde::Serialize, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Followed {
+    from: String,
+    path: String,
+    relative_path: Option<String>,
 }
 
 struct Active {
@@ -137,6 +147,56 @@ impl Session {
         self.parked.extend(self.active.replace(next));
         self.generation += 1;
         Ok(())
+    }
+
+    /// Follows a file or folder that was renamed, and says which open files that touched.
+    pub(crate) fn follow(&mut self, moved: &Moved) -> Vec<Followed> {
+        let mut followed = Vec::new();
+        for open in self.active.iter_mut().chain(&mut self.parked) {
+            let Ok(rest) = Path::new(&open.document.path).strip_prefix(&moved.from) else {
+                continue;
+            };
+            // Joining nothing would end the path with a slash.
+            let path = if rest.as_os_str().is_empty() {
+                moved.to.clone()
+            } else {
+                moved.to.join(rest)
+            };
+            let Ok(path) = path.into_os_string().into_string() else {
+                continue;
+            };
+            if let Some((_, relative)) = &mut open.workspace
+                && let Some(rest) = relative.strip_prefix(&moved.from_relative)
+            {
+                *relative = format!("{}{rest}", moved.to_relative);
+            }
+            let document = Arc::make_mut(&mut open.document);
+            followed.push(Followed {
+                from: std::mem::replace(&mut document.path, path.clone()),
+                path,
+                relative_path: open
+                    .workspace
+                    .as_ref()
+                    .map(|(_, relative)| relative.clone()),
+            });
+        }
+        self.generation += 1;
+        followed
+    }
+
+    /// Closes what was inside something that was removed.
+    pub(crate) fn forget(&mut self, removed: &Path) -> Vec<String> {
+        let gone: Vec<String> = self
+            .active
+            .iter()
+            .chain(&self.parked)
+            .map(|open| open.document.path.clone())
+            .filter(|path| Path::new(path).starts_with(removed))
+            .collect();
+        for path in &gone {
+            self.close(Some(path));
+        }
+        gone
     }
 
     /// Closes one file, or every file when no path is given.

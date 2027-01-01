@@ -1,3 +1,4 @@
+mod change;
 pub mod commands;
 mod ignore;
 mod imports;
@@ -9,6 +10,8 @@ mod recent;
 mod scan;
 mod scope;
 mod search;
+
+pub(crate) use change::Moved;
 
 use crate::files::{Document, Session};
 use glimpse_core::read_text;

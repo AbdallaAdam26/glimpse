@@ -46,3 +46,24 @@ pub fn directory(_: &File, path: &Path, name: &str) -> io::Result<bool> {
 pub fn child(_: &File, path: &Path, name: &str, dir: bool) -> io::Result<File> {
     checked(&path.join(name), dir)
 }
+
+pub fn create(_: &File, path: &Path, name: &str, dir: bool) -> io::Result<()> {
+    let path = path.join(name);
+    if dir {
+        return fs::create_dir(path);
+    }
+    OpenOptions::new().write(true).create_new(true).open(path)?;
+    Ok(())
+}
+
+pub fn rename(_: &File, path: &Path, from: &str, to: &str) -> io::Result<()> {
+    let (from, to, same) = (
+        path.join(from),
+        path.join(to),
+        from.to_lowercase() == to.to_lowercase(),
+    );
+    if !same && to.symlink_metadata().is_ok() {
+        return Err(io::ErrorKind::AlreadyExists.into());
+    }
+    fs::rename(from, to)
+}

@@ -105,7 +105,8 @@ export function ExplainPanel(props: Props) {
         {opening && <p className="lead"><Prose text={opening} tones={tones} /></p>}
         {ai?.fits && <p className="fits"><Prose text={ai.fits} tones={tones} /></p>}
         {!ai && !local.summary && !local.steps.length && result.state !== 'loading' &&
-          (!supportsContext(doc.path) ? <p className="quiet">{ready ? 'Glimpse can’t read this language on its own yet. Ask AI to explain it.'
+          (!doc.text.trim() ? <p className="quiet">This file is empty. Start typing and the explanation appears here.</p>
+            : !supportsContext(doc.path) ? <p className="quiet">{ready ? 'Glimpse can’t read this language on its own yet. Ask AI to explain it.'
             : 'Glimpse reads JavaScript, TypeScript, Python, Rust, Go, Java, C, C++ and PHP on its own. For other files, connect an AI model in Settings.'}</p>
             : props.outline && <p className="quiet">There are no functions or types in this file to explain.</p>)}
       </div>

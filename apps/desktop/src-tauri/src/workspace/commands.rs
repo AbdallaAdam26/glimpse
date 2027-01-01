@@ -1,14 +1,14 @@
 pub mod active;
 
 use super::{
-    Listing, Peek, Root, Selection, Workspace,
+    Listing, Peek, Root, Selection, Workspace, change as entries,
     recent::{self, Recent},
     scan::{self, Files},
     search::{self, Results},
 };
 use crate::{
     commands::config_dir,
-    files::{Document, Session},
+    files::{Document, Followed, Session},
 };
 use std::{
     io,
@@ -198,6 +198,74 @@ pub async fn peek_workspace_file(
 ) -> Result<Peek, String> {
     run(app, move |workspace, _| {
         workspace.read()?.peek(&id, &relative_path)
+    })
+    .await
+}
+
+/// Changes the folder while no file is being opened or saved, so open tabs always follow.
+async fn change<T: Send + 'static>(
+    app: AppHandle,
+    action: impl FnOnce(&Workspace, &mut Session) -> io::Result<T> + Send + 'static,
+) -> Result<T, String> {
+    run(app, move |workspace, app| {
+        let state = app.state::<Mutex<Session>>();
+        let mut session = state
+            .lock()
+            .map_err(|_| io::Error::other("File operation unavailable."))?;
+        action(&*workspace.read()?, &mut session)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn create_entry(
+    app: AppHandle,
+    id: String,
+    parent: String,
+    name: String,
+    directory: bool,
+) -> Result<String, String> {
+    change(app, move |workspace, _| {
+        workspace.create(&id, &parent, &name, directory)
+    })
+    .await
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Renamed {
+    relative_path: String,
+    open: Vec<Followed>,
+}
+
+#[tauri::command]
+pub async fn rename_entry(
+    app: AppHandle,
+    id: String,
+    relative_path: String,
+    name: String,
+) -> Result<Renamed, String> {
+    change(app, move |workspace, session| {
+        let moved = workspace.rename(&id, &relative_path, &name)?;
+        let open = session.follow(&moved);
+        Ok(Renamed {
+            relative_path: moved.to_relative,
+            open,
+        })
+    })
+    .await
+}
+
+/// Moves a file or folder to the Trash, and says which open files went with it.
+#[tauri::command]
+pub async fn trash_entry(
+    app: AppHandle,
+    id: String,
+    relative_path: String,
+) -> Result<Vec<String>, String> {
+    change(app, move |workspace, session| {
+        let removed = workspace.remove(&id, &relative_path, entries::trash)?;
+        Ok(session.forget(&removed))
     })
     .await
 }

@@ -148,6 +148,15 @@ function App() {
     return () => window.removeEventListener('keydown', listen, true)
   }, [])
 
+  const actions = {
+    create: files.create, rename: files.rename, unsaved: files.unsavedIn,
+    async trash(path: string) {
+      const problem = await files.trash(path)
+      if (problem) files.report('Couldn’t move ' + fileName(path) + ' to the Trash. ' + problem)
+      return problem
+    },
+  }
+
   const hover = useCallback((lines: Lines | null) => code.current?.show(lines), [])
   const mark = useCallback((things: Thing[]) => code.current?.mark(things), [])
   const peek = (found: Found) => {
@@ -193,7 +202,7 @@ function App() {
 
     <main className="frame">
       {showExplorer && <>
-        <Explorer key={folder.id} folder={folder} current={doc?.relativePath} onOpen={path => void files.open(path)} />
+        <Explorer key={folder.id} folder={folder} current={doc?.relativePath} actions={actions} onOpen={path => void files.open(path)} />
         <Resizer label="Explorer width" side="left" value={preferences.explorerWidth} initial={defaults.explorerWidth} range={limits.explorerWidth}
           onChange={value => update({ explorerWidth: clamp('explorerWidth', Math.min(value, innerWidth * .3)) })} />
       </>}
