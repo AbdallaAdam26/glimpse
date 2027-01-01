@@ -7,13 +7,18 @@ import { contextUpdates } from '../editor/contextUpdates'
 import { definitions, languageOf, type Definition, type Found } from '../editor/definition'
 import { findExportTarget } from '../editor/exports'
 import { readingLanguage, supportsContext } from '../editor/languages'
+import type { Suggestion } from '../editor/suggestions'
 import type { Results } from '../search/search'
 import { explainLocally } from './local'
 import { pictureFor } from './picture'
 import { lead } from './story'
 import { subjectFor } from './subject'
 
-type Source = { folder: string | undefined; path: string; text: string; relativePath?: string }
+type Source = {
+  folder: string | undefined; path: string; text: string; relativePath?: string
+  /** What an open tab holds, which can be newer than the file on disk. */
+  opened: (relativePath: string) => string | undefined
+}
 /** A spot in this file, or in another one when there is a path. */
 type Place = { relativePath?: string; path: string; text: string; line: number; column: number }
 
@@ -38,10 +43,26 @@ function offered(path: string, text: string, name: string, owner?: string) {
   })
 }
 
-const peek = async (id: string, relativePath: string) =>
-  (await invoke<{ text: string }>('peek_workspace_file', { id, relativePath })).text
+const reader = (id: string | undefined, { opened }: Source) => async (relativePath: string) =>
+  opened(relativePath) ?? (await invoke<{ text: string }>('peek_workspace_file', { id, relativePath })).text
 
 const folderOf = (path = '') => path.slice(0, path.lastIndexOf('/') + 1)
+
+/** The names another file lets this one import. */
+export async function namesIn(specifier: string, source: Source): Promise<Suggestion[]> {
+  const { folder: id, relativePath } = source
+  if (!id || !relativePath) return []
+  const [target] = await invoke<Array<string | null>>('resolve_workspace_imports', { id, fromPath: source.path, specifiers: [specifier] })
+  if (!target) return []
+  const other = await reader(id, source)(target)
+  const { state, tree } = read(target, other)
+  const language = tree && languageOf(target, tree)
+  if (!language) return []
+  const top = (item: Definition) => !item.member && !item.source && item.scope.name === 'Script'
+  return [...definitions(state.doc, tree, language)].filter(([name, list]) => list.some(top) &&
+    (language === 'python' ? !name.startsWith('_') : findExportTarget(other, target, name)))
+    .map(([label]) => ({ label, about: 'from ' + specifier, boost: 2 }))
+}
 
 /** Finds the place a name leads to, or says in words why there isn't one. */
 export async function locate(found: Found, source: Source): Promise<Place | string> {
@@ -51,12 +72,13 @@ export async function locate(found: Found, source: Source): Promise<Place | stri
     const line = doc.lineAt(found.at)
     return { path, text, line: line.number, column: found.at - line.from + 1 }
   }
+  const peek = reader(id, source)
   if (!id || !relativePath) return '“' + found.name + '” is in another file. Open the folder to follow it.'
 
   if (found.kind === 'import') {
     const [target] = await invoke<Array<string | null>>('resolve_workspace_imports', { id, fromPath: path, specifiers: [found.specifier] })
     if (!target) return '“' + found.specifier + '” isn’t a file in this folder.'
-    const other = await peek(id, target)
+    const other = await peek(target)
     const { imported } = found
     const only = imported ? offered(target, other, imported) : []
     const spot = imported && findExportTarget(other, target, imported) || (only.length === 1 ? only[0] : { line: 1, column: 1 })
@@ -68,7 +90,7 @@ export async function locate(found: Found, source: Source): Promise<Place | stri
     const matches = files.filter(file => ('/' + file).endsWith('/' + found.ending))
     const target = matches.find(file => folderOf(file) === folderOf(relativePath)) ?? (matches.length === 1 ? matches[0] : undefined)
     if (!target) return matches.length ? 'Several files are called ' + found.ending + '.' : found.ending + ' isn’t in this folder.'
-    return { relativePath: target, path: target, text: await peek(id, target), line: 1, column: 1 }
+    return { relativePath: target, path: target, text: await peek(target), line: 1, column: 1 }
   }
 
   const { name, owner, within } = found
@@ -83,7 +105,7 @@ export async function locate(found: Found, source: Source): Promise<Place | stri
     .sort((a, b) => Number(folderOf(b) === near) - Number(folderOf(a) === near))
   const places: Place[] = []
   for (const file of candidates.slice(0, filesRead)) {
-    const other = file === relativePath ? text : await peek(id, file).catch(() => '')
+    const other = file === relativePath ? text : await peek(file).catch(() => '')
     for (const spot of offered(file, other, name, owner)) places.push({ relativePath: file, path: file, text: other, ...spot })
   }
   const close = places.filter(place => folderOf(place.relativePath) === near)

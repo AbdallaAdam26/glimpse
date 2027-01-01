@@ -41,3 +41,17 @@
 .hint code { font-size: 11.5px }
 .hint-code { white-space: pre-wrap; color: var(--ink-code) }
 .hint small { color: var(--ink-faint); font-size: 11.5px }
+
+/* Suggestions: the name, and what it is */
+.code .cm-tooltip.cm-tooltip-autocomplete { padding: 4px }
+.code .cm-tooltip-autocomplete > ul { max-width: min(440px, 80vw); max-height: 232px; font: 12.5px var(--mono) }
+.code .cm-tooltip-autocomplete > ul > li { display: flex; align-items: baseline; gap: 18px; padding: 4px 8px; border-radius: 6px; line-height: 1.4 }
+.code .cm-tooltip-autocomplete > ul > li[aria-selected] { background: var(--pressed); color: var(--ink) }
+.code .cm-completionLabel { flex: 1; overflow: hidden; text-overflow: ellipsis }
+.code .cm-completionDetail { margin: 0; color: var(--ink-faint); font: 11.5px var(--sans) }
+.code .cm-completionMatchedText { text-decoration: none; font-weight: 600; color: var(--ink) }
+
+/* Code that breaks off */
+.code .cm-lintRange-error { padding: 0; border-radius: 2px; background: color-mix(in srgb, var(--broken) 24%, transparent); text-decoration: underline wavy var(--broken) 1px; text-underline-offset: 4px }
+.code .cm-diagnostic { margin: 0; padding: 9px 12px; border: 0; font: 12.5px/1.5 var(--sans) }
+.code .cm-tooltip-section:not(:first-child) { border-top: 1px solid var(--line) }
