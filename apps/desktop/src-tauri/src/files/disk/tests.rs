@@ -14,7 +14,7 @@ fn fixture() -> (TempDir, Mutex<Session>, String) {
 }
 
 #[test]
-fn external_edits_and_replacements_do_not_grant_saves_or_change_history() {
+fn external_edits_and_replacements_do_not_grant_saves() {
     let (dir, state, path) = fixture();
     let baseline = state.lock().unwrap().generation;
     let disk = "external 🦀\r\n";
@@ -31,12 +31,6 @@ fn external_edits_and_replacements_do_not_grant_saves_or_change_history() {
     let mut session = state.lock().unwrap();
     assert_eq!(session.generation, baseline);
     assert_eq!(session.active.as_ref().unwrap().document.text, "base");
-    let history = session.list_history(&path).unwrap();
-    assert_eq!(history.len(), 1);
-    assert_eq!(
-        session.read_history(&path, &history[0].id).unwrap(),
-        "first"
-    );
     assert!(read(&session, target.to_str().unwrap()).is_err());
     assert!(session.save(&path, "replacement", "bad".into()).is_err());
     assert_eq!(fs::read_to_string(&path).unwrap(), "replacement");
@@ -132,7 +126,8 @@ fn rejects_invalid_oversized_and_nonregular_disk_sources() {
     let (dir, state, path) = fixture();
     for bytes in [&[0xff][..], b"a\0b"] {
         fs::write(&path, bytes).unwrap();
-        assert!(read(&state.lock().unwrap(), &path).is_err());
+        let error = read(&state.lock().unwrap(), &path).unwrap_err();
+        assert!(error.to_string().contains("UTF-8 text"));
         assert_eq!(check(&state, &path, snapshot), Ok(Unavailable));
     }
     fs::File::create(&path)
@@ -171,12 +166,9 @@ fn linked_sources_and_redirected_destinations_fail_closed() {
     assert_eq!(fs::read_to_string(moved).unwrap(), "base");
 }
 
-mod read_only;
-
 #[test]
 fn status_uses_identity_and_bytes_even_with_identical_size_and_timestamp() {
     let (dir, state, path) = fixture();
-    state.lock().unwrap().set_source_read_only(true);
     let stamp = fs::metadata(&path).unwrap().modified().unwrap();
     assert_eq!(check(&state, &path, snapshot), Ok(Unchanged));
     fs::write(&path, "BASE").unwrap();
@@ -197,8 +189,6 @@ fn status_uses_identity_and_bytes_even_with_identical_size_and_timestamp() {
     fs::write(&path, "base").unwrap();
     assert_eq!(check(&state, &path, snapshot), Ok(Replaced));
     let mut session = state.lock().unwrap();
-    assert_eq!(session.list_history(&path).unwrap().len(), 1);
-    session.set_source_read_only(false);
     assert!(session.save(&path, "base", "bad".into()).is_err());
 }
 
@@ -215,7 +205,6 @@ fn status_releases_session_and_discards_results_after_save_or_reopen() {
     });
     assert_eq!(pending, Err(STALE));
     assert_eq!(check(&state, &path, snapshot), Ok(Unchanged));
-    assert_eq!(state.lock().unwrap().list_history(&path).unwrap().len(), 2);
     fs::write(&path, "edit").unwrap();
     let pending = check(&state, &path, |source| {
         let disk = snapshot(source)?;

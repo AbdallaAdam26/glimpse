@@ -1,5 +1,7 @@
 # Git and GitHub
 
+> **Earlier design.** This describes plans or features from before the [simpler desktop app](../apps/desktop/README.md). It is kept for reference.
+
 [Specification](PRODUCT.md) · Git is exclusive to Glimpse. Use local Git capabilities independently of hosting. Prioritize enough GitHub functionality to finish routine collaboration inside Glimpse.
 
 ## Desktop preview

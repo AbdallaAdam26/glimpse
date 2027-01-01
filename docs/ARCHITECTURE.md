@@ -1,5 +1,7 @@
 # Repository and architecture proposal
 
+> **Earlier design.** This describes plans or features from before the [simpler desktop app](../apps/desktop/README.md). It is kept for reference.
+
 [Specification](PRODUCT.md) · Tauri 2 and CodeMirror 6 are selected for desktop. Validate native integration and rendering separately. Do not build separate product engines for desktop and terminal.
 
 [Decision record and desktop comparison](../DECISIONS.md)

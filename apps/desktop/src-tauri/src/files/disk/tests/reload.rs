@@ -2,12 +2,10 @@ use super::*;
 use crate::workspace::Workspace;
 
 #[test]
-fn reviewed_edit_preserves_bytes_history_and_read_only_mode() {
+fn reviewed_edit_preserves_bytes_and_mode() {
     let (_dir, state, path) = fixture();
     let workspace = Workspace::default();
     let mut session = state.lock().unwrap();
-    let id = session.list_history(&path).unwrap().remove(0).id;
-    session.set_source_read_only(true);
     let text = "\u{feff}🦀\r\nnext\rlast\n";
     fs::write(&path, text).unwrap();
     let reviewed = read(&session, &path).unwrap();
@@ -16,16 +14,9 @@ fn reviewed_edit_preserves_bytes_history_and_read_only_mode() {
         .unwrap();
     assert_eq!(doc.path, path);
     assert_eq!(doc.text, text);
-    assert_eq!(session.read_history(&path, &id).unwrap(), "first");
-    assert_eq!(session.list_history(&path).unwrap().len(), 1);
-    assert!(session.source_read_only());
-    assert!(session.save(&path, text, "blocked".into()).is_err());
     assert_eq!(fs::read(&path).unwrap(), text.as_bytes());
-    session.set_source_read_only(false);
     assert!(session.save(&path, "base", "stale".into()).is_err());
     session.save(&path, text, "next".into()).unwrap();
-    let latest = session.list_history(&path).unwrap().remove(0);
-    assert_eq!(session.read_history(&path, &latest.id).unwrap(), text);
 }
 
 #[test]
@@ -50,7 +41,6 @@ fn replacement_with_reviewed_bytes_reopens_and_revokes_pending_copy() {
     assert!(!target.exists());
     assert_eq!(check(&state, &path, snapshot), Ok(Unchanged));
     let mut session = state.lock().unwrap();
-    assert!(session.list_history(&path).unwrap().is_empty());
     assert_eq!(fs::read_to_string(&path).unwrap(), reviewed);
     session.save(&path, &reviewed, "saved".into()).unwrap();
 }
@@ -61,7 +51,6 @@ fn stale_invalid_and_unsafe_requests_never_change_the_session() {
     let workspace = Workspace::default();
     let mut session = state.lock().unwrap();
     let generation = session.generation;
-    let id = session.list_history(&path).unwrap().remove(0).id;
     fs::write(&path, "new\r\n").unwrap();
     for (requested, original, reviewed) in [
         ("other", "base", "new\r\n"),
@@ -100,5 +89,4 @@ fn stale_invalid_and_unsafe_requests_never_change_the_session() {
     reject();
     assert_eq!(session.generation, generation);
     assert_eq!(session.active.as_ref().unwrap().document.text, "base");
-    assert_eq!(session.read_history(&path, &id).unwrap(), "first");
 }

@@ -41,9 +41,7 @@ impl Session {
         };
         let (identity, text) = read_snapshot(resolve()?, SOURCE_LIMIT, resolve)?;
         if text != reviewed {
-            return Err(Error::other(
-                "File changed since review. Compare with disk again.",
-            ));
+            return Err(Error::other("File changed since review."));
         }
         Ok(self.activate(
             Document {

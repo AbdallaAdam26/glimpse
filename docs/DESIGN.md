@@ -1,5 +1,7 @@
 # Reading and interaction
 
+> **Earlier design.** This describes plans or features from before the [simpler desktop app](../apps/desktop/README.md). It is kept for reference.
+
 [Specification](PRODUCT.md) · The code is the main character. Use spacing, alignment, contrast and type weight before adding containers or labels.
 
 ## First frame

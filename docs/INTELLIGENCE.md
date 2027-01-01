@@ -1,5 +1,7 @@
 # Intelligence and rich responses
 
+> **Earlier design.** This describes plans or features from before the [simpler desktop app](../apps/desktop/README.md). It is kept for reference.
+
 [Specification](PRODUCT.md) · The reader should understand a block without constant prompting. Separate preparation from presentation.
 
 ## From selection to explanation

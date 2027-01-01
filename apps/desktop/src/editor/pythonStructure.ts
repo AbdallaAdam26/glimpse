@@ -58,30 +58,6 @@ export function docstring(body: Node) {
   if (value?.name === 'String' && !value.nextSibling) return value
 }
 
-export function pythonRegion(state: EditorState, head: number) {
-  const line = state.doc.lineAt(head)
-  const pos = Math.max(head, line.from + line.text.search(/\S/))
-  let node: Node | null = syntaxTree(state).resolveInner(pos, pos === line.to ? -1 : 1)
-  for (; node; node = node.parent) {
-    const owner = node.name === 'DecoratedStatement'
-      ? node.getChild('FunctionDefinition') ?? node.getChild('ClassDefinition') : node
-    const body = owner?.name === 'Body' ? owner : owner?.getChild('Body')
-    if (!body) continue
-    const range = foldBody(body, state)
-    const literal = docstring(body)
-    if (range && literal) {
-      foldedRanges(state).between(literal.to, literal.to, (from, to) => {
-        if (to === range.to && (from === literal.to || from === range.from)) {
-          range.from = from
-          return false
-        }
-      })
-    }
-    return range
-  }
-  return null
-}
-
 export function visitPython(doc: Text, tree: Tree, visit: (
   name: Node, kind: string, from: number, to: number, body: Node,
 ) => void, includeDecorators = false) {

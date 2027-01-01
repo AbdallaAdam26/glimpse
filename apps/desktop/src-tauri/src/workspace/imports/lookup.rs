@@ -1,17 +1,10 @@
-mod reexport;
-
 use super::{PEEK_LIMIT, Root, Session, Workspace, denied, python, resolve, rust, supported};
-use crate::workspace::{ATTACHMENT_LIMIT, Peek};
+use crate::workspace::Peek;
 use glimpse_core::read_text;
 use same_file::Handle;
 use std::{fs::File, io};
 
 const MAX_IMPORTS: usize = 16;
-
-enum Purpose {
-    Preview,
-    Attachment,
-}
 
 struct Importer<'a> {
     root: &'a Root,
@@ -45,24 +38,16 @@ impl<'a> Importer<'a> {
     }
 
     fn peek(&self, specifier: &str) -> io::Result<Peek> {
-        self.read_with(specifier, Purpose::Preview, read_text)
+        self.read_with(specifier, read_text)
     }
 
     fn read_with(
         &self,
         specifier: &str,
-        purpose: Purpose,
         read: impl FnOnce(&File, u64) -> io::Result<String>,
     ) -> io::Result<Peek> {
         let (relative_path, target) = self.target(specifier)?;
-        let limit = match purpose {
-            Purpose::Preview => PEEK_LIMIT,
-            Purpose::Attachment if relative_path == self.source || target == self.identity => {
-                return Err(denied());
-            }
-            Purpose::Attachment => ATTACHMENT_LIMIT,
-        };
-        let text = read(target.as_file(), limit)?;
+        let text = read(target.as_file(), PEEK_LIMIT)?;
         self.recheck(specifier, &relative_path, &target)?;
         Ok(Peek {
             relative_path,
@@ -84,6 +69,7 @@ impl<'a> Importer<'a> {
 }
 
 impl Workspace {
+    #[cfg(test)]
     pub(in crate::workspace) fn peek_import(
         &self,
         id: &str,
@@ -92,35 +78,6 @@ impl Workspace {
         session: &Session,
     ) -> io::Result<Peek> {
         Importer::new(self.current(id)?, from_path, session)?.peek(specifier)
-    }
-
-    pub(in crate::workspace) fn peek_import_target(
-        &self,
-        id: &str,
-        from_path: &str,
-        specifier: &str,
-        reexport: &str,
-        session: &Session,
-    ) -> io::Result<super::ImportPeek> {
-        let importer = Importer::new(self.current(id)?, from_path, session)?;
-        if session.active_workspace() != Some((id, importer.source.as_str())) {
-            return Err(denied());
-        }
-        importer.reexport(specifier, reexport, read_text)
-    }
-
-    pub(in crate::workspace) fn import_attachment(
-        &self,
-        id: &str,
-        path: &str,
-        specifier: &str,
-        session: &Session,
-    ) -> io::Result<Peek> {
-        Importer::new(self.current(id)?, path, session)?.read_with(
-            specifier,
-            Purpose::Attachment,
-            read_text,
-        )
     }
 
     pub(in crate::workspace) fn resolve_imports(

@@ -48,20 +48,3 @@ export function visitRustScopes(doc: Text, tree: Tree, add: (
 export function rustKey(path: string) {
   return path.replaceAll('r#', '').normalize('NFC')
 }
-
-export function duplicateRustLines(doc: Text, lines: string[], blocked: Set<number>) {
-  const seen = new Map<string, Map<string, number>>()
-  let number = 0
-  for (const row of doc.iterLines()) {
-    number++
-    if (!row.trim()) continue
-    const path = lines[number]
-    let rows = seen.get(path)
-    if (!rows) seen.set(path, rows = new Map())
-    const previous = rows.get(row)
-    if (previous) {
-      blocked.add(previous)
-      blocked.add(number)
-    } else rows.set(row, number)
-  }
-}

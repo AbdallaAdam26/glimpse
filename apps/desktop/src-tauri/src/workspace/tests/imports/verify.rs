@@ -1,4 +1,3 @@
-mod activation;
 mod python;
 mod rust;
 
@@ -31,12 +30,11 @@ impl Project {
 }
 
 #[test]
-fn verifies_from_importer_and_preserves_active_grant_and_history() {
+fn verifies_from_importer_and_preserves_active_grant() {
     let mut p = Project::target("src/helper.ts");
     let original = "export function value() {}";
     let updated = "export function value() { return 1 }";
     p.session.save(&p.source, original, updated.into()).unwrap();
-    let history = p.session.list_history(&p.source).unwrap();
     fs::create_dir(p.root.join("ui")).unwrap();
     fs::write(
         p.root.join("ui/view.tsx"),
@@ -60,11 +58,6 @@ fn verifies_from_importer_and_preserves_active_grant_and_history() {
                 "oops".into()
             )
             .is_err()
-    );
-    assert_eq!(p.session.list_history(&p.source).unwrap().len(), 1);
-    assert_eq!(
-        p.session.read_history(&p.source, &history[0].id).unwrap(),
-        original
     );
     p.session.save(&p.source, updated, original.into()).unwrap();
 }

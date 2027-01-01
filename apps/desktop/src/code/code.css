@@ -1,0 +1,24 @@
+.code { height: 100%; min-width: 0; overflow: hidden }
+
+/* Folding: arrows stay out of the way until the pointer is near them */
+.cm-fold { display: grid; place-items: center; height: 100%; opacity: 0; transition: opacity .12s }
+.cm-fold::before { content: ''; width: 5px; height: 5px; margin-top: -3px; border: solid var(--ink-dim); border-width: 0 1.4px 1.4px 0; transform: rotate(45deg) }
+.cm-fold.closed { opacity: 1 }
+.cm-fold.closed::before { margin: 0 2px 0 0; transform: rotate(-45deg) }
+.cm-gutters:hover .cm-fold { opacity: 1 }
+.cm-fold:hover::before { border-color: var(--ink) }
+
+/* Find in this file */
+.code .cm-panels { border: 0; background: var(--code-back); color: var(--ink) }
+.find { display: grid; gap: 6px; padding: 6px 6px 6px 8px; border-bottom: 1px solid var(--line); font: 12.5px var(--sans) }
+.find:focus { outline: none }
+.find-row { display: flex; align-items: center; gap: 2px }
+.find-row.replace { gap: 6px; padding-left: 30px }
+.find-field { flex: 1; min-width: 0; max-width: 380px; display: flex; align-items: center; gap: 2px; height: 28px; padding-right: 3px; border: 1px solid var(--line-strong); border-radius: 7px; background: rgb(255 255 255 / 4%) }
+.find-field:focus-within { border-color: var(--focus) }
+.find-field input { flex: 1; min-width: 0; height: 100%; padding: 0 9px; border: 0; outline: none; background: none; font: 12px var(--mono) }
+.find-option { min-width: 24px; height: 20px; padding: 0 4px; border-radius: 4px; color: var(--ink-faint); font: 11px var(--mono) }
+.find-option:hover { background: var(--hover); color: var(--ink) }
+.find-option[aria-pressed=true] { background: var(--pressed); color: var(--ink) }
+.find output { min-width: 76px; padding: 0 8px; color: var(--ink-dim); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums }
+.find .icon-button:last-child { margin-left: auto }

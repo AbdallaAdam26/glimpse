@@ -27,9 +27,16 @@ fn cancel_and_failed_open_keep_previous_authorization() {
     let (dir, mut session, path) = fixture();
     assert!(session.open(None).unwrap().is_none());
     let bad = dir.path().join("binary");
+    let missing = session.open(Some(bad.clone())).err().unwrap();
+    assert_eq!(missing.kind(), std::io::ErrorKind::NotFound);
+    assert!(missing.to_string().contains("Choose it again"));
     for bytes in [&[0xff][..], b"x\0y"] {
         fs::write(&bad, bytes).unwrap();
-        assert!(session.open(Some(bad.clone())).is_err());
+        let error = session.open(Some(bad.clone())).err().unwrap();
+        assert!(error.to_string().contains("UTF-8"));
+        if bytes == [0xff] {
+            assert!(error.to_string().contains("convert a copy"));
+        }
     }
     assert!(session.open(Some(dir.path().into())).is_err());
     session.save(&path, "base", "kept".into()).unwrap();
@@ -103,77 +110,6 @@ fn read_only_and_executable_modes_are_respected() {
         fs::metadata(path).unwrap().permissions().mode() & 0o777,
         0o750
     );
-}
-
-#[test]
-fn history_tracks_only_successful_changes_in_reverse_save_order() {
-    let (dir, mut session, path) = fixture();
-    let text = "🦀\r\nα\n";
-    assert!(session.list_history(&path).unwrap().is_empty());
-    session.save(&path, "base", text.into()).unwrap();
-    session.save(&path, text, text.into()).unwrap();
-    session.save(&path, text, "latest".into()).unwrap();
-    assert!(session.save(&path, text, "stale".into()).is_err());
-    fs::write(&path, "external").unwrap();
-    assert!(session.save(&path, "latest", "lost".into()).is_err());
-    let entries = session.list_history(&path).unwrap();
-    assert_eq!(entries.len(), 2);
-    assert_eq!(entries[0].size, text.len());
-    assert_eq!(session.read_history(&path, &entries[0].id).unwrap(), text);
-    assert_eq!(session.read_history(&path, &entries[1].id).unwrap(), "base");
-    assert_eq!(fs::read_to_string(path).unwrap(), "external");
-    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
-}
-
-#[test]
-fn history_clear_is_scoped_and_leaves_the_save_baseline_intact() {
-    let (_dir, mut session, path) = fixture();
-    session.save(&path, "base", "one".into()).unwrap();
-    let id = session.list_history(&path).unwrap().remove(0).id;
-    assert!(session.clear_history("other").is_err());
-    assert_eq!(session.read_history(&path, &id).unwrap(), "base");
-    session.clear_history(&path).unwrap();
-    assert!(session.list_history(&path).unwrap().is_empty());
-    assert!(session.read_history(&path, &id).is_err());
-    assert_eq!(fs::read_to_string(&path).unwrap(), "one");
-    session.save(&path, "one", "two".into()).unwrap();
-    assert!(session.read_history(&path, &id).is_err());
-    let mut fresh = Session::default();
-    fresh.open(Some(path.clone().into())).unwrap();
-    assert!(fresh.list_history(&path).unwrap().is_empty());
-}
-
-#[test]
-fn history_is_available_only_for_the_active_file() {
-    let (dir, mut session, path) = fixture();
-    session.save(&path, "base", "one".into()).unwrap();
-    let id = session.list_history(&path).unwrap().remove(0).id;
-    session.open(None).unwrap();
-    assert!(session.open(Some(dir.path().join("missing"))).is_err());
-    session.open(Some(path.clone().into())).unwrap();
-    assert_eq!(session.read_history(&path, &id).unwrap(), "base");
-
-    let other = dir.path().join("other");
-    fs::write(&other, "other").unwrap();
-    let second = session.open(Some(other)).unwrap().unwrap().path;
-    assert!(session.list_history(&path).is_err());
-    assert!(session.read_history(&path, &id).is_err());
-    assert!(session.clear_history(&path).is_err());
-    assert!(session.list_history(&second).unwrap().is_empty());
-    session.save(&second, "other", "two".into()).unwrap();
-    assert!(session.read_history(&second, &id).is_err());
-    session.open(Some(path.clone().into())).unwrap();
-    assert!(session.list_history(&path).unwrap().is_empty());
-}
-
-#[test]
-fn reopening_a_replacement_at_the_same_path_drops_history() {
-    let (dir, mut session, path) = fixture();
-    session.save(&path, "base", "one".into()).unwrap();
-    fs::rename(&path, dir.path().join("old")).unwrap();
-    fs::write(&path, "one").unwrap();
-    session.open(Some(path.clone().into())).unwrap();
-    assert!(session.list_history(&path).unwrap().is_empty());
 }
 
 #[test]

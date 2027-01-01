@@ -1,5 +1,7 @@
 # Glimpse design system
 
+> **Earlier design.** This describes plans or features from before the [simpler desktop app](../apps/desktop/README.md). It is kept for reference.
+
 **Start at the source.** A reader should be able to name the file, locate the current block and return from an explanation without hunting for their place. Give the strongest contrast to the code and the next consequential action. Use [Silver Folio in Relief](BRAND.md) on launch and identity surfaces. Leave its bevels and shading out of working controls.
 
 [Reading and interaction](DESIGN.md), [personalization](CUSTOMIZATION.md), [approved diagrams](INTELLIGENCE.md#interactive-diagrams--approved-response-design) and [decisions](../DECISIONS.md) govern this guide. The file status and recovery treatments below are implemented. Use the other rules as targets for cross-feature review. Preserve existing themes, overrides, shortcuts and user choices.
@@ -18,12 +20,12 @@ The welcome recording used the same outer frame around a much quieter view. The 
 
 | Layer | Treatment | Behavior |
 | --- | --- | --- |
-| Mac title | 38 pt band, native lights inset 12 pt on each axis, 88 pt reserved before desktop controls | Drag empty space. Keep controls clickable and leave room for the macOS sharing indicator. Other systems keep their standard title bars. |
+| Mac title | 38 pt band, native lights 12 pt from the left and centered at y = 19 pt, 88 pt reserved before desktop controls | At 600 px and above, share the title band with the file controls. Drag empty space. Keep controls clickable and leave room for the macOS sharing indicator. Other systems keep their standard title bars. The current Tauri macOS backend adds the configured vertical value to the button height. A value of 21 produced a 12 pt top margin on the review Mac. Recheck the rendered position when updating the backend. |
 | Outer frame | 93% panel and 7% foreground, with the theme accent fading from near the project. On supported Macs use 76% opacity over native sidebar material. | Only the outer frame picks up the desktop. Increased contrast or reduced transparency gives it a solid base. |
-| Pane | 8 px radius, 4 px channel and 5 px outer inset. The secondary surface mixes 65% background with 35% panel. | Keep the editor opaque. At 760 px or below use a 2 px channel, square edges and no outer inset. |
+| Pane | 8 px radius, 4 px channel and 5 px outer inset. The secondary surface mixes 65% background with 35% panel. | Keep the editor opaque. At 600–760 px use a 3 px channel and 4 px outer inset. Below 600 px use a 2 px channel, square edges and no outer inset. |
 | Navigation | 40 px left rail at 940 × 400 and above. Use 30 px targets on 34 px centers. File rows are at least 26 px high. | Show the active tool with a tint. Place its hint next to the rail. Return the controls to the header in smaller windows. |
 | Type | System UI for controls, 13 px file and folder labels, smaller shortcuts and metadata. Keep the user's editor font independent. | Emphasize selection through weight and fill. Reserve saturated syntax colors for source and semantic details. |
-| Movement | 100–110 ms changes for foreground, fill and shadow. Keep pane resizing synchronous with the pointer. | Never slide the source under a selection. Respect reduced motion. Return focus to the invoking control or source on dismissal. |
+| Movement | Use 100–110 ms hover feedback on ordinary buttons. Paint toggles and selections immediately. Keep pane resizing synchronous with the pointer. | Never slide the source under a selection. Respect reduced motion. Return focus to the invoking control or source on dismissal. |
 
 ### Screen-by-screen rules
 
@@ -110,7 +112,7 @@ Chromium and WebKit comparisons used synthetic production builds in both themes 
 
 | Element | Rule |
 | --- | --- |
-| Type | System UI sans, 14/21 body, 13/19.5 tools, 12/18 secondary, 16/22 section titles. Use 400 for prose, 500 for actions and 600 for names and titles. Reserve 36 px for launch. Code defaults to ui-monospace, Menlo, monospace at 14 px with 1.65 leading. Respect reading settings. |
+| Type | System UI sans, 14/21 body, 13/19.5 tools, 12/18 secondary, 16/22 section titles. Use 400 for prose, 500 for actions and 600 for names and titles. Reserve 36 px for launch. Code defaults to ui-monospace, Menlo, monospace at 14 px with 1.5 leading and 6 px of padding above and below the code. Compact uses 1.4 and Relaxed uses 1.9. Keep the active line marker in the gutter. Show the top focus mark for split panes or when the active number is absent. |
 | Color | Use theme roles bg, panel, ink, dim, line, accent, warning and danger. Default to graphite and silver or paper and charcoal. Keep syntax independent. Aim for at least 4.5:1 text and 3:1 essential marks and focus against adjacent surfaces. Pair color with shape or words. Check both palettes and warn on low-contrast overrides. |
 | Icons and targets | Extend the existing FileIcon outline family. Use a 20-unit grid, 18 px drawing, 1.5-unit round strokes and currentColor. Label the control and hide decorative SVG. Aim for 32–34 px targets, 24 px minimum. Keep uncommon actions named. |
 | Rhythm and depth | Use 2–4 px inside tool groups, 8–12 between groups, 16–24 around sections. Use 5–6 px control corners and 12 px dialogs. Flat code canvas, one hairline between regions, a fine edge and short soft shadow for floating surfaces. |

@@ -2,19 +2,7 @@ use super::*;
 use std::{fs, path::Path};
 use tempfile::tempdir;
 
-fn during_read(extension: &str, specifier: &str, change: impl Fn(&Path)) -> io::Result<Peek> {
-    let preview = simulate_read(extension, specifier, Purpose::Preview, &change);
-    let attachment = simulate_read(extension, specifier, Purpose::Attachment, &change);
-    assert_eq!(preview.is_ok(), attachment.is_ok());
-    preview
-}
-
-fn simulate_read(
-    extension: &str,
-    specifier: &str,
-    purpose: Purpose,
-    change: impl FnOnce(&Path),
-) -> io::Result<Peek> {
+fn during_read(extension: &str, specifier: &str, change: impl FnOnce(&Path)) -> io::Result<Peek> {
     let temp = tempdir().unwrap();
     let dir = temp.path().canonicalize().unwrap().join("project");
     fs::create_dir(&dir).unwrap();
@@ -26,12 +14,8 @@ fn simulate_read(
     session.open(Some(source.clone())).unwrap();
     let importer = Importer::new(&root, source.to_str().unwrap(), &session).unwrap();
     let mut read = false;
-    let expected = match purpose {
-        Purpose::Preview => 512 * 1024,
-        Purpose::Attachment => 128 * 1024,
-    };
-    let result = importer.read_with(specifier, purpose, |file, limit| {
-        assert_eq!(limit, expected);
+    let result = importer.read_with(specifier, |file, limit| {
+        assert_eq!(limit, PEEK_LIMIT);
         let text = read_text(file, limit).unwrap();
         assert_eq!(text, "target\r\n");
         change(&dir);
@@ -107,37 +91,3 @@ fn link_to_the_original_target_is_still_rejected() {
     });
     assert!(result.is_err());
 }
-
-#[test]
-fn reexport_rechecks_both_resolutions_and_forwarding_text_after_read() {
-    let temp = tempdir().unwrap();
-    let dir = temp.path().canonicalize().unwrap().join("project");
-    fs::create_dir(&dir).unwrap();
-    let main = dir.join("main.js");
-    let barrel = dir.join("index.js");
-    fs::write(&main, "import { run } from './index'").unwrap();
-    fs::write(&barrel, "export { run } from './run'").unwrap();
-    fs::write(dir.join("run.ts"), "export const run = () => 1").unwrap();
-    let (root, _) = Root::new(dir.clone()).unwrap();
-    let mut session = Session::default();
-    session.open(Some(main.clone())).unwrap();
-    let importer = Importer::new(&root, main.to_str().unwrap(), &session).unwrap();
-    assert!(importer.reexport("./index", "run", read_text).is_ok());
-    for changed in ["index.js", "index.ts", "run.js", ".gitignore"] {
-        let mut read = false;
-        let result = importer.reexport("./index", "run", |file, limit| {
-            let text = read_text(file, limit)?;
-            read = true;
-            fs::write(dir.join(changed), "run.ts")?;
-            Ok(text)
-        });
-        assert!(read && result.is_err(), "{changed}");
-        if changed == "index.js" {
-            fs::write(&barrel, "export { run } from './run'").unwrap();
-        } else {
-            fs::rename(dir.join(changed), dir.join(format!("old-{changed}"))).unwrap();
-        }
-    }
-}
-
-mod reexport;

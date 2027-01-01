@@ -109,3 +109,13 @@ Glimpse is intended to be a free public project maintained under a personal acco
 **Proposed workflow.** Keep main usable. Open a small issue for a user-visible problem, link a short-lived branch and record the trade-off, evidence and remaining risk in the pull request. For a visual change include a before-and-after capture. Add automated checks when real runnable targets exist. Publish release notes for tested milestones.
 
 **Before publication.** Choose a license, check asset and dependency terms, review tracked files and personal identifiers, verify a fresh checkout and confirm the account and visibility. Never include local credentials, provider transcripts or third-party comparison assets. Publication and a push require a separate explicit action.
+
+## Simpler desktop app · 2026-12-31
+
+**Decision.** The desktop app is three parts: an explorer, the code, and one panel that explains it. Reading comes first, with light editing. Reading levels, themes, profiles, notes, pins, checkpoints, Git comparison and manual AI handoff are removed.
+
+**Why.** The features competed with the one thing people open Glimpse for. One map that pairs each picture with a sentence replaces separate diagram, evidence and relationship views, so casual and technical readers share the same structure.
+
+**Explanations.** Local parsing always works and is free. An AI service adds plain writing after the reader allows a folder or file. A trained model was rejected because it would cost more to build and run without being more accurate.
+
+**What would change this.** A request to replace a full editor. That needs language servers, tabs, a terminal, Git, debugging and extensions, each worth its own decision.
