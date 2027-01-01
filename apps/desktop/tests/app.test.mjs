@@ -1,6 +1,10 @@
+import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { serveApp } from './app.mjs'
+
+const languages = Object.fromEntries(await Promise.all(['shop.go', 'Shop.java', 'shop.php', 'shop.c'].map(async name =>
+  [name, await readFile(new URL('fixtures/languages/' + name, import.meta.url), 'utf8')])))
 
 const answer = { summary: 'Reads one saved entry.', fits: 'The session check relies on it.', steps: [{ from: 2, to: 2, kind: 'do', label: 'Look up', text: 'Looks it up.', exit: null, detail: 'Uses Map.get.' }],
   watch: ['Broken data throws an error.'] }
@@ -33,6 +37,17 @@ test('Glimpse', { concurrency: 4 }, async t => {
     await shown(app.panel.getByRole('heading', { name: 'greet' }))
     assert.equal(await page.getByRole('tree').count(), 0)
     assert.equal(await page.getByRole('button', { name: /^Search / }).count(), 0)
+  })
+
+  scenario('Newer languages are explained and drawn without AI', { files: languages }, async app => {
+    const line = (name, text) => languages[name].split('\n').findIndex(row => row.includes(text)) + 1
+    await app.openFolder()
+    for (const [name, at, seen] of [['shop.go', 'session, ok', 'Find the session'], ['Shop.java', 'mailer.send', 'Choose a user to follow'],
+      ['shop.php', '$sent = []', 'Choose a user to follow'], ['shop.c', 'goto fail', 'so, it jumps to']]) {
+      await app.openFile(name)
+      await app.select(line(name, at))
+      await shown(app.panel.getByText(seen).first())
+    }
   })
 
   scenario('The explorer works from the keyboard', {}, async (app, page) => {

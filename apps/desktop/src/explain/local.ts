@@ -7,8 +7,10 @@ import { rustActions } from '../editor/rustActions'
 import { rustWalkthrough } from '../editor/rustWalkthrough'
 import { walkthroughDefaults } from '../editor/walkthroughDefaults'
 import { walkthroughLoops } from '../editor/walkthroughLoops'
+import { translationOf } from '../editor/translatedContext'
 import type { Choice } from './picture'
 import { answer, assertion, code, condition } from './plain'
+import { writtenSteps } from './steps'
 import type { Subject } from './subject'
 
 export type StepKind = 'do' | 'wait' | 'check' | 'repeat' | 'handle' | 'end' | 'part'
@@ -83,11 +85,15 @@ function firstSentence(text: string) {
 }
 
 function calls(facts: Fact[]) {
-  return unique(facts.filter(fact => fact.kind === 'call').map(fact => fact.label)).filter(name => /^[\w$.:!#]+$/.test(name))
+  return unique(facts.filter(fact => fact.kind === 'call').map(fact => fact.label)).filter(name => /^(?:[\w$.:!#]|->)+$/.test(name))
+}
+
+function named(block: BlockContext) {
+  return [...translationOf(block)?.params.keys() ?? parameters(block.signature)]
 }
 
 function shape(block: BlockContext) {
-  const names = parameters(block.signature)
+  const names = named(block)
   const used = unique([...calls(block.facts).filter(name => !wraps.test(name)),
     ...rustActions(block).actions.flatMap(action => action.kind === 'call' ? action.callee : [])]).slice(0, 3)
   const takes = names.length ? 'Takes ' + list(names.slice(0, 4).map(code)) : ''
@@ -137,7 +143,7 @@ function mentioned(facts: Fact[]) {
 /** Mark the names the block really uses, so they read as code inside a sentence. */
 function marked(text: string, block: BlockContext) {
   if (text.includes('`')) return text
-  const names = unique([block.name, ...parameters(block.signature), ...calls(block.facts), ...mentioned(block.facts)])
+  const names = unique([block.name, ...named(block), ...calls(block.facts), ...mentioned(block.facts)])
     .filter(name => name.length > 2 && /^[\w$.]+$/.test(name))
     .sort((a, b) => b.length - a.length)
   if (!names.length) return text
@@ -254,6 +260,8 @@ function choices(flow: BranchFlow | undefined): Found[] {
 /** One stop per line, so the map keeps the same order as the code beside it. */
 function blockSteps(subject: Subject, block: BlockContext, strict: boolean): Step[] {
   const inside = ({ from }: { from: number }) => from >= subject.from && from <= subject.to
+  const other = translationOf(block)
+  if (other) return writtenSteps(other).filter(inside).map(step => ({ ...step, to: step.from })).sort((a, b) => a.from - b.from)
   const picked = choices(block.branchFlow).filter(inside)
   const taken = new Set(block.branchFlow?.form
     ? [...block.branchFlow.guards.flatMap(guard => [guard.line, guard.exit.line]), block.branchFlow.fallback.line] : [])

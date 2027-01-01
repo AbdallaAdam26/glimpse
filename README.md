@@ -26,7 +26,7 @@ You can also edit, undo, find and save. Glimpse tells you when a file changes on
 
 ### How explanations work
 
-For JavaScript, TypeScript, Python and Rust, Glimpse reads the code on your computer and draws what it does without an account or a connection.
+For JavaScript, TypeScript, Python, Rust, Go, Java, C, C++ and PHP, Glimpse reads the code on your computer and draws what it does without an account or a connection.
 
 For fuller explanations, or other languages, connect an AI service in **Settings**. Use OpenCode Go or any service that supports the OpenAI chat format, including a model on your own computer. Your provider may charge for requests.
 

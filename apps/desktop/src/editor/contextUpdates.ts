@@ -7,6 +7,8 @@ import { pythonAt, pythonContext, pythonNavigation } from './pythonContext'
 import { rustTree } from './rustLanguage'
 import { rustAt, rustContext } from './rustContext'
 import { supportsContext } from './languages'
+import { translatedLanguage } from './moreLanguages'
+import { translatedAt, translatedContext } from './translatedContext'
 import { enclosing } from './enclosing'
 import { rememberContext } from './contextSnapshot'
 
@@ -58,6 +60,15 @@ export function contextUpdates(path: string, publish: (value: BlockContext | nul
           last = fn && { from: fn.from, to: fn.to }
           if (fn && !stub) navigation ??= pythonNavigation(state.doc, tree, path)
           report(fn ? pythonContext(state.doc, fn, revision, tree, stub, navigation) : null)
+        }
+        return true
+      }
+      const language = translatedLanguage(tree)
+      if (language) {
+        const fn = translatedAt(state.doc, tree, language, head)
+        if (!fn || last?.from !== fn.node.from || last?.to !== fn.node.to) {
+          last = fn && { from: fn.node.from, to: fn.node.to }
+          report(fn ? translatedContext(state.doc, tree, language, fn, revision) : null)
         }
         return true
       }

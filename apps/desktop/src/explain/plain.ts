@@ -33,15 +33,20 @@ export function split(text: string, pattern: RegExp) {
   return [...parts, text.slice(start)].map(part => part.trim())
 }
 
-const path = /^[\w$]+(?:\??\.[\w$]+)*$/
-const missing = /^(?:undefined|null|None)$/
+/** Stands in for `->` while a condition is read, so its `>` isn't taken for a comparison. */
+const arrow = '\uE000'
+const path = /^[\w$]+(?:(?:\??\.|\??\uE000)[\w$]+)*$/
+const missing = /^(?:undefined|null|None|nil|NULL|nullptr)$/
 const comparisons: Record<string, [string, string]> = {
   '>': ['is more than ', ''], '<': ['is less than ', ''], '>=': ['is at least ', ''], '<=': ['is at most ', ''],
   '===': ['is ', 'is missing'], '==': ['is ', 'is missing'], is: ['is ', 'is missing'],
   '!==': ['isn’t ', 'isn’t missing'], '!=': ['isn’t ', 'isn’t missing'], 'is not': ['isn’t ', 'isn’t missing'],
 }
 
-function single(text: string, strict: boolean): string | undefined {
+/** What a bare value means as a condition: only yes or no, or also "not zero" as in C. */
+export type Truth = boolean | 'zero'
+
+function single(text: string, strict: Truth): string | undefined {
   const kind = /^typeof\s+([\w$.]+)\s*([!=])==?\s*["'](\w+)["']$/.exec(text)
   if (kind) {
     const article = /^[aeiou]/.test(kind[3]) ? 'an ' : 'a '
@@ -54,26 +59,40 @@ function single(text: string, strict: boolean): string | undefined {
     const no = !!empty[1] !== (empty[3] === 'some')
     return code(empty[2]) + (no ? ' isn’t ' : ' is ') + (empty[3] === 'empty' ? 'empty' : 'missing')
   }
+  const trouble = /^\w*[eE]rr\s*(!=|==)\s*nil$/.exec(text)
+  if (trouble) return trouble[1] === '!=' ? 'something went wrong' : 'nothing went wrong'
+  const given = /^(!\s*)?(isset|empty)\((\$[^()]+)\)$/.exec(text)
+  if (given) return code(given[3]) + (given[1] ? ' isn’t ' : ' is ') + (given[2] === 'isset' ? 'set' : 'empty')
+  const bare = /^(!\s*)?([\w$.\uE000]+)(?:\.|\uE000)(?:isEmpty|empty)\(\)$/.exec(text)
+  if (bare) return code(bare[2]) + (bare[1] ? ' isn’t empty' : ' is empty')
+  const same = /^(!\s*)?([\w$.]+)\.equals\(([^()]+)\)$/.exec(text)
+  if (same) return code(same[2]) + (same[1] ? ' isn’t ' : ' is ') + code(same[3])
   const compared = /^([^<>=!]+?)\s*(===|!==|==|!=|>=|<=|>|<|\bis not\b|\bis\b)\s*([^<>=!]+)$/.exec(text)
   if (compared) {
     const [, left, operator, right] = compared
-    const length = /^([\w$.]+)\.length$/.exec(left)
-    if (length && right === '0' && /^={2,3}$/.test(operator)) return code(length[1]) + ' is empty'
+    const length = /^([\w$.\uE000]+)\.(?:length|(?:length|size)\(\))$/.exec(left) ?? /^(?:len|count|strlen)\(([\w$.\uE000]+)\)$/.exec(left)
+    if (length && right === '0') {
+      if (/^={2,3}$/.test(operator)) return code(length[1]) + ' is empty'
+      if (/^(?:!==?|>)$/.test(operator) && !/\.length$/.test(left)) return code(length[1]) + ' isn’t empty'
+    }
+    if (/^(?:""|'')$/.test(right) && /^[!=]==?$/.test(operator)) return code(left.trim()) + (operator[0] === '!' ? ' isn’t empty' : ' is empty')
     const [words, gone] = comparisons[operator]
     return code(left.trim()) + ' ' + (gone && missing.test(right) ? gone : words + code(right.trim()))
   }
   const negated = /^(?:!|not\s+)(.+)$/.exec(text)
   const value = (negated?.[1] ?? text).trim()
-  const call = /^[\w$.]+\([^()]*\)$/.test(value)
+  const call = /^[\w$.:\uE000]+ ?\([^()]*\)$/.test(value)
   if (!path.test(value) && !call) return
-  if (strict || call || /^(?:\w+\.)*(?:is|has|can|should)(?:[A-Z_]|$)/.test(value)) return code(value) + (negated ? ' isn’t true' : ' is true')
+  if (strict === true || call || /^(?:\w+\.)*(?:is|has|can|should)(?:[A-Z_]|$)/.test(value)) return code(value) + (negated ? ' isn’t true' : ' is true')
   const sized = /^(.+?)\??\.(?:length|size)$/.exec(value)
   if (sized) return code(sized[1]) + (negated ? ' is empty' : ' isn’t empty')
+  if (strict) return code(value) + (negated ? ' is false, zero or missing' : ' isn’t false, zero or missing')
   return code(value) + (negated ? ' is empty or false' : ' has a value')
 }
 
 /** `strict` languages only allow real yes/no values in a condition. */
-export function condition(text: string, strict = false): string | undefined {
+export function condition(text: string, strict: Truth = false): string | undefined {
+  if (text.includes('->')) return condition(text.replaceAll('->', arrow), strict)?.replaceAll(arrow, '->')
   for (const [pattern, word] of [[/\|\||\bor\b/y, ', or '], [/&&|\band\b/y, ', and ']] as const) {
     const parts = split(text, pattern)
     if (parts.length === 1) continue
@@ -100,8 +119,8 @@ export function assertion(macro: string, source: string) {
 }
 
 export function answer(value: string) {
-  if (/^(?:true|True)$/.test(value)) return 'yes'
-  if (/^(?:false|False)$/.test(value)) return 'no'
+  if (/^(?:true|True|TRUE)$/.test(value)) return 'yes'
+  if (/^(?:false|False|FALSE)$/.test(value)) return 'no'
   if (!value || missing.test(value)) return 'nothing'
   const compared = /\s(?:[<>]=?|[!=]==?)\s/.test(value) && !/\|\||&&|\?|=>|\bor\b|\band\b|\bif\b/.test(value)
   const said = compared && condition(value)

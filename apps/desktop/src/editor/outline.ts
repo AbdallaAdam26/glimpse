@@ -1,3 +1,5 @@
+import { declarations } from './declarations'
+import { translatedLanguage } from './moreLanguages'
 import { rustTree } from './rustLanguage'
 import { visitRust } from './rustStructure'
 import type { syntaxTree } from '@codemirror/language'
@@ -9,7 +11,7 @@ type Tree = ReturnType<typeof syntaxTree>
 type Node = Tree['topNode']
 
 const members = new Set(['MethodDeclaration', 'MethodType', 'Property', 'PropertyDeclaration'])
-const declarations = new Map([
+const named = new Map([
   ['FunctionDeclaration', 'function'],
   ['AmbientFunctionDeclaration', 'function'],
   ['ClassDeclaration', 'class'],
@@ -74,9 +76,14 @@ export function visitSymbols(doc: Text, tree: Tree, visit: (item: OutlineItem, f
 
   if (rustTree(tree)) return visitRust(doc, tree, (name, kind, from, to) => add(name, kind, from, to))
   if (pythonTree(tree)) return visitPython(doc, tree, (name, kind, from, to) => add(name, kind, from, to))
+  const language = translatedLanguage(tree)
+  if (language) {
+    for (const { name, kind, node } of declarations(tree, language, node => doc.sliceString(node.from, node.to))) add(name, kind, node.from, node.to)
+    return
+  }
   tree.iterate({
     enter(ref) {
-      const kind = declarations.get(ref.name)
+      const kind = named.get(ref.name)
       if (kind) {
         const node = ref.node
         const name = node.getChild('VariableDefinition') ?? node.getChild('TypeDefinition') ?? node.getChild('String')
