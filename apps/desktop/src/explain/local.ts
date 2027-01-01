@@ -7,6 +7,7 @@ import { rustActions } from '../editor/rustActions'
 import { rustWalkthrough } from '../editor/rustWalkthrough'
 import { walkthroughDefaults } from '../editor/walkthroughDefaults'
 import { walkthroughLoops } from '../editor/walkthroughLoops'
+import type { Choice } from './picture'
 import { answer, assertion, code, condition } from './plain'
 import type { Subject } from './subject'
 
@@ -89,11 +90,11 @@ function shape(block: BlockContext) {
   const names = parameters(block.signature)
   const used = unique([...calls(block.facts).filter(name => !wraps.test(name)),
     ...rustActions(block).actions.flatMap(action => action.kind === 'call' ? action.callee : [])]).slice(0, 3)
-  const takes = names.length ? 'takes ' + list(names.slice(0, 4).map(code)) : 'takes no input'
-  const sentences = [code(block.name) + ' ' + takes + (used.length ? ' and relies on ' + list(used.map(code)) : '') + '.']
+  const takes = names.length ? 'Takes ' + list(names.slice(0, 4).map(code)) : ''
+  const sentences = [used.length ? (takes ? takes + ' and uses ' : 'Uses ') + list(used.map(code)) + '.' : takes ? takes + '.' : 'Needs nothing to start.']
   const waits = block.facts.filter(fact => fact.kind === 'await').length
   const throws = block.facts.some(fact => fact.kind === 'throw')
-  if (waits) sentences.push('It waits for ' + count(waits, 'asynchronous step') + '.')
+  if (waits) sentences.push('It waits ' + (waits === 1 ? 'once' : waits === 2 ? 'twice' : waits + ' times') + ' for something to finish.')
   if (throws) sentences.push('It can stop with an error.')
   return sentences.join(' ')
 }
@@ -275,6 +276,28 @@ function blockSteps(subject: Subject, block: BlockContext, strict: boolean): Ste
 
 const limit = 14
 const brief = 6
+
+/** Says when a step only happens sometimes. */
+export function withChoices(steps: Step[], choices: Choice[], { from, to }: { from: number; to: number }): Step[] {
+  const rest = [...steps]
+  const added: Step[] = []
+  for (const choice of choices) {
+    if (choice.from < from || choice.from > to) continue
+    const index = rest.findIndex(step => step.from === choice.from)
+    const same = rest[index]
+    if (same?.kind === 'check') continue
+    if (same && choice.to === choice.from) {
+      rest[index] = { ...same, text: 'Only if ' + choice.when + ': ' + same.text[0].toLowerCase() + same.text.slice(1) }
+      continue
+    }
+    const first = choice.from + 1
+    const last = Math.max(first, choice.to - 1)
+    added.push({ kind: 'check', label: 'Check', text: 'Checks whether ' + choice.when + '.', from: choice.from, to: choice.from,
+      exit: 'Only then does ' + (choice.to === choice.from ? 'the rest of this line' : 'the code on ' + (first === last ? 'line ' + first : 'lines ' + first + '–' + last)) +
+        ' run.' + (choice.otherwise ? ' If not, it goes to line ' + choice.otherwise + '.' : '') })
+  }
+  return [...rest.filter(step => !added.some(other => other.from === step.from)), ...added].sort((a, b) => a.from - b.from)
+}
 
 /** The short version keeps the turns and results, and drops plain calls first. */
 export function shorten(steps: Step[]) {

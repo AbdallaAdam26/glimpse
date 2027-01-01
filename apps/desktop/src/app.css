@@ -28,6 +28,13 @@
   --code-property: #d6d6da;
   --code-comment: #84848e;
   --code-punctuation: #a2a2ac;
+
+  /* Things in a picture, in the same soft range as the code */
+  --thing-1: #e3bd78;
+  --thing-2: #93b9f4;
+  --thing-3: #ec9d80;
+  --thing-4: #84cba3;
+  --thing-5: #bda6ea;
 }
 
 * { box-sizing: border-box }
@@ -68,9 +75,11 @@ kbd { color: var(--ink-faint); font: 11px var(--sans) }
 }
 .center[data-bare] { border-color: transparent; background: none }
 .center > .code, .center > .home, .center > .empty { flex: 1; min-height: 0 }
-.resizer { flex: none; width: 8px; display: grid; justify-content: center; cursor: col-resize; touch-action: none }
-.resizer::after { content: ''; width: 2px; margin: 10px 0; border-radius: 1px }
-.resizer:hover::after, .resizer:focus-visible::after { background: var(--focus) }
+/* A short grip shows it can be dragged. The area that can be grabbed is wider than it looks. */
+.resizer { position: relative; z-index: 1; flex: none; width: 8px; display: grid; place-content: center; cursor: col-resize; touch-action: none }
+.resizer::before { content: ''; position: absolute; inset: 0 -3px }
+.resizer::after { content: ''; width: 3px; height: 32px; border-radius: 2px; background: rgb(255 255 255 / 17%); transition: height .12s, background .12s }
+.resizer:hover::after, .resizer:active::after, .resizer:focus-visible::after { height: 56px; background: var(--focus) }
 .resizer:focus-visible { outline: none }
 
 /* Controls */
@@ -105,7 +114,7 @@ kbd { color: var(--ink-faint); font: 11px var(--sans) }
 .mark .icon { margin: 1px auto 0 }
 
 /* Explorer */
-.explorer { flex: none; width: var(--explorer); display: flex; flex-direction: column; min-height: 0; user-select: none; -webkit-user-select: none }
+.explorer { flex: none; width: var(--explorer); max-width: 30vw; display: flex; flex-direction: column; min-height: 0; user-select: none; -webkit-user-select: none }
 .explorer-head { flex: none; display: flex; align-items: center; height: 36px; padding: 0 0 0 8px }
 .explorer-head h2 { flex: 1; font-weight: 600; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .explorer-head .icon-button { opacity: 0 }
@@ -123,6 +132,7 @@ kbd { color: var(--ink-faint); font: 11px var(--sans) }
 
 /* Code column */
 .filebar { flex: none; display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 6px 0 14px; border-bottom: 1px solid var(--line) }
+.filebar > .mark { margin-right: 11px }
 .crumbs { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-faint); font-size: 12px }
 .crumbs strong { color: var(--ink); font-weight: 500 }
 .crumbs .icon { display: inline; vertical-align: -2px; margin: 0 3px }

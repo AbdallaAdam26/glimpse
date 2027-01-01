@@ -1,10 +1,10 @@
 # Glimpse
 
-Open some code, highlight a part, and see what it does in plain words beside a map of how it works.
+Open some code, highlight a part, and see what it does in plain words beside a picture of what happens.
 
 **Preview** · [Desktop](apps/desktop/README.md) · [Terminal](apps/terminal/README.md) · [Decisions](DECISIONS.md) · [Third-party credits](THIRD_PARTY.md)
 
-![Glimpse with a folder on the left, a TypeScript file in the middle and a step-by-step explanation on the right](docs/desktop-preview.png)
+![Glimpse with a folder on the left, a TypeScript file in the middle and a picture of what the code does on the right](docs/desktop-preview.png)
 
 ## Try the desktop app
 
@@ -26,7 +26,7 @@ You can also edit, undo, find and save. Glimpse tells you when a file changes on
 
 ### How explanations work
 
-For JavaScript, TypeScript, Python and Rust, Glimpse reads the code on your computer and builds the map without an account or a connection.
+For JavaScript, TypeScript, Python and Rust, Glimpse reads the code on your computer and draws what it does without an account or a connection.
 
 For fuller explanations, or other languages, connect an AI service in **Settings**. Use OpenCode Go or any service that supports the OpenAI chat format, including a model on your own computer. Your provider may charge for requests.
 

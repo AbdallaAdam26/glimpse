@@ -23,13 +23,15 @@ const theme = EditorView.theme({
   '.cm-scroller': { fontFamily: 'var(--mono)', lineHeight: '1.65', overscrollBehavior: 'contain' },
   '.cm-content': { padding: '10px 0 40vh', caretColor: 'var(--ink)' },
   '.cm-line': { padding: '0 20px 0 6px' },
+  // A wrapped line continues further in than it started.
+  '.cm-hang': { paddingLeft: 'calc(6px + var(--hang))', textIndent: 'calc(-1 * var(--hang))' },
   '.cm-cursor': { borderLeftColor: 'var(--ink)', borderLeftWidth: '1.5px' },
   // Solid, so code scrolled sideways passes behind the line numbers.
   '.cm-gutters': { backgroundColor: 'var(--code-back)', border: 'none', color: 'var(--ink-faint)' },
-  '.cm-lineNumbers .cm-gutterElement': { padding: '0 4px 0 16px', minWidth: '44px' },
+  '.cm-lineNumbers .cm-gutterElement': { padding: '0 0 0 10px', minWidth: '32px' },
   '.cm-explained.cm-gutterElement': { boxShadow: 'none' },
   '.cm-lineNumbers .cm-explained': { background: 'linear-gradient(rgb(255 255 255 / 34%), rgb(255 255 255 / 34%)) 6px 0 / 2px 100% no-repeat' },
-  '.cm-foldGutter .cm-gutterElement': { width: '16px', padding: '0', cursor: 'default' },
+  '.cm-foldGutter .cm-gutterElement': { width: '14px', padding: '0', cursor: 'default' },
   '.cm-foldPlaceholder': { margin: '0 4px', padding: '0 6px', border: 'none', borderRadius: '4px', backgroundColor: 'rgb(255 255 255 / 11%)', color: 'var(--ink-dim)' },
   '.cm-guides': {
     backgroundImage: 'repeating-linear-gradient(to right, rgb(255 255 255 / 9%) 0 1px, transparent 1px var(--guide))',
@@ -43,6 +45,7 @@ const theme = EditorView.theme({
   '&.cm-focused .cm-matchingBracket': { backgroundColor: 'rgb(255 255 255 / 12%)', color: 'inherit' },
   '.cm-searchMatch': { backgroundColor: 'rgb(229 192 123 / 24%)', borderRadius: '2px' },
   '.cm-searchMatch-selected': { backgroundColor: 'rgb(229 192 123 / 46%)' },
+  '.cm-thing': { borderBottom: '1.5px solid var(--tone)', paddingBottom: '1px' },
   '.cm-evidence': { backgroundColor: 'var(--lit)', boxShadow: 'inset 2px 0 var(--focus)' },
 }, { dark: true })
 

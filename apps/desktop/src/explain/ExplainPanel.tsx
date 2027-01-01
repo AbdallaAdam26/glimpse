@@ -1,7 +1,8 @@
-import { Fragment, useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import type { Focus } from '../code/CodeView'
 import type { Lines } from '../code/highlight'
 import type { BlockContext } from '../editor/blockContext'
+import { supportsContext } from '../editor/languages'
 import type { OutlineItem } from '../editor/outline'
 import type { Depth } from '../preferences'
 import { command } from '../shortcuts'
@@ -11,7 +12,11 @@ import type { OpenDoc } from '../useDocument'
 import { useAiExplanation, type AiStatus } from './ai'
 import { useConnections, type Link } from './connections'
 import { CodeMap } from './CodeMap'
-import { explainLocally, shorten } from './local'
+import { explainLocally, parameters, shorten, withChoices } from './local'
+import { FitMap } from './FitMap'
+import { choicesIn, pictureFor, type Mark } from './picture'
+import { PictureView } from './PictureView'
+import { lead } from './story'
 import { Prose } from './Prose'
 import { subjectFor, type Subject } from './subject'
 import './explain.css'
@@ -21,7 +26,8 @@ type Props = {
   folder: string | undefined
   focus: Focus
   block: BlockContext | null
-  outline: OutlineItem[]
+  /** Nothing until the file has been read. */
+  outline: OutlineItem[] | null
   depth: Depth
   auto: boolean
   status: AiStatus | undefined
@@ -29,12 +35,15 @@ type Props = {
   onJump: (line: number) => void
   onHover: (lines: Lines | null) => void
   onFollow: (link: Link) => void
+  /** Colors the things in the picture where they appear in the code. */
+  onMarks: (marks: Mark[]) => void
   onConnect: () => void
   onAllow: () => void
   /** Filled in so the keyboard shortcut can ask for an explanation. */
   explain: { current: () => void }
 }
 
+const none: OutlineItem[] = []
 const depths = [{ value: 'simple', label: 'Simple' }, { value: 'deep', label: 'In-depth' }] as const
 
 function rangeText({ kind, from, to }: Subject) {
@@ -43,18 +52,26 @@ function rangeText({ kind, from, to }: Subject) {
 }
 
 export function ExplainPanel(props: Props) {
-  const { doc, folder, focus, block, outline, depth, auto, status, onDepth, onJump, onHover, onFollow, onConnect, onAllow, explain } = props
+  const { doc, folder, focus, block, depth, auto, status, onDepth, onJump, onHover, onFollow, onMarks, onConnect, onAllow, explain } = props
+  const outline = props.outline ?? none
   const subject = useMemo(() => subjectFor(doc.path, doc.text, focus, block, outline), [doc.path, doc.text, focus, block, outline])
   const connections = useConnections(doc, folder, subject.block)
   const local = useMemo(() => explainLocally(subject, outline, doc.path), [subject, outline, doc.path])
   const { result, run, cancel, tooLong } = useAiExplanation({
     doc, folder, subject, connections, depth, status, auto,
   })
+  // The block is published once typing pauses, together with the text it was read from.
+  const picture = useMemo(() => pictureFor(doc.text, doc.path, block), [block])
+  const choices = useMemo(() => picture ? [] : choicesIn(doc.text, doc.path, block), [picture, block])
+  const drawn = subject.kind === 'block' ? picture : undefined
   const scroller = useRef<HTMLDivElement>(null)
   const ai = result.state === 'done' ? result.value : undefined
   const deep = depth === 'deep'
-  const all = ai?.steps.length ? ai.steps : local.steps
+  const all = ai?.steps.length ? ai.steps : subject.block ? withChoices(local.steps, choices, subject) : local.steps
   const steps = deep || ai?.steps.length || subject.kind === 'file' ? all : shorten(all)
+  const tones = drawn?.tones
+  // Notes written in the code say it best. Without them, the picture gives the plainest sentence.
+  const opening = ai?.summary ?? (drawn && !subject.block?.documentation ? lead(drawn) : local.summary)
   const ready = status?.connected && status.allowed
 
   useEffect(() => {
@@ -65,27 +82,32 @@ export function ExplainPanel(props: Props) {
     }
   })
 
+  useEffect(() => {
+    onMarks(drawn?.marks ?? [])
+    return () => onMarks([])
+  }, [drawn, onMarks])
+
   useEffect(() => { scroller.current?.scrollTo({ top: 0 }) }, [doc.path, subject.kind, subject.title])
   // A hovered row can disappear under the pointer, which would leave its lines lit.
   useEffect(() => () => onHover(null), [subject.title, doc.id])
 
   return <section className="explain" aria-label="Explanation">
     <header className="explain-head">
-      <Segmented label="Level of detail" value={depth} options={depths} onChange={onDepth} />
-    </header>
-    <div className="explain-scroll" ref={scroller}>
       <div className="explain-title">
-        <h2>{subject.title.split(/(?<=_)/).map((part, index) => <Fragment key={index}>{index > 0 && <wbr />}{part}</Fragment>)}</h2>
+        <h2 title={subject.title}>{subject.title}</h2>
         <p>{subject.kind === 'lines' && subject.block ? 'in ' + subject.block.name
           : subject.kind === 'lines' ? 'Selection' : rangeText(subject)}</p>
       </div>
-
+      <Segmented label="Level of detail" value={depth} options={depths} onChange={onDepth} />
+    </header>
+    <div className="explain-scroll" ref={scroller}>
       <div className="explain-text" aria-live="polite" aria-busy={result.state === 'loading'}>
-        {(ai?.summary || local.summary) && <p className="lead"><Prose text={ai?.summary ?? local.summary} /></p>}
-        {ai?.fits && <p className="fits"><Prose text={ai.fits} /></p>}
+        {opening && <p className="lead"><Prose text={opening} tones={tones} /></p>}
+        {ai?.fits && <p className="fits"><Prose text={ai.fits} tones={tones} /></p>}
         {!ai && !local.summary && !local.steps.length && result.state !== 'loading' &&
-          <p className="quiet">{ready ? 'Glimpse can’t read this language on its own yet. Ask AI to explain it.'
-            : 'Glimpse reads JavaScript, TypeScript, Python and Rust on its own. Other files need AI.'}</p>}
+          (!supportsContext(doc.path) ? <p className="quiet">{ready ? 'Glimpse can’t read this language on its own yet. Ask AI to explain it.'
+            : 'Glimpse reads JavaScript, TypeScript, Python and Rust on its own. For other files, connect an AI model in Settings.'}</p>
+            : props.outline && <p className="quiet">There are no functions or types in this file to explain.</p>)}
       </div>
 
       {result.state === 'loading' && <p className="working" role="status">
@@ -107,22 +129,17 @@ export function ExplainPanel(props: Props) {
                 Explain {subject.kind === 'file' ? 'this file' : subject.kind === 'block' ? subject.title.length < 24 ? subject.title : 'this' : 'these lines'}
               </Button>)}
 
-      <CodeMap steps={steps} text={doc.text} deep={deep} watch={deep ? ai?.watch : undefined} connections={connections}
-        jump={onJump} hover={onHover} follow={onFollow} />
-      {steps.length < all.length && <button type="button" className="text-button more" onClick={() => onDepth('deep')}>
+      {drawn && <PictureView key={doc.id + subject.title} picture={drawn} text={doc.text} deep={deep} jump={onJump} hover={onHover} />}
+      {(!drawn || ai?.steps.length || ai?.watch.length) &&
+        <CodeMap steps={steps} text={doc.text} deep={deep} watch={deep ? ai?.watch : undefined} jump={onJump} hover={onHover} />}
+      {!drawn && steps.length < all.length && <button type="button" className="text-button more" onClick={() => onDepth('deep')}>
         Show all {all.length} steps</button>}
+      {subject.kind !== 'file' && subject.block && <FitMap name={subject.block.name} takes={parameters(subject.block.signature)} connections={connections}
+        picture={drawn} follow={onFollow} />}
       {connections?.searching && <p className="quiet">Looking through the folder for what uses this…</p>}
       {connections?.partial && <p className="quiet">Some files couldn’t be checked, so more code may use this.</p>}
 
-      {status && !status.connected && <div className="ask">
-            <p>{local.steps.length ? 'Want more than the steps? Connect an AI model to explain why the code is written this way.'
-              : 'Connect an AI model to have this explained in plain words.'}</p>
-            <Button icon="explain" onClick={onConnect}>Connect AI</Button>
-          </div>}
-
-      <p className="source">{ai
-        ? <>Written by {status?.name ?? 'AI'}. Check it against the code. <button type="button" className="text-button" onClick={() => void run(true)}>Explain again</button></>
-        : local.summary || local.steps.length ? 'Read straight from your code, on this computer.' : ''}</p>
+      {ai && <p className="source">Written by {status?.name ?? 'AI'}. Check it against the code. <button type="button" className="text-button" onClick={() => void run(true)}>Explain again</button></p>}
     </div>
   </section>
 }

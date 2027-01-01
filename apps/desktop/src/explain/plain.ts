@@ -67,6 +67,8 @@ function single(text: string, strict: boolean): string | undefined {
   const call = /^[\w$.]+\([^()]*\)$/.test(value)
   if (!path.test(value) && !call) return
   if (strict || call || /^(?:\w+\.)*(?:is|has|can|should)(?:[A-Z_]|$)/.test(value)) return code(value) + (negated ? ' isn’t true' : ' is true')
+  const sized = /^(.+?)\??\.(?:length|size)$/.exec(value)
+  if (sized) return code(sized[1]) + (negated ? ' is empty' : ' isn’t empty')
   return code(value) + (negated ? ' is empty or false' : ' has a value')
 }
 

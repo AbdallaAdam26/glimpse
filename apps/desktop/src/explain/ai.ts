@@ -76,6 +76,7 @@ export function useAiExplanation({ doc, folder, subject, connections, depth, sta
   const key = [status?.provider, status?.baseUrl, status?.model, doc.path, subject.kind, subject.from, depth, subject.code].join('\0')
   const [live, setLive] = useState<{ key: string; result: AiResult }>({ key: '', result: { state: 'idle' } })
   const sequence = useRef(0)
+  const tried = useRef('')
   const ready = !!status?.connected && status.allowed
   const tooLong = subject.code.length > codeLimit
   const settled = !connections?.searching
@@ -90,6 +91,7 @@ export function useAiExplanation({ doc, folder, subject, connections, depth, sta
     if (!ready || tooLong) return
     if (!again && cache.has(key)) return setLive({ key, result: { state: 'done', value: cache.get(key)! } })
     const request = ++sequence.current
+    tried.current = key
     setLive({ key, result: { state: 'loading' } })
     let result: AiResult
     try {
@@ -120,7 +122,8 @@ export function useAiExplanation({ doc, folder, subject, connections, depth, sta
 
   useEffect(() => {
     if (!auto || !ready || !subject.chosen || !settled) return
-    const timer = setTimeout(() => void start.current(), 700)
+    // Once this code has been asked about, stopping or failing is final until the reader asks again.
+    const timer = setTimeout(() => { if (tried.current !== key) void start.current() }, 700)
     return () => clearTimeout(timer)
   }, [auto, ready, settled, subject.chosen, key])
 

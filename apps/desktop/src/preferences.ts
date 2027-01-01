@@ -12,12 +12,16 @@ export type Preferences = {
   panelWidth: number
 }
 
-export const limits = { fontSize: [11, 22], explorerWidth: [160, 420], panelWidth: [280, 620] } as const
+export const limits = { fontSize: [11, 22], explorerWidth: [140, 420], panelWidth: [280, 620] } as const
 
-const defaults: Preferences = {
-  fontSize: 13, wrap: false, depth: 'simple', autoExplain: true,
-  explorer: true, panel: true, explorerWidth: 232, panelWidth: 420,
+export const defaults: Preferences = {
+  fontSize: 13, wrap: true, depth: 'simple', autoExplain: true,
+  explorer: true, panel: true, explorerWidth: 188, panelWidth: 380,
 }
+
+/** Starting sizes changed once. Saved copies of the old ones were never a choice, so they move along. */
+const layout = 2
+const before: Record<string, unknown> = { wrap: false, explorerWidth: 232, panelWidth: 420 }
 
 const key = 'glimpse.preferences'
 
@@ -30,6 +34,7 @@ export function readPreferences(raw: string | null): Preferences {
   const result = { ...defaults }
   try {
     const saved = JSON.parse(raw ?? '{}') as Record<string, unknown>
+    if (saved.layout !== layout) for (const name in before) if (saved[name] === before[name]) delete saved[name]
     for (const name of Object.keys(limits) as Array<keyof typeof limits>) {
       const value = saved[name]
       if (typeof value === 'number' && Number.isFinite(value)) result[name] = clamp(name, value)
@@ -47,6 +52,6 @@ export function readPreferences(raw: string | null): Preferences {
 
 export function usePreferences() {
   const [preferences, set] = useState(() => readPreferences(localStorage.getItem(key)))
-  useEffect(() => localStorage.setItem(key, JSON.stringify(preferences)), [preferences])
+  useEffect(() => localStorage.setItem(key, JSON.stringify({ ...preferences, layout })), [preferences])
   return [preferences, (change: Partial<Preferences>) => set(current => ({ ...current, ...change }))] as const
 }

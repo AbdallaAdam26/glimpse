@@ -26,6 +26,26 @@ export const evidence = StateField.define<DecorationSet>({
   provide: field => EditorView.decorations.from(field),
 })
 
+export type Thing = { from: number; to: number; tone: number }
+export const showThings = StateEffect.define<Thing[]>()
+
+const names = [1, 2, 3, 4, 5].map(tone => Decoration.mark({ class: 'cm-thing', attributes: { 'data-tone': String(tone) } }))
+
+/** Underlines the things in the panel's picture in the colors they have there. */
+export const things = StateField.define<DecorationSet>({
+  create: () => Decoration.none,
+  update(value, tr) {
+    value = value.map(tr.changes)
+    for (const effect of tr.effects) {
+      if (!effect.is(showThings)) continue
+      value = Decoration.set(effect.value.filter(({ to }) => to <= tr.state.doc.length)
+        .map(({ from, to, tone }) => names[tone - 1].range(from, to)), true)
+    }
+    return value
+  },
+  provide: field => EditorView.decorations.from(field),
+})
+
 export const showExplained = StateEffect.define<Lines | null>()
 
 class Explained extends GutterMarker { elementClass = 'cm-explained' }

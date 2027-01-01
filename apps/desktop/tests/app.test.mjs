@@ -46,22 +46,35 @@ test('Glimpse', { concurrency: 4 }, async t => {
     assert.equal(await page.locator('[aria-current]').getAttribute('data-path'), 'src/cache.ts')
   })
 
-  scenario('Resting in a function explains it, draws its choices and shows where it fits', {}, async (app, page) => {
+  scenario('Resting in a function draws what happens and shows where it fits', {}, async (app, page) => {
     await app.openFolder()
     await app.openFile('src/session.ts')
     await shown(app.panel.getByText('This file defines 1 function.'))
     await app.select(5)
     await shown(app.panel.getByRole('heading', { name: 'validateSession' }))
-    const map = app.panel.getByRole('list', { name: 'How it works' })
-    await shown(map.locator('[data-kind=used]'))
-    assert.deepEqual(await map.locator('.said h3').allInnerTexts(), ['Used by', 'Run', 'Check', 'Check', 'Check', 'Answer', 'Uses'])
-    // Each explanation sits level with its picture.
-    for (const row of await map.locator('.stop').all()) {
-      const [node, said] = [await row.locator('.node').boundingBox(), await row.locator('.said').boundingBox()]
-      assert.ok(Math.abs(node.y - said.y) < 2 && said.x > node.x + node.width)
-    }
-    await shown(app.panel.getByRole('button', { name: /middleware\.ts/ }))
-    await app.panel.locator('[data-kind=uses]').getByRole('button', { name: /readCache/ }).click()
+    await shown(app.panel.getByText('Uses key to find session, makes sure it’s complete, then checks whether expiry is later than now.'))
+    const answer = app.panel.getByRole('status')
+    await shown(answer.getByText('expiry is 20 min after now, so it answers yes.'))
+    const now = app.panel.getByRole('slider', { name: 'now' })
+    await now.press('End')
+    await shown(answer.getByText('expiry is 30 min before now, so it answers no.'))
+    // The moment both are the same is a row of its own.
+    await app.panel.getByRole('button', { name: '2:30 PM 2:30 PM No' }).click()
+    await shown(answer.getByText('expiry and now are the same, so it answers no.'))
+    const check = app.panel.locator('.checks').getByRole('button')
+    await check.nth(1).click()
+    await shown(app.panel.getByText('ExpiresAt is missing').or(app.panel.getByText('expiresAt is missing')))
+    await shown(answer.getByText('The answer is no.'))
+    assert.equal(await now.count(), 0)
+    await check.nth(1).click()
+    await shown(now)
+    // The same thing has the same color in the code and in the panel.
+    const color = (locator, property) => locator.first().evaluate((node, property) => getComputedStyle(node)[property], property)
+    assert.equal(await color(page.locator('.cm-thing', { hasText: 'session' }), 'borderBottomColor'),
+      await color(app.panel.locator('.lead code', { hasText: 'session' }), 'color'))
+
+    await shown(app.panel.getByRole('button', { name: /requireAuth.*middleware\.ts/ }))
+    await app.panel.locator('.fit').getByRole('button', { name: /readCache/ }).click()
     await shown(app.panel.getByRole('heading', { name: 'readCache' }))
     await page.getByRole('button', { name: 'Back' }).click()
     await shown(app.panel.getByRole('heading', { name: 'validateSession' }))
@@ -70,17 +83,37 @@ test('Glimpse', { concurrency: 4 }, async t => {
 
   scenario('In-depth adds the exact code, and steps light up and jump to their lines', {}, async (app, page) => {
     await app.openFolder()
-    await app.openFile('src/cache.ts')
-    await app.select(1)
-    await shown(app.panel.getByText('If so, stops and answers nothing.'))
+    await app.openFile('src/middleware.ts')
+    await app.select(3)
+    const step = app.panel.getByRole('button', { name: /If cookie is empty or false\s*Answers no/ })
+    await shown(step)
     assert.equal(await app.panel.locator('.source-row').count(), 0)
     await app.panel.getByRole('button', { name: 'In-depth' }).click()
-    const step = app.panel.getByRole('button', { name: /Checks whether entry is missing/ })
-    await shown(app.panel.locator('.source-row', { hasText: 'if (entry === undefined) return null' }))
+    await shown(app.panel.locator('.source-row', { hasText: 'if (!cookie) return false' }))
     await step.hover()
-    await shown(page.locator('.cm-evidence', { hasText: 'undefined' }))
+    await shown(page.locator('.cm-evidence', { hasText: '!cookie' }))
     await step.click()
-    await shown(page.locator('.cm-activeLine', { hasText: 'undefined' }))
+    await shown(page.locator('.cm-activeLine', { hasText: '!cookie' }))
+  })
+
+  scenario('A loop can be followed one turn at a time', { files: { 'src/send.js': 'function send(users) {\n  for (const user of users) {\n    if (!user.email) continue\n    mail(user)\n  }\n}\n' } }, async (app) => {
+    await app.openFolder()
+    await app.openFile('src/send.js')
+    await app.select(3)
+    const turns = app.panel.getByRole('list', { name: 'Turns of the loop' }).getByRole('listitem')
+    await shown(turns.nth(1))
+    assert.equal(await turns.count(), 2)
+    await app.panel.getByRole('button', { name: 'Leo', exact: true }).click()
+    await shown(app.panel.locator('.trace [data-current]').getByText('user.email is empty or false, so it skips to the next one.'))
+  })
+
+  scenario('Code without a picture still gets its steps', { files: { 'src/pick.js': 'function pick(a) {\n  let b = 0\n  if (a) b = go()\n  return b\n}\n' } }, async (app, page) => {
+    await app.openFolder()
+    await app.openFile('src/pick.js')
+    await app.select(3)
+    await shown(app.panel.getByRole('list', { name: 'How it works' }))
+    await shown(app.panel.getByText('Only if a has a value: runs go.'))
+    assert.equal(await app.panel.locator('.picture').count() + await page.locator('.cm-thing').count(), 0)
   })
 
   scenario('Nothing is sent until an AI is connected and the folder is allowed', {}, async (app, page) => {
@@ -88,7 +121,7 @@ test('Glimpse', { concurrency: 4 }, async t => {
     await app.openFolder()
     await app.openFile('src/cache.ts')
     await app.select(2, 4)
-    await app.panel.getByRole('button', { name: 'Connect AI' }).click()
+    await page.getByRole('button', { name: 'Settings' }).click()
     await page.getByLabel('API key').fill('test-key')
     await page.getByRole('button', { name: 'Connect', exact: true }).click()
     await shown(page.getByRole('button', { name: 'Disconnect' }))
@@ -107,11 +140,23 @@ test('Glimpse', { concurrency: 4 }, async t => {
     assert.ok(request.usedBy.some(line => line.startsWith('src/session.ts:4')))
   })
 
+  scenario('Stopping an answer keeps it stopped', { ai: { connected: true, allowed: true } }, async (app, page) => {
+    await app.openFolder()
+    await app.openFile('src/cache.ts')
+    await app.select(2, 4)
+    // Asked for by hand before Glimpse would have asked by itself.
+    await app.panel.getByRole('button', { name: 'Explain these lines' }).click()
+    await app.panel.getByRole('button', { name: 'Stop', exact: true }).click()
+    await page.waitForTimeout(1100)
+    assert.equal((await app.calls('ai_explain')).length, 1)
+    await shown(app.panel.getByRole('button', { name: 'Explain these lines' }))
+  })
+
   scenario('An answer can be stopped, retried and reused', { ai: { connected: true, allowed: true } }, async (app, page) => {
     await app.openFolder()
     await app.openFile('src/cache.ts')
     await app.select(2, 4)
-    await app.panel.getByRole('button', { name: 'Stop' }).click()
+    await app.panel.getByRole('button', { name: 'Stop', exact: true }).click()
     await shown(app.panel.getByRole('button', { name: 'Explain these lines' }))
     await page.evaluate(() => { desktop.fail.ai_explain = 'Couldn’t reach the AI service.' })
     await app.panel.getByRole('button', { name: 'Explain these lines' }).click()
@@ -287,6 +332,39 @@ test('Glimpse', { concurrency: 4 }, async t => {
     await shown(app.panel.getByText('This file defines', { exact: false }))
   })
 
+  scenario('Both sides can be dragged, and a double-click puts them back', {}, async (app, page) => {
+    await app.openFolder()
+    await app.openFile('src/session.ts')
+    for (const [name, selector, sign] of [['Explorer width', '.explorer', 1], ['Explanation width', '.explain', -1]]) {
+      const divider = page.getByRole('separator', { name })
+      const width = async () => Math.round((await page.locator(selector).boundingBox()).width)
+      const before = await width()
+      const { x, y, height } = await divider.boundingBox()
+      await page.mouse.move(x + 4, y + height / 2)
+      await page.mouse.down()
+      await page.mouse.move(x + 4 + 60 * sign, y + 40, { steps: 5 })
+      await page.mouse.up()
+      assert.equal(await width(), before + 60)
+      await divider.dblclick()
+      assert.equal(await width(), before)
+    }
+  })
+
+  scenario('A file never claims to need AI while it is being read', { files: { 'notes.txt': 'hello\n', 'set.ts': 'x = 1\n' } }, async (app, page) => {
+    await app.openFolder()
+    await page.evaluate(() => {
+      window.said = []
+      new MutationObserver(() => said.push(document.querySelector('.explain')?.innerText ?? '')).observe(document.body, { subtree: true, childList: true, characterData: true })
+    })
+    await app.openFile('src/session.ts')
+    await shown(app.panel.getByText('This file defines 1 function.'))
+    assert.deepEqual(await page.evaluate(() => said.filter(text => /\bAI\b/.test(text))), [])
+    await app.openFile('set.ts')
+    await shown(app.panel.getByText('There are no functions or types in this file to explain.'))
+    await app.openFile('notes.txt')
+    await shown(app.panel.getByText('connect an AI model in Settings', { exact: false }))
+  })
+
   scenario('Side panels hide, resize and stay that way', {}, async (app, page) => {
     await app.openFolder()
     await app.openFile('src/cache.ts')
@@ -309,7 +387,7 @@ test('Glimpse', { concurrency: 4 }, async t => {
     await app.openFile('src/session.ts')
     await app.select(5)
     await shown(app.panel.getByRole('heading', { name: 'validateSession' }))
-    await shown(app.panel.locator('[data-kind=uses]'))
+    await shown(app.panel.locator('.fit'))
     assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.explain-scroll, .topbar, .frame, .filebar')]
       .filter(element => element.scrollWidth > element.clientWidth + 1).map(element => element.className)), [])
     assert.ok((await app.code.boundingBox()).width > 180)
