@@ -6,7 +6,13 @@ Calm, precise, minimal and premium. The product helps people reveal the part of 
 
 ## Selected symbol
 
-Use [Silver Folio](../brand/silver-folio.svg), study 01 in Silver with the Relief finish. Preserve the current outline, triangular turn and diagonal seam. This export is the source for future prototypes. The gallery remains an archive. Wordmark selection and native icon packaging remain open.
+Nocturne, an open curl over a wave, replaces Silver Folio.
+
+- **App icon:** [the Dock version](../brand/nocturne/Nocturne-Dock.svg), scaled to Apple's icon grid (824 of 1024 pixels). This is where the [gradient](../brand/nocturne/Nocturne.svg) belongs.
+- **macOS 26 and later:** [the layered version](../brand/nocturne/Nocturne.icon) avoids the grey frame macOS puts around flat icons. Open it in Icon Composer to edit it. After a change, run `xcrun actool brand/nocturne/Nocturne.icon --compile apps/desktop/src-tauri/icons --app-icon Nocturne --platform macosx --target-device mac --minimum-deployment-target 11.0 --output-partial-info-plist /tmp/nocturne.plist` and keep only the new `Assets.car`.
+- **Inside the app:** only the [white mark](../brand/nocturne/Nocturne-Mono.svg), only on the start screen. It takes the text color, so the chrome stays free of accents.
+
+[Silver Folio](../brand/silver-folio.svg) and the identity gallery remain as an archive.
 
 ## Original exploration brief
 

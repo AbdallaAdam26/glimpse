@@ -58,7 +58,7 @@ Open [index.html](index.html) from a local copy in a browser. No build, provider
 2. Switch to **Trace**, select **readCache**, then open its source. Use **Back** to return.
 3. Compare the missing-session check with the call that decodes JSON. Can you tell which failure the guard handles and which it lets through?
 
-The first prototype explores navigation. Its layout and branding predate the [current design brief](docs/DESIGN.md) and [Silver Folio](brand/silver-folio.svg).
+The first prototype explores navigation. Its layout and branding predate the [current design brief](docs/DESIGN.md) and [Nocturne](brand/nocturne/Nocturne.svg), the current mark.
 
 ## Engineering question
 
