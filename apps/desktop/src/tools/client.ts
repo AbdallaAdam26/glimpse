@@ -3,6 +3,8 @@ import { difference, offsets, toUri, type Capabilities, type Diagnostic, type Wo
 type Message = { id?: number | string | null; method?: string; params?: any; result?: any; error?: { code: number; message: string } }
 type Waiting = { resolve: (value: any) => void; reject: (reason: Error) => void; timer: ReturnType<typeof setTimeout> }
 
+export type Seen = ReadonlyMap<string, string>
+
 export type Hooks = {
   send: (message: string) => void
   onProblems: (uri: string, problems: Diagnostic[]) => void
@@ -161,6 +163,15 @@ export class Client {
   }
 
   text(uri: string) { return this.open.get(uri)?.text }
+
+  /** What the program knows every open file to hold. Its answers are only right for these texts. */
+  seen(): Seen { return new Map([...this.open].map(([uri, { text }]) => [uri, text])) }
+
+  /** Whether an edit was made for the versions that are open now. */
+  fits({ documentChanges }: WorkspaceEdit) {
+    return !documentChanges?.some(change => 'textDocument' in change && change.textDocument.version != null
+      && this.open.has(change.textDocument.uri) && this.open.get(change.textDocument.uri)!.version !== change.textDocument.version)
+  }
 
   /** Forgets files that are no longer open. */
   keep(uris: Set<string>) {

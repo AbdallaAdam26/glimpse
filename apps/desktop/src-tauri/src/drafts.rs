@@ -14,7 +14,8 @@ use std::{
 };
 use tauri::{AppHandle, Manager};
 
-const LIMIT: u64 = 12 * 1024 * 1024;
+/// Room for the largest file twice, as it was and as it is, with some to spare for how it is written down.
+const LIMIT: u64 = 5 * glimpse_core::SOURCE_LIMIT;
 
 #[derive(Serialize, Deserialize, Default, Debug, PartialEq)]
 pub struct Draft {

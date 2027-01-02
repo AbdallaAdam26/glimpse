@@ -111,8 +111,10 @@ export async function startRename(view: EditorView, assist: Assist | undefined) 
       leave()
       if (!newName || newName === before) return
       try {
-        const edit = await ask<WorkspaceEdit | null>(view, assist!, 'textDocument/rename', { position: toPosition(view.state.doc, word!.from), newName })
-        if (edit) await assist!.edit(edit, 'Renamed ' + before + ' to ' + newName)
+        const asking = ask<WorkspaceEdit | null>(view, assist!, 'textDocument/rename', { position: toPosition(view.state.doc, word!.from), newName })
+        const seen = assist!.client.seen()
+        const edit = await asking
+        if (edit) await assist!.edit(edit, 'Renamed ' + before + ' to ' + newName, seen)
         else assist!.tell('“' + before + '” can’t be renamed.')
       } catch (reason) {
         assist!.tell('Couldn’t rename “' + before + '”. ' + (reason as Error).message)
@@ -132,8 +134,10 @@ export async function fixesAt(view: EditorView, assist: Assist, problems: readon
   const range = { start: toPosition(doc, from), end: toPosition(doc, to) }
   const line = (at: number) => doc.lineAt(at).number - 1
   const near = problems.filter(({ range: { start, end } }) => start.line <= line(to) && end.line >= line(from))
-  const found = await ask<Array<CodeAction | Command> | null>(view, assist, 'textDocument/codeAction', { range, context: { diagnostics: near, triggerKind: 1 } })
+  const asking = ask<Array<CodeAction | Command> | null>(view, assist, 'textDocument/codeAction', { range, context: { diagnostics: near, triggerKind: 1 } })
   const { client } = assist
+  const seen = client.seen()
+  const found = await asking
   return (found ?? []).filter(action => !('disabled' in action && action.disabled))
     .sort((a, b) => Number('isPreferred' in b && !!b.isPreferred) - Number('isPreferred' in a && !!a.isPreferred)).slice(0, 14)
     .map(action => ({
@@ -144,7 +148,7 @@ export async function fixesAt(view: EditorView, assist: Assist, problems: readon
           full = await client.request<CodeAction>('codeAction/resolve', action).catch(() => action)
         }
         const { edit } = full as CodeAction
-        if (edit && !await assist.edit(edit, action.title)) return
+        if (edit && !await assist.edit(edit, action.title, seen)) return
         const command = typeof full.command === 'string' ? full as Command : full.command
         if (command) await client.request('workspace/executeCommand', { command: command.command, arguments: command.arguments }, 20_000)
       },

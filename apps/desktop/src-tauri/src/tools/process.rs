@@ -40,8 +40,15 @@ fn end_session(id: u32) {
     }
 }
 
+/// Windows has no sessions to end, so this follows who started whom while the first one still runs.
 #[cfg(windows)]
-fn end_session(_: u32) {}
+fn end_session(id: u32) {
+    let mut command = Command::new("taskkill");
+    command.args(["/F", "/T", "/PID", &id.to_string()]);
+    command.stdout(Stdio::null()).stderr(Stdio::null());
+    detach(&mut command);
+    let _ = command.status();
+}
 
 /// Ends a program from [`detach`] and everything in its session.
 pub fn end(child: &mut Child) {
@@ -194,6 +201,7 @@ pub fn run(command: &mut Command, input: &[u8], time: Duration, limit: u64) -> i
         let problem = scope.spawn(read(Box::new(stderr), 16 * 1024));
         let status = wait(&mut child, time)?;
         // Anything it left running could hold the output open for good.
+        #[cfg(unix)]
         end_session(child.id());
         let out = out.join().unwrap_or_default();
         let problem = problem.join().unwrap_or_default();

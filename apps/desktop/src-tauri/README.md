@@ -14,7 +14,7 @@ Recent folders are stored in `recent.json` in the app's settings folder. The pag
 
 ## Running programs
 
-`tools.rs` starts nothing until the reader has turned on code tools for the open folder. `tools/trust.rs` keeps those folders in `trusted.json`. The page names a language, a Git action or a terminal, never a program, and every request names the folder. Opening another folder or closing the app ends what was started.
+`tools.rs` starts nothing until the reader has turned on code tools for the open folder. `tools/trust.rs` keeps those folders in `trusted.json`, with when each was made, so another folder put at the same path has to be allowed again. The page names a language, a Git action or a terminal, never a program, and every request names the folder. Opening another folder or closing the app ends what was started.
 
 `tools/languages.rs` lists the language servers and formatters. `tools/servers.rs` passes their messages along. `tools/git.rs` takes file names relative to the folder and passes them after `--`. `tools/terminal.rs` runs the reader's own shell, so it can do whatever the reader can.
 

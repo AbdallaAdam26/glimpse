@@ -142,17 +142,49 @@ impl Git {
             all.extend(paths.iter().map(String::as_str));
             self.text(&all, input, time)
         };
-        with(&["add", "--all"], b"", QUICK)?;
-        with(
+        // Only files Git has never seen need adding. Anything else keeps what was staged, in case this fails.
+        let args = ["ls-files", "--others", "-z"];
+        let listing = with(&args, b"", QUICK)?;
+        let new: Vec<&str> = listing
+            .split('\0')
+            .filter(|name| paths.iter().any(|path| path == name))
+            .collect();
+        if !new.is_empty() {
+            let args = ["add", "--intent-to-add", "--"];
+            self.text(&[&args[..], &new].concat(), b"", QUICK)?;
+        }
+        let done = with(
             &["commit", "--quiet", "--only", "--file=-"],
             message.as_bytes(),
             SLOW,
-        )?;
-        Ok(())
+        );
+        if done.is_err() && !new.is_empty() {
+            let _ = self.forget(&new);
+        }
+        done.map(|_| ())
     }
 
+    /// Takes files out of what the next commit holds, and leaves them on disk.
+    fn forget(&self, paths: &[&str]) -> io::Result<()> {
+        let args = [
+            "rm",
+            "--cached",
+            "--force",
+            "--quiet",
+            "--ignore-unmatch",
+            "--",
+        ];
+        self.text(&[&args[..], paths].concat(), b"", QUICK)
+            .map(|_| ())
+    }
+
+    /// Puts a file back as it was committed. One that never was is only forgotten.
     fn restore(&self, relative: &str) -> io::Result<()> {
         check(&[relative.to_owned()])?;
+        let name = format!("HEAD:./{relative}");
+        if !self.run(&["cat-file", "-e", &name], b"", QUICK)?.ok {
+            return self.forget(&[relative]);
+        }
         let args = ["restore", "--source=HEAD", "--staged", "--worktree", "--"];
         self.text(&[&args[..], &[relative]].concat(), b"", QUICK)?;
         Ok(())
@@ -218,6 +250,9 @@ fn plain(said: &str) -> String {
     }
     if has("partial commit during a merge") {
         return "A merge is in progress, so finish this commit in the terminal.".into();
+    }
+    if has("does not have a commit checked out") {
+        return "A file here was replaced by a folder. Commit that in the terminal.".into();
     }
     if has("could not read Username") || has("Permission denied (publickey)") {
         return "Git couldn’t sign in. Run it once in the terminal to sign in.".into();
@@ -519,6 +554,81 @@ mod tests {
         assert_eq!(changes(&git)[0], ("a b.txt".into(), "deleted"));
         git.commit("Remove a", &["a b.txt".into()]).unwrap();
         assert_eq!(changes(&git), [("é.txt".into(), "added")]);
+    }
+
+    #[test]
+    fn a_failed_commit_leaves_what_was_staged_alone() {
+        use std::os::unix::fs::PermissionsExt;
+        let (temp, git) = repository();
+        let at = |name: &str| git.folder.join(name);
+        fs::write(at("a.txt"), "one\n").unwrap();
+        git.commit("Start", &["a.txt".into()]).unwrap();
+        let run = |args: &[&str]| git.text(args, b"", QUICK).unwrap();
+        let hooks = temp.path().join("hooks");
+        fs::create_dir(&hooks).unwrap();
+        let hook = hooks.join("pre-commit");
+        fs::write(&hook, "#!/bin/sh\nexit 1\n").unwrap();
+        fs::set_permissions(&hook, fs::Permissions::from_mode(0o755)).unwrap();
+        fs::write(at("a.txt"), "one\nstaged\n").unwrap();
+        run(&["add", "a.txt"]);
+        fs::write(at("a.txt"), "one\nstaged\nnot staged\n").unwrap();
+        fs::write(at("new.txt"), "new\n").unwrap();
+        let both = ["a.txt".to_owned(), "new.txt".to_owned()];
+
+        run(&["config", "core.hooksPath", hooks.to_str().unwrap()]);
+        assert!(git.commit("x", &both).is_err());
+        assert_eq!(run(&["show", ":./a.txt"]), "one\nstaged\n");
+        assert_eq!(run(&["ls-files"]), "a.txt\n");
+
+        run(&["config", "core.hooksPath", "/dev/null"]);
+        git.commit("x", &both).unwrap();
+        assert!(changes(&git).is_empty());
+        assert_eq!(run(&["show", "HEAD:./new.txt"]), "new\n");
+        assert_eq!(
+            git.original("a.txt").unwrap().unwrap(),
+            "one\nstaged\nnot staged\n"
+        );
+    }
+
+    #[test]
+    fn staged_files_can_be_committed_and_undone() {
+        let (_temp, git) = repository();
+        let at = |name: &str| git.folder.join(name);
+        let run = |args: &[&str]| git.text(args, b"", QUICK).unwrap();
+        fs::write(at("early.txt"), "x").unwrap();
+        run(&["add", "early.txt"]);
+        // Nothing has been committed yet, so there is nothing to go back to.
+        git.restore("early.txt").unwrap();
+        assert_eq!(run(&["ls-files"]), "");
+        for name in ["a.txt", "b.txt"] {
+            fs::write(at(name), "x").unwrap();
+        }
+        git.commit("Start", &["a.txt".into(), "b.txt".into()])
+            .unwrap();
+        run(&["rm", "--quiet", "a.txt"]);
+        git.commit("Remove a", &["a.txt".into()]).unwrap();
+        assert_eq!(run(&["ls-files"]), "b.txt\n");
+
+        fs::write(at("new.txt"), "x").unwrap();
+        run(&["add", "new.txt"]);
+        fs::remove_file(at("new.txt")).unwrap();
+        git.restore("new.txt").unwrap();
+        fs::remove_file(at("early.txt")).unwrap();
+        assert!(changes(&git).is_empty());
+    }
+
+    #[test]
+    fn a_folder_in_place_of_a_file_never_brings_its_contents_along() {
+        let (_temp, git) = repository();
+        let at = |name: &str| git.folder.join(name);
+        fs::write(at("config"), "x").unwrap();
+        git.commit("Start", &["config".into()]).unwrap();
+        fs::remove_file(at("config")).unwrap();
+        fs::create_dir(at("config")).unwrap();
+        fs::write(at("config/.env"), "HIDDEN=1").unwrap();
+        let _ = git.commit("x", &["config".into()]);
+        let held = git.text(&["ls-tree", "-r", "--name-only", "HEAD"], b"", QUICK);
+        assert!(!held.unwrap().contains(".env"));
     }
 
     #[test]

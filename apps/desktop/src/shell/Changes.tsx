@@ -12,12 +12,14 @@ const letters = { added: 'A', modified: 'M', deleted: 'D', conflict: '!' } as co
 const words = { added: 'New', modified: 'Changed', deleted: 'Deleted', conflict: 'Has a conflict' } as const
 
 /** What changed since the last commit, and what to do with it. */
-export function Changes({ folder, status, problem, unsaved, onOpen, onTrash, onDone, onTell }: {
+export function Changes({ folder, status, problem, unsaved, unsavedIn, onOpen, onTrash, onDone, onTell }: {
   folder: string; status: GitStatus | null | undefined; problem: string
   /** How many open files aren't saved, since Git only sees what is on disk. */
   unsaved: number
+  unsavedIn: (relativePath: string) => number
   onOpen: (change: Change) => void
-  onTrash: (relativePath: string) => Promise<unknown>
+  /** Answers with what went wrong, if anything did. */
+  onTrash: (relativePath: string) => Promise<string | undefined>
   /** Files on disk may be different now. */
   onDone: () => Promise<void>
   onTell: (text: string, failed?: boolean) => void
@@ -125,12 +127,15 @@ export function Changes({ folder, status, problem, unsaved, onOpen, onTrash, onD
     {menu && <Menu label={menu.label} at={menu} items={menu.items} onClose={() => setMenu(undefined)} />}
     {undoing && <Dialog label="Undo changes" className="confirm" onClose={() => setUndoing(undefined)}>
       <h2>{undoing.kind === 'added' ? 'Remove ' + fileName(undoing.relativePath) + '?' : 'Undo every change to ' + fileName(undoing.relativePath) + '?'}</h2>
-      <p>{undoing.kind === 'added' ? 'It has never been committed. It goes to the Trash.' : 'It goes back to how it was in the last commit. This can’t be undone.'}</p>
+      <p>{undoing.kind === 'added' ? (unsavedIn(undoing.relativePath) ? 'Edits you haven’t saved will be lost. ' : '') + 'It has never been committed. It goes to the Trash.' : 'It goes back to how it was in the last commit. This can’t be undone.'}</p>
       <div><Button autoFocus onClick={() => setUndoing(undefined)}>Cancel</Button>
         <Button primary onClick={() => {
           setUndoing(undefined)
-          void act('restore', 'Couldn’t undo that.', () => undoing.kind === 'added'
-            ? onTrash(undoing.relativePath) : invoke('git_restore', { id: folder, relativePath: undoing.relativePath }))
+          const { kind, relativePath } = undoing
+          void act('restore', 'Couldn’t undo that.', async () => {
+            // Git may already have been told to add it, and has to forget that too.
+            if (kind !== 'added' || !await onTrash(relativePath)) await invoke('git_restore', { id: folder, relativePath })
+          })
         }}>{undoing.kind === 'added' ? 'Remove' : 'Undo changes'}</Button></div>
     </Dialog>}
   </section>

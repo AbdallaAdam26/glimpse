@@ -67,6 +67,7 @@ impl Terminal {
             flow,
         } = self;
         flow.change(|state| state.1 = true);
+        hang_up(&screen, child.id());
         drop(screen);
         for _ in 0..50 {
             if !matches!(child.try_wait(), Ok(None)) {
@@ -75,6 +76,20 @@ impl Terminal {
             thread::sleep(Duration::from_millis(10));
         }
         process::end(&mut child);
+    }
+}
+
+/// Tells the shell and whatever is in front that the terminal is gone. Shells pass it on to jobs in the background.
+/// Dropping the screen isn't enough, because the thread that reads it still holds it.
+fn hang_up(screen: &File, shell: u32) {
+    use std::os::fd::AsRawFd;
+    // SAFETY: the screen is open, and the shell hasn't been waited for, so its number is still its own.
+    unsafe {
+        let front = libc::tcgetpgrp(screen.as_raw_fd());
+        libc::kill(shell as i32, libc::SIGHUP);
+        if front > 1 && front != shell as i32 {
+            libc::killpg(front, libc::SIGHUP);
+        }
     }
 }
 
@@ -368,6 +383,42 @@ mod tests {
                 .any(|event| event.is_none())
         );
         assert!(terminals.with(id, |_| Ok(())).is_err());
+    }
+
+    #[test]
+    fn closing_ends_jobs_in_the_background() {
+        let terminals = Terminals::default();
+        let (sender, seen) = mpsc::channel();
+        let mut shell = Command::new("/bin/bash");
+        shell.args(["--norc", "--noprofile", "-i"]);
+        let show = move |bytes| drop(sender.send(Some(bytes)));
+        let id = terminals.open(shell, size(80, 24), show, || ()).unwrap();
+        terminals
+            .with(id, |terminal| {
+                (&terminal.screen).write_all(b"sleep 60 &\necho \"job=$!=\"\n")
+            })
+            .unwrap();
+        // The typed line is echoed first, and has no number in it.
+        let (mut all, began) = (String::new(), Instant::now());
+        let job: i32 = loop {
+            assert!(began.elapsed() < Duration::from_secs(10), "{all:?}");
+            if let Ok(Some(bytes)) = seen.recv_timeout(Duration::from_secs(1)) {
+                all.push_str(&String::from_utf8_lossy(&bytes));
+            }
+            let mut parts = all.split("job=").skip(1);
+            if let Some(job) = parts.find_map(|part| part.split_once('=')?.0.parse().ok()) {
+                break job;
+            }
+        };
+        // SAFETY: signal 0 only asks whether the process is there.
+        let running = || unsafe { libc::kill(job, 0) } == 0;
+        assert!(running());
+        terminals.close(id);
+        let began = Instant::now();
+        while running() && began.elapsed() < Duration::from_secs(5) {
+            thread::sleep(Duration::from_millis(20));
+        }
+        assert!(!running());
     }
 
     #[test]

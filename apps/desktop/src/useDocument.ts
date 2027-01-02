@@ -1,7 +1,7 @@
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import type { Kept } from './code/CodeView'
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 
 export type Target = { line: number; column?: number }
@@ -16,6 +16,8 @@ export type OpenDoc = {
   /** What the editor left behind when another tab came forward: undo history, folds, caret and scroll. */
   kept: { current?: Kept; live?: (text: string) => string }
   used: number
+  /** The edits were made on an older version of the file, so they are only saved when the reader says so. */
+  behind?: boolean
 }
 type DiskFile = { path: string; text: string }
 /** A new text for one file, worked out from what it holds now. */
@@ -29,13 +31,15 @@ type Options = {
 }
 type Visit = { relativePath: string; line: number }
 export type DiskState = 'modified' | 'replaced' | 'missing'
-export type Notice = { text: string; disk?: DiskState; failed?: boolean; undo?: () => void }
+export type Notice = { text: string; disk?: DiskState; failed?: boolean; stays?: boolean; undo?: () => void }
 
 const diskText: Record<DiskState, string> = {
   modified: 'This file changed on disk.',
   replaced: 'Another file has replaced this one on disk.',
   missing: 'This file is no longer on disk.',
 }
+
+const behindText = (names: string[]) => names.join(', ') + ' changed on disk after these edits were made. Look them over before you save.'
 
 const tabLimit = 30
 
@@ -54,7 +58,7 @@ export function useDocument(folder: string | undefined, currentLine: () => numbe
   const [notice, setNotice] = useState<Notice>()
   useEffect(() => {
     // Anything that failed, or offers a way back, stays until it is dealt with.
-    if (!notice || notice.failed || notice.disk || notice.undo) return
+    if (!notice || notice.failed || notice.disk || notice.stays || notice.undo) return
     const timer = setTimeout(() => setNotice(undefined), 6000)
     return () => clearTimeout(timer)
   }, [notice])
@@ -69,6 +73,10 @@ export function useDocument(folder: string | undefined, currentLine: () => numbe
   const other = docs.find(item => item.id === tabs.other && item !== doc)
 
   useEffect(() => { showing.current = doc?.path }, [doc?.path])
+  // Work that waits for something must look here afterwards, because typing goes on meanwhile.
+  const latest = useRef(tabs)
+  useLayoutEffect(() => { latest.current = tabs })
+  const now = (id: number) => latest.current.docs.find(item => item.id === id)
   useEffect(() => setTrail({ visits: [], index: -1 }), [folder])
 
   function ask(action: string, about: OpenDoc[], save = false) {
@@ -122,15 +130,18 @@ export function useDocument(folder: string | undefined, currentLine: () => numbe
     setNotice(undefined)
   }
 
+  /** Puts a tab in front. In a split, the two sides keep their places. */
+  const bring = (id: number) => setTabs(current => id === current.active ? current : id === current.other
+    ? { ...current, active: id, other: current.active, right: !current.right } : { ...current, active: id })
+
   /** Brings an open tab forward. */
   async function activate(next: OpenDoc, target?: Target) {
     if (next.id !== doc?.id) {
-      if (autosave && doc && unsaved(doc) && !notice?.disk && !notice?.failed && !await write(doc)) return false
+      if (autosave && doc && unsaved(doc) && !doc.behind && !notice?.disk && !notice?.failed && !await write(doc)) return false
       const switched = await hold(() => operate('Couldn’t switch to ' + fileName(next.path) + '.', async () => {
         await invoke('switch_file', { path: next.path })
-        setTabs(current => next.id === current.other
-          ? { ...current, active: next.id, other: current.active, right: !current.right } : { ...current, active: next.id })
-        setNotice(undefined)
+        bring(next.id)
+        setNotice(next.behind ? { text: behindText([fileName(next.path)]), stays: true } : undefined)
         return true
       }))
       if (!switched) return false
@@ -339,32 +350,54 @@ export function useDocument(folder: string | undefined, currentLine: () => numbe
     })
   }
 
-  async function write({ id, path, original, text }: OpenDoc) {
+  async function store({ id, path, original, text }: OpenDoc) {
+    await invoke('save_file', { path, original, text })
+    edit(id, () => ({ original: text, behind: undefined }))
+    onSaved(path)
+  }
+
+  async function write(item: OpenDoc) {
     return operate('Couldn’t save.', async () => {
-      await invoke('save_file', { path, original, text })
-      edit(id, () => ({ original: text }))
+      await store(item)
       setNotice(undefined)
-      onSaved(path)
       return true
     })
   }
 
   async function save() {
     if (!doc || !unsaved(doc)) return
-    let next = doc
     let untidy = ''
     const text = await tidy?.(doc).catch(reason => { untidy = String(reason instanceof Error ? reason.message : reason); return undefined })
+    let next = now(doc.id)
+    if (!next) return
     if (text !== undefined && text !== doc.text) {
-      next = { ...doc, text: await putText(doc, text) }
+      if (next.text === doc.text) next = { ...next, text: await putText(next, text) }
+      else untidy = 'The file changed while it was being tidied.'
     }
-    if (await write(next) && untidy) setNotice({ text: 'Saved without formatting. ' + untidy })
-    void checkDisk(doc.path)
+    const saving = next
+    // Another tab may have come forward while the formatter was working.
+    const saved = latest.current.active === saving.id ? await write(saving) : await eachTab('Couldn’t save.', () => [saving], store)
+    if (saved && untidy) setNotice({ text: 'Saved without formatting. ' + untidy })
+    if (latest.current.active === saving.id) void checkDisk(saving.path)
+  }
+
+  /** Puts in a text worked out from `item`, unless the file has been edited or closed since. */
+  async function settle(item: OpenDoc, text: string) {
+    const current = now(item.id)
+    if (!current) return
+    if (current.text !== item.text) return setNotice({ text: fileName(item.path) + ' changed while Glimpse was working on it, so it was left alone. Try again.' })
+    await putText(current, text)
   }
 
   /** Gives an open file a new text as one step that can be undone, and answers with what it holds then. */
   async function putText(item: OpenDoc, text: string) {
     const { kept } = item
-    if (kept.live) return kept.live(text)
+    if (kept.live) {
+      const now = kept.live(text)
+      // Only the line endings may differ, which the editor doesn't count as an edit.
+      edit(item.id, () => ({ text: now }))
+      return now
+    }
     if (kept.current) {
       const { replaceText } = await import('./code/CodeView')
       kept.current = { ...kept.current, ...replaceText(kept.current.state, text) }
@@ -381,24 +414,29 @@ export function useDocument(folder: string | undefined, currentLine: () => numbe
    * The others are written to disk, all or none.
    */
   async function changeFiles(changes: FileChange[], label: string): Promise<boolean> {
-    const opened = changes.flatMap(change => {
-      const item = docs.find(item => item.path === change.path || !!item.relativePath && item.relativePath === change.relativePath)
-      return item ? [{ item, text: change.text(item.text) }] : []
-    }).filter(({ item, text }) => text !== item.text)
-    const closed = changes.filter(change => !docs.some(item => item.path === change.path || !!item.relativePath && item.relativePath === change.relativePath))
-    const done = await operate('Nothing was changed.', async () => {
+    // Typing waits, so an open file can't move on between working out a change and making it.
+    const made = await hold(() => operate('Couldn’t make that change.', async () => {
+      const opened: Array<{ item: OpenDoc; text: string }> = []
       const written = []
-      for (const { relativePath, path, text } of closed) {
+      for (const change of changes) {
+        const { relativePath, path, text } = change
+        const item = latest.current.docs.find(item => item.path === path || !!item.relativePath && item.relativePath === relativePath)
+        if (item) {
+          const next = text(item.text)
+          if (next !== item.text) opened.push({ item, text: next })
+          continue
+        }
         if (!relativePath) throw fileName(path) + ' is outside the open folder.'
         const original = (await invoke<{ text: string }>('peek_workspace_file', { id: folder, relativePath })).text
         const next = text(original)
         if (next !== original) written.push({ relativePath, original, text: next })
       }
       if (written.length) await invoke('rewrite_files', { id: folder, changes: written })
-      for (const { item, text } of opened) await putText(item, text)
-      return written
-    })
-    if (!done) return false
+      for (const entry of opened) entry.text = await putText(entry.item, entry.text)
+      return { opened, done: written }
+    }))
+    if (!made) return false
+    const { opened, done } = made
     const count = done.length + opened.length
     if (!count) return true
     const back: FileChange[] = [
@@ -418,32 +456,29 @@ export function useDocument(folder: string | undefined, currentLine: () => numbe
   })
 
   /** Works on tabs one by one, and leaves the one in front where it was. */
-  function eachTab(label: string, items: OpenDoc[], action: (item: OpenDoc) => Promise<void>) {
-    if (!items.length) return Promise.resolve<true | undefined>(true)
+  function eachTab(label: string, pick: (docs: OpenDoc[]) => OpenDoc[], action: (item: OpenDoc) => Promise<void>) {
+    if (!pick(latest.current.docs).length) return Promise.resolve<true | undefined>(true)
     return hold(() => operate(label, async () => {
       try {
-        for (const item of items) {
+        for (const item of pick(latest.current.docs)) {
           await invoke('switch_file', { path: item.path })
           await action(item)
         }
       } finally {
-        if (doc) await invoke('switch_file', { path: doc.path })
+        const front = latest.current.docs.find(item => item.id === latest.current.active)
+        if (front) await invoke('switch_file', { path: front.path })
       }
       return true as const
     }))
   }
 
   async function saveAll() {
-    await eachTab('Couldn’t save every file.', docs.filter(unsaved), async ({ id, path, original, text }) => {
-      await invoke('save_file', { path, original, text })
-      edit(id, () => ({ original: text }))
-      onSaved(path)
-    })
+    await eachTab('Couldn’t save every file.', docs => docs.filter(unsaved), store)
   }
 
   /** Reads files again after something outside the editor may have changed them. Ones with edits are left alone. */
   async function refresh() {
-    await eachTab('Couldn’t read the open files again.', docs.filter(item => !unsaved(item)), async item => {
+    await eachTab('Couldn’t read the open files again.', docs => docs.filter(item => !unsaved(item)), async item => {
       const { path, original, relativePath } = item
       const state = await invoke<string>('check_active_disk', { path })
       if (state !== 'modified' && state !== 'replaced') return
@@ -451,10 +486,11 @@ export function useDocument(folder: string | undefined, currentLine: () => numbe
       const { text } = await invoke<DiskFile>('reload_active_file', {
         path, original, reviewed, workspaceId: relativePath ? folder : null, relativePath: relativePath ?? null,
       })
-      const now = await putText(item, text)
-      edit(item.id, () => ({ original: now }))
+      await putText(item, text)
+      edit(item.id, () => ({ original: text }))
     })
-    if (doc) void checkDisk(doc.path)
+    const front = latest.current.docs.find(item => item.id === latest.current.active)
+    if (front) void checkDisk(front.path)
   }
 
   // Unsaved edits are copied aside after a pause, so a crash can't take them.
@@ -478,24 +514,45 @@ export function useDocument(folder: string | undefined, currentLine: () => numbe
   /** Opens files with the edits they had before a crash. */
   async function restore(drafts: Draft[]) {
     const moved: string[] = []
+    const edited: string[] = []
     for (const { relativePath, original, text } of drafts) {
+      const name = fileName(relativePath)
+      const open = latest.current.docs.find(item => item.relativePath === relativePath)
+      if (open) {
+        // Anything typed since stays one undo away.
+        const behind = open.original !== original || undefined
+        const done = await hold(() => operate('Couldn’t bring back ' + name + '.', async () => {
+          await invoke('switch_file', { path: open.path })
+          bring(open.id)
+          await putText(open, text)
+          edit(open.id, () => ({ behind }))
+          return true
+        }))
+        if (done && unsaved(open) && open.text !== text) edited.push(name)
+        if (done && behind) moved.push(name)
+        continue
+      }
       const file = await operate('Couldn’t open ' + relativePath + '.', () => invoke<DiskFile>('open_workspace_file', { id: folder, relativePath }))
       if (!file) continue
       drafted.current.set(file.path, text)
       const id = ++ids.current
-      const next: OpenDoc = { id, path: file.path, text, original: file.text, initialText: text, relativePath, kept: {}, used: ++uses.current }
+      const behind = file.text !== original || undefined
+      const next: OpenDoc = { id, path: file.path, text, original: file.text, initialText: text, relativePath, kept: {}, used: ++uses.current, behind }
       setTabs(current => ({ ...current, active: id, docs: [...current.docs.filter(item => item.path !== file.path), next] }))
-      if (file.text !== original) moved.push(fileName(relativePath))
+      if (behind) moved.push(name)
     }
-    if (moved.length) setNotice({ text: moved.join(', ') + ' changed on disk after these edits were made. Look them over before you save.' })
+    const said = [moved.length && behindText(moved), edited.length && edited.join(', ') + ' had newer edits here. Undo brings them back.'].filter(Boolean)
+    if (said.length) setNotice({ text: said.join(' '), stays: true })
   }
 
-  const autosaving = useEffectEvent(() => { if (doc && unsaved(doc) && !notice?.disk && !notice?.failed) void write(doc) })
+  // Nothing saves by itself while a question is open or another file is on its way: the answer may be to drop these edits.
+  const waiting = !!asking || replacing > 0
+  const autosaving = useEffectEvent(() => { if (doc && unsaved(doc) && !doc.behind && !waiting && !notice?.disk && !notice?.failed) void write(doc) })
   useEffect(() => {
-    if (!autosave || !doc || !unsaved(doc)) return
+    if (!autosave || waiting || !doc || !unsaved(doc)) return
     const timer = setTimeout(() => autosaving(), 900)
     return () => clearTimeout(timer)
-  }, [autosave, doc?.id, doc?.text, doc?.original])
+  }, [autosave, waiting, doc?.id, doc?.text, doc?.original])
 
   async function saveCopy() {
     if (!doc) return
@@ -556,7 +613,7 @@ export function useDocument(folder: string | undefined, currentLine: () => numbe
   }, [])
 
   return {
-    docs, doc, other, right: !!tabs.right && !!other, beside, changeFiles, saveAll, refresh, restore, dirty: !!doc && unsaved(doc), busy, notice, asking, hold, locked: replacing > 0,
+    docs, doc, other, right: !!tabs.right && !!other, beside, changeFiles, settle, saveAll, refresh, restore, dirty: !!doc && unsaved(doc), busy, notice, asking, hold, locked: replacing > 0,
     change, create, rename, trash, unsavedIn, open, openFile, select, cycle, close, closeAll, save, saveCopy, reload, confirmDiscard,
     report: (text: string) => setNotice({ failed: true, text }),
     tell: (text: string) => setNotice({ text }),

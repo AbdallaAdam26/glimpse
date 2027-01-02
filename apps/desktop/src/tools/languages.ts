@@ -1,5 +1,5 @@
 import { Channel, invoke } from '@tauri-apps/api/core'
-import { Client } from './client'
+import { Client, type Seen } from './client'
 import { editsByFile, toPath, toUri, type Diagnostic, type TextEdit, type WorkspaceEdit } from './protocol'
 
 type Found = { name: string; key: string; root: string; folder: string; identifier: string; program: string | null; install: string }
@@ -13,7 +13,7 @@ export type Snapshot = { files: ReadonlyMap<string, FileTools>; problems: Readon
 type Running = { client: Client; server?: number; state: FileTools['state']; reason?: string; began: number; restarted: boolean }
 export type LanguageHooks = {
   /** Makes a change a program asked for. Answers whether it was made. */
-  onEdit: (edits: Map<string, TextEdit[]>) => Promise<boolean>
+  onEdit: (edits: Map<string, TextEdit[]>, seen: Seen) => Promise<boolean>
 }
 
 const empty: Snapshot = { files: new Map(), problems: new Map() }
@@ -102,7 +102,7 @@ export class Languages {
       onProblems: (uri, problems) => this.report(toPath(uri), problems),
       onEdit: async (edit: WorkspaceEdit) => {
         const edits = editsByFile(edit)
-        return !!edits && this.hooks.onEdit(edits)
+        return !!edits && client.fits(edit) && this.hooks.onEdit(edits, client.seen())
       },
       onRefresh: () => { this.asked.clear(); this.pullSoon() },
     })
@@ -127,7 +127,8 @@ export class Languages {
       const waiting = early ?? []
       early = undefined
       waiting.forEach(post)
-      if (this.ended) void invoke('stop_language', { server })
+      // Glimpse may have closed the folder or started over while this one was still on its way.
+      if (this.ended || this.running.get(found.key) !== running) void invoke('stop_language', { server }).catch(() => {})
     }, reason => events.onmessage({ kind: 'stopped', reason: String(reason) }))
     client.ready.then(() => {
       if (this.running.get(found.key) !== running) return

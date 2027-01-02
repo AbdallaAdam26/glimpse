@@ -18,8 +18,10 @@ const range = (line, from, to, last = line) => ({ start: { line, character: from
 
 test('Addresses go there and back', () => {
   for (const path of ['/work/a b/ü#?.ts', '/work/100%/x.ts']) assert.equal(app.toPath(app.toUri(path)), path)
-  assert.equal(app.toPath(app.toUri('C:\\work\\a.ts')), 'C:\\work\\a.ts')
-  assert.equal(app.toPath('file:///c%3A/work/a.ts'), 'C:\\work\\a.ts')
+  const long = '\\\\?\\C:\\work\\a.ts'
+  assert.equal(app.toUri(long), 'file:///C%3A/work/a.ts')
+  assert.equal(app.toPath(app.toUri(long)), long)
+  assert.equal(app.toPath('file:///c%3A/work/a.ts'), long)
   assert.equal(app.toPath('untitled:1'), '')
 })
 
@@ -75,6 +77,11 @@ test('A client greets, syncs small changes and answers questions', async () => {
   client.sync('file:///work/a.ts', 'typescript', 'one\nt2o')
   assert.deepEqual(sent.at(-1).params.contentChanges, [{ range: range(1, 1, 2), text: '2' }])
   assert.equal(sent.filter(({ method }) => method === 'textDocument/didChange').length, 1)
+  const edit = version => ({ documentChanges: [{ textDocument: { uri: 'file:///work/a.ts', version }, edits: [] }] })
+  assert.deepEqual([1, 2, null].map(version => client.fits(edit(version))), [false, true, true])
+  const known = client.seen()
+  client.sync('file:///work/a.ts', 'typescript', 'new')
+  assert.equal(known.get('file:///work/a.ts'), 'one\nt2o', 'what was known stays as it was')
   say({ id: 'q', method: 'workspace/configuration', params: { items: [{}, {}] } })
   say({ id: 9, method: 'workspace/applyEdit', params: { edit: {} } })
   say({ id: 10, method: 'custom/thing' })
@@ -88,7 +95,7 @@ test('A client greets, syncs small changes and answers questions', async () => {
 })
 
 test('Tasks come from what the project keeps', () => {
-  const files = new Map([['package.json', '{"scripts":{"dev":"vite","a b":"x"}}'], ['Makefile', 'X := 1\nbuild: a\n\tcc\n.PHONY: build\n']])
+  const files = new Map([['package.json', '{"scripts":{"dev":"vite","a b":"x","--help":"y"}}'], ['Makefile', 'X := 1\nbuild: a\n\tcc\n.PHONY: build\n']])
   const tasks = app.tasksIn(files, path => path === 'pnpm-lock.yaml').map(({ command }) => command)
   assert.deepEqual(tasks, ['pnpm run dev', "pnpm run 'a b'", 'pnpm install', 'make build'])
   assert.deepEqual(app.tasksIn(new Map([['package.json', 'not json']]), () => false).map(({ command }) => command), ['npm install'])
@@ -114,6 +121,7 @@ test('Output that names a place leads there', () => {
 test('Replacing only touches lines that are still the same', () => {
   const match = (line, from, text) => ({ line, from, to: from + 1, text, replacement: 'XY' })
   assert.equal(app.replaceMatches('a a\r\nb\na', [match(1, 0, 'a a'), match(1, 2, 'a a'), match(3, 0, 'a')]), 'XY XY\r\nb\nXY')
+  assert.equal(app.replaceMatches('a\rb\n\na', [match(1, 0, 'a\rb'), match(3, 0, 'a')]), 'XY\rb\n\nXY')
   assert.throws(() => app.replaceMatches('b', [match(1, 0, 'a')]), /changed since/)
   assert.throws(() => app.replaceMatches('a', [match(5, 0, 'a')]), /changed since/)
 })

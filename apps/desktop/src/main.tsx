@@ -29,13 +29,14 @@ import { Settings } from './shell/Settings'
 import { Tabs } from './shell/Tabs'
 import { useTasks } from './shell/useTasks'
 import { command, mac, shift, shortcutFor } from './shortcuts'
-import { applyEdits, editsByFile, symbolKind, toPath, type DocumentSymbol, type Location, type TextEdit } from './tools/protocol'
+import type { Seen } from './tools/client'
+import { applyEdits, editsByFile, symbolKind, toPath, toUri, type DocumentSymbol, type Location, type TextEdit } from './tools/protocol'
 import { problemGroups, useGroups } from './tools/uses'
 import { useAuthors, useGit } from './tools/useGit'
 import { useTools } from './tools/useTools'
 import { Button, Dialog, IconButton } from './ui/controls'
 import { Icon } from './ui/icons'
-import { fileName, unsaved, useDocument, type Draft, type OpenDoc } from './useDocument'
+import { fileName, unsaved, useDocument, type Draft, type FileChange, type OpenDoc } from './useDocument'
 import './app.css'
 
 const CodeView = lazy(() => import('./code/CodeView'))
@@ -69,7 +70,8 @@ function App() {
   const [uses, setUses] = useState<{ name: string; groups: Group[] }>()
   const [running, setRunning] = useState<{ x: number; y: number; items: MenuItem[] }>()
   const [drafts, setDrafts] = useState<Draft[]>([])
-  const [moved, setMoved] = useState<{ name: string; edits: Map<string, TextEdit[]> }>()
+  const entered = useRef('')
+  const [moved, setMoved] = useState<{ name: string; changes: FileChange[] }>()
   const [waived, setWaived] = useState('')
   const [skipped, setSkipped] = useState(skippedTools)
   const [installing, setInstalling] = useState('')
@@ -88,7 +90,7 @@ function App() {
   })
   const { doc, other, docs, dirty, busy, notice, asking } = files
   useLayoutEffect(() => { front.current = doc?.id })
-  const tools = useTools(folder?.id, docs, edits => changeAll(edits, 'Changed'))
+  const tools = useTools(folder?.id, docs, (edits, seen) => changeAll(edits, 'Changed', seen))
   const git = useGit(tools.on ? folder?.id : undefined, [doc?.relativePath, other?.relativePath])
   const authors = useAuthors(tools.on && git.status ? folder?.id : undefined, doc?.relativePath, doc?.text, preferences.authors)
   const changed = useMemo(() => new Map(git.status?.changes.map(({ relativePath, kind }) => [relativePath, kind])), [git.status])
@@ -125,7 +127,9 @@ function App() {
         setMoved(undefined)
         setDrafts([])
         update({ explorer: true })
-        invoke<Draft[]>('waiting_drafts', { id: next.id }).then(setDrafts, ignore)
+        entered.current = next.id
+        // An answer about a folder that was left again must not land in this one.
+        invoke<Draft[]>('waiting_drafts', { id: next.id }).then(found => { if (entered.current === next.id) setDrafts(found) }, ignore)
       })
     } catch (reason) {
       files.report('Couldn’t open that folder. ' + reason)
@@ -173,8 +177,16 @@ function App() {
   }
 
   /** Makes changes a language tool worked out, in every file they touch. */
-  function changeAll(edits: Map<string, TextEdit[]>, label: string) {
-    return files.changeFiles([...edits].map(([path, list]) => ({ path, relativePath: relative(path), text: before => applyEdits(before, list) })), label)
+  function changeAll(edits: Map<string, TextEdit[]>, label: string, seen?: Seen) {
+    return files.changeFiles([...edits].map(([path, list]) => fitted(path, list, seen?.get(toUri(path)))), label)
+  }
+
+  /** Edits point at places in one version of a file, so they are never put into another one. */
+  function fitted(path: string, edits: TextEdit[], seen?: string): FileChange {
+    return { path, relativePath: relative(path), text(before) {
+      if (seen !== undefined && seen !== before) throw fileName(path) + ' changed meanwhile. Try again.'
+      return applyEdits(before, edits)
+    } }
   }
 
   async function tidy({ path, relativePath, text }: OpenDoc): Promise<string | undefined> {
@@ -197,7 +209,7 @@ function App() {
     try {
       const text = await tidy(doc)
       if (text === undefined) files.tell('There is no formatter for this file yet.')
-      else if (text !== doc.text) code.current?.replace(text)
+      else if (text !== doc.text) await files.settle(doc, text)
     } catch (reason) {
       files.report('Couldn’t format. ' + String(reason instanceof Error ? reason.message : reason))
     }
@@ -228,10 +240,10 @@ function App() {
     if (known?.state !== 'ready' || !known.client) return
     return {
       client: known.client, uri: known.uri, identifier: known.identifier, tell: files.tell,
-      async edit(edit, label) {
+      async edit(edit, label, seen) {
         const edits = editsByFile(edit)
         if (!edits) { files.tell('That change also moves files, which Glimpse doesn’t do for you.'); return false }
-        return changeAll(edits, label)
+        return changeAll(edits, label, seen)
       },
       uses: (at, name) => void showUses(item.path, at, name),
     }
@@ -411,12 +423,19 @@ function App() {
     create: files.create, unsaved: files.unsavedIn,
     async rename(path: string, name: string) {
       const to = [...path.split('/').slice(0, -1), name].join('/')
+      const open = new Map(docs.map(({ path, text }) => [path, text]))
       const edits = root && !/[\\/:]/.test(name) ? await tools.languages?.renaming(root + path, root + to) : undefined
+      // The card can wait a long while, so it remembers what each file held when the edits were worked out.
+      const changes = await Promise.all([...edits ?? []].map(async ([file, list]) => {
+        const relativePath = relative(file)
+        const held = open.get(file) ?? (relativePath && folder
+          ? await invoke<{ text: string }>('peek_workspace_file', { id: folder.id, relativePath }).then(({ text }) => text, () => undefined) : undefined)
+        const inside = file === root + path || file.startsWith(root + path + '/')
+        return held === undefined ? undefined : fitted(inside ? root + to + file.slice((root + path).length) : file, list, held)
+      }))
       const problem = await files.rename(path, name)
-      if (!problem && root && edits?.size) {
-        setMoved({ name, edits: new Map([...edits].map(([file, list]) =>
-          [file === root + path || file.startsWith(root + path + '/') ? root + to + file.slice((root + path).length) : file, list])) })
-      }
+      const known = changes.filter(change => change !== undefined)
+      if (!problem && known.length) setMoved({ name, changes: known })
       if (!problem) git.refresh()
       return problem
     },
@@ -520,7 +539,7 @@ function App() {
         </div>
         {side === 'search' && <FindEverywhere key={folder.id} folder={folder.id} query={query} turn={writes} onQuery={setQuery}
           onOpen={(path, target) => void files.open(path, target)} onReplace={replaceIn} />}
-        {side === 'changes' && (tools.on ? <Changes key={folder.id} folder={folder.id} status={git.status} problem={git.problem} unsaved={docs.filter(unsaved).length}
+        {side === 'changes' && (tools.on ? <Changes key={folder.id} folder={folder.id} status={git.status} problem={git.problem} unsaved={docs.filter(unsaved).length} unsavedIn={files.unsavedIn}
           onOpen={({ relativePath, kind }) => {
             if (kind === 'modified') reviewing.current = relativePath
             void files.open(relativePath).then(() => setFocus(focus => ({ ...focus })))
@@ -539,6 +558,10 @@ function App() {
           <button type="button" className="line-button" title="Go to line (⌃G)" onClick={() => code.current?.goTo()}>Line {focus.line}</button>
           {problemCount > 0 && <button type="button" className="line-button problems" title={'Problems (' + command + '⇧M)'} onClick={() => setBelow(below === 'problems' ? undefined : 'problems')}>
             <Icon name="problem" size={13} />{problemCount}</button>}
+          {folder && <IconButton icon="run" label="Run" onClick={event => {
+            const { left, bottom } = event.currentTarget.getBoundingClientRect()
+            void chooseTask({ x: left, y: bottom + 4 })
+          }} />}
           {docs.length > 1 && <IconButton icon="split" label={other ? 'Show one file' : 'Show two files side by side'} shortcut={command + '\\'} aria-pressed={!!other} onClick={() => void files.beside()} />}
           <IconButton icon="search" label="Find in this file" shortcut={command + 'F'} onClick={() => code.current?.find()} />
         </div>}
@@ -576,8 +599,8 @@ function App() {
             <p>Glimpse closed before you saved {drafts.slice(0, 3).map(({ relativePath }) => fileName(relativePath)).join(', ')}{drafts.length > 3 && ' and more'}.</p>
           </Card> : moved ? <Card title={'Update what points to ' + moved.name + '?'} actions={<>
             <Button onClick={() => setMoved(undefined)}>Leave them</Button>
-            <Button primary onClick={() => { void changeAll(moved.edits, 'Updated'); setMoved(undefined) }}>Update</Button></>}>
-            <p>{moved.edits.size === 1 ? 'One file uses' : moved.edits.size + ' files use'} its old name.</p>
+            <Button primary onClick={() => { void files.changeFiles(moved.changes, 'Updated'); setMoved(undefined) }}>Update</Button></>}>
+            <p>{moved.changes.length === 1 ? 'One file uses' : moved.changes.length + ' files use'} its old name.</p>
           </Card> : asksTrust ? <Card title={'Turn on code tools for ' + folder.name + '?'} actions={<>
             <Button onClick={() => setWaived(folder.id)}>Not now</Button>
             <Button primary onClick={() => void allowTools(true)}>Turn on</Button></>}>

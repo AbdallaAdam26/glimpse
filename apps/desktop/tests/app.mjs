@@ -180,7 +180,7 @@ function desktop({ files, ai, trust, git, server, drafts, recents }) {
     git_status: () => state.git && { branch: 'main', upstream: true, ahead: 0, behind: 0, hidden: 0, truncated: false, ...state.git.status },
     git_original: ({ relativePath }) => state.git?.originals?.[relativePath] ?? null,
     git_commit() { state.git.status.changes = [] },
-    git_restore({ relativePath }) { disk.set(relativePath, state.git.originals[relativePath]); state.git.status.changes = [] },
+    git_restore({ relativePath }) { if (state.git.originals?.[relativePath] !== undefined) disk.set(relativePath, state.git.originals[relativePath]); state.git.status.changes = [] },
     git_branches: () => [{ name: 'main', current: true }, { name: 'quick-fix', current: false }],
     git_switch({ name }) { state.git.status.branch = name },
     git_authors: () => state.git.authors ?? [],
@@ -188,7 +188,7 @@ function desktop({ files, ai, trust, git, server, drafts, recents }) {
     git_start() { state.git = { status: { upstream: false, changes: [] } } },
     open_terminal({ output, done }) { state.terminal = { output: output.id, done: done.id, typed: '', index: 0 }; return 1 },
     write_terminal({ text }) { state.terminal.typed += text },
-    drawn_terminal() {}, resize_terminal() {}, close_terminal() {},
+    stop_language() {}, drawn_terminal() {}, resize_terminal() {}, close_terminal() {},
     keep_draft() {}, drop_drafts() {}, waiting_drafts: () => drafts,
     find_everywhere({ query: { text, replacement, matchCase } }) {
       const fold = text => matchCase ? text : text.toLowerCase()

@@ -7,7 +7,7 @@ import { drawSelection, EditorView, highlightActiveLine, highlightActiveLineGutt
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react'
 import type { BlockContext } from '../editor/blockContext'
 import { contextUpdates } from '../editor/contextUpdates'
-import { lineEndings, serialize } from '../editor/endings'
+import { lineEndings, revisionEndings, serialize } from '../editor/endings'
 import { supportsContext } from '../editor/languages'
 import type { Found } from '../editor/definition'
 import { outline, type OutlineItem } from '../editor/outline'
@@ -43,7 +43,6 @@ export type CodeHandle = {
   focus: () => void
   line: () => number
   /** Changes the text as one step that can be undone. */
-  replace: (text: string) => void
   rename: () => void
   fixes: () => void
   /** Finds every use of the name at the caret. */
@@ -121,7 +120,7 @@ function replacing(state: EditorState, text: string) {
   const count = (part: string) => part.replace(/\r\n/g, '\n').length
   const from = count(serialize(state).slice(0, change.from))
   return state.update({
-    changes: { from, to: from + count(serialize(state).slice(change.from, change.to)), insert: change.text }, annotations: replaced.of(true), userEvent: 'input.replace',
+    changes: { from, to: from + count(serialize(state).slice(change.from, change.to)), insert: change.text }, effects: revisionEndings(text), annotations: replaced.of(true), userEvent: 'input.replace',
   })
 }
 const replaced = Annotation.define<boolean>()
@@ -160,8 +159,9 @@ export default function CodeView(props: Props) {
       }, outdated ? 160 : 40)
     }
 
+    const before = kept.current
     const extensions = [
-      lineEndings(initialText), history(), lineNumbers(), foldGutter({ markerDOM: foldMarker }), codeFolding(),
+      lineEndings(before?.text ?? initialText), history(), lineNumbers(), foldGutter({ markerDOM: foldMarker }), codeFolding(),
       highlightActiveLine(), highlightActiveLineGutter(), highlightSpecialChars(), indentation(initialText), closeBrackets(),
       drawSelection(), indentOnInput(), bracketMatching(), highlightSelectionMatches(), places, find, goToLine,
       coloring.of(codeLanguage(path)), appearance, changeMarks, authors, sticky, mapping.of(map ? overview : []), assistance(assisting), problemKeys, evidence, explained, things, wrapping.of(wrap ? EditorView.lineWrapping : []), locking.of([]),
@@ -181,7 +181,6 @@ export default function CodeView(props: Props) {
         if (update.docChanged || update.selectionSet) analyze(update.state)
       }),
     ]
-    const before = kept.current
     // Reconfiguring keeps the history, folds and caret, and points everything else at this editor.
     const state = before ? before.state.update({ effects: [
       StateEffect.reconfigure.of(extensions),
@@ -250,8 +249,11 @@ export default function CodeView(props: Props) {
   useEffect(() => {
     const editor = view.current
     if (!editor) return
-    if (isReviewing(editor.state) && original === null) review(editor, false)
+    // A comparison keeps the version it began with, so it starts again with the new one.
+    const comparing = isReviewing(editor.state)
+    if (comparing) review(editor, false)
     editor.dispatch({ effects: setOriginal.of(original ?? null) })
+    if (comparing && original) review(editor, true)
   }, [original])
 
   useEffect(() => {
@@ -300,10 +302,6 @@ export default function CodeView(props: Props) {
     line() {
       const state = view.current?.state
       return state ? state.doc.lineAt(state.selection.main.head).number : 1
-    },
-    replace(text) {
-      const editor = view.current
-      if (editor) editor.dispatch(replacing(editor.state, text))
     },
     rename() { if (view.current) void startRename(view.current, notify.current.assist) },
     fixes() { void openFixes() },

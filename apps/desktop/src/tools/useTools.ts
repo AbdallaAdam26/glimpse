@@ -1,13 +1,12 @@
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { Languages, type OpenFile } from './languages'
-import type { TextEdit } from './protocol'
+import { Languages, type LanguageHooks, type OpenFile } from './languages'
 
 const nothing = { files: new Map(), problems: new Map() } as Languages['snapshot']
 const never = () => () => {}
 
 /** Whether this folder's programs may run, and the language tools that do. */
-export function useTools(folder: string | undefined, docs: readonly OpenFile[], onEdit: (edits: Map<string, TextEdit[]>) => Promise<boolean>) {
+export function useTools(folder: string | undefined, docs: readonly OpenFile[], onEdit: LanguageHooks['onEdit']) {
   const [allowed, setAllowed] = useState<{ folder: string; value: boolean }>()
   const change = useRef(onEdit)
   useEffect(() => { change.current = onEdit })
@@ -20,7 +19,7 @@ export function useTools(folder: string | undefined, docs: readonly OpenFile[], 
   }, [folder])
 
   const on = !!folder && allowed?.folder === folder && allowed.value
-  const languages = useMemo(() => on ? new Languages(folder!, { onEdit: edits => change.current(edits) }) : undefined, [on, folder])
+  const languages = useMemo(() => on ? new Languages(folder!, { onEdit: (edits, seen) => change.current(edits, seen) }) : undefined, [on, folder])
   useEffect(() => () => languages?.end(), [languages])
   useEffect(() => languages?.sync(docs.filter(doc => doc.relativePath)), [languages, docs])
   const { files, problems } = useSyncExternalStore(languages?.subscribe ?? never, languages?.get ?? (() => nothing))

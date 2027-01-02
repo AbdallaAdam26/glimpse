@@ -1,6 +1,6 @@
 //! Formatters that read a file and print a tidier one. The file on disk is never touched.
 
-use super::{blocking, languages, process, trusted};
+use super::{blocking, languages, process, servers, trusted};
 use std::{io::Error, path::Path, time::Duration};
 use tauri::AppHandle;
 
@@ -81,9 +81,7 @@ pub async fn format_text(
 ) -> Result<Option<String>, String> {
     blocking(app, move |app| {
         let root = trusted(app, &id)?;
-        if !crate::workspace::listed(&relative_path) {
-            return Err(Error::other("Glimpse leaves that file out of its list."));
-        }
+        servers::check(app, &id, &relative_path)?;
         format(&root, &relative_path, &text)
     })
     .await

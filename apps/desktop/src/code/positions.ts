@@ -1,13 +1,14 @@
 import { highlightingFor, language } from '@codemirror/language'
 import type { ChangeSpec, EditorState, Text } from '@codemirror/state'
 import { highlightTree } from '@lezer/highlight'
-import type { Client } from '../tools/client'
+import type { Client, Seen } from '../tools/client'
 import { readMarkup, type Markup, type Position, type TextEdit, type WorkspaceEdit } from '../tools/protocol'
 
 /** What the editor needs to ask a language tool about the open file. */
 export type Assist = {
   client: Client; uri: string; identifier: string
-  edit: (edit: WorkspaceEdit, label: string) => Promise<boolean>
+  /** `seen` is what the program knew when it was asked. */
+  edit: (edit: WorkspaceEdit, label: string, seen: Seen) => Promise<boolean>
   uses: (at: Position, name: string) => void
   tell: (text: string) => void
 }

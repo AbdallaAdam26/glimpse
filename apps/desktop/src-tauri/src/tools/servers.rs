@@ -198,7 +198,8 @@ pub async fn language_tools(
     .await
 }
 
-fn check(app: &AppHandle, id: &str, relative: &str) -> io::Result<()> {
+/// The file has to be a real one inside the open folder, not a way out of it.
+pub(super) fn check(app: &AppHandle, id: &str, relative: &str) -> io::Result<()> {
     let state = app.state::<crate::workspace::commands::WorkspaceState>();
     state.read()?.verified_file(id, relative).map(|_| ())
 }

@@ -5,10 +5,11 @@ export const quote = (text: string) => /^[\w@%+=:,./-]+$/.test(text) ? text : "'
 
 export const taskFiles = ['package.json', 'deno.json', 'Cargo.toml', 'go.mod', 'pyproject.toml', 'Makefile', 'justfile', 'composer.json', 'mix.exs', 'Package.swift', 'pubspec.yaml', 'build.gradle', 'build.gradle.kts', 'pom.xml', 'Gemfile', 'CMakeLists.txt']
 
+/** Names that start with a dash are left out, since they would be read as options. */
 function scripts(text: string): string[] {
   try {
     const found = (JSON.parse(text) as { scripts?: unknown }).scripts
-    return found && typeof found === 'object' ? Object.entries(found).filter(([, value]) => typeof value === 'string').map(([name]) => name) : []
+    return found && typeof found === 'object' ? Object.entries(found).filter(([name, value]) => typeof value === 'string' && !name.startsWith('-')).map(([name]) => name) : []
   } catch {
     return []
   }

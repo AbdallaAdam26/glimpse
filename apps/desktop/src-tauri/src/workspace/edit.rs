@@ -5,8 +5,9 @@ use glimpse_core::{SOURCE_LIMIT, check_text, read_text};
 use regex::{NoExpand, Regex, RegexBuilder};
 use serde::{Deserialize, Serialize};
 use std::{
+    fs,
     io::{self, Error, Write},
-    path::PathBuf,
+    path::{Path, PathBuf},
     time::{Duration, Instant},
 };
 use tempfile::NamedTempFile;
@@ -180,7 +181,7 @@ impl Workspace {
             return Err(Error::other("That changes too many files at once."));
         }
         let root = self.current(id)?;
-        let mut staged: Vec<(NamedTempFile, PathBuf)> = Vec::new();
+        let mut staged: Vec<(NamedTempFile, PathBuf, &Rewrite)> = Vec::new();
         for change in changes {
             let name = &change.relative_path;
             let because = |reason: &str| Error::other(format!("{name} {reason}"));
@@ -198,23 +199,73 @@ impl Workspace {
             if permissions.readonly() {
                 return Err(because("is read-only."));
             }
-            let mut file = NamedTempFile::new_in(path.parent().ok_or_else(denied)?)?;
-            file.write_all(change.text.as_bytes())?;
-            file.as_file().set_permissions(permissions)?;
-            file.as_file().sync_all()?;
-            staged.push((file, path));
+            staged.push((stage(&path, &change.text, permissions)?, path, change));
         }
-        for (file, path) in staged {
-            file.persist(path).map_err(|error| error.error)?;
+        let mut done: Vec<&Rewrite> = Vec::new();
+        for (file, path, change) in staged {
+            // Writing the others took a while, so this looks once more right before replacing.
+            let replaced = self
+                .holds(id, change, &change.original)
+                .and_then(|_| file.persist(path).map_err(|error| error.error));
+            let Err(error) = replaced else {
+                done.push(change);
+                continue;
+            };
+            let stuck: Vec<&str> = done
+                .into_iter()
+                .filter(|change| self.put_back(id, change).is_err())
+                .map(|change| change.relative_path.as_str())
+                .collect();
+            return Err(if stuck.is_empty() {
+                error
+            } else {
+                Error::other(format!(
+                    "{error} These were changed already and couldn’t be put back: {}.",
+                    stuck.join(", ")
+                ))
+            });
         }
         Ok(())
     }
+
+    /// Where a file is, as long as it still holds this text.
+    fn holds(
+        &self,
+        id: &str,
+        change: &Rewrite,
+        text: &str,
+    ) -> io::Result<(PathBuf, fs::Permissions)> {
+        let name = &change.relative_path;
+        let (path, handle) = self.current(id)?.verified_file(name)?;
+        if read_text(handle.as_file(), SOURCE_LIMIT)? != text {
+            return Err(Error::other(format!(
+                "{name} changed on disk. Search again."
+            )));
+        }
+        Ok((path, handle.as_file().metadata()?.permissions()))
+    }
+
+    fn put_back(&self, id: &str, change: &Rewrite) -> io::Result<()> {
+        let (path, permissions) = self.holds(id, change, &change.text)?;
+        stage(&path, &change.original, permissions)?
+            .persist(path)
+            .map(|_| ())
+            .map_err(|error| error.error)
+    }
+}
+
+/// Writes a text beside a file, ready to take its place.
+fn stage(path: &Path, text: &str, permissions: fs::Permissions) -> io::Result<NamedTempFile> {
+    let mut file = NamedTempFile::new_in(path.parent().ok_or_else(denied)?)?;
+    file.write_all(text.as_bytes())?;
+    file.as_file().set_permissions(permissions)?;
+    file.as_file().sync_all()?;
+    Ok(file)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::fs;
 
     fn folder() -> (tempfile::TempDir, Workspace, String) {
         let temp = tempfile::tempdir().unwrap();
@@ -287,6 +338,37 @@ mod tests {
             ..query("(")
         };
         assert!(find(workspace.current(&id).unwrap(), &broken, || Ok(())).is_err());
+    }
+
+    #[test]
+    fn a_change_that_stops_halfway_is_taken_back() {
+        let (temp, workspace, id) = folder();
+        let at = |name: &str| temp.path().join("app").join(name);
+        fs::write(at("c.txt"), "c").unwrap();
+        let read = |name: &str| fs::read_to_string(at(name)).unwrap();
+        let a = read("a.txt");
+        let change = |name: &str, original: &str| Rewrite {
+            relative_path: name.into(),
+            original: original.into(),
+            text: "new".into(),
+        };
+        let all = [
+            change("a.txt", &a),
+            change("b.md", "subtotal\n"),
+            change("c.txt", "c"),
+        ];
+        // The second file changes while the third one is being prepared.
+        let meanwhile = |path: &Path| {
+            if path.ends_with("c.txt") {
+                fs::write(at("b.md"), "edited elsewhere").unwrap();
+            }
+            false
+        };
+        let said = workspace.rewrite(&id, &all, meanwhile).unwrap_err();
+        assert!(said.to_string().contains("b.md changed on disk"), "{said}");
+        assert_eq!(read("a.txt"), a);
+        assert_eq!(read("b.md"), "edited elsewhere");
+        assert_eq!(read("c.txt"), "c");
     }
 
     #[test]

@@ -6,7 +6,7 @@ export type Location = { uri: string; range: Range }
 export type Diagnostic = { range: Range; message: string; severity?: 1 | 2 | 3 | 4; source?: string; code?: string | number; data?: unknown }
 export type WorkspaceEdit = {
   changes?: Record<string, TextEdit[]>
-  documentChanges?: Array<{ textDocument: { uri: string }; edits: TextEdit[] } | { kind: string }>
+  documentChanges?: Array<{ textDocument: { uri: string; version?: number | null }; edits: TextEdit[] } | { kind: string }>
 }
 export type Markup = string | { kind?: string; language?: string; value: string } | Markup[]
 export type CompletionItem = {
@@ -52,7 +52,7 @@ export const symbolKind = (kind: number) => symbols[kind] ?? ''
 
 /** A path as an address, with everything but the slashes made safe. */
 export function toUri(path: string) {
-  const parts = path.replaceAll('\\', '/').split('/').map(encodeURIComponent)
+  const parts = path.replace(/^\\\\\?\\(?=[A-Za-z]:)/, '').replaceAll('\\', '/').split('/').map(encodeURIComponent)
   return 'file://' + (path.startsWith('/') ? '' : '/') + parts.join('/')
 }
 
@@ -61,7 +61,8 @@ export function toPath(uri: string) {
   if (!uri.startsWith('file://')) return ''
   try {
     const path = decodeURIComponent(uri.slice('file://'.length).replace(/^[^/]*/, ''))
-    return /^\/[A-Za-z]:/.test(path) ? path[1].toUpperCase() + path.slice(2).replaceAll('/', '\\') : path
+    // Windows gives Glimpse full paths in their long form, so that is how they are compared.
+    return /^\/[A-Za-z]:/.test(path) ? '\\\\?\\' + path[1].toUpperCase() + path.slice(2).replaceAll('/', '\\') : path
   } catch {
     return ''
   }
