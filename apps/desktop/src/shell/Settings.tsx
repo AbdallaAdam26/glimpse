@@ -58,7 +58,7 @@ function Connect({ status, onStatus }: { status: AiStatus | undefined; onStatus:
   </form>
 }
 
-export function Settings({ preferences, update, status, onStatus, scope, onAllow, onClose }: {
+export function Settings({ preferences, update, status, onStatus, scope, onAllow, tools, onClose }: {
   preferences: Preferences
   update: (change: Partial<Preferences>) => void
   status: AiStatus | undefined
@@ -66,6 +66,8 @@ export function Settings({ preferences, update, status, onStatus, scope, onAllow
   /** What a permission covers right now: the open folder's or file's name. */
   scope: string | undefined
   onAllow: (allow: boolean) => void
+  /** Whether the open folder's own programs may run. */
+  tools?: { folder: string; on: boolean; allow: (on: boolean) => void }
   onClose: () => void
 }) {
   const [low, high] = limits.fontSize
@@ -90,6 +92,15 @@ export function Settings({ preferences, update, status, onStatus, scope, onAllow
         </div>
       </div>
       <Switch label="Wrap long lines" checked={preferences.wrap} onChange={wrap => update({ wrap })} />
+      <Switch label="Overview of the file" checked={preferences.map} onChange={map => update({ map })} detail="A small picture of the whole file, beside the code." />
+      <Switch label="Save by itself" checked={preferences.autosave} onChange={autosave => update({ autosave })} detail="A moment after you stop typing." />
+      {tools && <>
+        <Switch label="Tidy up when I save" checked={preferences.formatOnSave} onChange={formatOnSave => update({ formatOnSave })}
+          detail="Uses the project’s formatter when you press Save." />
+        <Switch label="Show who changed a line" checked={preferences.authors} onChange={authors => update({ authors })} detail="From Git, at the end of the line you are on." />
+        <Switch label={'Code tools for ' + tools.folder} checked={tools.on} onChange={tools.allow}
+          detail="Runs language tools, Git and the terminal in this folder. Only for folders you trust." />
+      </>}
     </section>
   </Dialog>
 }

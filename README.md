@@ -22,7 +22,7 @@ Choose **Open a folder** and pick `apps/desktop/tests/fixtures/atlas-api`, a tin
 2. Switch to **In-depth** to add the exact line of code to every step. Point at a step to light up its line.
 3. Choose `middleware.ts` under **Used by** to go there. **Back** returns to where you were.
 
-You can also edit, undo, find and save. Glimpse tells you when a file changes on disk and never drops unsaved edits without asking.
+You can also use it as a full code editor, with errors as you type, suggestions, renaming across files, search and replace, Git and a terminal. [What it can do and its shortcuts](apps/desktop/README.md). Glimpse tells you when a file changes on disk and never drops unsaved edits without asking.
 
 ### How explanations work
 

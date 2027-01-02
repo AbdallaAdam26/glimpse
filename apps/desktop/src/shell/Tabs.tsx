@@ -10,8 +10,8 @@ function folderOf(doc: OpenDoc, docs: OpenDoc[]) {
   return doc.path.split(/[\\/]/).at(-2)
 }
 
-export function Tabs({ docs, active, onSelect, onClose }: {
-  docs: OpenDoc[]; active: number | undefined; onSelect: (id: number) => void; onClose: (id: number) => void
+export function Tabs({ docs, active, beside, onSelect, onClose }: {
+  docs: OpenDoc[]; active: number | undefined; beside?: number; onSelect: (id: number) => void; onClose: (id: number) => void
 }) {
   const strip = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -40,7 +40,7 @@ export function Tabs({ docs, active, onSelect, onClose }: {
       const edited = unsaved(doc)
       return <div key={doc.id} className="tab" role="tab" aria-selected={doc.id === active} tabIndex={doc.id === active ? 0 : -1}
         aria-label={name + (folder ? ' in ' + folder : '') + (edited ? ', unsaved' : '')} title={doc.relativePath ?? doc.path}
-        data-unsaved={edited ? '' : undefined} onClick={() => onSelect(doc.id)} onKeyDown={event => keydown(event, doc.id)}
+        data-beside={doc.id === beside || undefined} data-unsaved={edited ? '' : undefined} onClick={() => onSelect(doc.id)} onKeyDown={event => keydown(event, doc.id)}
         onAuxClick={event => { if (event.button === 1) onClose(doc.id) }}>
         <FileMark name={doc.path} />
         <span className="tab-name">{name}{folder && <small>{folder}</small>}</span>

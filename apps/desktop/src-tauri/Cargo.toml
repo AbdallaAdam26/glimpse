@@ -26,7 +26,7 @@ zeroize = "1"
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
-rustix = { version = "1", features = ["fs", "process"] }
+rustix = { version = "1", features = ["fs", "process", "stdio"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 security-framework = "3"

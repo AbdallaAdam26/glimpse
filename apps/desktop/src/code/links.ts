@@ -1,17 +1,21 @@
-import { ensureSyntaxTree } from '@codemirror/language'
+import { ensureSyntaxTree, syntaxTree } from '@codemirror/language'
 import { Prec, StateEffect, StateField, type EditorState } from '@codemirror/state'
 import { Decoration, EditorView, hoverTooltip, keymap, type DecorationSet } from '@codemirror/view'
 import { createElement as h, Fragment } from 'react'
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
 import { definitionAt, type Found } from '../editor/definition'
+import { supportsContext } from '../editor/languages'
 import { Prose } from '../explain/Prose'
 import { mac } from '../shortcuts'
+import type { Markup, Position } from '../tools/protocol'
+import { ask } from './assist'
+import { showMarkup, toPosition, wordAt, type Assist } from './positions'
 
 /** A short word on what a name is: a sentence for a function, or the line that makes it. */
 export type Hint = { text?: string; code?: string; where: string }
 
-const showLink = StateEffect.define<Found | null>()
+const showLink = StateEffect.define<{ from: number; to: number } | null>()
 const underline = Decoration.mark({ class: 'cm-link' })
 
 const link = StateField.define<DecorationSet>({
@@ -28,10 +32,17 @@ const link = StateField.define<DecorationSet>({
 
 const held = (event: MouseEvent | KeyboardEvent) => (mac ? event.metaKey : event.ctrlKey) && !event.altKey && !event.shiftKey
 
-export function links(path: string, follow: (found: Found) => void, peek: (found: Found) => Promise<Hint | null>) {
-  function at(state: EditorState, pos: number) {
-    const tree = ensureSyntaxTree(state, state.doc.length, 30)
-    return tree && definitionAt(state.doc, tree, pos, path)
+/** A name that may lead somewhere, and what the file itself says about it. */
+export type Name = { from: number; to: number; text: string; found: Found | null; at: Position }
+
+export function links(path: string, assist: () => Assist | undefined, follow: (name: Name) => void, peek: (found: Found) => Promise<Hint | null>) {
+  const readable = supportsContext(path)
+  function at(state: EditorState, pos: number): Name | null {
+    const tree = readable && ensureSyntaxTree(state, state.doc.length, 30)
+    const found = tree ? definitionAt(state.doc, tree, pos, path) : null
+    const range = found ?? (assist() ? wordAt(state, pos) : null)
+    if (!range || assist() && /comment/i.test(syntaxTree(state).resolveInner(pos, 1).name)) return found && { ...found, text: found.name, found, at: toPosition(state.doc, found.from) }
+    return { from: range.from, to: range.to, text: state.sliceDoc(range.from, range.to), found, at: toPosition(state.doc, range.from) }
   }
   /** The name under the pointer itself. The closest one on the line is not enough. */
   function under(view: EditorView, { clientX: x, clientY: y }: { clientX: number; clientY: number }) {
@@ -44,7 +55,7 @@ export function links(path: string, follow: (found: Found) => void, peek: (found
     if (from && to && from.top === to.top && (x < from.left - 1 || x > to.right + 1)) return null
     return found
   }
-  function show(view: EditorView, found: Found | null) {
+  function show(view: EditorView, found: Name | null) {
     const shown = view.state.field(link).iter()
     if ((shown.value ? shown.from : -1) !== (found?.from ?? -1)) view.dispatch({ effects: showLink.of(found) })
   }
@@ -77,7 +88,23 @@ export function links(path: string, follow: (found: Found) => void, peek: (found
       return true
     } }]),
     hoverTooltip(async (view, pos) => {
-      const found = at(view.state, pos)
+      const tools = assist()
+      if (tools) {
+        const answer = await ask<{ contents: Markup } | null>(view, tools, 'textDocument/hover', { position: toPosition(view.state.doc, pos) }).catch(() => null)
+        const parts = showMarkup(view.state, answer?.contents)
+        const word = wordAt(view.state, pos)
+        if (parts.length) return {
+          pos: word?.from ?? pos, end: word?.to, above: true,
+          create() {
+            const dom = document.createElement('div')
+            dom.className = 'hint'
+            dom.append(...parts)
+            return { dom }
+          },
+        }
+      }
+      const name = at(view.state, pos)
+      const found = name?.found
       const hint = found && await peek(found)
       if (!found || !hint) return null
       return {

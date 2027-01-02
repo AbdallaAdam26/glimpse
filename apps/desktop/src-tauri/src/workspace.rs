@@ -1,5 +1,6 @@
 mod change;
 pub mod commands;
+mod edit;
 mod ignore;
 mod imports;
 #[cfg_attr(unix, path = "workspace/unix.rs")]
@@ -32,6 +33,11 @@ const MAX_EXAMINED: usize = 4096;
 /// Files whose names suggest keys or passwords stay out of the explorer and out of AI requests.
 pub(crate) fn sendable(name: &str) -> bool {
     policy::allowed(name)
+}
+
+/// Whether the explorer would show a file with this path.
+pub(crate) fn listed(relative: &str) -> bool {
+    policy::validate(relative).is_ok()
 }
 
 #[derive(Serialize)]

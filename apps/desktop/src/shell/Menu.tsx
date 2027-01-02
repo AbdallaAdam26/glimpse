@@ -20,11 +20,15 @@ export function Menu({ label, at, items, onClose }: { label: string; at: { x: nu
     const outside = (event: Event) => { if (!menu.current?.contains(event.target as Node)) onClose() }
     addEventListener('pointerdown', outside, true)
     addEventListener('wheel', outside, true)
-    addEventListener('blur', onClose)
+    // A click can take the window's focus away for a moment before it lands, and must not close what it is aimed at.
+    let leaving: ReturnType<typeof setTimeout> | undefined
+    const left = () => { leaving = setTimeout(() => { if (!document.hasFocus()) onClose() }, 200) }
+    addEventListener('blur', left)
     return () => {
+      clearTimeout(leaving)
       removeEventListener('pointerdown', outside, true)
       removeEventListener('wheel', outside, true)
-      removeEventListener('blur', onClose)
+      removeEventListener('blur', left)
     }
   }, [onClose])
 

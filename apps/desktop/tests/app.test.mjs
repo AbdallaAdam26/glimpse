@@ -536,8 +536,9 @@ test('Glimpse', { concurrency: 4 }, async t => {
     await page.keyboard.press('Enter')
     await shown(page.locator('.tab[aria-selected=true]', { hasText: 'middleware.ts' }))
     await page.keyboard.press('ControlOrMeta+Shift+f')
-    await page.getByRole('combobox').fill('json.parse')
-    await page.getByRole('option', { name: /cache\.ts/ }).click()
+    const search = page.getByRole('region', { name: 'Search all files' })
+    await search.getByRole('textbox', { name: 'Search all files' }).fill('json.parse')
+    await search.getByRole('button', { name: /JSON\.parse/ }).first().click()
     await shown(page.locator('.cm-activeLine', { hasText: 'JSON.parse' }))
   })
 
@@ -604,7 +605,8 @@ test('Glimpse', { concurrency: 4 }, async t => {
 
   scenario('A file opened from a search result still gets its overview', {}, async (app, page) => {
     await app.openFolder()
-    await page.keyboard.press('ControlOrMeta+Shift+f')
+    await page.keyboard.press('ControlOrMeta+p')
+    await page.getByRole('button', { name: 'Text', exact: true }).click()
     await page.getByRole('combobox').fill('import { readCache }')
     await page.getByRole('option').first().click()
     await shown(app.panel.getByText('This file defines', { exact: false }))
@@ -673,6 +675,459 @@ test('Glimpse', { concurrency: 4 }, async t => {
     assert.ok((await app.code.boundingBox()).width > 180)
     const [box, around] = await Promise.all([page.locator('.find').boundingBox(), page.locator('.center').boundingBox()])
     assert.ok(box.x >= around.x && box.x + box.width <= around.x + around.width)
+  })
+
+  const typescript = {
+    capabilities: {
+      textDocumentSync: 2, completionProvider: { triggerCharacters: ['.'], resolveProvider: true }, signatureHelpProvider: { triggerCharacters: ['(', ','] },
+      hoverProvider: true, definitionProvider: true, referencesProvider: true, renameProvider: true, codeActionProvider: true, documentSymbolProvider: true,
+      workspace: { fileOperations: { willRename: { filters: [] } } },
+    },
+  }
+  const span = (line, from, to) => ({ start: { line, character: from }, end: { line, character: to } })
+  const uri = path => 'file:///work/atlas-api/' + path
+  const two = { 'src/a.ts': 'export const total = 1\n', 'src/b.ts': "import { total } from './a'\nconsole.log(total)\n" }
+  const ready = page => page.waitForFunction(() => desktop.heard?.some(([method]) => method === 'textDocument/didOpen'))
+
+  scenario('Code tools wait for a yes', { trust: false, server: typescript, git: { status: { changes: [] } } }, async (app, page) => {
+    await app.openFolder()
+    await app.openFile('src/index.ts')
+    const card = page.getByRole('region', { name: 'Turn on code tools for atlas-api?' })
+    await shown(card)
+    for (const name of ['language_tools', 'start_language', 'git_status', 'open_terminal']) assert.deepEqual(await app.calls(name), [], name)
+    await card.getByRole('button', { name: 'Turn on' }).click()
+    await ready(page)
+    assert.deepEqual(await app.calls('allow_tools'), [{ id: 'w1', allow: true }])
+    await card.waitFor({ state: 'detached' })
+  })
+
+  scenario('A suggestion brings its import along, and one undo takes both away', { files: two, server: { ...typescript, answers: {
+    'textDocument/completion': { items: [{ label: 'readCache', kind: 3, sortText: '1', data: 7, detail: "Auto import from './cache'" }] },
+    'completionItem/resolve': { label: 'readCache', kind: 3, documentation: 'Reads <img src=x> one entry.', additionalTextEdits: [{ range: span(0, 0, 0), newText: "import { readCache } from './cache'\n" }] },
+  } } }, async (app, page) => {
+    await app.openFolder()
+    await app.openFile('src/a.ts')
+    await ready(page)
+    await app.code.click()
+    await page.keyboard.press('ControlOrMeta+End')
+    await page.keyboard.type('rea')
+    await shown(page.getByRole('option', { name: /readCache/ }))
+    await shown(page.getByText('one entry.', { exact: false }))
+    assert.equal(await page.locator('.cm-completionInfo img').count(), 0)
+    await page.waitForTimeout(100)
+    await page.keyboard.press('Enter')
+    await shown(page.locator('.cm-line', { hasText: "import { readCache } from './cache'" }))
+    assert.match(await app.code.innerText(), /total = 1\n+readCache/)
+    await page.keyboard.press('ControlOrMeta+z')
+    await page.locator('.cm-line', { hasText: 'import { readCache }' }).waitFor({ state: 'detached' })
+  })
+
+  scenario('Problems are marked, counted and listed', { files: two, server: typescript }, async (app, page) => {
+    await app.openFolder()
+    await app.openFile('src/b.ts')
+    await ready(page)
+    await page.evaluate(params => desktop.say({ method: 'textDocument/publishDiagnostics', params }), { uri: uri('src/b.ts'),
+      diagnostics: [{ range: span(1, 12, 17), message: 'Cannot find name total.', severity: 1, source: 'ts', code: 2304 }] })
+    await shown(page.locator('.cm-lintRange-error', { hasText: 'total' }))
+    await page.getByTitle(/^Problems/).click()
+    await page.getByRole('button', { name: /Cannot find name/ }).click()
+    await shown(page.locator('.cm-activeLine', { hasText: 'console.log' }))
+  })
+
+  scenario('Renaming changes every file, and undo puts all of it back', { files: two, server: { ...typescript, answers: {
+    'textDocument/rename': { changes: { [uri('src/a.ts')]: [{ range: span(0, 13, 18), newText: 'sum' }],
+      [uri('src/b.ts')]: [{ range: span(0, 9, 14), newText: 'sum' }, { range: span(1, 12, 17), newText: 'sum' }] } },
+  } } }, async (app, page) => {
+    await app.openFolder()
+    await app.openFile('src/a.ts')
+    await ready(page)
+    await app.select(1)
+    for (let at = 0; at < 14; at++) await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('F2')
+    await page.getByRole('textbox', { name: 'New name for total' }).fill('sum')
+    await page.keyboard.press('Enter')
+    await shown(page.getByText('Renamed total to sum in 2 files.', { exact: false }))
+    assert.match(await app.code.innerText(), /const sum = 1/)
+    assert.equal(await page.evaluate(() => desktop.disk.get('src/b.ts')), "import { sum } from './a'\nconsole.log(sum)\n")
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await page.locator('.cm-line', { hasText: 'total' }).waitFor()
+    assert.equal(await page.evaluate(() => desktop.disk.get('src/b.ts')), two['src/b.ts'])
+    // From the command box, the keyboard goes to the name and not back to the code.
+    await page.keyboard.press('ControlOrMeta+Shift+P')
+    await page.getByRole('combobox').fill('rename this')
+    await page.keyboard.press('Enter')
+    await shown(page.locator('.rename input:focus'))
+  })
+
+  scenario('Every use is listed, and a definition opens its file', { files: two, server: { ...typescript, answers: {
+    'textDocument/references': [{ uri: uri('src/a.ts'), range: span(0, 13, 18) }, { uri: uri('src/b.ts'), range: span(1, 12, 17) }],
+    'textDocument/definition': [{ uri: uri('src/a.ts'), range: span(0, 13, 18) }],
+  } } }, async (app, page) => {
+    await app.openFolder()
+    await app.openFile('src/b.ts')
+    await ready(page)
+    await app.select(2)
+    for (let at = 0; at < 13; at++) await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('Shift+F12')
+    await shown(page.getByRole('tab', { name: 'Uses of total' }))
+    await shown(page.getByRole('button', { name: /export const total = 1/ }))
+    await app.code.focus()
+    await page.keyboard.press('F12')
+    await shown(page.locator('.tab[aria-selected=true]', { hasText: 'a.ts' }))
+  })
+
+  scenario('Renaming a file offers to update its imports', { files: two, server: { ...typescript, answers: {
+    'workspace/willRenameFiles': { changes: { [uri('src/b.ts')]: [{ range: span(0, 23, 26), newText: './c' }] } },
+  } } }, async (app, page) => {
+    await app.openFolder()
+    await app.openFile('src/a.ts')
+    await ready(page)
+    await page.locator('[data-path="src/a.ts"]').focus()
+    await page.keyboard.press('F2')
+    await page.getByRole('textbox', { name: 'New name for a.ts' }).fill('c.ts')
+    await page.keyboard.press('Enter')
+    await page.getByRole('region', { name: 'Update what points to c.ts?' }).getByRole('button', { name: 'Update' }).click()
+    await page.waitForFunction(() => desktop.disk.get('src/b.ts').includes("from './c'"))
+  })
+
+  scenario('Two files sit side by side and the panel follows the one in use', {}, async (app, page) => {
+    await app.openFolder()
+    await app.openFile('src/index.ts')
+    await app.openFile('src/cache.ts')
+    await page.keyboard.press('ControlOrMeta+Backslash')
+    assert.equal(await page.locator('.pane').count(), 2)
+    await page.locator('.pane', { hasText: 'src/cache.ts' }).locator('.cm-line').nth(3).click()
+    await shown(page.locator('.pane[data-active]', { hasText: 'src/cache.ts' }))
+    await page.keyboard.type('// one ')
+    await page.keyboard.press('ControlOrMeta+s')
+    await page.waitForFunction(() => desktop.disk.get('src/cache.ts').includes('// one '))
+    assert.ok(!(await page.evaluate(() => desktop.disk.get('src/index.ts'))).includes('// one '))
+    await page.keyboard.press('ControlOrMeta+Backslash')
+    await page.locator('.pane').nth(1).waitFor({ state: 'detached' })
+    await shown(page.locator('.tab[aria-selected=true]', { hasText: 'cache.ts' }))
+  })
+
+  scenario('Words finish in a language Glimpse doesn’t know', { files: { 'a.zig': 'const towelCount = 1;\n' } }, async (app, page) => {
+    await app.openFolder()
+    await app.openFile('a.zig')
+    await app.code.click()
+    await page.keyboard.press('ControlOrMeta+End')
+    await page.keyboard.type('tow')
+    await shown(page.getByRole('option', { name: /towelCount/ }))
+    await page.waitForTimeout(100)
+    await page.keyboard.press('Tab')
+    assert.match(await app.code.innerText(), /1;\n+towelCount/)
+  })
+
+  scenario('Replacing across files shows the change first and can be undone', { files: two }, async (app, page) => {
+    await app.openFolder()
+    await app.openFile('src/a.ts')
+    await page.keyboard.press('ControlOrMeta+Shift+f')
+    const search = page.getByRole('region', { name: 'Search all files' })
+    await search.getByRole('textbox', { name: 'Search all files' }).fill('total')
+    await search.getByRole('button', { name: 'Replace…' }).click()
+    await shown(search.getByRole('button', { name: 'Remove 3 from 2 files' }))
+    await page.keyboard.type('sum')
+    await shown(search.locator('ins', { hasText: 'sum' }).first())
+    assert.deepEqual(await app.calls('rewrite_files'), [])
+    await page.locator('button:enabled', { hasText: 'Replace 3 in 2 files' }).click()
+    await shown(page.getByText('Replaced in 2 files.', { exact: false }))
+    assert.match(await app.code.innerText(), /const sum = 1/)
+    assert.equal(await page.evaluate(() => desktop.disk.get('src/a.ts')), two['src/a.ts'], 'an open file waits to be saved')
+    await page.getByRole('button', { name: 'Undo', exact: true }).click()
+    await page.waitForFunction(text => desktop.disk.get('src/b.ts') === text, two['src/b.ts'])
+  })
+
+  scenario('Changes can be compared, put back and committed', { files: two, git: { status: { changes: [{ relativePath: 'src/a.ts', kind: 'modified' }] },
+    originals: { 'src/a.ts': 'export const total = 0\n' } } }, async (app, page) => {
+    await app.openFolder()
+    await page.getByRole('button', { name: 'Changes' }).click()
+    const panel = page.getByRole('region', { name: 'Changes' })
+    await panel.getByRole('button', { name: /^TS\s*a\.ts|a\.ts src/ }).first().click()
+    await shown(page.getByText('Compared with the last commit'))
+    await shown(page.locator('.cm-change[data-kind=changed]'))
+    assert.ok(await page.locator('.cm-change[data-kind=changed]').first().evaluate(mark => {
+      const { x, y, width, height } = mark.getBoundingClientRect()
+      return mark.contains(document.elementFromPoint(x + width / 2, y + height / 2))
+    }), 'the mark can be seen and clicked')
+    await page.getByRole('button', { name: 'Put back' }).click()
+    assert.match(await app.code.innerText(), /total = 0/)
+    await page.locator('.cm-change').first().waitFor({ state: 'detached' })
+    await panel.getByRole('textbox', { name: 'What changed' }).fill('Count from one')
+    await panel.getByRole('button', { name: 'Commit 1 file' }).click()
+    await shown(panel.getByText('Nothing has changed since the last commit.'))
+    assert.deepEqual(await app.calls('git_commit'), [{ id: 'w1', message: 'Count from one', paths: ['src/a.ts'] }])
+  })
+
+  scenario('The terminal runs project tasks and its errors open the line', { files: { 'package.json': '{"scripts":{"check":"tsc"}}' } }, async (app, page) => {
+    await app.openFolder()
+    await app.openFile('src/index.ts')
+    await page.keyboard.press('Control+Backquote')
+    await page.waitForFunction(() => desktop.terminal)
+    await page.keyboard.type('ls')
+    await page.waitForFunction(() => desktop.terminal.typed === 'ls')
+    await page.getByRole('button', { name: 'Run something' }).click()
+    await page.getByRole('menuitem', { name: /^check/ }).click()
+    await page.waitForFunction(() => desktop.terminal.typed === 'npm run check\r')
+    await page.evaluate(() => desktop.print('src/cache.ts:3:1 bad\r\n'))
+    const screen = await page.locator('.xterm-screen').boundingBox()
+    await page.waitForTimeout(150)
+    await page.mouse.move(screen.x + 60, screen.y + 30)
+    await page.mouse.move(screen.x + 40, screen.y + 8)
+    await page.waitForTimeout(250)
+    await page.mouse.click(screen.x + 40, screen.y + 8)
+    await shown(page.locator('.tab[aria-selected=true]', { hasText: 'cache.ts' }))
+  })
+
+  scenario('Edits left by a crash can come back', { drafts: [{ path: '/work/atlas-api/src/a.ts', relativePath: 'src/a.ts', original: two['src/a.ts'], text: 'export const total = 9\n' }], files: two }, async (app, page) => {
+    await app.openFolder()
+    await page.getByRole('button', { name: 'Bring back' }).click()
+    await shown(page.locator('.cm-line', { hasText: 'total = 9' }))
+    await shown(page.getByRole('tab', { name: 'a.ts, unsaved' }))
+  })
+
+  scenario('Saving can happen by itself, and saving can tidy up', { files: two }, async (app, page) => {
+    await app.openFolder()
+    await app.openFile('src/a.ts')
+    await page.keyboard.press('ControlOrMeta+Comma')
+    await page.getByRole('switch', { name: /Tidy up when I save/ }).click()
+    await page.getByRole('button', { name: 'Close', exact: true }).click()
+    await page.evaluate(() => { desktop.formatted = text => text.replace(/ +$/gm, '') })
+    await app.code.click()
+    await page.keyboard.press('ControlOrMeta+End')
+    await page.keyboard.type('let x   ')
+    await page.keyboard.press('ControlOrMeta+s')
+    await page.waitForFunction(() => desktop.disk.get('src/a.ts').endsWith('let x'))
+    await page.keyboard.press('ControlOrMeta+Comma')
+    await page.getByRole('switch', { name: /Save by itself/ }).click()
+    await page.getByRole('button', { name: 'Close', exact: true }).click()
+    await app.code.click()
+    await page.keyboard.press('ControlOrMeta+End')
+    await page.keyboard.type('yz')
+    await page.waitForFunction(() => desktop.disk.get('src/a.ts').endsWith('yz'))
+  })
+
+  scenario('The command box does what it lists', {}, async (app, page) => {
+    await app.openFolder()
+    await app.openFile('src/cache.ts')
+    await page.keyboard.press('ControlOrMeta+Shift+p')
+    await page.getByRole('combobox').fill('two side')
+    await page.getByRole('combobox').fill('wrapping')
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('ControlOrMeta+Shift+o')
+    await page.getByRole('combobox').fill('readCache')
+    await page.keyboard.press('Enter')
+    await shown(page.locator('.cm-activeLine', { hasText: 'readCache' }))
+  })
+
+  /** Holds a command on the desktop side until the returned function is called. */
+  const holding = async (page, command) => {
+    await page.evaluate(command => { desktop.wait[command] = new Promise(resolve => { desktop.release = resolve }) }, command)
+    return () => page.evaluate(command => { delete desktop.wait[command]; desktop.release() }, command)
+  }
+  const asked = (page, command, times = 1) => page.waitForFunction(([command, times]) => desktop.calls.filter(([name]) => name === command).length >= times, [command, times])
+  const disk = (page, path) => page.evaluate(path => desktop.disk.get(path), path)
+  const turnOn = async (page, name) => {
+    await page.keyboard.press('ControlOrMeta+Comma')
+    await page.getByRole('switch', { name }).click()
+    await page.getByRole('button', { name: 'Close', exact: true }).click()
+  }
+  const typeAtEnd = async (app, page, text) => {
+    await app.code.click()
+    await page.keyboard.press('ControlOrMeta+End')
+    await page.keyboard.type(text)
+  }
+
+  scenario('A slow formatter never changes another file or newer typing', { files: two }, async (app, page) => {
+    await app.openFolder()
+    await app.openFile('src/b.ts')
+    await app.openFile('src/a.ts')
+    await page.evaluate(() => { desktop.formatted = text => '// tidy\n' + text })
+    let release = await holding(page, 'format_text')
+    await page.keyboard.press('Alt+Shift+f')
+    await asked(page, 'format_text')
+    await app.openFile('src/b.ts')
+    await release()
+    await page.getByRole('tab', { name: 'a.ts, unsaved' }).waitFor()
+    assert.doesNotMatch(await app.code.innerText(), /tidy/)
+    await app.openFile('src/a.ts')
+    assert.match(await app.code.innerText(), /tidy/)
+
+    release = await holding(page, 'format_text')
+    await page.keyboard.press('Alt+Shift+f')
+    await asked(page, 'format_text', 2)
+    await typeAtEnd(app, page, 'let kept')
+    await release()
+    await shown(page.getByText('a.ts changed while Glimpse was working on it', { exact: false }))
+    assert.match(await app.code.innerText(), /let kept/)
+
+    await turnOn(page, /Tidy up when I save/)
+    release = await holding(page, 'format_text')
+    await app.code.click()
+    await page.keyboard.press('ControlOrMeta+s')
+    await asked(page, 'format_text', 3)
+    await typeAtEnd(app, page, 'Too')
+    await release()
+    await shown(page.getByText('Saved without formatting.', { exact: false }))
+    assert.match(await disk(page, 'src/a.ts'), /let keptToo$/)
+  })
+
+  scenario('Typing waits while files are being replaced', { files: two }, async (app, page) => {
+    await app.openFolder()
+    await app.openFile('src/a.ts')
+    await page.keyboard.press('ControlOrMeta+Shift+f')
+    await page.getByRole('textbox', { name: 'Search all files' }).fill('total')
+    await page.getByRole('button', { name: 'Replace…' }).click()
+    await page.keyboard.type('sum')
+    const release = await holding(page, 'rewrite_files')
+    await page.locator('button:enabled', { hasText: 'Replace 3 in 2 files' }).click()
+    await asked(page, 'rewrite_files')
+    await typeAtEnd(app, page, 'lost?')
+    assert.doesNotMatch(await app.code.innerText(), /lost/)
+    await release()
+    await shown(page.getByText('Replaced in 2 files.', { exact: false }))
+    await typeAtEnd(app, page, 'more')
+    assert.match(await app.code.innerText(), /const sum = 1\n+more/)
+  })
+
+  scenario('Import updates are refused once the file has moved on', { files: two, server: { ...typescript, answers: {
+    'workspace/willRenameFiles': { changes: { [uri('src/b.ts')]: [{ range: span(0, 23, 26), newText: './c' }] } },
+  } } }, async (app, page) => {
+    await app.openFolder()
+    await app.openFile('src/b.ts')
+    await ready(page)
+    await page.locator('[data-path="src/a.ts"]').focus()
+    await page.keyboard.press('F2')
+    await page.getByRole('textbox', { name: 'New name for a.ts' }).fill('c.ts')
+    await page.keyboard.press('Enter')
+    const card = page.getByRole('region', { name: 'Update what points to c.ts?' })
+    await shown(card)
+    await app.code.click()
+    await page.keyboard.press('ControlOrMeta+Home')
+    await page.keyboard.type('// first ')
+    await card.getByRole('button', { name: 'Update' }).click()
+    await shown(page.getByText('b.ts changed meanwhile', { exact: false }))
+    assert.match(await app.code.innerText(), /^\/\/ first import \{ total \} from '\.\/a'/)
+  })
+
+  scenario('Edits made during a pull stay, and other files follow the disk', { files: two, git: { status: { changes: [] } } }, async (app, page) => {
+    await app.openFolder()
+    await app.openFile('src/b.ts')
+    await app.openFile('src/a.ts')
+    await page.getByRole('button', { name: 'Changes' }).click()
+    const release = await holding(page, 'git_sync')
+    await page.getByRole('button', { name: 'Pull' }).click()
+    await asked(page, 'git_sync')
+    await typeAtEnd(app, page, 'let mine')
+    await page.evaluate(() => {
+      desktop.disk.set('src/a.ts', 'pulled\n')
+      desktop.disk.set('src/b.ts', 'one\r\ntwo\r\n')
+      desktop.diskState = 'modified'
+    })
+    await release()
+    await page.waitForFunction(() => desktop.calls.some(([name, args]) => name === 'reload_active_file' && args.path.endsWith('b.ts')))
+    assert.match(await app.code.innerText(), /let mine/)
+    assert.deepEqual((await app.calls('reload_active_file')).map(({ path }) => path), ['/work/atlas-api/src/b.ts'])
+    // The line endings that came with the new version are the ones that go back.
+    await page.getByRole('tab', { name: /b\.ts/ }).click()
+    await shown(page.locator('.cm-line', { hasText: 'two' }))
+    await typeAtEnd(app, page, 'x')
+    await page.keyboard.press('ControlOrMeta+s')
+    await page.waitForFunction(() => desktop.disk.get('src/b.ts') === 'one\r\ntwo\r\nx')
+  })
+
+  const draft = { path: '/work/atlas-api/src/a.ts', relativePath: 'src/a.ts', original: 'older\n', text: 'export const total = 9\n' }
+  scenario('Recovered edits on an older file are not saved by themselves', { drafts: [draft], files: two }, async (app, page) => {
+    await app.openFolder()
+    await turnOn(page, /Save by itself/)
+    await page.getByRole('button', { name: 'Bring back' }).click()
+    await shown(page.locator('.cm-line', { hasText: 'total = 9' }))
+    await shown(page.getByText('a.ts changed on disk after these edits were made', { exact: false }))
+    await app.openFile('src/b.ts')
+    await page.getByRole('tab', { name: 'a.ts, unsaved' }).click()
+    await shown(page.getByText('a.ts changed on disk after these edits were made', { exact: false }))
+    await page.waitForTimeout(1200)
+    assert.equal(await disk(page, 'src/a.ts'), two['src/a.ts'])
+    await app.code.click()
+    await page.keyboard.press('ControlOrMeta+s')
+    await page.waitForFunction(text => desktop.disk.get('src/a.ts') === text, draft.text)
+  })
+
+  scenario('Bringing edits back leaves newer ones an undo away', { drafts: [{ ...draft, original: two['src/a.ts'] }], files: two }, async (app, page) => {
+    await app.openFolder()
+    await app.openFile('src/a.ts')
+    await typeAtEnd(app, page, 'let newer')
+    await page.getByRole('button', { name: 'Bring back' }).click()
+    await shown(page.getByText('a.ts had newer edits here. Undo brings them back.', { exact: false }))
+    assert.match(await app.code.innerText(), /total = 9/)
+    await app.code.click()
+    await page.keyboard.press('ControlOrMeta+z')
+    await shown(page.locator('.cm-line', { hasText: 'let newer' }))
+  })
+
+  scenario('Discarded edits are never saved while the question is open', { files: two }, async (app, page) => {
+    await app.openFolder()
+    await app.openFile('src/a.ts')
+    await turnOn(page, /Save by itself/)
+    await typeAtEnd(app, page, 'let gone')
+    await page.keyboard.press('ControlOrMeta+w')
+    await page.waitForTimeout(1200)
+    await page.getByRole('button', { name: /Discard/ }).click()
+    await page.getByRole('tab', { name: /a\.ts/ }).waitFor({ state: 'detached' })
+    assert.equal(await disk(page, 'src/a.ts'), two['src/a.ts'])
+  })
+
+  scenario('Undoing a new file warns about unsaved edits, and Git forgets it', { files: two, git: { status: { changes: [{ relativePath: 'src/a.ts', kind: 'added' }] } } }, async (app, page) => {
+    await app.openFolder()
+    await app.openFile('src/a.ts')
+    await typeAtEnd(app, page, 'x')
+    await page.getByRole('button', { name: 'Changes' }).click()
+    await page.getByRole('button', { name: 'Undo changes to a.ts' }).click()
+    const question = page.getByRole('dialog', { name: 'Undo changes' })
+    await shown(question.getByText('Edits you haven’t saved will be lost.', { exact: false }))
+    await question.getByRole('button', { name: 'Remove' }).click()
+    await asked(page, 'git_restore')
+    assert.equal(await disk(page, 'src/a.ts'), undefined)
+  })
+
+  scenario('A comparison follows the newest commit', { files: two, git: { status: { changes: [{ relativePath: 'src/a.ts', kind: 'modified' }] },
+    originals: { 'src/a.ts': 'export const total = 0\n' } } }, async (app, page) => {
+    await app.openFolder()
+    await page.getByRole('button', { name: 'Changes' }).click()
+    await page.getByRole('region', { name: 'Changes' }).getByRole('button', { name: /a\.ts src/ }).first().click()
+    await shown(page.locator('.cm-deletedChunk', { hasText: 'total = 0' }))
+    await page.evaluate(() => { desktop.git.originals['src/a.ts'] = 'export const total = 5\n' })
+    await page.getByRole('button', { name: 'Pull' }).click()
+    await shown(page.locator('.cm-deletedChunk', { hasText: 'total = 5' }))
+    await page.getByRole('button', { name: 'Put back' }).click()
+    assert.match(await app.code.innerText(), /total = 5/)
+  })
+
+  scenario('A language tool that starts too late is stopped', { files: two, server: typescript }, async (app, page) => {
+    await app.openFolder()
+    const release = await holding(page, 'start_language')
+    await app.openFile('src/a.ts')
+    await asked(page, 'start_language')
+    await page.keyboard.press('ControlOrMeta+Shift+p')
+    await page.getByRole('combobox').fill('restart language')
+    await page.keyboard.press('Enter')
+    await asked(page, 'start_language', 2)
+    await release()
+    await asked(page, 'stop_language')
+    assert.equal((await app.calls('stop_language')).length, 1)
+  })
+
+  scenario('Code runs from the button beside its name', { trust: false, files: { 'go.py': 'print(1)\n' } }, async (app, page) => {
+    await app.openFolder()
+    await app.openFile('go.py')
+    const run = page.getByRole('button', { name: 'Run', exact: true })
+    await run.click()
+    await page.getByRole('button', { name: 'Turn on' }).click()
+    await asked(page, 'allow_tools')
+    await page.getByRole('region', { name: /Turn on code tools/ }).waitFor({ state: 'detached' })
+    await run.click()
+    await page.getByRole('menuitem', { name: /Run this file/ }).click()
+    await page.waitForFunction(() => desktop.terminal?.typed === 'python3 go.py\r')
   })
 
   await Promise.all(running)

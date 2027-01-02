@@ -10,13 +10,20 @@ export type Preferences = {
   panel: boolean
   explorerWidth: number
   panelWidth: number
+  belowHeight: number
+  map: boolean
+  autosave: boolean
+  formatOnSave: boolean
+  authors: boolean
 }
+const switches = ['wrap', 'autoExplain', 'explorer', 'panel', 'map', 'autosave', 'formatOnSave', 'authors'] as const
 
-export const limits = { fontSize: [11, 22], explorerWidth: [140, 420], panelWidth: [280, 620] } as const
+export const limits = { fontSize: [11, 22], explorerWidth: [140, 420], panelWidth: [280, 620], belowHeight: [110, 700] } as const
 
 export const defaults: Preferences = {
   fontSize: 13, wrap: true, depth: 'simple', autoExplain: true,
   explorer: true, panel: true, explorerWidth: 188, panelWidth: 380,
+  belowHeight: 240, map: true, autosave: false, formatOnSave: false, authors: false,
 }
 
 /** Starting sizes changed once. Saved copies of the old ones were never a choice, so they move along. */
@@ -39,7 +46,7 @@ export function readPreferences(raw: string | null): Preferences {
       const value = saved[name]
       if (typeof value === 'number' && Number.isFinite(value)) result[name] = clamp(name, value)
     }
-    for (const name of ['wrap', 'autoExplain', 'explorer', 'panel'] as const) {
+    for (const name of switches) {
       const value = saved[name]
       if (typeof value === 'boolean') result[name] = value
     }
